@@ -516,6 +516,69 @@ async function initDatabase() {
             entry_date DATE NULL,
             entry_time VARCHAR(20) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+
+        `CREATE TABLE IF NOT EXISTS employee_biometric_map (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            biometric_code VARCHAR(100) NULL,
+            biometric_name VARCHAR(191) NOT NULL,
+            employee_id INT NOT NULL,
+            department_name VARCHAR(191) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+
+        `CREATE TABLE IF NOT EXISTS hr_disciplinary_records (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            employee_id INT NOT NULL,
+            record_type VARCHAR(50) NOT NULL DEFAULT 'warning',
+            severity VARCHAR(20) DEFAULT 'medium',
+            title VARCHAR(255) NOT NULL,
+            reason TEXT NULL,
+            action_taken TEXT NULL,
+            incident_date DATE NULL,
+            created_by VARCHAR(100) DEFAULT 'المدير العام',
+            acknowledged TINYINT DEFAULT 0,
+            acknowledged_at DATETIME NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+
+        `CREATE TABLE IF NOT EXISTS hr_announcements (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            title VARCHAR(255) NOT NULL,
+            body TEXT NOT NULL,
+            target_section_id INT NULL,
+            priority VARCHAR(20) DEFAULT 'normal',
+            created_by VARCHAR(100) DEFAULT 'الإدارة',
+            is_active TINYINT DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+
+        `CREATE TABLE IF NOT EXISTS hr_announcement_reads (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            announcement_id INT NOT NULL,
+            employee_id INT NOT NULL,
+            read_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_ann_emp (announcement_id, employee_id),
+            FOREIGN KEY (announcement_id) REFERENCES hr_announcements(id) ON DELETE CASCADE,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+
+        `CREATE TABLE IF NOT EXISTS hr_custody_items (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            employee_id INT NOT NULL,
+            item_name VARCHAR(255) NOT NULL,
+            item_category VARCHAR(50) DEFAULT 'tools',
+            serial_number VARCHAR(100) NULL,
+            condition_note VARCHAR(255) NULL,
+            handed_date DATE NULL,
+            returned_date DATE NULL,
+            status VARCHAR(30) DEFAULT 'assigned',
+            notes TEXT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
     ];
 
@@ -812,7 +875,68 @@ async function initDatabase() {
         `CREATE INDEX IF NOT EXISTS idx_clients_name ON clients(name)`,
         `CREATE INDEX IF NOT EXISTS idx_promo_code ON promo_codes(code)`,
         `CREATE INDEX IF NOT EXISTS idx_doc_emp ON employee_documents(employee_id)`,
-        `CREATE INDEX IF NOT EXISTS idx_cash_box_date ON cash_box_entries(entry_date)`
+        `CREATE INDEX IF NOT EXISTS idx_cash_box_date ON cash_box_entries(entry_date)`,
+        `CREATE TABLE IF NOT EXISTS employee_biometric_map (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            biometric_code TEXT,
+            biometric_name TEXT NOT NULL,
+            employee_id INTEGER NOT NULL,
+            department_name TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+        )`,
+        `CREATE TABLE IF NOT EXISTS hr_disciplinary_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employee_id INTEGER NOT NULL,
+            record_type TEXT NOT NULL DEFAULT 'warning',
+            severity TEXT DEFAULT 'medium',
+            title TEXT NOT NULL,
+            reason TEXT,
+            action_taken TEXT,
+            incident_date DATE,
+            created_by TEXT DEFAULT 'المدير العام',
+            acknowledged INTEGER DEFAULT 0,
+            acknowledged_at DATETIME,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+        )`,
+        `CREATE TABLE IF NOT EXISTS hr_announcements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            target_section_id INTEGER,
+            priority TEXT DEFAULT 'normal',
+            created_by TEXT DEFAULT 'الإدارة',
+            is_active INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS hr_announcement_reads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            announcement_id INTEGER NOT NULL,
+            employee_id INTEGER NOT NULL,
+            read_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(announcement_id, employee_id),
+            FOREIGN KEY (announcement_id) REFERENCES hr_announcements(id) ON DELETE CASCADE,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+        )`,
+        `CREATE TABLE IF NOT EXISTS hr_custody_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employee_id INTEGER NOT NULL,
+            item_name TEXT NOT NULL,
+            item_category TEXT DEFAULT 'tools',
+            serial_number TEXT,
+            condition_note TEXT,
+            handed_date DATE,
+            returned_date DATE,
+            status TEXT DEFAULT 'assigned',
+            notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+        )`,
+        `CREATE INDEX IF NOT EXISTS idx_bio_map_code ON employee_biometric_map(biometric_code)`,
+        `CREATE INDEX IF NOT EXISTS idx_hr_disc_emp ON hr_disciplinary_records(employee_id)`,
+        `CREATE INDEX IF NOT EXISTS idx_hr_cust_emp ON hr_custody_items(employee_id)`
     ];
 
     const tablesToRun = isMySQL ? mysqlTables : sqliteTables;
@@ -861,6 +985,10 @@ async function initDatabase() {
     await safeAddColumn('attendance', 'total_hours', "DOUBLE DEFAULT 0");
     await safeAddColumn('attendance', 'shift_start', "VARCHAR(20) NULL");
     await safeAddColumn('attendance', 'shift_end', "VARCHAR(20) NULL");
+    await safeAddColumn('attendance', 'source', "VARCHAR(50) DEFAULT 'manual'");
+    await safeAddColumn('attendance', 'notes', "TEXT NULL");
+    await safeAddColumn('attendance', 'biometric_code', "VARCHAR(50) NULL");
+    await safeAddColumn('employee_documents', 'expiry_date', "DATE NULL");
     await safeAddColumn('inspections', 'status', "VARCHAR(50) DEFAULT 'new'");
     await safeAddColumn('inspections', 'car_status', "VARCHAR(50) DEFAULT 'in_progress'");
     await safeAddColumn('inspections', 'assigned_technician_id', "INT NULL");

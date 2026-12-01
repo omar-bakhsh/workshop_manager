@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>الانضباط الإداري وملف الموظف (HR) - Atenza App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="toast.css?v=5.3">
+  <link rel="stylesheet" href="style.css?v=6.0">
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+  <script src="toast.js?v=5.0"></script>
+  <script src="toast_helpers.js?v=5.0"></script>
+  <script src="public/js/app-config.js?v=6.0"></script>
+
+  <style>
+    body {
+      background: var(--u-bg-page);
+      color: var(--u-text-primary);
+      font-family: var(--u-font-sans);
+      min-height: 100vh;
+    }
+
+    .hr-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hr-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .hr-title-wrap h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--u-text-primary);
+      margin-bottom: 4px;
+    }
+
+    .hr-title-wrap p {
+      font-size: 13.5px;
+      color: var(--u-text-secondary);
+    }
+
+    .hr-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .hr-kpi {
+      background: var(--u-bg-card);
+      border: 1px solid var(--u-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hr-kpi-lbl {
+      font-size: 12.5px;
+      color: var(--u-text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hr-kpi-val {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--u-text-primary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .hr-kpi.is-warn .hr-kpi-val { color: var(--u-warn); }
+    .hr-kpi.is-danger .hr-kpi-val { color: var(--u-neg); }
+    .hr-kpi.is-accent .hr-kpi-val { color: var(--u-accent); }
+    .hr-kpi.is-pos .hr-kpi-val { color: var(--u-pos); }
+
+    /* Tabs */
+    .hr-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--u-bg-card);
+      border: 1px solid var(--u-border);
+      border-radius: 12px;
+      padding: 6px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+
+    .hr-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--u-text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hr-tab-btn:hover {
+      background: var(--u-bg-raised);
+      color: var(--u-text-primary);
+    }
+
+    .hr-tab-btn.active {
+      background: var(--u-accent);
+      color: #ffffff;
+    }
+
+    .hr-tab-panel {
+      display: none;
+    }
+
+    .hr-tab-panel.active {
+      display: block;
+    }
+
+    .hr-card {
+      background: var(--u-bg-card);
+      border: 1px solid var(--u-border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .hr-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--u-border);
+    }
+
+    .hr-card-head h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--u-text-primary);
+    }
+
+    .hr-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .hr-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--u-text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .hr-field input,
+    .hr-field select,
+    .hr-field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--u-border-strong);
+      background: var(--u-bg-card);
+      color: var(--u-text-primary);
+      font-size: 13.5px;
+      font-family: inherit;
+      margin: 0;
+    }
+
+    .hr-field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .hr-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--u-border);
+      border-radius: 10px;
+    }
+
+    .hr-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .hr-table th {
+      background: var(--u-bg-raised);
+      color: var(--u-text-secondary);
+      font-weight: 500;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--u-border);
+      white-space: nowrap;
+    }
+
+    .hr-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--u-border);
+      vertical-align: middle;
+    }
+
+    .hr-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Status pills */
+    .u-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .u-pill-pos { background: var(--u-pos-soft); color: var(--u-pos); border: 1px solid var(--u-pos-border); }
+    .u-pill-neg { background: var(--u-neg-soft); color: var(--u-neg); border: 1px solid var(--u-neg-border); }
+    .u-pill-warn { background: var(--u-warn-soft); color: var(--u-warn); border: 1px solid var(--u-warn-border); }
+    .u-pill-accent { background: var(--u-accent-soft); color: var(--u-accent-text); border: 1px solid var(--u-accent-border); }
+    .u-pill-muted { background: var(--u-bg-raised); color: var(--u-text-secondary); border: 1px solid var(--u-border); }
+
+    /* Dropzone for Attendance Excel */
+    .excel-dropzone {
+      border: 2px dashed var(--u-border-strong);
+      border-radius: 12px;
+      padding: 28px 20px;
+      text-align: center;
+      background: var(--u-bg-raised);
+      cursor: pointer;
+      transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .excel-dropzone:hover,
+    .excel-dropzone.dragover {
+      border-color: var(--u-accent);
+      background: var(--u-accent-soft);
+    }
+
+    .excel-dropzone i {
+      font-size: 28px;
+      color: var(--u-accent);
+      margin-bottom: 10px;
+    }
+
+    .unmatched-row {
+      background: rgba(180, 83, 9, 0.05);
+    }
+
+    .unmatched-select {
+      border-color: var(--u-warn) !important;
+      background: #fffbeb !important;
+      color: #171717 !important;
+    }
+
+    .ann-card {
+      border: 1px solid var(--u-border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: var(--u-bg-card);
+    }
+
+    .ann-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .ann-readers {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--u-border);
+      font-size: 12.5px;
+      color: var(--u-text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .btn-sm {
+      padding: 5px 10px !important;
+      font-size: 12px !important;
+      height: auto !important;
+    }
+
+    .profile-subgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .hr-shell { padding: 14px; }
+      .hr-header h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="atenzaNavbar"></div>
+
+  <main class="hr-shell">
+    <div class="hr-header">
+      <div class="hr-title-wrap">
+        <h1>الانضباط الإداري وملف الموظف (HR)</h1>
+        <p>استيراد إكسل البصمة والدوامات، ملف الموظف الشامل، الإنذارات والإشادات، التعميمات، تنبيهات الوثائق، والعُهد</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="admin.html" class="btn btn-secondary">
+          <i class="fa-solid fa-arrow-right"></i> لوحة المدير
+        </a>
+        <a href="employees_manager.html" class="btn btn-secondary">
+          <i class="fa-solid fa-users"></i> الموظفين والأقسام
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="hr-kpis">
+      <div class="hr-kpi is-danger">
+        <div class="hr-kpi-lbl"><i class="fa-solid fa-triangle-exclamation"></i> وثائق منتهية / قريبة الانتهاء</div>
+        <div class="hr-kpi-val" id="kpiDocAlerts">0</div>
+      </div>
+      <div class="hr-kpi is-warn">
+        <div class="hr-kpi-lbl"><i class="fa-solid fa-gavel"></i> سجلات انضباط ومخالفات</div>
+        <div class="hr-kpi-val" id="kpiDisciplinary">0</div>
+      </div>
+      <div class="hr-kpi is-pos">
+        <div class="hr-kpi-lbl"><i class="fa-solid fa-award"></i> إشادات وتقدير</div>
+        <div class="hr-kpi-val" id="kpiPraise">0</div>
+      </div>
+      <div class="hr-kpi is-accent">
+        <div class="hr-kpi-lbl"><i class="fa-solid fa-bullhorn"></i> تعميمات إدارية نشطة</div>
+        <div class="hr-kpi-val" id="kpiAnnouncements">0</div>
+      </div>
+      <div class="hr-kpi">
+        <div class="hr-kpi-lbl"><i class="fa-solid fa-toolbox"></i> عُهد مسلّمة حالياً</div>
+        <div class="hr-kpi-val" id="kpiCustody">0</div>
+      </div>
+      <div class="hr-kpi">
+        <div class="hr-kpi-lbl"><i class="fa-solid fa-fingerprint"></i> موظفون مربوطون بالبصمة</div>
+        <div class="hr-kpi-val" id="kpiBioMap">0</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="hr-tabs" role="tablist">
+      <button type="button" class="hr-tab-btn active" data-tab="tabAttendanceImport" onclick="switchHrTab('tabAttendanceImport')">
+        <i class="fa-solid fa-file-excel"></i> استيراد إكسل الدوامات والبصمة
+      </button>
+      <button type="button" class="hr-tab-btn" data-tab="tabProfile" onclick="switchHrTab('tabProfile')">
+        <i class="fa-solid fa-id-badge"></i> ملف الموظف الشامل
+      </button>
+      <button type="button" class="hr-tab-btn" data-tab="tabDisciplinary" onclick="switchHrTab('tabDisciplinary')">
+        <i class="fa-solid fa-gavel"></i> الإنذارات والمخالفات والإشادات
+      </button>
+      <button type="button" class="hr-tab-btn" data-tab="tabAnnouncements" onclick="switchHrTab('tabAnnouncements')">
+        <i class="fa-solid fa-bullhorn"></i> التعميمات الإدارية
+      </button>
+      <button type="button" class="hr-tab-btn" data-tab="tabDocuments" onclick="switchHrTab('tabDocuments')">
+        <i class="fa-solid fa-folder-open"></i> الوثائق وتنبيهات الانتهاء
+      </button>
+      <button type="button" class="hr-tab-btn" data-tab="tabCustody" onclick="switchHrTab('tabCustody')">
+        <i class="fa-solid fa-toolbox"></i> العُهد والأدوات
+      </button>
+    </div>
+
+    <!-- =========================================================
+         TAB 1: استيراد إكسل الدوامات والبصمة + مطابقة الأسماء
+         ========================================================= -->
+    <section id="tabAttendanceImport" class="hr-tab-panel active">
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-fingerprint" style="color:var(--u-accent);"></i> رفع ملف إكسل جهاز البصمة (Atenza k14 / ZKTeco)</h2>
+          <span class="u-pill u-pill-muted">يدعم .xls و .xlsx و .csv</span>
+        </div>
+
+        <div class="excel-dropzone" id="attDropzone" onclick="document.getElementById('attExcelInput').click()">
+          <i class="fa-solid fa-file-arrow-up"></i>
+          <div style="font-size:15px; font-weight:600; margin-bottom:4px;">اضغط لاختيار ملف إكسل الدوامات أو اسحبه هنا</div>
+          <div style="font-size:13px; color:var(--u-text-secondary);">يقرأ أعمدة (الإداره، الإسم، رقم البصمه، التاريخ والوقت) ويحسب التأخيرات والأوفرتايم والغيابات تلقائياً</div>
+          <input type="file" id="attExcelInput" accept=".xls,.xlsx,.csv" style="display:none" onchange="handleAttendanceFileSelect(this.files[0])">
+        </div>
+
+        <div id="attPreviewLoading" style="display:none; text-align:center; padding:24px; color:var(--u-text-secondary);">
+          <i class="fa-solid fa-spinner fa-spin"></i> جاري تحليل بصمات الملف ومطابقة أسماء الموظفين...
+        </div>
+
+        <!-- Step 2: Interactive Name Matching & Options -->
+        <div id="attPreviewArea" style="display:none; margin-top:20px;">
+          <div id="attUnmatchedAlert" style="display:none; background:var(--u-warn-soft); border:1px solid var(--u-warn-border); color:var(--u-warn); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:13.5px; font-weight:500;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="attUnmatchedAlertText"></span>
+          </div>
+
+          <!-- Import Configuration -->
+          <div class="hr-form-grid" style="background:var(--u-bg-raised); padding:16px; border-radius:10px; border:1px solid var(--u-border); margin-bottom:16px;">
+            <div class="hr-field">
+              <label>من تاريخ (نطاق الاحتساب)</label>
+              <input type="date" id="impDateFrom">
+            </div>
+            <div class="hr-field">
+              <label>إلى تاريخ (نطاق الاحتساب)</label>
+              <input type="date" id="impDateTo">
+            </div>
+            <div class="hr-field">
+              <label>فترة السماح للتأخير (دقائق)</label>
+              <input type="number" id="impGraceMin" value="5" min="0" max="60">
+            </div>
+            <div class="hr-field">
+              <label>يوم الإجازة الأسبوعية</label>
+              <select id="impWeeklyOff">
+                <option value="5" selected>الجمعة</option>
+                <option value="5,6">الجمعة والسبت</option>
+                <option value="6">السبت</option>
+                <option value="">بدون إجازة أسبوعية</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:16px; font-size:13.5px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="impRecordAbsences" checked style="width:16px; height:16px; margin:0;">
+              <span>احتساب وتسجيل الغيابات تلقائياً لأيام العمل بدون بصمة (يستثني الإجازات المعتمدة)</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="impSaveMappings" checked style="width:16px; height:16px; margin:0;">
+              <span>حفظ ربط الأسماء وأرقام البصمة تلقائياً للأشهر القادمة</span>
+            </label>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <div style="font-size:13.5px; color:var(--u-text-secondary);" id="attPreviewSummaryText"></div>
+            <button type="button" class="btn btn-primary" id="btnCommitAttendance" onclick="commitAttendanceImport()">
+              <i class="fa-solid fa-check"></i> اعتماد وحفظ في سجل الحضور والانصراف
+            </button>
+          </div>
+
+          <div class="hr-table-wrap">
+            <table class="hr-table">
+              <thead>
+                <tr>
+                  <th>رقم البصمة</th>
+                  <th>الاسم في ملف الإكسل</th>
+                  <th>القسم بالملف</th>
+                  <th>أيام الحضور</th>
+                  <th>بصمات ناقصة</th>
+                  <th>حالة المطابقة</th>
+                  <th style="min-width:240px;">الموظف المقابل في النظام</th>
+                </tr>
+              </thead>
+              <tbody id="attMappingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Step 3: Commit Result Summary -->
+        <div id="attCommitResultArea" style="display:none; margin-top:20px;">
+          <div style="background:var(--u-pos-soft); border:1px solid var(--u-pos-border); color:var(--u-pos); border-radius:10px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="font-weight:600;" id="attCommitResultMsg"></div>
+            <a href="admin.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-calendar-check"></i> فتح سجل الحضور في لوحة المدير</a>
+          </div>
+          <div class="hr-table-wrap">
+            <table class="hr-table">
+              <thead>
+                <tr>
+                  <th>الموظف</th>
+                  <th>القسم</th>
+                  <th>أيام الحضور</th>
+                  <th>أيام الغياب</th>
+                  <th>إجازات معتمدة</th>
+                  <th>بصمات ناقصة</th>
+                  <th>إجمالي التأخير</th>
+                  <th>إجمالي الأوفرتايم</th>
+                </tr>
+              </thead>
+              <tbody id="attCommitSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Biometric Mappings Table -->
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-link" style="color:var(--u-text-muted);"></i> جدول ربط البصمة المحفوظ</h2>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="loadBiometricMaps()">
+            <i class="fa-solid fa-rotate"></i> تحديث
+          </button>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table">
+            <thead>
+              <tr>
+                <th>رقم البصمة</th>
+                <th>الاسم في جهاز البصمة</th>
+                <th>الموظف في النظام</th>
+                <th>القسم</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="bioMapsTableBody">
+              <tr><td colspan="5" style="text-align:center; color:var(--u-text-muted); padding:16px;">لا توجد ارتباطات محفوظة بعد</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: ملف الموظف الشامل 360°
+         ========================================================= -->
+    <section id="tabProfile" class="hr-tab-panel">
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-id-badge" style="color:var(--u-accent);"></i> ملف الموظف الشامل (HR 360°)</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="profileEmpSelect" onchange="loadEmployeeProfile(this.value)" style="min-width:240px; padding:8px 12px; border-radius:8px; border:1px solid var(--u-border-strong); margin:0;"></select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="printEmployeeHrProfile()">
+              <i class="fa-solid fa-print"></i> طباعة ملخص الملف
+            </button>
+          </div>
+        </div>
+        <div id="employeeProfileContainer">
+          <div style="text-align:center; padding:28px; color:var(--u-text-muted);">اختر موظفاً من القائمة لعرض ملفه الكامل</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: الإنذارات والمخالفات والإشادات
+         ========================================================= -->
+    <section id="tabDisciplinary" class="hr-tab-panel">
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-plus" style="color:var(--u-accent);"></i> تسجيل مخالفة / إنذار / إشادة جديدة</h2>
+        </div>
+        <form id="disciplinaryForm" onsubmit="submitDisciplinary(event)">
+          <div class="hr-form-grid">
+            <div class="hr-field">
+              <label>الموظف</label>
+              <select id="discEmpId" required></select>
+            </div>
+            <div class="hr-field">
+              <label>نوع السجل</label>
+              <select id="discType" required>
+                <option value="notice">لفت نظر</option>
+                <option value="warning" selected>إنذار إداري</option>
+                <option value="violation">مخالفة سلوكية / تشغيلية</option>
+                <option value="deduction">جزاء إداري</option>
+                <option value="praise">إشادة وتقدير</option>
+              </select>
+            </div>
+            <div class="hr-field">
+              <label>درجة الأهمية</label>
+              <select id="discSeverity">
+                <option value="low">بسيطة</option>
+                <option value="medium" selected>متوسطة</option>
+                <option value="high">عالية</option>
+              </select>
+            </div>
+            <div class="hr-field">
+              <label>تاريخ الواقعة</label>
+              <input type="date" id="discDate" required>
+            </div>
+            <div class="hr-field" style="grid-column: span 2;">
+              <label>العنوان</label>
+              <input type="text" id="discTitle" required placeholder="مثال: تأخر متكرر عن بداية الدوام">
+            </div>
+            <div class="hr-field" style="grid-column: span 2;">
+              <label>التفاصيل والسبب</label>
+              <textarea id="discReason" placeholder="تفاصيل الواقعة أو سبب الإشادة..."></textarea>
+            </div>
+            <div class="hr-field" style="grid-column: span 2;">
+              <label>الإجراء المتخذ / التوصية</label>
+              <input type="text" id="discAction" placeholder="مثال: إنذار خطي أول مع التنبيه بعدم التكرار">
+            </div>
+          </div>
+          <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-floppy-disk"></i> حفظ وإشعار الموظف
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-list"></i> سجل الانضباط والإشادات</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="discFilterEmp" onchange="loadDisciplinaryList()" style="width:auto; min-width:170px; margin:0; padding:6px 10px;"></select>
+            <select id="discFilterType" onchange="loadDisciplinaryList()" style="width:auto; margin:0; padding:6px 10px;">
+              <option value="all">جميع الأنواع</option>
+              <option value="warning">إنذار إداري</option>
+              <option value="notice">لفت نظر</option>
+              <option value="violation">مخالفة</option>
+              <option value="deduction">جزاء إداري</option>
+              <option value="praise">إشادة وتقدير</option>
+            </select>
+          </div>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>الموظف</th>
+                <th>النوع</th>
+                <th>العنوان والسبب</th>
+                <th>الإجراء المتخذ</th>
+                <th>اطلاع الموظف</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="disciplinaryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: التعميمات الإدارية
+         ========================================================= -->
+    <section id="tabAnnouncements" class="hr-tab-panel">
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-bullhorn" style="color:var(--u-accent);"></i> نشر تعميم إداري جديد</h2>
+        </div>
+        <form id="announcementForm" onsubmit="submitAnnouncement(event)">
+          <div class="hr-form-grid">
+            <div class="hr-field" style="grid-column: span 2;">
+              <label>عنوان التعميم</label>
+              <input type="text" id="annTitle" required placeholder="مثال: تحديث مواعيد الدوام والالتزام بالبصمة">
+            </div>
+            <div class="hr-field">
+              <label>الجهة المستهدفة</label>
+              <select id="annSectionId"></select>
+            </div>
+            <div class="hr-field">
+              <label>الأولوية</label>
+              <select id="annPriority">
+                <option value="normal">عادي</option>
+                <option value="important" selected>مهم</option>
+                <option value="urgent">عاجل</option>
+              </select>
+            </div>
+            <div class="hr-field" style="grid-column: 1 / -1;">
+              <label>نص التعميم</label>
+              <textarea id="annBody" required placeholder="اكتب نص التعميم بوضوح ليظهر في بوابة الموظف مع زر تأكيد الاطلاع..."></textarea>
+            </div>
+          </div>
+          <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-paper-plane"></i> نشر التعميم وإشعار الموظفين
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-envelope-open-text"></i> التعميمات المنشورة ونسبة الاطلاع</h2>
+        </div>
+        <div id="announcementsListContainer"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 5: الوثائق وتنبيهات الانتهاء
+         ========================================================= -->
+    <section id="tabDocuments" class="hr-tab-panel">
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-folder-open" style="color:var(--u-accent);"></i> وثائق الموظفين وتواريخ الانتهاء</h2>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="loadExpiringDocuments()">
+            <i class="fa-solid fa-rotate"></i> تحديث
+          </button>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table">
+            <thead>
+              <tr>
+                <th>الموظف</th>
+                <th>القسم</th>
+                <th>نوع الوثيقة</th>
+                <th>العنوان</th>
+                <th>تاريخ الانتهاء</th>
+                <th>الحالة</th>
+                <th>الملف</th>
+              </tr>
+            </thead>
+            <tbody id="docsExpiryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 6: العُهد والأدوات
+         ========================================================= -->
+    <section id="tabCustody" class="hr-tab-panel">
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-toolbox" style="color:var(--u-accent);"></i> تسليم عهدة جديدة لموظف</h2>
+        </div>
+        <form id="custodyForm" onsubmit="submitCustody(event)">
+          <div class="hr-form-grid">
+            <div class="hr-field">
+              <label>الموظف</label>
+              <select id="custEmpId" required></select>
+            </div>
+            <div class="hr-field">
+              <label>اسم العهدة / الأداة</label>
+              <input type="text" id="custName" required placeholder="مثال: جهاز فحص Launch / شنطة عدة / جوال عمل">
+            </div>
+            <div class="hr-field">
+              <label>التصنيف</label>
+              <select id="custCategory">
+                <option value="device">جهاز فحص / إلكترونيات</option>
+                <option value="tools" selected>عدة وأدوات</option>
+                <option value="phone">جوال / شريحة عمل</option>
+                <option value="uniform">زي رسمي</option>
+                <option value="keys">مفاتيح / كروت</option>
+                <option value="other">أخرى</option>
+              </select>
+            </div>
+            <div class="hr-field">
+              <label>الرقم التسلسلي / الوصف</label>
+              <input type="text" id="custSerial" placeholder="اختياري">
+            </div>
+            <div class="hr-field">
+              <label>الحالة عند التسليم</label>
+              <input type="text" id="custCondition" value="جديدة / سليمة">
+            </div>
+            <div class="hr-field">
+              <label>تاريخ التسليم</label>
+              <input type="date" id="custDate" required>
+            </div>
+          </div>
+          <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-plus"></i> تسجيل تسليم العهدة
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-clipboard-check"></i> سجل العُهد المسجّلة</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="custFilterEmp" onchange="loadCustodyList()" style="width:auto; min-width:170px; margin:0; padding:6px 10px;"></select>
+            <select id="custFilterStatus" onchange="loadCustodyList()" style="width:auto; margin:0; padding:6px 10px;">
+              <option value="all">جميع الحالات</option>
+              <option value="assigned">مسلّمة (في عهدة الموظف)</option>
+              <option value="returned">تم الإرجاع</option>
+              <option value="damaged">تالفة / مفقودة</option>
+            </select>
+          </div>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table">
+            <thead>
+              <tr>
+                <th>الموظف</th>
+                <th>العهدة</th>
+                <th>التصنيف</th>
+                <th>الرقم التسلسلي</th>
+                <th>تاريخ التسليم</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="custodyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let allEmployees = [];
+    let allSections = [];
+    let currentPreviewData = null;
+    let currentProfileData = null;
+
+    function notify(msg, type = 'info') {
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show({ title: type === 'error' ? 'تنبيه' : 'النظام', message: msg, type });
+      } else {
+        alert(msg);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchHrTab(tabId) {
+      document.querySelectorAll('.hr-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.hr-tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+      if (tabId === 'tabDisciplinary') loadDisciplinaryList();
+      if (tabId === 'tabAnnouncements') loadAnnouncementsList();
+      if (tabId === 'tabDocuments') loadExpiringDocuments();
+      if (tabId === 'tabCustody') loadCustodyList();
+      if (tabId === 'tabAttendanceImport') loadBiometricMaps();
+    }
+
+    async function initHrPage() {
+      const user = APP_PERMISSIONS.getUser();
+      if (!user || user.role !== 'admin') {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('discDate').value = today;
+      document.getElementById('custDate').value = today;
+
+      // Drag and drop for Excel zone
+      const dz = document.getElementById('attDropzone');
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleAttendanceFileSelect(e.dataTransfer.files[0]);
+        }
+      });
+
+      await Promise.all([loadBaseData(), loadHrSummary(), loadBiometricMaps()]);
+
+      // Deep-linking via URL params (?tab=..., ?employee_id=...)
+      const params = new URLSearchParams(window.location.search);
+      const empParam = params.get('employee_id');
+      const tabParam = params.get('tab');
+      if (empParam) {
+        document.getElementById('profileEmpSelect').value = empParam;
+        switchHrTab('tabProfile');
+        loadEmployeeProfile(empParam);
+      } else if (tabParam) {
+        const map = {
+          attendance: 'tabAttendanceImport',
+          profile: 'tabProfile',
+          disciplinary: 'tabDisciplinary',
+          announcements: 'tabAnnouncements',
+          documents: 'tabDocuments',
+          custody: 'tabCustody'
+        };
+        if (map[tabParam]) switchHrTab(map[tabParam]);
+      }
+    }
+
+    async function loadBaseData() {
+      const [empRes, secRes] = await Promise.all([
+        fetch('/api/employees'),
+        fetch('/api/sections')
+      ]);
+      const empData = await empRes.json();
+      const secData = await secRes.json();
+      allEmployees = Array.isArray(empData) ? empData.filter(e => e.is_active !== 0) : [];
+      allSections = Array.isArray(secData) ? secData : [];
+
+      const empOpts = allEmployees.map(e => `<option value="${e.id}">${escapeHtml(e.name)} (${escapeHtml(e.section_name || 'عام')})</option>`).join('');
+      const empOptsWithAll = `<option value="">جميع الموظفين</option>` + empOpts;
+
+      document.getElementById('profileEmpSelect').innerHTML = `<option value="">-- اختر موظفاً --</option>` + empOpts;
+      document.getElementById('discEmpId').innerHTML = `<option value="">-- اختر الموظف --</option>` + empOpts;
+      document.getElementById('custEmpId').innerHTML = `<option value="">-- اختر الموظف --</option>` + empOpts;
+      document.getElementById('discFilterEmp').innerHTML = empOptsWithAll;
+      document.getElementById('custFilterEmp').innerHTML = empOptsWithAll;
+
+      document.getElementById('annSectionId').innerHTML =
+        `<option value="">جميع الموظفين (كافة الأقسام)</option>` +
+        allSections.map(s => `<option value="${s.id}">قسم: ${escapeHtml(s.name)}</option>`).join('');
+    }
+
+    async function loadHrSummary() {
+      try {
+        const res = await fetch('/api/hr/summary');
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById('kpiDocAlerts').textContent = d.alerts_total || 0;
+        document.getElementById('kpiDisciplinary').textContent = d.disciplinary_count || 0;
+        document.getElementById('kpiPraise').textContent = d.praise_count || 0;
+        document.getElementById('kpiAnnouncements').textContent = d.announcements_count || 0;
+        document.getElementById('kpiCustody').textContent = d.active_custody_count || 0;
+        document.getElementById('kpiBioMap').textContent = d.biometric_mappings_count || 0;
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // TAB 1: Attendance Biometric Excel Import
+    // =========================================================================
+    async function handleAttendanceFileSelect(file) {
+      if (!file) return;
+      document.getElementById('attPreviewLoading').style.display = 'block';
+      document.getElementById('attPreviewArea').style.display = 'none';
+      document.getElementById('attCommitResultArea').style.display = 'none';
+
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/attendance/import-excel/preview', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'فشل تحليل ملف الإكسل');
+
+        currentPreviewData = data;
+        renderAttendancePreview(data);
+      } catch (err) {
+        notify(err.message, 'error');
+      } finally {
+        document.getElementById('attPreviewLoading').style.display = 'none';
+        document.getElementById('attExcelInput').value = '';
+      }
+    }
+
+    function renderAttendancePreview(data) {
+      document.getElementById('attPreviewArea').style.display = 'block';
+      document.getElementById('impDateFrom').value = data.date_range?.from || '';
+      document.getElementById('impDateTo').value = data.date_range?.to || '';
+
+      const alertBox = document.getElementById('attUnmatchedAlert');
+      if (data.unmatched_count > 0) {
+        alertBox.style.display = 'block';
+        document.getElementById('attUnmatchedAlertText').textContent =
+          `يوجد ${data.unmatched_count} موظف باختلاف أسماء عن المسجّل في النظام. يرجى اختيار اسم الموظف المقابل من القائمة المنسدلة لكل صف مميّز، وسيحفظ النظام الربط تلقائياً للمرات القادمة.`;
+      } else {
+        alertBox.style.display = 'none';
+      }
+
+      document.getElementById('attPreviewSummaryText').innerHTML =
+        `الملف: <strong>${escapeHtml(data.file_name)}</strong> | إجمالي البصمات: <span class="atenza-code-tag">${data.total_punches}</span> | عدد الموظفين بالملف: <span class="atenza-code-tag">${data.people.length}</span>`;
+
+      const empOptionsHtml = (selectedId) => {
+        let html = `<option value="">-- اختر الموظف في النظام (أو تخطّي) --</option>`;
+        (data.employees || allEmployees).forEach(e => {
+          const sel = Number(selectedId) === Number(e.id) ? 'selected' : '';
+          html += `<option value="${e.id}" ${sel}>${escapeHtml(e.name)} (${escapeHtml(e.section_name || 'عام')} | ${e.shift_start || '08:30'}-${e.shift_end || '17:30'})</option>`;
+        });
+        return html;
+      };
+
+      const tbody = document.getElementById('attMappingTableBody');
+      tbody.innerHTML = data.people.map((p, idx) => {
+        const isUnmatched = !p.matched_employee_id;
+        const badge = p.match_source === 'saved_map'
+          ? '<span class="u-pill u-pill-pos"><i class="fa-solid fa-link"></i> مربوط مسبقاً</span>'
+          : p.match_source === 'name_match'
+            ? '<span class="u-pill u-pill-accent"><i class="fa-solid fa-check"></i> تطابق بالاسم</span>'
+            : '<span class="u-pill u-pill-warn"><i class="fa-solid fa-circle-question"></i> اختر الموظف</span>';
+
+        return `
+          <tr class="${isUnmatched ? 'unmatched-row' : ''}">
+            <td><span class="atenza-code-tag">${escapeHtml(p.biometric_code || '-')}</span></td>
+            <td style="font-weight:600;" dir="auto">${escapeHtml(p.biometric_name)}</td>
+            <td style="color:var(--u-text-secondary);">${escapeHtml(p.department || '-')}</td>
+            <td><span class="atenza-code-tag">${p.days_present} يوم</span></td>
+            <td>${p.incomplete_days > 0 ? `<span class="u-pill u-pill-warn">${p.incomplete_days} يوم</span>` : '<span style="color:var(--u-text-muted);">0</span>'}</td>
+            <td>${badge}</td>
+            <td>
+              <select class="att-map-select ${isUnmatched ? 'unmatched-select' : ''}" data-idx="${idx}" onchange="this.classList.toggle('unmatched-select', !this.value)" style="width:100%; padding:7px 10px; border-radius:8px; border:1px solid var(--u-border-strong); margin:0; font-size:13px;">
+                ${empOptionsHtml(p.matched_employee_id)}
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function commitAttendanceImport() {
+      if (!currentPreviewData) return;
+      const selects = Array.from(document.querySelectorAll('.att-map-select'));
+      const mappedPeople = [];
+      let skipped = 0;
+
+      selects.forEach(sel => {
+        const idx = Number(sel.dataset.idx);
+        const empId = Number(sel.value);
+        const person = currentPreviewData.people[idx];
+        if (empId && person) {
+          mappedPeople.push({
+            employee_id: empId,
+            biometric_code: person.biometric_code,
+            biometric_name: person.biometric_name,
+            department: person.department,
+            daily_records: person.daily_records
+          });
+        } else {
+          skipped++;
+        }
+      });
+
+      if (mappedPeople.length === 0) {
+        notify('يرجى ربط موظف واحد على الأقل قبل الاعتماد', 'warning');
+        return;
+      }
+
+      if (skipped > 0 && !confirm(`يوجد ${skipped} موظف لم يتم ربطهم وسيتم تخطيهم. هل تريد متابعة استيراد الـ ${mappedPeople.length} موظف المربوطين؟`)) {
+        return;
+      }
+
+      const btn = document.getElementById('btnCommitAttendance');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الاحتساب والحفظ...';
+
+      try {
+        const offVal = document.getElementById('impWeeklyOff').value;
+        const weeklyOffDays = offVal ? offVal.split(',').map(Number) : [];
+
+        const res = await fetch('/api/attendance/import-excel/commit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            people: mappedPeople,
+            date_from: document.getElementById('impDateFrom').value,
+            date_to: document.getElementById('impDateTo').value,
+            grace_minutes: Number(document.getElementById('impGraceMin').value) || 0,
+            weekly_off_days: weeklyOffDays,
+            record_absences: document.getElementById('impRecordAbsences').checked,
+            save_mappings: document.getElementById('impSaveMappings').checked
+          })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'فشل حفظ سجلات الحضور');
+
+        notify(result.message, 'success');
+        document.getElementById('attCommitResultArea').style.display = 'block';
+        document.getElementById('attCommitResultMsg').textContent = result.message;
+
+        document.getElementById('attCommitSummaryBody').innerHTML = (result.summary || []).map(row => `
+          <tr>
+            <td style="font-weight:600;">
+              <a href="#" onclick="event.preventDefault(); document.getElementById('profileEmpSelect').value='${row.employee_id}'; switchHrTab('tabProfile'); loadEmployeeProfile(${row.employee_id});" style="color:var(--u-accent-text); text-decoration:underline;">
+                ${escapeHtml(row.employee_name)}
+              </a>
+            </td>
+            <td>${escapeHtml(row.section_name)}</td>
+            <td><span class="u-pill u-pill-pos">${row.present_days} يوم</span></td>
+            <td>${row.absent_days > 0 ? `<span class="u-pill u-pill-neg">${row.absent_days} يوم</span>` : '0'}</td>
+            <td>${row.leave_days || 0}</td>
+            <td>${row.incomplete_days > 0 ? `<span class="u-pill u-pill-warn">${row.incomplete_days}</span>` : '0'}</td>
+            <td style="color:var(--u-neg); font-weight:600;">${(row.total_delay_minutes / 60).toFixed(1)} س (${row.total_delay_minutes} د)</td>
+            <td style="color:var(--u-pos); font-weight:600;">${(row.total_overtime_minutes / 60).toFixed(1)} س (${row.total_overtime_minutes} د)</td>
+          </tr>
+        `).join('');
+
+        loadHrSummary();
+        loadBiometricMaps();
+      } catch (err) {
+        notify(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+      }
+    }
+
+    async function loadBiometricMaps() {
+      try {
+        const res = await fetch('/api/hr/biometric-map');
+        const rows = await res.json();
+        const tbody = document.getElementById('bioMapsTableBody');
+        if (!rows || rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--u-text-muted); padding:16px;">لا توجد ارتباطات محفوظة بعد — سيتم حفظها تلقائياً عند أول استيراد</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map(m => `
+          <tr>
+            <td><span class="atenza-code-tag">${escapeHtml(m.biometric_code || '-')}</span></td>
+            <td dir="auto" style="font-weight:500;">${escapeHtml(m.biometric_name)}</td>
+            <td style="font-weight:600;">${escapeHtml(m.employee_name || 'غير معروف')}</td>
+            <td>${escapeHtml(m.section_name || 'عام')}</td>
+            <td>
+              <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteBiometricMap(${m.id})" title="حذف الربط">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {}
+    }
+
+    async function deleteBiometricMap(id) {
+      if (!confirm('حذف هذا الربط من جدول البصمة؟')) return;
+      await fetch(`/api/hr/biometric-map/${id}`, { method: 'DELETE' });
+      loadBiometricMaps();
+      loadHrSummary();
+    }
+
+    // =========================================================================
+    // TAB 2: 360° Employee HR Profile
+    // =========================================================================
+    async function loadEmployeeProfile(empId) {
+      const container = document.getElementById('employeeProfileContainer');
+      if (!empId) {
+        container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--u-text-muted);">اختر موظفاً من القائمة لعرض ملفه الكامل</div>';
+        return;
+      }
+      container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--u-text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> جاري تحميل ملف الموظف...</div>';
+
+      try {
+        const res = await fetch(`/api/hr/employee/${empId}/profile`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        currentProfileData = data;
+
+        const e = data.employee;
+        const s = data.attendance_summary;
+        const bioStr = (data.biometric || []).map(b => `${b.biometric_name} (#${b.biometric_code || '-'})`).join('، ') || 'غير مربوط';
+
+        container.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:14px 16px; background:var(--u-bg-raised); border:1px solid var(--u-border); border-radius:10px; margin-bottom:16px;">
+            <div>
+              <div style="font-size:18px; font-weight:600;">${escapeHtml(e.name)}</div>
+              <div style="font-size:13px; color:var(--u-text-secondary); margin-top:2px;">
+                القسم: <strong>${escapeHtml(e.section_name || 'عام')}</strong> | الوردية: <span class="atenza-code-tag">${e.shift_start}-${e.shift_end}</span> | البصمة: <span dir="auto">${escapeHtml(bioStr)}</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('discEmpId').value='${e.id}'; switchHrTab('tabDisciplinary');">
+                <i class="fa-solid fa-gavel"></i> إضافة إنذار/إشادة
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('custEmpId').value='${e.id}'; switchHrTab('tabCustody');">
+                <i class="fa-solid fa-toolbox"></i> تسليم عهدة
+              </button>
+            </div>
+          </div>
+
+          <div class="hr-kpis" style="margin-bottom:16px;">
+            <div class="hr-kpi is-pos"><div class="hr-kpi-lbl">أيام الحضور</div><div class="hr-kpi-val">${s.present_days}</div></div>
+            <div class="hr-kpi is-danger"><div class="hr-kpi-lbl">أيام الغياب</div><div class="hr-kpi-val">${s.absent_days}</div></div>
+            <div class="hr-kpi is-danger"><div class="hr-kpi-lbl">إجمالي التأخير</div><div class="hr-kpi-val">${(s.total_delay_minutes / 60).toFixed(1)} س</div></div>
+            <div class="hr-kpi is-accent"><div class="hr-kpi-lbl">إجمالي الأوفرتايم</div><div class="hr-kpi-val">${(s.total_overtime_minutes / 60).toFixed(1)} س</div></div>
+            <div class="hr-kpi"><div class="hr-kpi-lbl">صافي الأثر المالي</div><div class="hr-kpi-val" style="color:${s.net_financial_impact >= 0 ? 'var(--u-pos)' : 'var(--u-neg)'};" dir="ltr">${s.net_financial_impact >= 0 ? '+' : ''}${s.net_financial_impact} ﷼</div></div>
+          </div>
+
+          <div class="profile-subgrid">
+            <div>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-calendar-check"></i> آخر سجلات الحضور والانصراف (${data.attendance.length})</h3>
+              <div class="hr-table-wrap" style="max-height:300px; overflow-y:auto;">
+                <table class="hr-table">
+                  <thead><tr><th>التاريخ</th><th>دخول</th><th>خروج</th><th>تأخير</th><th>إضافي</th><th>الحالة</th></tr></thead>
+                  <tbody>
+                    ${data.attendance.length ? data.attendance.map(a => {
+                      const d = String(a.date || '').slice(0, 10);
+                      const ci = a.check_in_time || (a.check_in ? String(a.check_in).slice(11, 16) : '---');
+                      const co = a.check_out_time || (a.check_out ? String(a.check_out).slice(11, 16) : '---');
+                      const del = Number(a.delay_minutes || 0) + Number(a.early_departure_minutes || 0);
+                      const ov = Number(a.overtime_minutes || 0);
+                      const stBadge = a.status === 'absent' ? '<span class="u-pill u-pill-neg">غائب</span>'
+                        : a.status === 'leave' ? '<span class="u-pill u-pill-accent">إجازة</span>'
+                        : a.status === 'incomplete' ? '<span class="u-pill u-pill-warn">ناقص</span>'
+                        : del > 0 ? '<span class="u-pill u-pill-warn">متأخر</span>'
+                        : '<span class="u-pill u-pill-pos">منتظم</span>';
+                      return `<tr><td>${d}</td><td dir="ltr">${ci}</td><td dir="ltr">${co}</td><td style="color:${del>0?'var(--u-neg)':'inherit'}">${del} د</td><td style="color:${ov>0?'var(--u-pos)':'inherit'}">${ov} د</td><td>${stBadge}</td></tr>`;
+                    }).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--u-text-muted);">لا توجد سجلات حضور</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-gavel"></i> سجل الانضباط والإشادات (${data.disciplinary.length})</h3>
+              <div class="hr-table-wrap" style="max-height:300px; overflow-y:auto;">
+                <table class="hr-table">
+                  <thead><tr><th>التاريخ</th><th>النوع</th><th>العنوان</th><th>الاطلاع</th></tr></thead>
+                  <tbody>
+                    ${data.disciplinary.length ? data.disciplinary.map(d => `
+                      <tr>
+                        <td>${String(d.incident_date || '').slice(0, 10)}</td>
+                        <td>${formatDiscType(d.record_type)}</td>
+                        <td>${escapeHtml(d.title)}</td>
+                        <td>${d.acknowledged ? '<span class="u-pill u-pill-pos">اطّلع</span>' : '<span class="u-pill u-pill-muted">بانتظار</span>'}</td>
+                      </tr>
+                    `).join('') : '<tr><td colspan="4" style="text-align:center; color:var(--u-text-muted);">السجل الإداري نظيف</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-toolbox"></i> العُهد المسجّلة (${data.custody.length})</h3>
+              <div class="hr-table-wrap" style="max-height:260px; overflow-y:auto;">
+                <table class="hr-table">
+                  <thead><tr><th>العهدة</th><th>التسليم</th><th>الحالة</th></tr></thead>
+                  <tbody>
+                    ${data.custody.length ? data.custody.map(c => `
+                      <tr>
+                        <td>${escapeHtml(c.item_name)} ${c.serial_number ? `<small style="color:var(--u-text-muted);">(${escapeHtml(c.serial_number)})</small>` : ''}</td>
+                        <td>${String(c.handed_date || '').slice(0, 10)}</td>
+                        <td>${formatCustodyStatus(c.status)}</td>
+                      </tr>
+                    `).join('') : '<tr><td colspan="3" style="text-align:center; color:var(--u-text-muted);">لا توجد عُهد مسجّلة</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-folder-open"></i> الوثائق والمستندات (${data.documents.length})</h3>
+              <div class="hr-table-wrap" style="max-height:260px; overflow-y:auto;">
+                <table class="hr-table">
+                  <thead><tr><th>العنوان</th><th>تاريخ الانتهاء</th><th>الملف</th></tr></thead>
+                  <tbody>
+                    ${data.documents.length ? data.documents.map(doc => `
+                      <tr>
+                        <td>${escapeHtml(doc.title)}</td>
+                        <td>${doc.expiry_date ? String(doc.expiry_date).slice(0, 10) : 'غير محدد'}</td>
+                        <td><a href="/${escapeHtml(doc.file_path)}" target="_blank" style="color:var(--u-accent-text);">عرض</a></td>
+                      </tr>
+                    `).join('') : '<tr><td colspan="3" style="text-align:center; color:var(--u-text-muted);">لا توجد وثائق مرفوعة</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div style="text-align:center; padding:24px; color:var(--u-neg);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function printEmployeeHrProfile() {
+      if (!currentProfileData) {
+        notify('اختر موظفاً أولاً للطباعة', 'warning');
+        return;
+      }
+      const d = currentProfileData;
+      const e = d.employee;
+      const s = d.attendance_summary;
+      const w = window.open('', '_blank');
+      w.document.write(`
+        <html lang="ar" dir="rtl"><head><title>ملف الموظف - ${escapeHtml(e.name)}</title>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+        <style>
+          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 28px; color: #171717; }
+          h1, h2 { margin: 0 0 10px; }
+          .meta { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; border:1px solid #d4d4d8; padding:12px; border-radius:8px; margin-bottom:18px; font-size:13px; }
+          table { width:100%; border-collapse:collapse; margin:10px 0 20px; font-size:12.5px; }
+          th, td { border:1px solid #d4d4d8; padding:7px 10px; text-align:right; }
+          th { background:#f4f4f5; }
+        </style></head><body>
+        <h1>ملف الموظف الشامل (HR) — ${escapeHtml(APP_CONFIG.getWorkshopName())}</h1>
+        <div class="meta">
+          <div><strong>الاسم:</strong> ${escapeHtml(e.name)}</div>
+          <div><strong>القسم:</strong> ${escapeHtml(e.section_name || 'عام')}</div>
+          <div><strong>تاريخ الطباعة:</strong> ${new Date().toISOString().slice(0, 10)}</div>
+          <div><strong>أيام الحضور:</strong> ${s.present_days}</div>
+          <div><strong>أيام الغياب:</strong> ${s.absent_days}</div>
+          <div><strong>إجمالي التأخير:</strong> ${(s.total_delay_minutes/60).toFixed(1)} س | <strong>الأوفرتايم:</strong> ${(s.total_overtime_minutes/60).toFixed(1)} س</div>
+        </div>
+        <h2>سجل الانضباط والإشادات (${d.disciplinary.length})</h2>
+        <table><thead><tr><th>التاريخ</th><th>النوع</th><th>العنوان</th><th>التفاصيل</th><th>الإجراء</th></tr></thead><tbody>
+        ${d.disciplinary.map(x => `<tr><td>${String(x.incident_date||'').slice(0,10)}</td><td>${discTypeLabel(x.record_type)}</td><td>${escapeHtml(x.title)}</td><td>${escapeHtml(x.reason)}</td><td>${escapeHtml(x.action_taken)}</td></tr>`).join('') || '<tr><td colspan="5">لا يوجد</td></tr>'}
+        </tbody></table>
+        <h2>العُهد المسجّلة (${d.custody.length})</h2>
+        <table><thead><tr><th>العهدة</th><th>الرقم التسلسلي</th><th>تاريخ التسليم</th><th>الحالة</th></tr></thead><tbody>
+        ${d.custody.map(c => `<tr><td>${escapeHtml(c.item_name)}</td><td>${escapeHtml(c.serial_number||'-')}</td><td>${String(c.handed_date||'').slice(0,10)}</td><td>${c.status === 'returned' ? 'تم الإرجاع' : c.status === 'damaged' ? 'تالفة' : 'مسلّمة'}</td></tr>`).join('') || '<tr><td colspan="4">لا يوجد</td></tr>'}
+        </tbody></table>
+        </body></html>
+      `);
+      w.document.close();
+      setTimeout(() => w.print(), 350);
+    }
+
+    // =========================================================================
+    // TAB 3: Disciplinary Records
+    // =========================================================================
+    function discTypeLabel(t) {
+      return { warning: 'إنذار إداري', notice: 'لفت نظر', violation: 'مخالفة', deduction: 'جزاء إداري', praise: 'إشادة وتقدير' }[t] || t;
+    }
+
+    function formatDiscType(t) {
+      if (t === 'praise') return '<span class="u-pill u-pill-pos"><i class="fa-solid fa-award"></i> إشادة وتقدير</span>';
+      if (t === 'warning' || t === 'deduction') return `<span class="u-pill u-pill-neg"><i class="fa-solid fa-gavel"></i> ${discTypeLabel(t)}</span>`;
+      return `<span class="u-pill u-pill-warn"><i class="fa-solid fa-circle-exclamation"></i> ${discTypeLabel(t)}</span>`;
+    }
+
+    async function loadDisciplinaryList() {
+      const empId = document.getElementById('discFilterEmp').value;
+      const recType = document.getElementById('discFilterType').value;
+      const qs = new URLSearchParams();
+      if (empId) qs.set('employee_id', empId);
+      if (recType) qs.set('record_type', recType);
+
+      const res = await fetch('/api/hr/disciplinary?' + qs.toString());
+      const rows = await res.json();
+      const tbody = document.getElementById('disciplinaryTableBody');
+
+      if (!rows || !rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--u-text-muted);">لا توجد سجلات مسجّلة</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${String(r.incident_date || '').slice(0, 10)}</td>
+          <td style="font-weight:600;">${escapeHtml(r.employee_name)}<br><small style="color:var(--u-text-muted);">${escapeHtml(r.section_name || '')}</small></td>
+          <td>${formatDiscType(r.record_type)}</td>
+          <td>
+            <div style="font-weight:600;">${escapeHtml(r.title)}</div>
+            ${r.reason ? `<div style="font-size:12px; color:var(--u-text-secondary); margin-top:2px;">${escapeHtml(r.reason)}</div>` : ''}
+          </td>
+          <td>${escapeHtml(r.action_taken || '-')}</td>
+          <td>${r.acknowledged ? '<span class="u-pill u-pill-pos">اطّلع الموظف</span>' : '<span class="u-pill u-pill-muted">بانتظار الاطلاع</span>'}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick='printDisciplinaryLetter(${JSON.stringify(r).replace(/'/g, "&apos;")})' title="طباعة خطاب رسمي">
+                <i class="fa-solid fa-print"></i>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteDisciplinary(${r.id})" title="حذف">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function submitDisciplinary(e) {
+      e.preventDefault();
+      const payload = {
+        employee_id: document.getElementById('discEmpId').value,
+        record_type: document.getElementById('discType').value,
+        severity: document.getElementById('discSeverity').value,
+        incident_date: document.getElementById('discDate').value,
+        title: document.getElementById('discTitle').value.trim(),
+        reason: document.getElementById('discReason').value.trim(),
+        action_taken: document.getElementById('discAction').value.trim()
+      };
+      const res = await fetch('/api/hr/disciplinary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return notify(data.message || 'خطأ في الحفظ', 'error');
+      notify(data.message, 'success');
+      e.target.reset();
+      document.getElementById('discDate').value = new Date().toISOString().slice(0, 10);
+      loadDisciplinaryList();
+      loadHrSummary();
+    }
+
+    async function deleteDisciplinary(id) {
+      if (!confirm('هل أنت متأكد من حذف هذا السجل؟')) return;
+      await fetch(`/api/hr/disciplinary/${id}`, { method: 'DELETE' });
+      loadDisciplinaryList();
+      loadHrSummary();
+    }
+
+    function printDisciplinaryLetter(rec) {
+      const workshop = APP_CONFIG.getWorkshopName();
+      const isPraise = rec.record_type === 'praise';
+      const w = window.open('', '_blank');
+      w.document.write(`
+        <html lang="ar" dir="rtl"><head><title>خطاب رسمي - ${escapeHtml(rec.employee_name)}</title>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+        <style>
+          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 40px; color: #171717; line-height: 1.85; max-width: 780px; margin: 0 auto; }
+          .head { display:flex; justify-content:space-between; border-bottom:2px solid #171717; padding-bottom:14px; margin-bottom:28px; }
+          .badge { display:inline-block; padding:4px 14px; border:1px solid #171717; border-radius:6px; font-weight:600; font-size:15px; }
+          .box { border:1px solid #d4d4d8; border-radius:8px; padding:16px 20px; margin:18px 0; background:#fafafa; }
+          .sigs { display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-top:64px; text-align:center; }
+          .sig-line { border-top:1px solid #525252; margin-top:46px; padding-top:8px; font-weight:600; }
+        </style></head><body>
+        <div class="head">
+          <div><div style="font-size:20px; font-weight:600;">${escapeHtml(workshop)}</div><div style="font-size:13px; color:#525252;">الإدارة العامة وشؤون الموظفين</div></div>
+          <div style="text-align:left; font-size:13px;"><div>التاريخ: ${String(rec.incident_date||'').slice(0,10)}</div><div>المرجع: HR-${rec.id}</div></div>
+        </div>
+        <div style="text-align:center; margin-bottom:24px;"><span class="badge">${discTypeLabel(rec.record_type)}</span></div>
+        <p><strong>السيد / ${escapeHtml(rec.employee_name)}</strong> — قسم: ${escapeHtml(rec.section_name || 'عام')}</p>
+        <p>${isPraise ? 'تتقدم الإدارة بالشكر والتقدير لجهودكم المميزة والانضباط الوظيفي، وذلك استناداً إلى:' : 'تود الإدارة إشعاركم رسمياً بما يلي وذلك حرصاً على سير العمل والانضباط الوظيفي:'}</p>
+        <div class="box">
+          <div><strong>الموضوع:</strong> ${escapeHtml(rec.title)}</div>
+          ${rec.reason ? `<div style="margin-top:8px;"><strong>التفاصيل:</strong> ${escapeHtml(rec.reason)}</div>` : ''}
+          ${rec.action_taken ? `<div style="margin-top:8px;"><strong>القرار / الإجراء الإداري:</strong> ${escapeHtml(rec.action_taken)}</div>` : ''}
+        </div>
+        <p>${isPraise ? 'نتمنى لكم دوام التوفيق والنجاح.' : 'نأمل الالتزام التام بالتعليمات والأنظمة المعتمدة تفادياً لأي إجراءات إدارية لاحقة.'}</p>
+        <div class="sigs">
+          <div><div class="sig-line">توقيع المدير العام</div></div>
+          <div><div class="sig-line">توقيع الموظف بالعلم والاستلام</div></div>
+        </div>
+        </body></html>
+      `);
+      w.document.close();
+      setTimeout(() => w.print(), 350);
+    }
+
+    // =========================================================================
+    // TAB 4: Announcements
+    // =========================================================================
+    async function loadAnnouncementsList() {
+      const res = await fetch('/api/hr/announcements');
+      const list = await res.json();
+      const el = document.getElementById('announcementsListContainer');
+      if (!list || !list.length) {
+        el.innerHTML = '<div style="text-align:center; padding:24px; color:var(--u-text-muted);">لا توجد تعميمات منشورة بعد</div>';
+        return;
+      }
+
+      el.innerHTML = list.map(a => {
+        const prioBadge = a.priority === 'urgent' ? '<span class="u-pill u-pill-neg">عاجل</span>'
+          : a.priority === 'important' ? '<span class="u-pill u-pill-warn">مهم</span>'
+          : '<span class="u-pill u-pill-muted">عادي</span>';
+        const readNames = (a.readers || []).map(r => escapeHtml(r.employee_name)).join('، ') || 'لا أحد بعد';
+        const unreadNames = (a.unread_names || []).map(escapeHtml).join('، ') || 'الجميع اطّلع';
+        return `
+          <div class="ann-card">
+            <div class="ann-card-top">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong style="font-size:15px;">${escapeHtml(a.title)}</strong>
+                  ${prioBadge}
+                  <span class="u-pill u-pill-accent">${a.target_section_name ? 'قسم: ' + escapeHtml(a.target_section_name) : 'جميع الموظفين'}</span>
+                </div>
+                <div style="font-size:12px; color:var(--u-text-muted); margin-top:4px;">${String(a.created_at || '').slice(0, 16)}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="u-pill u-pill-pos"><i class="fa-solid fa-eye"></i> اطّلع ${a.read_count} / ${a.target_count}</span>
+                <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteAnnouncement(${a.id})" title="حذف">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+            <div style="font-size:13.5px; color:var(--u-text-primary); white-space:pre-line; line-height:1.7;">${escapeHtml(a.body)}</div>
+            <div class="ann-readers">
+              <div><strong style="color:var(--u-pos);">قرأ وأكّد الاطلاع:</strong> ${readNames}</div>
+              <div><strong style="color:var(--u-warn);">لم يطّلع بعد:</strong> ${unreadNames}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitAnnouncement(e) {
+      e.preventDefault();
+      const res = await fetch('/api/hr/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: document.getElementById('annTitle').value.trim(),
+          body: document.getElementById('annBody').value.trim(),
+          target_section_id: document.getElementById('annSectionId').value || null,
+          priority: document.getElementById('annPriority').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return notify(data.message || 'خطأ', 'error');
+      notify(data.message, 'success');
+      e.target.reset();
+      loadAnnouncementsList();
+      loadHrSummary();
+    }
+
+    async function deleteAnnouncement(id) {
+      if (!confirm('حذف هذا التعميم؟')) return;
+      await fetch(`/api/hr/announcements/${id}`, { method: 'DELETE' });
+      loadAnnouncementsList();
+      loadHrSummary();
+    }
+
+    // =========================================================================
+    // TAB 5: Expiring Documents
+    // =========================================================================
+    async function loadExpiringDocuments() {
+      const res = await fetch('/api/hr/documents/expiring');
+      const docs = await res.json();
+      const tbody = document.getElementById('docsExpiryTableBody');
+      if (!docs || !docs.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--u-text-muted);">لا توجد وثائق مرفوعة للموظفين</td></tr>';
+        return;
+      }
+
+      const typeNames = { sick_leave: 'سكليف/مرضية', national_id: 'هوية/إقامة', driving_license: 'رخصة قيادة', expense_invoice: 'فاتورة', certificate: 'شهادة', other: 'مستند' };
+      tbody.innerHTML = docs.map(d => {
+        const expBadge = d.expiry_status === 'expired' ? `<span class="u-pill u-pill-neg">منتهية منذ ${Math.abs(d.days_remaining)} يوم</span>`
+          : d.expiry_status === 'critical' ? `<span class="u-pill u-pill-neg">تنتهي خلال ${d.days_remaining} يوم</span>`
+          : d.expiry_status === 'soon' ? `<span class="u-pill u-pill-warn">تنتهي خلال ${d.days_remaining} يوم</span>`
+          : d.expiry_status === 'valid' ? `<span class="u-pill u-pill-pos">سارية (${d.days_remaining} يوم)</span>`
+          : '<span class="u-pill u-pill-muted">بدون تاريخ</span>';
+        const val = d.expiry_date ? String(d.expiry_date).slice(0, 10) : '';
+        return `
+          <tr>
+            <td style="font-weight:600;">${escapeHtml(d.employee_name)}</td>
+            <td>${escapeHtml(d.section_name || 'عام')}</td>
+            <td>${typeNames[d.document_type] || d.document_type}</td>
+            <td>${escapeHtml(d.title)}</td>
+            <td>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="date" id="docExp_${d.id}" value="${val}" style="width:145px; padding:5px 8px; font-size:12.5px; margin:0;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="saveDocExpiry(${d.id})" title="حفظ تاريخ الانتهاء"><i class="fa-solid fa-check"></i></button>
+              </div>
+            </td>
+            <td>${expBadge}</td>
+            <td><a href="/${escapeHtml(d.file_path)}" target="_blank" class="btn btn-secondary btn-sm"><i class="fa-solid fa-eye"></i> عرض</a></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function saveDocExpiry(id) {
+      const val = document.getElementById(`docExp_${id}`).value;
+      const res = await fetch(`/api/hr/documents/${id}/expiry`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiry_date: val || null })
+      });
+      if (res.ok) {
+        notify('تم تحديث تاريخ انتهاء الوثيقة', 'success');
+        loadExpiringDocuments();
+        loadHrSummary();
+      }
+    }
+
+    // =========================================================================
+    // TAB 6: Custody
+    // =========================================================================
+    function formatCustodyStatus(st) {
+      if (st === 'returned') return '<span class="u-pill u-pill-pos">تم الإرجاع</span>';
+      if (st === 'damaged') return '<span class="u-pill u-pill-neg">تالفة / مفقودة</span>';
+      return '<span class="u-pill u-pill-accent">في عهدة الموظف</span>';
+    }
+
+    async function loadCustodyList() {
+      const empId = document.getElementById('custFilterEmp').value;
+      const st = document.getElementById('custFilterStatus').value;
+      const qs = new URLSearchParams();
+      if (empId) qs.set('employee_id', empId);
+      if (st) qs.set('status', st);
+
+      const res = await fetch('/api/hr/custody?' + qs.toString());
+      const rows = await res.json();
+      const tbody = document.getElementById('custodyTableBody');
+      if (!rows || !rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--u-text-muted);">لا توجد عُهد مسجّلة</td></tr>';
+        return;
+      }
+
+      const catNames = { device: 'جهاز فحص', tools: 'عدة وأدوات', phone: 'جوال/شريحة', uniform: 'زي رسمي', keys: 'مفاتيح', other: 'أخرى' };
+      tbody.innerHTML = rows.map(c => `
+        <tr>
+          <td style="font-weight:600;">${escapeHtml(c.employee_name)}</td>
+          <td><strong>${escapeHtml(c.item_name)}</strong>${c.condition_note ? `<br><small style="color:var(--u-text-muted);">${escapeHtml(c.condition_note)}</small>` : ''}</td>
+          <td>${catNames[c.item_category] || c.item_category}</td>
+          <td><span class="atenza-code-tag">${escapeHtml(c.serial_number || '-')}</span></td>
+          <td>${String(c.handed_date || '').slice(0, 10)}${c.returned_date ? `<br><small style="color:var(--u-pos);">إرجاع: ${String(c.returned_date).slice(0, 10)}</small>` : ''}</td>
+          <td>${formatCustodyStatus(c.status)}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              ${c.status === 'assigned' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="markCustodyReturned(${c.id})" title="تسجيل إرجاع العهدة"><i class="fa-solid fa-rotate-left"></i> إرجاع</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick='printCustodyForm(${JSON.stringify(c).replace(/'/g, "&apos;")})' title="طباعة محضر استلام/إخلاء طرف"><i class="fa-solid fa-print"></i></button>
+              <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteCustody(${c.id})" title="حذف"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function submitCustody(e) {
+      e.preventDefault();
+      const res = await fetch('/api/hr/custody', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          employee_id: document.getElementById('custEmpId').value,
+          item_name: document.getElementById('custName').value.trim(),
+          item_category: document.getElementById('custCategory').value,
+          serial_number: document.getElementById('custSerial').value.trim(),
+          condition_note: document.getElementById('custCondition').value.trim(),
+          handed_date: document.getElementById('custDate').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return notify(data.message || 'خطأ', 'error');
+      notify(data.message, 'success');
+      e.target.reset();
+      document.getElementById('custDate').value = new Date().toISOString().slice(0, 10);
+      loadCustodyList();
+      loadHrSummary();
+    }
+
+    async function markCustodyReturned(id) {
+      if (!confirm('تأكيد استلام وإرجاع هذه العهدة من الموظف؟')) return;
+      await fetch(`/api/hr/custody/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'returned' })
+      });
+      notify('تم تسجيل إرجاع العهدة بنجاح', 'success');
+      loadCustodyList();
+      loadHrSummary();
+    }
+
+    async function deleteCustody(id) {
+      if (!confirm('حذف سجل العهدة؟')) return;
+      await fetch(`/api/hr/custody/${id}`, { method: 'DELETE' });
+      loadCustodyList();
+      loadHrSummary();
+    }
+
+    function printCustodyForm(c) {
+      const workshop = APP_CONFIG.getWorkshopName();
+      const isRet = c.status === 'returned';
+      const w = window.open('', '_blank');
+      w.document.write(`
+        <html lang="ar" dir="rtl"><head><title>محضر عهدة - ${escapeHtml(c.employee_name)}</title>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+        <style>
+          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 40px; color: #171717; line-height: 1.85; max-width: 760px; margin: 0 auto; }
+          .head { display:flex; justify-content:space-between; border-bottom:2px solid #171717; padding-bottom:12px; margin-bottom:24px; }
+          table { width:100%; border-collapse:collapse; margin:20px 0; }
+          th, td { border:1px solid #d4d4d8; padding:10px 14px; text-align:right; }
+          th { background:#f4f4f5; width:30%; }
+          .sigs { display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-top:64px; text-align:center; }
+          .sig-line { border-top:1px solid #525252; margin-top:46px; padding-top:8px; font-weight:600; }
+        </style></head><body>
+        <div class="head">
+          <div><strong style="font-size:20px;">${escapeHtml(workshop)}</strong><div style="font-size:13px; color:#525252;">إدارة العُهد والأدوات</div></div>
+          <div style="font-size:13px;">التاريخ: ${new Date().toISOString().slice(0, 10)}</div>
+        </div>
+        <h2 style="text-align:center;">${isRet ? 'محضر إخلاء طرف وإرجاع عهدة' : 'محضر استلام عهدة عمل'}</h2>
+        <table>
+          <tr><th>اسم الموظف</th><td>${escapeHtml(c.employee_name)} (${escapeHtml(c.section_name || 'عام')})</td></tr>
+          <tr><th>العهدة / الأداة</th><td>${escapeHtml(c.item_name)}</td></tr>
+          <tr><th>الرقم التسلسلي</th><td>${escapeHtml(c.serial_number || 'غير محدد')}</td></tr>
+          <tr><th>الحالة</th><td>${escapeHtml(c.condition_note || 'سليمة')}</td></tr>
+          <tr><th>تاريخ التسليم</th><td>${String(c.handed_date || '').slice(0, 10)}</td></tr>
+          ${isRet ? `<tr><th>تاريخ الإرجاع</th><td>${String(c.returned_date || '').slice(0, 10)}</td></tr>` : ''}
+        </table>
+        <p>${isRet ? 'أقرّ باستلام العهدة الموضحة أعلاه وإخلاء طرف الموظف منها.' : 'أقرّ أنا الموقّع أدناه باستلام العهدة الموضحة أعلاه سليمة وأتعهد بالمحافظة عليها وإرجاعها عند الطلب أو عند انتهاء العمل.'}</p>
+        <div class="sigs">
+          <div><div class="sig-line">توقيع الموظف المستلم</div></div>
+          <div><div class="sig-line">توقيع مسؤول العهدة / المدير</div></div>
+        </div>
+        </body></html>
+      `);
+      w.document.close();
+      setTimeout(() => w.print(), 350);
+    }
+
+    document.addEventListener('DOMContentLoaded', initHrPage);
+  </script>
+</body>
+
+</html>

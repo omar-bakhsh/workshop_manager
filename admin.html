@@ -17,7 +17,7 @@
     <script src="toast_helpers.js?v=5.0"></script>
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js?v=2.2"></script>
-    <script src="public/js/app-config.js?v=5.6"></script>
+    <script src="public/js/app-config.js?v=6.0"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
@@ -67,6 +67,11 @@
                 <a href="#" class="nav-item" onclick="openAttendanceModal(); toggleMobileSidebar(false);" title="سجل الحضور والانصراف">
                     <span class="nav-icon"><i class="fa-solid fa-calendar-check"></i></span>
                     <span>سجل الحضور والانصراف</span>
+                </a>
+                <a href="hr_manager.html" class="nav-item" title="الانضباط الإداري وملف الموظف (HR)">
+                    <span class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>
+                    <span>الانضباط وملف الموظف (HR)</span>
+                    <span id="hrAlertBadge" class="badge-status badge-status-danger" style="display:none; margin-right:auto; padding:2px 7px; font-size:11px; border-radius:12px;">0</span>
                 </a>
                 <a href="#" class="nav-item" onclick="toggleAdminChat(); toggleMobileSidebar(false);" title="دردشة الموظفين المباشرة">
                     <span class="nav-icon"><i class="fa-solid fa-comments"></i></span>
@@ -693,6 +698,12 @@
                         <div id="attStatNetHoursLabel" style="font-size:11px; color:#3b82f6; font-weight: 600;">متوازن</div>
                     </div>
 
+                    <div style="background:#fef2f2; border:1px solid #fecaca; padding:10px 12px; border-radius:12px;">
+                        <div style="font-size:11.5px; font-weight: 600; color:#991b1b;"><i class="fa-solid fa-user-xmark"></i> أيام الغياب</div>
+                        <div id="attStatAbsences" style="font-size:16px; font-weight: 600; color:#dc2626; margin-top:2px;">0 يوم</div>
+                        <div style="font-size:11px; color:#b91c1c; font-weight: 500;">بدون بصمة / غير مبرر</div>
+                    </div>
+
                     <div style="background:#faf5ff; border:1px solid #e9d5ff; padding:10px 12px; border-radius:12px;">
                         <div style="font-size:11.5px; font-weight: 600; color:#6b21a8;"><i class="fa-solid fa-coins"></i> صافي الأثر المالي</div>
                         <div id="attStatNetImpact" style="font-size:16px; font-weight: 600; color:var(--u-text-primary); margin-top:2px;">0 ﷼</div>
@@ -705,11 +716,14 @@
                     <div style="font-size:12.5px; font-weight: 600; color:var(--text-dark);">
                         <span>سجلات الحضور (<span id="attRecordCount">0</span> سجل):</span>
                     </div>
-                    <div style="display:flex; gap:8px;">
-                        <button class="btn btn-success" style="padding:6px 13px; font-size:12px; background:#10b981; border:none; color:white; border-radius:8px; font-weight: 600; cursor:pointer;" onclick="exportAttendanceToExcel()">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a href="hr_manager.html?tab=attendance" class="btn btn-primary" style="padding:6px 13px; font-size:12px; border-radius:8px; font-weight: 600; text-decoration:none;">
+                            <i class="fa-solid fa-file-arrow-up"></i> استيراد إكسل البصمة
+                        </a>
+                        <button class="btn btn-success" style="padding:6px 13px; font-size:12px; background:#16a34a; border:none; color:white; border-radius:8px; font-weight: 600; cursor:pointer;" onclick="exportAttendanceToExcel()">
                             <i class="fa-solid fa-file-excel"></i> تصدير إكسل
                         </button>
-                        <button class="btn btn-primary" style="padding:6px 13px; font-size:12px; background:#4f46e5; border:none; color:white; border-radius:8px; font-weight: 600; cursor:pointer;" onclick="printAttendanceReport()">
+                        <button class="btn btn-primary" style="padding:6px 13px; font-size:12px; background:#1d4ed8; border:none; color:white; border-radius:8px; font-weight: 600; cursor:pointer;" onclick="printAttendanceReport()">
                             <i class="fa-solid fa-print"></i> طباعة تقرير PDF
                         </button>
                     </div>
@@ -955,6 +969,6 @@
             if (modal) modal.style.display = 'flex';
         }
     </script>
-    <script src="public/js/admin.js?v=7.6"></script>
+    <script src="public/js/admin.js?v=7.7"></script>
 </body>
 </html>

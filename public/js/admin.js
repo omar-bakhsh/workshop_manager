@@ -282,6 +282,7 @@ function renderSections() {
                                     <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap;">
                                         <button class="action-btn-pill" style="background:#f0fdf4; color:var(--success);" onclick="openIncomeModal(${emp.id})" title="إيداع دخل"><i class="fa-solid fa-sack-dollar"></i></button>
                                         <button class="action-btn-pill" style="background:#fffbeb; color:var(--warning);" onclick="openWithdrawalModal(${emp.id})" title="تسجيل سحب"><i class="fa-solid fa-credit-card"></i></button>
+                                        <a class="action-btn-pill" style="background:#eef2ff; color:var(--primary); text-decoration:none; display:inline-flex; align-items:center; justify-content:center;" href="hr_manager.html?employee_id=${emp.id}" title="ملف الموظف والانضباط (HR)"><i class="fa-solid fa-id-badge"></i></a>
                                         <button class="action-btn-pill" style="background:#f0f9ff; color:var(--primary);" onclick="openEditModal(${emp.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
                                         <button class="action-btn-pill" style="background:#fef2f2; color:var(--danger);" onclick="deleteEmployee(${emp.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
                                     </div>
@@ -756,21 +757,27 @@ async function loadAttendanceReport(type = 'range') {
         let totalOvertimeMinutes = 0;
         let totalDelayDeduction = 0;
         let totalOvertimeBonus = 0;
+        let totalAbsentDays = 0;
 
         tbody.innerHTML = currentAttendanceData.map(row => {
+            const isAbsent = row.status === 'absent' || (!row.check_in && !row.check_out && row.status !== 'leave');
+            const isLeave = row.status === 'leave';
+            const isIncomplete = row.status === 'incomplete';
+            if (isAbsent) totalAbsentDays++;
+
             const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
             const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
             const cleanDate = row.date ? String(row.date).split('T')[0].split(' ')[0] : '---';
 
-            let delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
-            const overtimeMin = parseFloat(row.overtime_minutes || 0);
+            let delayMin = (isAbsent || isLeave) ? 0 : (parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0));
+            const overtimeMin = (isAbsent || isLeave) ? 0 : parseFloat(row.overtime_minutes || 0);
 
             // احتساب التأخير من وقت الحضور والوردية في حال لم تكن مسجلة
-            if (delayMin === 0 && checkIn !== '---' && row.shift_start) {
+            if (!isAbsent && !isLeave && delayMin === 0 && checkIn !== '---' && row.shift_start) {
                 const [ch, cm] = checkIn.split(':').map(Number);
                 const [sh, sm] = String(row.shift_start).split(':').map(Number);
                 const diff = (ch * 60 + cm) - (sh * 60 + sm);
-                if (diff > 0) delayMin = diff;
+                if (diff > 5) delayMin = diff;
             }
             
             totalDelayMinutes += delayMin;
@@ -787,35 +794,49 @@ async function loadAttendanceReport(type = 'range') {
             totalDelayDeduction += delayDeduction;
             totalOvertimeBonus += overtimeBonus;
 
-            let netBadge = '<span style="color:#64748b; font-weight:700;">-</span>';
-            if (salary > 0) {
+            let netBadge = '<span style="color:#64748b; font-weight:600;">-</span>';
+            if (isAbsent) {
+                netBadge = '<span style="color:#dc2626; font-weight:600;">غياب</span>';
+            } else if (isLeave) {
+                netBadge = '<span style="color:#1d4ed8; font-weight:600;">إجازة</span>';
+            } else if (salary > 0) {
                 if (netFinancial > 0.5) {
-                    netBadge = `<span style="color:#16a34a; font-weight:800;">+${netFinancial.toFixed(1)} ﷼</span>`;
+                    netBadge = `<span style="color:#16a34a; font-weight:600;">+${netFinancial.toFixed(1)} ﷼</span>`;
                 } else if (netFinancial < -0.5) {
-                    netBadge = `<span style="color:#dc2626; font-weight:800;">-${Math.abs(netFinancial).toFixed(1)} ﷼</span>`;
+                    netBadge = `<span style="color:#dc2626; font-weight:600;">-${Math.abs(netFinancial).toFixed(1)} ﷼</span>`;
                 } else {
-                    netBadge = `<span style="color:#0284c7; font-weight:700;">0.0 ﷼</span>`;
+                    netBadge = `<span style="color:#0284c7; font-weight:600;">0.0 ﷼</span>`;
                 }
             } else {
                 netBadge = '<span style="color:#94a3b8; font-size:11px;">(راتب غير محدد)</span>';
             }
 
+            const statusBadge = isAbsent
+                ? '<span class="badge-status badge-status-danger">غائب</span>'
+                : isLeave
+                    ? '<span class="badge-status badge-status-info">إجازة معتمدة</span>'
+                    : isIncomplete
+                        ? `<span class="badge-status badge-status-warning" title="${row.notes || 'بصمة ناقصة'}">بصمة ناقصة</span>`
+                        : delayMin > 0
+                            ? '<span class="badge-status badge-status-warning">متأخر</span>'
+                            : '<span class="badge-status badge-status-success">حاضر</span>';
+
             return `
-                <tr>
-                    <td style="font-weight:700;">${cleanDate}</td>
-                    <td style="font-weight:800; color:#1e293b;">${row.employee_name}</td>
-                    <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700; color:#475569;">${row.section_name || 'عام'}</span></td>
+                <tr style="${isAbsent ? 'background:rgba(220,38,38,0.04);' : ''}">
+                    <td style="font-weight:600;">${cleanDate}</td>
+                    <td style="font-weight:600; color:var(--text-dark);">${row.employee_name}</td>
+                    <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:600; color:#475569;">${row.section_name || 'عام'}</span></td>
                     <td style="font-size:11px; color:#64748b;">${row.shift_start || '08:30'}-${row.shift_end || '17:30'}</td>
-                    <td dir="ltr" style="font-weight:700; color:${row.check_in ? '#059669' : '#dc2626'}">${checkIn}</td>
-                    <td dir="ltr" style="font-weight:700; color:#475569;">${checkOut}</td>
-                    <td style="color:${delayMin > 0 ? '#dc2626' : '#64748b'}; font-weight:700;">${(delayMin/60).toFixed(1)} س</td>
-                    <td style="color:${overtimeMin > 0 ? '#16a34a' : '#64748b'}; font-weight:700;">${(overtimeMin/60).toFixed(1)} س</td>
+                    <td dir="ltr" style="font-weight:600; color:${row.check_in ? '#059669' : '#dc2626'}">${checkIn}</td>
+                    <td dir="ltr" style="font-weight:600; color:#475569;">${checkOut}</td>
+                    <td style="color:${delayMin > 0 ? '#dc2626' : '#64748b'}; font-weight:600;">${(delayMin/60).toFixed(1)} س</td>
+                    <td style="color:${overtimeMin > 0 ? '#16a34a' : '#64748b'}; font-weight:600;">${(overtimeMin/60).toFixed(1)} س</td>
                     <td>${netBadge}</td>
-                    <td><span class="badge-status badge-status-${row.check_in ? 'success' : 'danger'}">${row.check_in ? 'حاضر' : 'غائب'}</span></td>
+                    <td>${statusBadge}</td>
                 </tr>`;
         }).join('');
 
-        updateAttendanceSummaryCards(totalDelayMinutes, totalOvertimeMinutes, totalDelayDeduction, totalOvertimeBonus);
+        updateAttendanceSummaryCards(totalDelayMinutes, totalOvertimeMinutes, totalDelayDeduction, totalOvertimeBonus, totalAbsentDays);
 
     } catch (e) { 
         console.error(e);
@@ -823,11 +844,14 @@ async function loadAttendanceReport(type = 'range') {
     }
 }
 
-function updateAttendanceSummaryCards(delayMin, overtimeMin, delayDeduction, overtimeBonus) {
+function updateAttendanceSummaryCards(delayMin, overtimeMin, delayDeduction, overtimeBonus, absentDays = 0) {
     const delayHours = (delayMin / 60);
     const overtimeHours = (overtimeMin / 60);
     const netHours = overtimeHours - delayHours;
     const netFinancial = overtimeBonus - delayDeduction;
+
+    const elAbs = document.getElementById('attStatAbsences');
+    if (elAbs) elAbs.textContent = `${absentDays} يوم`;
 
     const elDelayH = document.getElementById('attStatDelayHours');
     const elDelayD = document.getElementById('attStatDelayDeduction');
@@ -2120,6 +2144,21 @@ function toggleAdminDarkMode() {
 window.togglePrivacyBlur = togglePrivacyBlur;
 window.toggleAdminDarkMode = toggleAdminDarkMode;
 
+async function loadHrAlertBadge() {
+    try {
+        const res = await fetch('/api/hr/summary');
+        if (!res.ok) return;
+        const d = await res.json();
+        const badge = document.getElementById('hrAlertBadge');
+        if (badge) {
+            const cnt = Number(d.alerts_total || 0);
+            badge.textContent = cnt;
+            badge.style.display = cnt > 0 ? 'inline-block' : 'none';
+        }
+    } catch (_) {}
+}
+
 // Initialize!
 init();
+loadHrAlertBadge();
 

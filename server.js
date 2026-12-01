@@ -1536,7 +1536,7 @@ app.put('/api/leave-requests/:id', async (req, res) => {
 // رفع مستند / سكليف من الموظف
 app.post('/api/employee/documents', uploadDocument.single('file'), async (req, res) => {
     try {
-        const { employee_id, document_type, title, notes } = req.body;
+        const { employee_id, document_type, title, notes, expiry_date } = req.body;
         if (!employee_id || !title) {
             return res.status(400).json({ message: 'معرف الموظف وعنوان المستند مطلوبان' });
         }
@@ -1550,9 +1550,9 @@ app.post('/api/employee/documents', uploadDocument.single('file'), async (req, r
         const mimeType = req.file.mimetype;
 
         const result = await dbRun(`
-            INSERT INTO employee_documents (employee_id, document_type, title, notes, file_path, file_name, file_size, mime_type, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
-        `, [employee_id, document_type || 'other', title, notes || '', filePath, fileName, fileSize, mimeType]);
+            INSERT INTO employee_documents (employee_id, document_type, title, notes, file_path, file_name, file_size, mime_type, status, expiry_date)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+        `, [employee_id, document_type || 'other', title, notes || '', filePath, fileName, fileSize, mimeType, expiry_date || null]);
 
         // إشعار للإدارة
         const emp = await dbGet('SELECT name FROM employees WHERE id = ?', [employee_id]);
@@ -2299,7 +2299,10 @@ app.get('/api/attendance/report', async (req, res) => {
                 COALESCE(a.overtime_minutes, 0) AS overtime_minutes,
                 COALESCE(a.total_hours, 0) AS total_hours,
                 COALESCE(a.shift_start, s.shift_start, '08:30') AS shift_start,
-                COALESCE(a.shift_end, s.shift_end, '17:30') AS shift_end
+                COALESCE(a.shift_end, s.shift_end, '17:30') AS shift_end,
+                COALESCE(a.source, 'app') AS source,
+                a.notes,
+                a.biometric_code
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
             LEFT JOIN attendance a ON e.id = a.employee_id
@@ -3884,6 +3887,12 @@ app.get('/api/clients/export', async (req, res) => {
         res.status(500).json({ message: "خطأ في تصدير ملف العملاء: " + error.message });
     }
 });
+
+// ==========================
+// 👥 نظام الانضباط الإداري وملف الموظف (HR) واستيراد إكسل البصمة
+// ==========================
+const { router: hrRouter } = require('./server_parts/hr');
+app.use('/api', hrRouter);
 
 // ==========================
 // 🧩 تشغيل السيرفر

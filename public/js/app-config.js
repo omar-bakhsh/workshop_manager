@@ -409,6 +409,9 @@
                     <a href="employees_manager.html" class="nav-bar-link ${activePage === 'employees_manager.html' ? 'active' : ''}">
                         <span><i class="fa-solid fa-user-tie"></i></span> <span>الموظفين</span>
                     </a>
+                    <a href="hr_manager.html" class="nav-bar-link ${activePage === 'hr_manager.html' ? 'active' : ''}">
+                        <span><i class="fa-solid fa-user-shield"></i></span> <span>الانضباط و HR</span>
+                    </a>
                     <a href="services_manager.html" class="nav-bar-link ${activePage === 'services_manager.html' ? 'active' : ''}">
                         <span><i class="fa-solid fa-screwdriver-wrench"></i></span> <span>الخدمات</span>
                     </a>

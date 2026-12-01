@@ -2932,6 +2932,504 @@
     body.dark-mode .bottom-nav .nav-item.active {
       color: #60a5fa !important;
     }
+
+    /* ============ HR Announcements & Discipline Integration ============ */
+    .hr-ann-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .hr-ann-card {
+      background: var(--surface, #ffffff);
+      border: 1px solid var(--border-color, #e2e8f0);
+      border-right: 4px solid #1d4ed8;
+      border-radius: 14px;
+      padding: 13px 15px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .hr-ann-card.priority-urgent {
+      border-right-color: #dc2626;
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+    .hr-ann-card.priority-important {
+      border-right-color: #d97706;
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+    body.dark-mode .hr-ann-card {
+      background: #162033;
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    body.dark-mode .hr-ann-card.priority-urgent {
+      background: rgba(220, 38, 38, 0.12);
+      border-color: rgba(248, 113, 113, 0.3);
+      border-right-color: #ef4444;
+    }
+    body.dark-mode .hr-ann-card.priority-important {
+      background: rgba(217, 119, 6, 0.12);
+      border-color: rgba(251, 191, 36, 0.28);
+      border-right-color: #f59e0b;
+    }
+    .hr-ann-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .hr-ann-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main, #0f172a);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .hr-ann-body {
+      font-size: 13px;
+      color: var(--text-muted, #475569);
+      line-height: 1.65;
+      white-space: pre-line;
+      margin-bottom: 10px;
+    }
+    body.dark-mode .hr-ann-body {
+      color: #cbd5e1;
+    }
+    .hr-ann-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hr-ack-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: none;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .hr-ack-btn:hover {
+      background: #1e40af;
+    }
+    .hr-ack-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .hr-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 560px) {
+      .hr-mini-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    .hr-stat-tile {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    body.dark-mode .hr-stat-tile {
+      background: #1e293b;
+      border-color: rgba(148, 163, 184, 0.16);
+    }
+    .hr-stat-lbl {
+      font-size: 11.5px;
+      color: var(--text-muted, #64748b);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hr-stat-val {
+      font-size: 17px;
+      font-weight: 600;
+      font-family: 'IBM Plex Mono', 'IBM Plex Sans Arabic', sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main, #0f172a);
+    }
+    .hr-sub-tabs {
+      display: flex;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    body.dark-mode .hr-sub-tabs {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .hr-sub-tab {
+      flex: 1;
+      min-width: 96px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted, #475569);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .hr-sub-tab.active {
+      background: #ffffff;
+      color: #1d4ed8;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    body.dark-mode .hr-sub-tab {
+      color: #94a3b8;
+    }
+    body.dark-mode .hr-sub-tab.active {
+      background: #1e293b;
+      color: #60a5fa;
+    }
+    .hr-count-pill {
+      background: rgba(29, 78, 216, 0.12);
+      color: #1d4ed8;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    body.dark-mode .hr-count-pill {
+      background: rgba(96, 165, 250, 0.16);
+      color: #93c5fd;
+    }
+    .hr-list-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .hr-list-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    body.dark-mode .hr-list-item {
+      background: #1e293b;
+      border-color: rgba(148, 163, 184, 0.16);
+    }
+    .hr-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hr-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .hr-badge-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .hr-badge-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .hr-badge-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .hr-badge-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .hr-badge-slate { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    body.dark-mode .hr-badge-green { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3); }
+    body.dark-mode .hr-badge-amber { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    body.dark-mode .hr-badge-red { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    body.dark-mode .hr-badge-blue { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); }
+    body.dark-mode .hr-badge-slate { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.25); }
+    .hr-empty-note {
+      text-align: center;
+      padding: 18px 12px;
+      font-size: 13px;
+      color: var(--text-muted, #64748b);
+    }
+    .hr-stat-sub {
+      font-size: 11px;
+      color: var(--text-muted, #64748b);
+      font-family: 'IBM Plex Mono', 'IBM Plex Sans Arabic', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Monthly Attendance Calendar Grid */
+    .hr-cal-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hr-cal-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    body.dark-mode .hr-cal-toolbar {
+      background: #1e293b;
+      border-color: rgba(148, 163, 184, 0.16);
+    }
+    .hr-cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hr-cal-nav-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    body.dark-mode .hr-cal-nav-btn {
+      background: #0f172a;
+      border-color: rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+    }
+    .hr-cal-select {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    body.dark-mode .hr-cal-select {
+      background: #0f172a;
+      border-color: rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+    }
+    .hr-cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted, #475569);
+      align-items: center;
+    }
+    body.dark-mode .hr-cal-legend {
+      color: #cbd5e1;
+    }
+    .hr-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hr-legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .hr-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .hr-cal-weekday {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted, #64748b);
+      padding: 5px 2px;
+      background: #f1f5f9;
+      border-radius: 7px;
+    }
+    body.dark-mode .hr-cal-weekday {
+      background: #0f172a;
+      color: #94a3b8;
+    }
+    .hr-cal-pad {
+      min-height: 54px;
+      border-radius: 9px;
+      background: transparent;
+    }
+    .hr-cal-cell {
+      min-height: 58px;
+      border-radius: 9px;
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      padding: 4px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      cursor: pointer;
+      text-align: center;
+      font-family: inherit;
+      color: #0f172a;
+    }
+    body.dark-mode .hr-cal-cell {
+      background: #162033;
+      border-color: rgba(148, 163, 184, 0.18);
+      color: #f1f5f9;
+    }
+    .hr-cal-cell.selected {
+      box-shadow: 0 0 0 2px #1d4ed8;
+    }
+    .hr-cal-day-num {
+      font-size: 13px;
+      font-weight: 700;
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .hr-cal-tag {
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      font-family: 'IBM Plex Mono', 'IBM Plex Sans Arabic', sans-serif;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    /* Orange = Delay (تأخير) */
+    .hr-cal-cell.cal-delay {
+      background: #fff7ed;
+      border-color: #f97316;
+      color: #9a3412;
+    }
+    body.dark-mode .hr-cal-cell.cal-delay {
+      background: rgba(249, 115, 22, 0.18);
+      border-color: #fb923c;
+      color: #fed7aa;
+    }
+    /* Green = Overtime (أوفرتايم) */
+    .hr-cal-cell.cal-overtime {
+      background: #f0fdf4;
+      border-color: #16a34a;
+      color: #166534;
+    }
+    body.dark-mode .hr-cal-cell.cal-overtime {
+      background: rgba(22, 163, 74, 0.18);
+      border-color: #4ade80;
+      color: #bbf7d0;
+    }
+    /* Both Delay + Overtime on same day (Orange top + Green bottom) */
+    .hr-cal-cell.cal-both {
+      background: linear-gradient(180deg, #fff7ed 0%, #fff7ed 50%, #f0fdf4 50%, #f0fdf4 100%);
+      border-color: #f97316;
+      border-bottom-color: #16a34a;
+      border-top-width: 2.5px;
+      border-bottom-width: 2.5px;
+      color: #0f172a;
+    }
+    body.dark-mode .hr-cal-cell.cal-both {
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.22) 0%, rgba(249, 115, 22, 0.22) 50%, rgba(22, 163, 74, 0.22) 50%, rgba(22, 163, 74, 0.22) 100%);
+      border-color: #fb923c;
+      border-bottom-color: #4ade80;
+      color: #f8fafc;
+    }
+    /* Red = Absent (غياب) */
+    .hr-cal-cell.cal-absent {
+      background: #fef2f2;
+      border-color: #dc2626;
+      color: #991b1b;
+    }
+    body.dark-mode .hr-cal-cell.cal-absent {
+      background: rgba(220, 38, 38, 0.22);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+    /* Gray = Leave / Weekly Off (إجازة) */
+    .hr-cal-cell.cal-leave {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+      color: #475569;
+    }
+    body.dark-mode .hr-cal-cell.cal-leave {
+      background: rgba(148, 163, 184, 0.18);
+      border-color: #64748b;
+      color: #cbd5e1;
+    }
+    /* Incomplete punch */
+    .hr-cal-cell.cal-incomplete {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      border-style: dashed;
+      color: #92400e;
+    }
+    body.dark-mode .hr-cal-cell.cal-incomplete {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+    /* Regular Present */
+    .hr-cal-cell.cal-present {
+      background: #f8fafc;
+      border-color: #bfdbfe;
+      color: #1e3a8a;
+    }
+    body.dark-mode .hr-cal-cell.cal-present {
+      background: rgba(59, 130, 246, 0.12);
+      border-color: rgba(96, 165, 250, 0.35);
+      color: #dbeafe;
+    }
+    .hr-cal-cell.cal-empty {
+      opacity: 0.55;
+    }
+    .hr-cal-detail {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-right: 4px solid #1d4ed8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .cal-tag-delay { color: #c2410c; }
+    .cal-tag-ot { color: #15803d; }
+    body.dark-mode .cal-tag-delay { color: #fdba74; }
+    body.dark-mode .cal-tag-ot { color: #86efac; }
+    body.dark-mode .hr-cal-detail {
+      background: #1e293b;
+      border-color: rgba(148, 163, 184, 0.22);
+      border-right-color: #60a5fa;
+    }
   </style>
 </head>
 
@@ -2991,6 +3489,9 @@
          TAB 1: الرئيسية (Dashboard, Attendance, Assigned Jobs)
          ========================================================= -->
     <section id="tabHome" class="tab-view active">
+
+      <!-- التعميمات الإدارية غير المقروءة -->
+      <div id="empAnnouncementsBanner" class="hr-ann-stack" style="display:none;"></div>
       
       <!-- 🕒 بطاقة الحضور والساعة الزجاجية المطورة -->
       <div class="hero-attendance-card">
@@ -3175,6 +3676,62 @@
         </div>
       </div>
 
+
+      <!-- ============ البطاقة 3: ملفي الإداري وسجل البصمة والانضباط ============ -->
+      <div id="empHrSummaryCard" class="emp-card" style="margin-top: 14px;">
+        <div class="emp-card-head">
+          <div class="emp-card-icon"><i class="fa-solid fa-user-shield"></i></div>
+          <div>
+            <div class="emp-card-title">ملفي الإداري وسجل الدوام</div>
+            <div class="emp-card-sub">البصمة، التأخيرات، الأوفرتايم، الإنذارات، والعُهد المسجّلة</div>
+          </div>
+        </div>
+
+        <div class="hr-mini-grid">
+          <div class="hr-stat-tile">
+            <span class="hr-stat-lbl"><i class="fa-solid fa-hourglass-half" style="color:#ea580c;"></i> ساعات التأخير</span>
+            <span class="hr-stat-val" id="empHrDelayTotal" style="color:#ea580c;">0 س</span>
+            <span class="hr-stat-sub" id="empHrDelaySub">0 دقيقة</span>
+          </div>
+          <div class="hr-stat-tile">
+            <span class="hr-stat-lbl"><i class="fa-solid fa-clock-rotate-left" style="color:#16a34a;"></i> ساعات الأوفرتايم</span>
+            <span class="hr-stat-val" id="empHrOvertimeTotal" style="color:#16a34a;">0 س</span>
+            <span class="hr-stat-sub" id="empHrOvertimeSub">0 دقيقة</span>
+          </div>
+          <div class="hr-stat-tile">
+            <span class="hr-stat-lbl"><i class="fa-solid fa-calendar-xmark" style="color:#dc2626;"></i> أيام الغياب</span>
+            <span class="hr-stat-val" id="empHrAbsentDays" style="color:#dc2626;">0</span>
+            <span class="hr-stat-sub" id="empHrAbsentSub">في الشهر المحدد</span>
+          </div>
+          <div class="hr-stat-tile">
+            <span class="hr-stat-lbl"><i class="fa-solid fa-calendar-check" style="color:#1d4ed8;"></i> أيام الحضور</span>
+            <span class="hr-stat-val" id="empHrPresentDays" style="color:#1d4ed8;">0</span>
+            <span class="hr-stat-sub" id="empHrLeaveSub">إجازات: 0</span>
+          </div>
+        </div>
+
+        <div class="hr-sub-tabs" role="tablist">
+          <button type="button" class="hr-sub-tab active" data-hr-tab="attendance" onclick="switchEmpHrSubTab('attendance')">
+            <i class="fa-solid fa-calendar-days"></i> جدول الحضور الشهري <span class="hr-count-pill" id="empHrAttCount">0</span>
+          </button>
+          <button type="button" class="hr-sub-tab" data-hr-tab="disciplinary" onclick="switchEmpHrSubTab('disciplinary')">
+            <i class="fa-solid fa-scale-balanced"></i> الإنذارات والإشادات <span class="hr-count-pill" id="empHrDiscCount">0</span>
+          </button>
+          <button type="button" class="hr-sub-tab" data-hr-tab="custody" onclick="switchEmpHrSubTab('custody')">
+            <i class="fa-solid fa-toolbox"></i> العُهد المسجّلة <span class="hr-count-pill" id="empHrCustodyCount">0</span>
+          </button>
+        </div>
+
+        <div id="empHrPanel-attendance" class="hr-cal-panel">
+          <div class="hr-empty-note">جاري تحميل جدول الحضور الشهري...</div>
+        </div>
+        <div id="empHrPanel-disciplinary" class="hr-list-wrap" style="display:none;">
+          <div class="hr-empty-note">لا توجد سجلات إدارية حالياً</div>
+        </div>
+        <div id="empHrPanel-custody" class="hr-list-wrap" style="display:none;">
+          <div class="hr-empty-note">لا توجد عُهد مسجّلة باسمك حالياً</div>
+        </div>
+      </div>
 
       <!-- Live Assigned Job Orders & Tasks -->
       <div class="section-headline" style="margin-top: 10px;">
@@ -3501,6 +4058,11 @@
         </div>
 
         <div class="input-field-group">
+          <label>تاريخ انتهاء الوثيقة (اختياري - للهوية/الإقامة/الرخصة)</label>
+          <input type="date" id="docExpiryDate" class="touch-input">
+        </div>
+
+        <div class="input-field-group">
           <label>ملاحظات إضافية للمدير</label>
           <textarea id="docNotesInput" class="touch-input" rows="2" placeholder="اختياري: أي توضيحات للإدارة بخصوص هذا المستند..."></textarea>
         </div>
@@ -3514,8 +4076,8 @@
         </div>
 
         <div style="display:flex; gap:10px; margin-top:20px;">
-          <button type="button" onclick="closeUploadDocModal()" style="flex:1; padding:12px; border-radius:12px; border:1.5px solid #e2e8f0; background:#f8fafc; font-weight:700; cursor:pointer;">إلغاء</button>
-          <button type="submit" id="submitDocBtn" style="flex:2; padding:12px; border-radius:12px; border:none; background:linear-gradient(135deg, #4f46e5, #6366f1); color:white; font-weight:800; cursor:pointer;">
+          <button type="button" onclick="closeUploadDocModal()" style="flex:1; padding:12px; border-radius:10px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-weight:600; cursor:pointer;">إلغاء</button>
+          <button type="submit" id="submitDocBtn" style="flex:2; padding:12px; border-radius:10px; border:none; background:#1d4ed8; color:#ffffff; font-weight:600; cursor:pointer;">
             <span>رفع وإرسال للإدارة</span> <i class="fa-solid fa-cloud-arrow-up"></i>
           </button>
         </div>
@@ -3657,6 +4219,8 @@
       updateClock();
       loadNotifications();
       loadAttendance();
+      loadEmployeeAnnouncements();
+      loadEmployeeHrProfile();
       checkUnreadMessages();
       setTimeout(initEmployeeMotion, 80);
       
@@ -3665,6 +4229,8 @@
       setInterval(loadEmployeeDocuments, 20000);
       setInterval(loadAssignedJobs, 20000);
       setInterval(loadNotifications, 45000);
+      setInterval(loadEmployeeAnnouncements, 60000);
+      setInterval(loadEmployeeHrProfile, 60000);
       setInterval(checkUnreadMessages, 6000);
     }
 
@@ -4609,7 +5175,7 @@
                   </span>
                   <div>
                     <div style="font-weight:800; font-size:13.5px; color:var(--text-main);">${d.title}</div>
-                    <div style="font-size: 12px; color:var(--text-muted);">${meta.label} • ${date}</div>
+                    <div style="font-size: 12px; color:var(--text-muted);">${meta.label} • ${date}${d.expiry_date ? ` • <span style="color:#b45309; font-weight:600;">ينتهي: ${String(d.expiry_date).slice(0, 10)}</span>` : ''}</div>
                   </div>
                 </div>
                 ${statusBadges[d.status] || statusBadges['pending']}
@@ -4691,11 +5257,13 @@
       formData.append('document_type', document.getElementById('docTypeSelect').value);
       formData.append('title', document.getElementById('docTitleInput').value);
       formData.append('notes', document.getElementById('docNotesInput').value);
+      const expiryVal = document.getElementById('docExpiryDate')?.value || '';
+      if (expiryVal) formData.append('expiry_date', expiryVal);
       formData.append('file', fileInput.files[0]);
 
       try {
         btn.disabled = true;
-        btn.innerHTML = '<span>جاري الرفع...</span> ⏳';
+        btn.innerHTML = '<span>جاري الرفع...</span> <i class="fa-solid fa-spinner fa-spin"></i>';
 
         const res = await fetch('/api/employee/documents', {
           method: 'POST',
@@ -5159,6 +5727,511 @@
           localStorage.clear();
           window.location.href = 'login.html';
         }
+      }
+    }
+
+    /* --- HR Announcements, Biometric Attendance History, Disciplinary & Custody --- */
+    function escapeHrHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatHrMins(mins) {
+      const m = Math.max(0, Math.round(Number(mins || 0)));
+      if (m < 60) return `${m} د`;
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      return r > 0 ? `${h}س ${r}د` : `${h} س`;
+    }
+
+    function switchEmpHrSubTab(tabKey) {
+      document.querySelectorAll('#empHrSummaryCard .hr-sub-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.hrTab === tabKey);
+      });
+      ['attendance', 'disciplinary', 'custody'].forEach(k => {
+        const panel = document.getElementById(`empHrPanel-${k}`);
+        if (panel) panel.style.display = k === tabKey ? 'flex' : 'none';
+      });
+    }
+
+    async function loadEmployeeAnnouncements() {
+      if (!employeeId) return;
+      const container = document.getElementById('empAnnouncementsBanner');
+      if (!container) return;
+      try {
+        const res = await fetch(`/api/hr/announcements?employee_id=${employeeId}`);
+        if (!res.ok) return;
+        const list = await res.json();
+        const unread = (Array.isArray(list) ? list : []).filter(a => Number(a.is_read) === 0);
+        if (unread.length === 0) {
+          container.style.display = 'none';
+          container.innerHTML = '';
+          return;
+        }
+        const priorityMeta = {
+          urgent: { label: 'عاجل', cls: 'hr-badge-red', icon: 'fa-triangle-exclamation' },
+          important: { label: 'هام', cls: 'hr-badge-amber', icon: 'fa-bullhorn' },
+          normal: { label: 'تعميم إداري', cls: 'hr-badge-blue', icon: 'fa-bullhorn' }
+        };
+        container.innerHTML = unread.map(a => {
+          const pm = priorityMeta[a.priority] || priorityMeta.normal;
+          const dateStr = a.created_at ? String(a.created_at).slice(0, 10) : '';
+          return `
+            <div class="hr-ann-card priority-${escapeHrHtml(a.priority || 'normal')}" id="hrAnnCard-${a.id}">
+              <div class="hr-ann-head">
+                <div class="hr-ann-title">
+                  <i class="fa-solid ${pm.icon}" style="color:${a.priority === 'urgent' ? '#dc2626' : a.priority === 'important' ? '#d97706' : '#1d4ed8'};"></i>
+                  <span>${escapeHrHtml(a.title)}</span>
+                </div>
+                <span class="hr-badge ${pm.cls}">${pm.label}</span>
+              </div>
+              <div class="hr-ann-body">${escapeHrHtml(a.body)}</div>
+              <div class="hr-ann-foot">
+                <span style="font-size:11.5px; color:var(--text-muted); font-family:'IBM Plex Mono', monospace;">${escapeHrHtml(dateStr)}</span>
+                <button type="button" class="hr-ack-btn" onclick="markAnnouncementRead(${a.id}, this)">
+                  <i class="fa-solid fa-check-double"></i> قرأت وأؤكد الاطلاع
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        container.style.display = 'flex';
+      } catch (err) {
+        console.error('Error loading announcements:', err);
+      }
+    }
+
+    async function markAnnouncementRead(annId, btn) {
+      if (!employeeId) return;
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التأكيد...';
+        }
+        const res = await fetch(`/api/hr/announcements/${annId}/read`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employee_id: employeeId })
+        });
+        if (res.ok) {
+          const card = document.getElementById(`hrAnnCard-${annId}`);
+          if (card) card.remove();
+          const container = document.getElementById('empAnnouncementsBanner');
+          if (container && container.children.length === 0) {
+            container.style.display = 'none';
+          }
+          if (typeof showSuccess === 'function') showSuccess('تم تسجيل تأكيد اطلاعك على التعميم');
+        } else if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-check-double"></i> قرأت وأؤكد الاطلاع';
+        }
+      } catch (err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-check-double"></i> قرأت وأؤكد الاطلاع';
+        }
+      }
+    }
+
+    let selectedEmpHrMonth = null;
+    let empHrCalendarCache = {};
+
+    const HR_ARABIC_MONTHS = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    const HR_ARABIC_WEEKDAYS = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+
+    function formatArabicMonthLabel(ym) {
+      if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '';
+      const [y, m] = ym.split('-').map(Number);
+      return `${HR_ARABIC_MONTHS[(m - 1) % 12]} ${y}`;
+    }
+
+    function formatHrHours(mins) {
+      const m = Math.max(0, Math.round(Number(mins || 0)));
+      const hrs = Math.round((m / 60) * 100) / 100;
+      return `${hrs} س`;
+    }
+
+    function shiftEmpHrMonth(delta) {
+      const base = selectedEmpHrMonth || new Date().toISOString().slice(0, 7);
+      const [y, m] = base.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+      const nextYm = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+      selectedEmpHrMonth = nextYm;
+      loadEmployeeHrProfile(nextYm);
+    }
+
+    function onEmpHrMonthChange(val) {
+      if (!val) return;
+      selectedEmpHrMonth = val;
+      loadEmployeeHrProfile(val);
+    }
+
+    function fmtHrPunchTime(t, dt) {
+      if (t) return String(t).slice(0, 5);
+      if (!dt) return '--:--';
+      const s = String(dt);
+      return s.length >= 16 ? s.slice(11, 16) : s.slice(0, 5);
+    }
+
+    function selectEmpHrCalendarDay(dateStr) {
+      document.querySelectorAll('#empHrPanel-attendance .hr-cal-cell').forEach(c => {
+        c.classList.toggle('selected', c.dataset.date === dateStr);
+      });
+      const detailEl = document.getElementById('empHrCalDetail');
+      if (!detailEl) return;
+      const info = empHrCalendarCache[dateStr];
+      if (!info) {
+        detailEl.style.display = 'none';
+        return;
+      }
+      const badgeMap = {
+        delay: { label: 'تأخير', cls: 'hr-badge-amber' },
+        overtime: { label: 'أوفرتايم', cls: 'hr-badge-green' },
+        both: { label: 'تأخير + أوفرتايم', cls: 'hr-badge-amber' },
+        absent: { label: 'غياب', cls: 'hr-badge-red' },
+        leave: { label: info.isWeeklyOff ? 'إجازة أسبوعية' : 'إجازة معتمدة', cls: 'hr-badge-slate' },
+        incomplete: { label: 'بصمة ناقصة', cls: 'hr-badge-amber' },
+        present: { label: 'حضور منتظم', cls: 'hr-badge-blue' },
+        empty: { label: 'لا يوجد سجل', cls: 'hr-badge-slate' }
+      };
+      const bm = badgeMap[info.kind] || badgeMap.empty;
+      const rec = info.record;
+      let bodyHtml = '';
+      if (rec && info.kind !== 'absent' && info.kind !== 'leave') {
+        const ci = fmtHrPunchTime(rec.check_in_time, rec.check_in);
+        const co = fmtHrPunchTime(rec.check_out_time, rec.check_out);
+        bodyHtml = `
+          <div style="display:flex; flex-wrap:wrap; gap:12px; font-variant-numeric:tabular-nums;">
+            <span><i class="fa-solid fa-right-to-bracket" style="color:#16a34a;"></i> الدخول: <strong>${escapeHrHtml(ci)}</strong></span>
+            <span><i class="fa-solid fa-right-from-bracket" style="color:#1d4ed8;"></i> الخروج: <strong>${escapeHrHtml(co)}</strong></span>
+            ${Number(rec.total_hours || 0) > 0 ? `<span><i class="fa-solid fa-clock"></i> الساعات: <strong>${Number(rec.total_hours).toFixed(1)} س</strong></span>` : ''}
+            ${info.delayMin > 0 ? `<span style="color:#ea580c; font-weight:600;"><i class="fa-solid fa-hourglass-half"></i> التأخير: ${formatHrMins(info.delayMin)}</span>` : ''}
+            ${info.overtimeMin > 0 ? `<span style="color:#16a34a; font-weight:600;"><i class="fa-solid fa-bolt"></i> الأوفرتايم: ${formatHrMins(info.overtimeMin)}</span>` : ''}
+          </div>
+          ${rec.notes ? `<div style="font-size:11.5px; color:var(--text-muted);">${escapeHrHtml(rec.notes)}</div>` : ''}
+        `;
+      } else if (info.kind === 'absent') {
+        bodyHtml = `<div style="color:#dc2626;">تم تسجيل هذا اليوم كـ <strong>غياب</strong>${info.note ? ' — ' + escapeHrHtml(info.note) : ''}.</div>`;
+      } else if (info.kind === 'leave') {
+        bodyHtml = `<div style="color:var(--text-muted);">${info.isWeeklyOff ? 'يوم عطلة أسبوعية (الجمعة).' : 'إجازة معتمدة من الإدارة.'}</div>`;
+      } else {
+        bodyHtml = `<div style="color:var(--text-muted);">لا توجد بصمة مسجّلة لهذا اليوم.</div>`;
+      }
+      detailEl.innerHTML = `
+        <div class="hr-row-top">
+          <span style="font-weight:700; font-family:'IBM Plex Mono', 'IBM Plex Sans Arabic', sans-serif;">${escapeHrHtml(info.weekdayName)} — ${escapeHrHtml(dateStr)}</span>
+          <span class="hr-badge ${bm.cls}">${bm.label}</span>
+        </div>
+        ${bodyHtml}
+      `;
+      detailEl.style.display = 'flex';
+    }
+
+    async function loadEmployeeHrProfile(explicitMonth) {
+      if (!employeeId) return;
+      try {
+        const targetMonth = explicitMonth || selectedEmpHrMonth;
+        const url = targetMonth
+          ? `/api/hr/employee/${employeeId}/profile?month=${encodeURIComponent(targetMonth)}`
+          : `/api/hr/employee/${employeeId}/profile`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const sum = data.attendance_summary || {};
+        const activeMonth = data.active_month || new Date().toISOString().slice(0, 7);
+        selectedEmpHrMonth = activeMonth;
+
+        const availMonths = Array.isArray(data.available_months) ? data.available_months : [];
+        const allMonthOptions = Array.from(new Set([activeMonth, ...availMonths])).sort((a, b) => b.localeCompare(a));
+
+        const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        const delayMin = Number(sum.total_delay_minutes || 0);
+        const otMin = Number(sum.total_overtime_minutes || 0);
+        setEl('empHrDelayTotal', formatHrHours(delayMin));
+        setEl('empHrDelaySub', delayMin > 0 ? formatHrMins(delayMin) : 'بدون تأخير');
+        setEl('empHrOvertimeTotal', formatHrHours(otMin));
+        setEl('empHrOvertimeSub', otMin > 0 ? formatHrMins(otMin) : 'بدون أوفرتايم');
+        setEl('empHrAbsentDays', `${Number(sum.absent_days || 0)} يوم`);
+        setEl('empHrAbsentSub', formatArabicMonthLabel(activeMonth));
+        setEl('empHrPresentDays', `${Number(sum.present_days || 0)} يوم`);
+        setEl('empHrLeaveSub', `إجازات: ${Number(sum.leave_days || 0)}`);
+
+        const attendance = Array.isArray(data.attendance) ? data.attendance : [];
+        const absences = Array.isArray(data.absences) ? data.absences : [];
+        const leaves = Array.isArray(data.leaves) ? data.leaves : [];
+        const disciplinary = Array.isArray(data.disciplinary) ? data.disciplinary : [];
+        const custody = (Array.isArray(data.custody) ? data.custody : []).filter(c => c.status === 'assigned');
+
+        setEl('empHrAttCount', attendance.length);
+        setEl('empHrDiscCount', disciplinary.length);
+        setEl('empHrCustodyCount', custody.length);
+
+        // 1. Monthly Attendance Calendar Table
+        const attPanel = document.getElementById('empHrPanel-attendance');
+        if (attPanel) {
+          const [yr, mo] = activeMonth.split('-').map(Number);
+          const daysInMonth = new Date(Date.UTC(yr, mo, 0)).getUTCDate();
+          const firstDow = new Date(Date.UTC(yr, mo - 1, 1)).getUTCDay(); // 0=Sun..6=Sat
+
+          const attByDate = new Map();
+          attendance.forEach(a => {
+            const k = String(a.date || '').slice(0, 10);
+            if (k) attByDate.set(k, a);
+          });
+          const absByDate = new Map();
+          absences.forEach(ab => {
+            const k = String(ab.date || '').slice(0, 10);
+            if (k) absByDate.set(k, ab);
+          });
+          const approvedLeaves = leaves.filter(l => l.status === 'approved' && l.start_date && l.end_date);
+          const isApprovedLeaveDate = (dStr) => approvedLeaves.some(l =>
+            dStr >= String(l.start_date).slice(0, 10) && dStr <= String(l.end_date).slice(0, 10)
+          );
+
+          empHrCalendarCache = {};
+          const monthOptionsHtml = allMonthOptions.map(ym =>
+            `<option value="${ym}" ${ym === activeMonth ? 'selected' : ''}>${escapeHrHtml(formatArabicMonthLabel(ym))}</option>`
+          ).join('');
+
+          const toolbarHtml = `
+            <div class="hr-cal-toolbar">
+              <div class="hr-cal-nav">
+                <button type="button" class="hr-cal-nav-btn" onclick="shiftEmpHrMonth(-1)" title="الشهر السابق">
+                  <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <select id="empHrMonthSelect" class="hr-cal-select" onchange="onEmpHrMonthChange(this.value)">
+                  ${monthOptionsHtml}
+                </select>
+                <button type="button" class="hr-cal-nav-btn" onclick="shiftEmpHrMonth(1)" title="الشهر التالي">
+                  <i class="fa-solid fa-chevron-left"></i>
+                </button>
+              </div>
+              <div class="hr-cal-legend">
+                <span class="hr-legend-item"><span class="hr-legend-dot" style="background:#f97316;"></span> تأخير</span>
+                <span class="hr-legend-item"><span class="hr-legend-dot" style="background:#16a34a;"></span> أوفرتايم</span>
+                <span class="hr-legend-item"><span class="hr-legend-dot" style="background:#dc2626;"></span> غياب</span>
+                <span class="hr-legend-item"><span class="hr-legend-dot" style="background:#94a3b8;"></span> إجازة</span>
+              </div>
+            </div>
+          `;
+
+          if (!data.has_attendance_records && availMonths.length === 0) {
+            attPanel.innerHTML = toolbarHtml + '<div class="hr-empty-note"><i class="fa-solid fa-file-excel" style="color:#16a34a; margin-left:5px;"></i> لم يتم رفع سجل الحضور الشهري بعد — سيظهر جدول الشهر تلقائياً فور رفع ملف الإكسل من الإدارة</div>';
+          } else {
+            let cellsHtml = HR_ARABIC_WEEKDAYS.map(w => `<div class="hr-cal-weekday">${w}</div>`).join('');
+            for (let i = 0; i < firstDow; i++) {
+              cellsHtml += '<div class="hr-cal-pad"></div>';
+            }
+
+            let firstInterestingDate = null;
+            for (let day = 1; day <= daysInMonth; day++) {
+              const dateStr = `${yr}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const dow = new Date(Date.UTC(yr, mo - 1, day)).getUTCDay();
+              const weekdayName = HR_ARABIC_WEEKDAYS[dow];
+              const rec = attByDate.get(dateStr) || null;
+              const absRec = absByDate.get(dateStr) || null;
+
+              let kind = 'empty';
+              let cls = 'cal-empty';
+              let tagHtml = '<span class="hr-cal-tag" style="opacity:0.45;">—</span>';
+              let dDelay = 0;
+              let dOt = 0;
+              let isWeeklyOff = false;
+              let note = '';
+
+              if (rec) {
+                if (!firstInterestingDate) firstInterestingDate = dateStr;
+                dDelay = Number(rec.delay_minutes || rec.late_minutes || 0) + Number(rec.early_departure_minutes || 0);
+                dOt = Number(rec.overtime_minutes || 0);
+                note = rec.notes || '';
+
+                if (rec.status === 'absent') {
+                  kind = 'absent';
+                  cls = 'cal-absent';
+                  tagHtml = '<span class="hr-cal-tag">غياب</span>';
+                } else if (rec.status === 'leave') {
+                  kind = 'leave';
+                  cls = 'cal-leave';
+                  tagHtml = '<span class="hr-cal-tag">إجازة</span>';
+                } else if (rec.status === 'incomplete' && dDelay === 0 && dOt === 0) {
+                  kind = 'incomplete';
+                  cls = 'cal-incomplete';
+                  tagHtml = '<span class="hr-cal-tag">ناقص</span>';
+                } else if (dDelay > 0 && dOt > 0) {
+                  kind = 'both';
+                  cls = 'cal-both';
+                  tagHtml = `<span class="hr-cal-tag cal-tag-delay">-${dDelay}د</span><span class="hr-cal-tag cal-tag-ot">+${dOt}د</span>`;
+                } else if (dDelay > 0) {
+                  kind = 'delay';
+                  cls = 'cal-delay';
+                  tagHtml = `<span class="hr-cal-tag">-${dDelay}د</span>`;
+                } else if (dOt > 0) {
+                  kind = 'overtime';
+                  cls = 'cal-overtime';
+                  tagHtml = `<span class="hr-cal-tag">+${dOt}د</span>`;
+                } else {
+                  kind = 'present';
+                  cls = 'cal-present';
+                  tagHtml = '<span class="hr-cal-tag">حاضر</span>';
+                }
+              } else if (absRec) {
+                if (!firstInterestingDate) firstInterestingDate = dateStr;
+                kind = 'absent';
+                cls = 'cal-absent';
+                note = absRec.reason || '';
+                tagHtml = '<span class="hr-cal-tag">غياب</span>';
+              } else if (isApprovedLeaveDate(dateStr)) {
+                kind = 'leave';
+                cls = 'cal-leave';
+                tagHtml = '<span class="hr-cal-tag">إجازة</span>';
+              } else if (dow === 5) {
+                kind = 'leave';
+                cls = 'cal-leave';
+                isWeeklyOff = true;
+                tagHtml = '<span class="hr-cal-tag">إجازة</span>';
+              }
+
+              empHrCalendarCache[dateStr] = {
+                dateStr,
+                weekdayName,
+                kind,
+                record: rec,
+                delayMin: dDelay,
+                overtimeMin: dOt,
+                isWeeklyOff,
+                note
+              };
+
+              cellsHtml += `
+                <button type="button" class="hr-cal-cell ${cls}" data-date="${dateStr}" onclick="selectEmpHrCalendarDay('${dateStr}')">
+                  <span class="hr-cal-day-num">${day}</span>
+                  ${tagHtml}
+                </button>
+              `;
+            }
+
+            attPanel.innerHTML = `
+              ${toolbarHtml}
+              <div class="hr-cal-grid">${cellsHtml}</div>
+              <div id="empHrCalDetail" class="hr-cal-detail" style="display:none;"></div>
+              <div style="font-size:11.5px; color:var(--text-muted); text-align:center;">
+                <i class="fa-solid fa-hand-pointer"></i> اضغط على أي يوم في الجدول لعرض أوقات الدخول والخروج والتفاصيل
+              </div>
+            `;
+            if (firstInterestingDate) {
+              selectEmpHrCalendarDay(firstInterestingDate);
+            }
+          }
+        }
+
+        // 2. Disciplinary & Praise list
+        const discPanel = document.getElementById('empHrPanel-disciplinary');
+        if (discPanel) {
+          if (disciplinary.length === 0) {
+            discPanel.innerHTML = '<div class="hr-empty-note"><i class="fa-solid fa-circle-check" style="color:#059669;"></i> سجلك الإداري نظيف تماماً — لا توجد مخالفات أو إنذارات</div>';
+          } else {
+            const typeMap = {
+              warning: { label: 'إنذار إداري', cls: 'hr-badge-red' },
+              notice: { label: 'لفت نظر', cls: 'hr-badge-amber' },
+              violation: { label: 'مخالفة', cls: 'hr-badge-red' },
+              deduction: { label: 'جزاء إداري', cls: 'hr-badge-red' },
+              praise: { label: 'إشادة وتقدير', cls: 'hr-badge-green' }
+            };
+            discPanel.innerHTML = disciplinary.map(d => {
+              const tm = typeMap[d.record_type] || { label: 'إشعار إداري', cls: 'hr-badge-slate' };
+              const acked = Number(d.acknowledged) === 1;
+              return `
+                <div class="hr-list-item">
+                  <div class="hr-row-top">
+                    <span style="font-weight:600; font-size:13px; color:var(--text-main);">${escapeHrHtml(d.title)}</span>
+                    <span class="hr-badge ${tm.cls}">${tm.label}</span>
+                  </div>
+                  ${d.reason ? `<div style="font-size:12.5px; color:var(--text-muted); line-height:1.55;">${escapeHrHtml(d.reason)}</div>` : ''}
+                  ${d.action_taken ? `<div style="font-size:12px; color:#1d4ed8;">الإجراء: ${escapeHrHtml(d.action_taken)}</div>` : ''}
+                  <div class="hr-row-top" style="margin-top:2px;">
+                    <span style="font-size:11.5px; color:var(--text-muted); font-family:'IBM Plex Mono', monospace;">${escapeHrHtml(String(d.incident_date || '').slice(0, 10))}</span>
+                    ${acked
+                      ? '<span class="hr-badge hr-badge-green"><i class="fa-solid fa-check-double"></i> تم تأكيد الاطلاع</span>'
+                      : `<button type="button" class="hr-ack-btn" onclick="acknowledgeDisciplinary(${d.id}, this)"><i class="fa-solid fa-check"></i> تأكيد الاطلاع</button>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        // 3. Custody list
+        const custPanel = document.getElementById('empHrPanel-custody');
+        if (custPanel) {
+          if (custody.length === 0) {
+            custPanel.innerHTML = '<div class="hr-empty-note">لا توجد عُهد أو أدوات مسجّلة باسمك حالياً</div>';
+          } else {
+            custPanel.innerHTML = custody.map(c => `
+              <div class="hr-list-item">
+                <div class="hr-row-top">
+                  <span style="font-weight:600; font-size:13px; color:var(--text-main);"><i class="fa-solid fa-wrench" style="color:#1d4ed8; margin-left:5px;"></i>${escapeHrHtml(c.item_name)}</span>
+                  <span class="hr-badge hr-badge-blue">مسلّمة</span>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--text-muted);">
+                  ${c.serial_number ? `<span>الرقم التسلسلي: <strong style="font-family:'IBM Plex Mono', monospace;">${escapeHrHtml(c.serial_number)}</strong></span>` : ''}
+                  ${c.item_category ? `<span>التصنيف: ${escapeHrHtml(c.item_category)}</span>` : ''}
+                  ${c.assigned_date ? `<span>تاريخ التسليم: ${escapeHrHtml(String(c.assigned_date).slice(0, 10))}</span>` : ''}
+                </div>
+                ${c.condition_notes ? `<div style="font-size:11.5px; color:var(--text-muted);">الحالة: ${escapeHrHtml(c.condition_notes)}</div>` : ''}
+              </div>
+            `).join('');
+          }
+        }
+      } catch (err) {
+        console.error('Error loading employee HR profile:', err);
+      }
+    }
+
+    async function acknowledgeDisciplinary(recId, btn) {
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
+        }
+        const res = await fetch(`/api/hr/disciplinary/${recId}/acknowledge`, { method: 'PUT' });
+        if (res.ok) {
+          if (typeof showSuccess === 'function') showSuccess('تم تسجيل تأكيد الاطلاع بنجاح');
+          loadEmployeeHrProfile();
+        } else if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> تأكيد الاطلاع';
+        }
+      } catch (err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> تأكيد الاطلاع';
+        }
+      }
+    }
+
+    async function refreshDashboardData() {
+      const icon = document.getElementById('refreshIcon');
+      if (icon) icon.classList.add('fa-spin');
+      try {
+        await Promise.allSettled([
+          loadEmployeeData(),
+          loadAttendance(),
+          loadEmployeeAnnouncements(),
+          loadEmployeeHrProfile(),
+          loadRequestHistory(),
+          loadEmployeeDocuments(),
+          loadAssignedJobs(),
+          loadNotifications()
+        ]);
+      } finally {
+        if (icon) setTimeout(() => icon.classList.remove('fa-spin'), 350);
       }
     }
 
