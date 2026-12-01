@@ -742,9 +742,18 @@ async function loadAttendanceReport(type = 'range') {
         tbody.innerHTML = currentAttendanceData.map(row => {
             const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
             const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-            
-            const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
+            const cleanDate = row.date ? String(row.date).split('T')[0].split(' ')[0] : '---';
+
+            let delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
             const overtimeMin = parseFloat(row.overtime_minutes || 0);
+
+            // احتساب التأخير من وقت الحضور والوردية في حال لم تكن مسجلة
+            if (delayMin === 0 && checkIn !== '---' && row.shift_start) {
+                const [ch, cm] = checkIn.split(':').map(Number);
+                const [sh, sm] = String(row.shift_start).split(':').map(Number);
+                const diff = (ch * 60 + cm) - (sh * 60 + sm);
+                if (diff > 0) delayMin = diff;
+            }
             
             totalDelayMinutes += delayMin;
             totalOvertimeMinutes += overtimeMin;
@@ -775,10 +784,10 @@ async function loadAttendanceReport(type = 'range') {
 
             return `
                 <tr>
-                    <td style="font-weight:700;">${row.date}</td>
+                    <td style="font-weight:700;">${cleanDate}</td>
                     <td style="font-weight:800; color:#1e293b;">${row.employee_name}</td>
                     <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700; color:#475569;">${row.section_name || 'عام'}</span></td>
-                    <td style="font-size:11px; color:#64748b;">${row.shift_start || '08:00'}-${row.shift_end || '18:00'}</td>
+                    <td style="font-size:11px; color:#64748b;">${row.shift_start || '08:30'}-${row.shift_end || '17:30'}</td>
                     <td dir="ltr" style="font-weight:700; color:${row.check_in ? '#059669' : '#dc2626'}">${checkIn}</td>
                     <td dir="ltr" style="font-weight:700; color:#475569;">${checkOut}</td>
                     <td style="color:${delayMin > 0 ? '#dc2626' : '#64748b'}; font-weight:700;">${(delayMin/60).toFixed(1)} س</td>
@@ -852,8 +861,18 @@ function exportAttendanceToExcel() {
     const exportRows = currentAttendanceData.map((row, idx) => {
         const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
         const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-        const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
+        const cleanDate = row.date ? String(row.date).split('T')[0].split(' ')[0] : '---';
+
+        let delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
         const overtimeMin = parseFloat(row.overtime_minutes || 0);
+
+        if (delayMin === 0 && checkIn !== '---' && row.shift_start) {
+            const [ch, cm] = checkIn.split(':').map(Number);
+            const [sh, sm] = String(row.shift_start).split(':').map(Number);
+            const diff = (ch * 60 + cm) - (sh * 60 + sm);
+            if (diff > 0) delayMin = diff;
+        }
+
         const salary = parseFloat(row.base_salary) || 0;
         const hourlyRate = salary > 0 ? (salary / 240) : 0;
         const delayDeduction = (delayMin / 60) * hourlyRate;
@@ -862,11 +881,11 @@ function exportAttendanceToExcel() {
 
         return {
             'م': idx + 1,
-            'التاريخ': row.date,
+            'التاريخ': cleanDate,
             'اسم الموظف': row.employee_name,
             'القسم': row.section_name || 'عام',
             'الراتب الأساسي': salary,
-            'الوردية': `${row.shift_start || '08:00'} - ${row.shift_end || '18:00'}`,
+            'الوردية': `${row.shift_start || '08:30'} - ${row.shift_end || '17:30'}`,
             'وقت الحضور': checkIn,
             'وقت الانصراف': checkOut,
             'ساعات التأخير': (delayMin / 60).toFixed(2),
@@ -905,8 +924,18 @@ function printAttendanceReport() {
     const rowsHtml = currentAttendanceData.map((row, idx) => {
         const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
         const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-        const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
+        const cleanDate = row.date ? String(row.date).split('T')[0].split(' ')[0] : '---';
+
+        let delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
         const overtimeMin = parseFloat(row.overtime_minutes || 0);
+
+        if (delayMin === 0 && checkIn !== '---' && row.shift_start) {
+            const [ch, cm] = checkIn.split(':').map(Number);
+            const [sh, sm] = String(row.shift_start).split(':').map(Number);
+            const diff = (ch * 60 + cm) - (sh * 60 + sm);
+            if (diff > 0) delayMin = diff;
+        }
+
         const salary = parseFloat(row.base_salary) || 0;
         const hourlyRate = salary > 0 ? (salary / 240) : 0;
         const delayDeduction = (delayMin / 60) * hourlyRate;
@@ -921,7 +950,7 @@ function printAttendanceReport() {
         return `
             <tr>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center;">${idx + 1}</td>
-                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${row.date}</td>
+                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${cleanDate}</td>
                 <td style="padding:6px; border:1px solid #ccc; font-weight:bold;">${row.employee_name}</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center;">${row.section_name || 'عام'}</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center;" dir="ltr">${checkIn}</td>

@@ -1,6 +1,7 @@
 // ==========================
 // 🧩 استيراد المكتبات المطلوبة
 // ==========================
+const WorkshopPricing = require('./public/js/pricing-engine.js');
 const express = require('express');
 const bodyParser = require('body-parser');
 const sqlite3 = require('sqlite3').verbose();
@@ -2297,7 +2298,8 @@ app.get('/api/attendance/report', async (req, res) => {
                 COALESCE(a.early_departure_minutes, 0) AS early_departure_minutes,
                 COALESCE(a.overtime_minutes, 0) AS overtime_minutes,
                 COALESCE(a.total_hours, 0) AS total_hours,
-                a.shift_start, a.shift_end
+                COALESCE(a.shift_start, s.shift_start, '08:30') AS shift_start,
+                COALESCE(a.shift_end, s.shift_end, '17:30') AS shift_end
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
             LEFT JOIN attendance a ON e.id = a.employee_id
@@ -2339,6 +2341,42 @@ app.get('/api/attendance/report', async (req, res) => {
         sql += " ORDER BY a.date DESC, e.name ASC";
 
         const report = await dbAll(sql, params);
+
+        // تدقيق واحتساب دقائق التأخير والانصراف المبكر ديناميكياً لضمان الدقة في كل التقارير
+        if (Array.isArray(report)) {
+            report.forEach(row => {
+                if (row.check_in && row.shift_start) {
+                    const match = String(row.check_in).match(/(\d{1,2}):(\d{2})/);
+                    if (match) {
+                        const ch = parseInt(match[1], 10);
+                        const cm = parseInt(match[2], 10);
+                        const [sh, sm] = String(row.shift_start).split(':').map(Number);
+                        const diff = (ch * 60 + cm) - (sh * 60 + sm);
+                        if (diff > 0 && (!row.delay_minutes || row.delay_minutes === 0)) {
+                            row.delay_minutes = diff;
+                            row.late_minutes = diff;
+                        }
+                    }
+                }
+                if (row.check_out && row.shift_end) {
+                    const match = String(row.check_out).match(/(\d{1,2}):(\d{2})/);
+                    if (match) {
+                        const coh = parseInt(match[1], 10);
+                        const com = parseInt(match[2], 10);
+                        const [eh, em] = String(row.shift_end).split(':').map(Number);
+                        const diffEarly = (eh * 60 + em) - (coh * 60 + com);
+                        if (diffEarly > 0 && (!row.early_departure_minutes || row.early_departure_minutes === 0)) {
+                            row.early_departure_minutes = diffEarly;
+                        }
+                        const diffOver = (coh * 60 + com) - (eh * 60 + em);
+                        if (diffOver > 0 && (!row.overtime_minutes || row.overtime_minutes === 0)) {
+                            row.overtime_minutes = diffOver;
+                        }
+                    }
+                }
+            });
+        }
+
         res.json(report);
     } catch (error) {
         console.error("Attendance Report Error:", error);
@@ -3878,11 +3916,9 @@ app.post('/api/employees/import-salaries', upload.single('file'), async (req, re
 // 🏷️ إدارة أكواد الخصم والتسويق (PROMO CODES & MARKETING)
 // ==========================================
 
-// دالة مساعدة لتحديد الأقسام والبنود المستثناة من الخصم (مخرطة وأخرى / قطع غيار)
+// دالة مساعدة لتحديد الأقسام والبنود المستثناة من الخصم (مخرطة وأخرى / قطع غيار) - متوافقة مع المحرك الموحد
 function isDiscountExemptCategory(category) {
-    if (!category) return false;
-    const cat = String(category).trim().toLowerCase();
-    return cat.includes('مخرطة') || cat.includes('أخرى') || cat.includes('قطع غيار') || cat.includes('قطع');
+    return WorkshopPricing.isDiscountExemptCategory(category);
 }
 
 // 1. جلب كافة أكواد الخصم
@@ -4092,26 +4128,14 @@ app.post('/api/promo-codes/validate', async (req, res) => {
             }
         }
 
-        // احتساب المبالغ الخاضعة للخصم والمستثناة (مخرطة وأخرى / قطع غيار)
-        let rawSubtotal = 0;
-        let eligibleSubtotal = 0;
-        let exemptSubtotal = 0;
-        let exemptItemsCount = 0;
+        // احتساب المبالغ الخاضعة للخصم والمستثناة عبر محرك الأسعار المركزي الموحد
         const itemsList = Array.isArray(items) ? items : [];
+        const calc = WorkshopPricing.calculateDocumentTotals(itemsList, promo);
 
-        itemsList.forEach(item => {
-            const price = parseFloat(item.price) || 0;
-            const qty = parseFloat(item.quantity) || 1;
-            const rowTotal = parseFloat(item.total) || (price * qty);
-            rawSubtotal += rowTotal;
-
-            if (isDiscountExemptCategory(item.category)) {
-                exemptSubtotal += rowTotal;
-                exemptItemsCount++;
-            } else {
-                eligibleSubtotal += rowTotal;
-            }
-        });
+        const rawSubtotal = calc.raw_subtotal;
+        const eligibleSubtotal = calc.eligible_subtotal;
+        const exemptSubtotal = calc.exempt_subtotal;
+        const exemptItemsCount = calc.items.filter(i => i.is_exempt).length;
 
         if (promo.min_order_amount && rawSubtotal < promo.min_order_amount) {
             return res.status(400).json({ 
@@ -4127,19 +4151,12 @@ app.post('/api/promo-codes/validate', async (req, res) => {
             });
         }
 
-        let discountAmount = 0;
-        if (promo.discount_type === 'percentage') {
-            discountAmount = +(eligibleSubtotal * (promo.discount_value / 100)).toFixed(2);
-            if (promo.max_discount_amount && discountAmount > promo.max_discount_amount) {
-                discountAmount = promo.max_discount_amount;
-            }
-        } else {
-            // Fixed amount discount
-            discountAmount = Math.min(eligibleSubtotal, promo.discount_value);
+        let discountAmount = calc.discount_amount;
+        if (promo.max_discount_amount && discountAmount > promo.max_discount_amount) {
+            discountAmount = promo.max_discount_amount;
         }
 
-        discountAmount = +discountAmount.toFixed(2);
-        const subtotalAfterDiscount = +(Math.max(0, rawSubtotal - discountAmount)).toFixed(2);
+        const subtotalAfterDiscount = +(Math.max(0, (eligibleSubtotal - discountAmount) + exemptSubtotal)).toFixed(2);
         const vatAmount = +(subtotalAfterDiscount * 0.15).toFixed(2);
         const finalAmount = +(subtotalAfterDiscount + vatAmount).toFixed(2);
 

@@ -17,6 +17,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
+    <script src="public/js/pricing-engine.js?v=1.0"></script>
 
     <style>
         :root {
@@ -565,7 +566,8 @@
             padding: 4px 7px;
             border-radius: 8px;
             border: 1.5px solid #cbd5e1;
-            direction: rtl;
+            direction: ltr;
+            unicode-bidi: isolate;
             width: fit-content;
         }
 
@@ -582,6 +584,7 @@
             line-height: 36px;
             box-sizing: border-box;
             outline: none;
+            direction: ltr;
             transition: all 0.15s ease;
         }
 
@@ -592,18 +595,20 @@
         }
 
         .plate-input.letter {
-            font-size: 13.5px;
+            font-size: 14px;
             font-family: 'Cairo', sans-serif;
             font-weight: 800;
+            direction: rtl;
         }
 
         .plate-input.number {
-            font-size: 14.5px;
+            font-size: 15px;
             font-family: monospace, sans-serif;
             font-weight: 800;
+            direction: ltr;
         }
 
-        /* --- Table Styles --- */
+        /* --- Table Styles & Row Highlighting --- */
         .table-wrapper {
             overflow-x: auto;
             margin-bottom: 14px;
@@ -616,6 +621,21 @@
             border-collapse: collapse;
             font-size: 12px;
             background: white;
+        }
+
+        tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        /* تمييز وتوضيح السطر عند تمرير الماوس */
+        tbody tr:hover {
+            background-color: #fef08a !important; /* لون أصفر واضح ومريح للعين لمنع تداخل الأسطر */
+        }
+
+        /* تمييز وتوضيح السطر بالكامل عند التركيز على أي خانة بداخله (خدمة / سعر / كمية / قسم) */
+        tbody tr:focus-within {
+            background-color: #fef08a !important;
+            box-shadow: inset 0 0 0 1px #ca8a04;
         }
 
         th {
@@ -649,11 +669,15 @@
             font-weight: 600;
             font-family: inherit;
             outline: none;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
         }
 
+        /* تمييز الحقل النشط ذاته بلون أخضر فاتح نقي مع إطار خفيف */
         input.table-input:focus,
         select.table-input:focus {
-            background: #f0fdf4;
+            background: #bbf7d0 !important;
+            border-radius: 4px;
+            box-shadow: 0 0 0 2px #16a34a !important;
         }
 
         /* إزالة أسهم الزيادة/النقصان من حقول الأرقام */
@@ -1329,11 +1353,11 @@
                         <input type="text" class="plate-input letter" maxlength="1" id="pL1" placeholder="أ">
                         <input type="text" class="plate-input letter" maxlength="1" id="pL2" placeholder="ب">
                         <input type="text" class="plate-input letter" maxlength="1" id="pL3" placeholder="ج">
-                        <span style="font-weight:900;">-</span>
-                        <input type="text" class="plate-input number" maxlength="1" id="pN1" placeholder="1">
-                        <input type="text" class="plate-input number" maxlength="1" id="pN2" placeholder="2">
-                        <input type="text" class="plate-input number" maxlength="1" id="pN3" placeholder="3">
-                        <input type="text" class="plate-input number" maxlength="1" id="pN4" placeholder="4">
+                        <span style="font-weight:900; color:#64748b; padding:0 2px;">-</span>
+                        <input type="text" inputmode="numeric" class="plate-input number" maxlength="1" id="pN1" placeholder="1">
+                        <input type="text" inputmode="numeric" class="plate-input number" maxlength="1" id="pN2" placeholder="2">
+                        <input type="text" inputmode="numeric" class="plate-input number" maxlength="1" id="pN3" placeholder="3">
+                        <input type="text" inputmode="numeric" class="plate-input number" maxlength="1" id="pN4" placeholder="4">
                     </div>
                 </div>
             </div>
@@ -2165,12 +2189,26 @@
 
         function setupPlateInputs() {
             const inputs = document.querySelectorAll('.plate-input');
+            const toStandardDigit = (char) => {
+                const code = char.charCodeAt(0);
+                if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660); // أرقام عربية مشرقية
+                if (code >= 0x06F0 && code <= 0x06F9) return String(code - 0x06F0); // أرقام فارسية
+                return char;
+            };
+
             inputs.forEach((input, index) => {
                 input.addEventListener('input', () => {
-                    const val = input.value.trim();
+                    let val = input.value.trim();
                     if (val.length >= 1) {
-                        input.value = val.slice(-1).toUpperCase();
-                        if (index < inputs.length - 1) inputs[index + 1].focus();
+                        // تحويل الأرقام العربية إلى إنجليزية إذا كان حقل أرقام
+                        if (input.classList.contains('number')) {
+                            val = toStandardDigit(val.slice(-1));
+                            if (!/^[0-9]$/.test(val)) val = '';
+                        } else {
+                            val = val.slice(-1).toUpperCase();
+                        }
+                        input.value = val;
+                        if (val && index < inputs.length - 1) inputs[index + 1].focus();
                     }
                     if (typeof prepareOfficialQuotationSheet === 'function') prepareOfficialQuotationSheet();
                     if (typeof prepareJobOrderSheet === 'function') prepareJobOrderSheet();
@@ -2187,11 +2225,16 @@
             let letters = '';
             let numbers = '';
             
+            const toStdDigits = (str) => {
+                return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+                                         .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
+            };
+
             if (pLArr && Array.isArray(pLArr) && pLArr.some(Boolean)) {
                 letters = pLArr.filter(Boolean).join('  ');
             }
             if (pNArr && Array.isArray(pNArr) && pNArr.some(Boolean)) {
-                numbers = pNArr.filter(Boolean).join('');
+                numbers = toStdDigits(pNArr.filter(Boolean).join(''));
             }
             
             if (letters || numbers) {
@@ -2203,8 +2246,9 @@
             let s = String(plateStr).trim();
             if (!s || s === '-' || s === '---' || s === 'غير محدد') return '---';
             
+            s = toStdDigits(s);
             const lettersMatch = s.match(/[\u0600-\u06FFa-zA-Z]/g);
-            const digitsMatch = s.match(/[0-9\u0660-\u0669]/g);
+            const digitsMatch = s.match(/[0-9]/g);
             
             if (lettersMatch && digitsMatch) {
                 return `${lettersMatch.join('  ')}  -  ${digitsMatch.join('')}`;
@@ -2312,35 +2356,33 @@
         }
 
         function calculateTotals() {
-            let rawSubtotal = 0;
-            let eligibleSubtotal = 0;
-            let exemptSubtotal = 0;
-
+            const rawItems = [];
             document.querySelectorAll('#tableBody tr').forEach(tr => {
                 const service = tr.querySelector('.service-input')?.value?.trim();
                 const total = parseFloat(tr.querySelector('.row-total')?.textContent) || 0;
                 const cat = tr.querySelector('.cat-select')?.value || '';
+                const qty = parseFloat(tr.querySelector('.qty-input')?.value) || 1;
+                const price = parseFloat(tr.querySelector('.price-input')?.value) || 0;
 
                 if (service || total > 0) {
-                    rawSubtotal += total;
-                    if (isDiscountExemptCategory(cat)) {
-                        exemptSubtotal += total;
-                    } else {
-                        eligibleSubtotal += total;
-                    }
+                    rawItems.push({ service_description: service, category: cat, quantity: qty, price: price, total: total });
                 }
             });
 
-            let discountAmount = 0;
-            if (appliedPromo) {
-                if (appliedPromo.discount_type === 'percentage') {
-                    discountAmount = eligibleSubtotal * (appliedPromo.discount_value / 100);
-                } else {
-                    discountAmount = Math.min(eligibleSubtotal, appliedPromo.discount_value);
-                }
-                discountAmount = Math.round(discountAmount * 100) / 100;
-                appliedPromo.discount_amount = discountAmount;
+            const paidInput = document.getElementById('paidAmount');
+            const paid = parseFloat(paidInput?.value) || 0;
+            const engine = (typeof WorkshopPricing !== 'undefined') ? WorkshopPricing : null;
+            const calc = engine ? engine.calculateDocumentTotals(rawItems, appliedPromo, paid) : null;
 
+            let rawSubtotal = calc ? calc.raw_subtotal : 0;
+            let subtotalAfterDiscount = calc ? calc.net_taxable : 0;
+            let vat = calc ? calc.vat_amount : 0;
+            let final = calc ? calc.grand_total : 0;
+            let remaining = calc ? calc.remaining_amount : 0;
+            let discountAmount = calc ? calc.discount_amount : 0;
+
+            if (appliedPromo) {
+                appliedPromo.discount_amount = discountAmount;
                 const discBox = document.getElementById('discountBoxDisplay');
                 if (discBox) {
                     discBox.style.display = 'flex';
@@ -2356,12 +2398,6 @@
                 const discBox = document.getElementById('discountBoxDisplay');
                 if (discBox) discBox.style.display = 'none';
             }
-
-            const subtotalAfterDiscount = Math.max(0, (eligibleSubtotal - discountAmount) + exemptSubtotal);
-            const vat = +(subtotalAfterDiscount * 0.15).toFixed(2);
-            const final = +(subtotalAfterDiscount + vat).toFixed(2);
-            const paid = parseFloat(document.getElementById('paidAmount')?.value) || 0;
-            const remaining = +(final - paid).toFixed(2);
 
             const rawSubTotalEl = document.getElementById('rawSubTotal');
             if (rawSubTotalEl) rawSubTotalEl.textContent = rawSubtotal.toFixed(2);
@@ -3430,16 +3466,17 @@
                     tbody.appendChild(rowTr);
                 }
 
-                // 5. Financial Totals
-                let discount = 0.00;
+                // 5. Financial Totals (Unified via WorkshopPricing)
+                let appliedDiscountObj = null;
                 if (typeof appliedPromo !== 'undefined' && appliedPromo && appliedPromo.discount_amount) {
-                    discount = parseFloat(appliedPromo.discount_amount) || 0;
+                    appliedDiscountObj = appliedPromo;
                 } else if (typeof currentInspection !== 'undefined' && currentInspection && currentInspection.discount_amount) {
-                    discount = parseFloat(currentInspection.discount_amount) || 0;
+                    appliedDiscountObj = {
+                        discount_type: currentInspection.discount_type,
+                        discount_value: currentInspection.discount_value,
+                        discount_amount: currentInspection.discount_amount
+                    };
                 }
-                const netTaxable = Math.max(0, rawSubtotal - discount);
-                const vatAmount = +(netTaxable * 0.15).toFixed(2);
-                const grandTotal = +(netTaxable + vatAmount).toFixed(2);
 
                 let paid = 0.00;
                 const paidInput = document.getElementById('paidAmount');
@@ -3447,9 +3484,40 @@
                 else if (typeof currentInspection !== 'undefined' && currentInspection && currentInspection.paid_amount) {
                     paid = parseFloat(currentInspection.paid_amount) || 0;
                 }
-                const remaining = Math.max(0, grandTotal - paid);
 
-                document.getElementById('invSubtotalVal').textContent = rawSubtotal.toFixed(2);
+                // تجميع البنود لحساب المحرك الموحد
+                const docItems = [];
+                const rowsForCalc = document.querySelectorAll('#tableBody tr');
+                if (rowsForCalc.length > 0 && Array.from(rowsForCalc).some(tr => tr.querySelector('.service-input')?.value?.trim())) {
+                    rowsForCalc.forEach(tr => {
+                        const s = tr.querySelector('.service-input')?.value?.trim();
+                        if (s) {
+                            const c = (tr.querySelector('.cat-select')?.value || 'قسم الميكانيكا').trim();
+                            const q = parseFloat(tr.querySelector('.qty-input')?.value) || 1;
+                            const p = parseFloat(tr.querySelector('.price-input')?.value) || 0;
+                            const t = parseFloat(tr.querySelector('.row-total')?.textContent) || (q * p);
+                            docItems.push({ service_description: s, category: c, quantity: q, price: p, total: t });
+                        }
+                    });
+                } else if (typeof currentInspection !== 'undefined' && currentInspection && Array.isArray(currentInspection.items)) {
+                    currentInspection.items.forEach(it => {
+                        if (it.service_description || it.service) {
+                            docItems.push(it);
+                        }
+                    });
+                }
+
+                const engine = (typeof WorkshopPricing !== 'undefined') ? WorkshopPricing : null;
+                const calcResult = engine ? engine.calculateDocumentTotals(docItems, appliedDiscountObj, paid) : null;
+
+                const finalSubtotal = calcResult ? calcResult.raw_subtotal : rawSubtotal;
+                const discount = calcResult ? calcResult.discount_amount : (parseFloat(appliedDiscountObj?.discount_amount) || 0);
+                const netTaxable = calcResult ? calcResult.net_taxable : Math.max(0, finalSubtotal - discount);
+                const vatAmount = calcResult ? calcResult.vat_amount : +(netTaxable * 0.15).toFixed(2);
+                const grandTotal = calcResult ? calcResult.grand_total : +(netTaxable + vatAmount).toFixed(2);
+                const remaining = calcResult ? calcResult.remaining_amount : Math.max(0, grandTotal - paid);
+
+                document.getElementById('invSubtotalVal').textContent = finalSubtotal.toFixed(2);
                 document.getElementById('invDiscountVal').textContent = discount.toFixed(2);
                 document.getElementById('invNetTaxableVal').textContent = netTaxable.toFixed(2);
                 document.getElementById('invVatVal').textContent = vatAmount.toFixed(2);

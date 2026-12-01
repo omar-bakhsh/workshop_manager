@@ -13,6 +13,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
+    <script src="public/js/pricing-engine.js?v=1.0"></script>
     <style>
         body {
             background: #f8fafc;
@@ -1045,11 +1046,16 @@
             let letters = '';
             let numbers = '';
             
+            const toStdDigits = (str) => {
+                return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+                                         .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
+            };
+
             if (pLArr && Array.isArray(pLArr) && pLArr.some(Boolean)) {
                 letters = pLArr.filter(Boolean).join('  ');
             }
             if (pNArr && Array.isArray(pNArr) && pNArr.some(Boolean)) {
-                numbers = pNArr.filter(Boolean).join('');
+                numbers = toStdDigits(pNArr.filter(Boolean).join(''));
             }
             
             if (letters || numbers) {
@@ -1061,8 +1067,9 @@
             let s = String(plateStr).trim();
             if (!s || s === '-' || s === '---' || s === 'غير محدد') return '---';
             
+            s = toStdDigits(s);
             const lettersMatch = s.match(/[\u0600-\u06FFa-zA-Z]/g);
-            const digitsMatch = s.match(/[0-9\u0660-\u0669]/g);
+            const digitsMatch = s.match(/[0-9]/g);
             
             if (lettersMatch && digitsMatch) {
                 return `${lettersMatch.join('  ')}  -  ${digitsMatch.join('')}`;
@@ -1571,14 +1578,24 @@
                     tbody.appendChild(rowTr);
                 }
 
-                let discount = parseFloat(currentInspection?.discount_amount) || 0;
-                const netTaxable = Math.max(0, rawSubtotal - discount);
-                const vatAmount = +(netTaxable * 0.15).toFixed(2);
-                const grandTotal = +(netTaxable + vatAmount).toFixed(2);
-                let paid = parseFloat(currentInspection?.paid_amount) || 0;
-                const remaining = Math.max(0, grandTotal - paid);
+                // Unified Calculation via WorkshopPricing
+                const engine = (typeof WorkshopPricing !== 'undefined') ? WorkshopPricing : null;
+                const appliedDiscountObj = currentInspection?.discount_amount ? {
+                    discount_type: currentInspection.discount_type,
+                    discount_value: currentInspection.discount_value,
+                    discount_amount: currentInspection.discount_amount
+                } : null;
+                const paid = parseFloat(currentInspection?.paid_amount) || 0;
+                const calcResult = engine ? engine.calculateDocumentTotals(currentInspection?.items || [], appliedDiscountObj, paid) : null;
 
-                document.getElementById('invSubtotalVal').textContent = rawSubtotal.toFixed(2);
+                const finalSubtotal = calcResult ? calcResult.raw_subtotal : rawSubtotal;
+                const discount = calcResult ? calcResult.discount_amount : (parseFloat(currentInspection?.discount_amount) || 0);
+                const netTaxable = calcResult ? calcResult.net_taxable : Math.max(0, finalSubtotal - discount);
+                const vatAmount = calcResult ? calcResult.vat_amount : +(netTaxable * 0.15).toFixed(2);
+                const grandTotal = calcResult ? calcResult.grand_total : +(netTaxable + vatAmount).toFixed(2);
+                const remaining = calcResult ? calcResult.remaining_amount : Math.max(0, grandTotal - paid);
+
+                document.getElementById('invSubtotalVal').textContent = finalSubtotal.toFixed(2);
                 document.getElementById('invDiscountVal').textContent = discount.toFixed(2);
                 document.getElementById('invNetTaxableVal').textContent = netTaxable.toFixed(2);
                 document.getElementById('invVatVal').textContent = vatAmount.toFixed(2);
