@@ -2158,6 +2158,18 @@ async function loadHrAlertBadge() {
     } catch (_) {}
 }
 
+function openHrA4AttendanceReport() {
+    const params = new URLSearchParams({ tab: 'report' });
+    const empId = document.getElementById('attendanceEmployeeFilter')?.value;
+    const fromDate = document.getElementById('attendanceFromDate')?.value;
+    const toDate = document.getElementById('attendanceToDate')?.value;
+    if (empId && empId !== 'all') params.set('employee_id', empId);
+    if (fromDate) params.set('start_date', fromDate);
+    if (toDate) params.set('end_date', toDate);
+    window.location.href = `hr_manager.html?${params.toString()}`;
+}
+window.openHrA4AttendanceReport = openHrA4AttendanceReport;
+
 // Initialize!
 init();
 loadHrAlertBadge();

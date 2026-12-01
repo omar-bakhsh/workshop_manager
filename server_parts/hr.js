@@ -373,7 +373,10 @@ router.post('/attendance/import-excel/commit', async (req, res) => {
             grace_minutes = 5,
             weekly_off_days = [5], // Friday default
             record_absences = true,
-            save_mappings = true
+            save_mappings = true,
+            use_custom_shift = false,
+            custom_shift_start = null,
+            custom_shift_end = null
         } = req.body;
 
         if (!Array.isArray(people) || people.length === 0) {
@@ -404,8 +407,8 @@ router.post('/attendance/import-excel/commit', async (req, res) => {
             if (!empId || !empById.has(empId)) continue;
 
             const emp = empById.get(empId);
-            const shiftStartStr = emp.shift_start || '08:30';
-            const shiftEndStr = emp.shift_end || '17:30';
+            const shiftStartStr = (use_custom_shift && custom_shift_start) ? String(custom_shift_start).slice(0, 5) : (emp.shift_start || '08:30');
+            const shiftEndStr = (use_custom_shift && custom_shift_end) ? String(custom_shift_end).slice(0, 5) : (emp.shift_end || '17:30');
             const shiftStartMin = parseShiftMinutes(shiftStartStr, 8 * 60 + 30);
             const shiftEndMin = parseShiftMinutes(shiftEndStr, 17 * 60 + 30);
 
@@ -643,6 +646,434 @@ router.delete('/hr/biometric-map/:id', async (req, res) => {
         res.json({ message: 'تم حذف الربط بنجاح' });
     } catch (e) {
         res.status(500).json({ message: 'خطأ في حذف الربط' });
+    }
+});
+
+// =========================================================================
+// 1B. Printable Attendance Summary Report (All or Single Employee) & Shift Recalculation
+// =========================================================================
+
+function extractTimeToMinutes(timeStr, dateTimeStr) {
+    let raw = timeStr ? String(timeStr).trim() : '';
+    if (!raw && dateTimeStr) {
+        const s = String(dateTimeStr).trim();
+        const m = s.match(/(\d{1,2}):(\d{2})/);
+        if (m) raw = `${m[1]}:${m[2]}`;
+    }
+    if (!raw) return null;
+    const m = raw.match(/(\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (isNaN(hh) || isNaN(mm)) return null;
+    return hh * 60 + mm;
+}
+
+function formatPunchHHMM(timeStr, dateTimeStr) {
+    const mins = extractTimeToMinutes(timeStr, dateTimeStr);
+    if (mins === null) return '';
+    return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+}
+
+router.get('/hr/attendance/summary-report', async (req, res) => {
+    try {
+        const {
+            start_date,
+            end_date,
+            employee_id,
+            shift_mode = 'section',
+            shift_start,
+            shift_end,
+            grace_minutes = '5'
+        } = req.query;
+
+        // Detect available date range in attendance table for smart defaults
+        const rangeRow = await dbGet(`SELECT MIN(date) AS min_date, MAX(date) AS max_date FROM attendance`);
+        const today = new Date();
+        const fallbackFrom = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+        const fallbackTo = today.toISOString().slice(0, 10);
+
+        let dateFrom = start_date && /^\d{4}-\d{2}-\d{2}$/.test(start_date) ? start_date : null;
+        let dateTo = end_date && /^\d{4}-\d{2}-\d{2}$/.test(end_date) ? end_date : null;
+
+        if (!dateFrom || !dateTo) {
+            if (rangeRow && rangeRow.max_date) {
+                const maxYm = String(rangeRow.max_date).slice(0, 7);
+                const [y, m] = maxYm.split('-').map(Number);
+                const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                dateFrom = dateFrom || `${maxYm}-01`;
+                dateTo = dateTo || `${maxYm}-${String(lastDay).padStart(2, '0')}`;
+            } else {
+                dateFrom = dateFrom || fallbackFrom;
+                dateTo = dateTo || fallbackTo;
+            }
+        }
+
+        const isCustomShift = shift_mode === 'custom' && shift_start && shift_end;
+        const customStartStr = isCustomShift ? String(shift_start).slice(0, 5) : null;
+        const customEndStr = isCustomShift ? String(shift_end).slice(0, 5) : null;
+        const customStartMin = isCustomShift ? parseShiftMinutes(customStartStr, 8 * 60 + 30) : null;
+        const customEndMin = isCustomShift ? parseShiftMinutes(customEndStr, 17 * 60 + 30) : null;
+        const grace = Math.max(0, parseInt(grace_minutes, 10) || 0);
+
+        const singleEmpId = employee_id && employee_id !== 'all' ? Number(employee_id) : null;
+
+        let empSql = `
+            SELECT e.id, e.name, e.section_id, COALESCE(e.base_salary, 0) AS base_salary,
+                   s.name AS section_name,
+                   COALESCE(s.shift_start, '08:30') AS shift_start,
+                   COALESCE(s.shift_end, '17:30') AS shift_end
+            FROM employees e
+            LEFT JOIN sections s ON e.section_id = s.id
+            WHERE e.is_active = 1
+        `;
+        const empParams = [];
+        if (singleEmpId) {
+            empSql += ' AND e.id = ?';
+            empParams.push(singleEmpId);
+        }
+        empSql += ' ORDER BY e.name ASC';
+        const employees = await dbAll(empSql, empParams);
+
+        let attSql = `SELECT * FROM attendance WHERE date >= ? AND date <= ?`;
+        const attParams = [dateFrom, dateTo];
+        if (singleEmpId) {
+            attSql += ' AND employee_id = ?';
+            attParams.push(singleEmpId);
+        }
+        attSql += ' ORDER BY date ASC';
+        const attRows = await dbAll(attSql, attParams);
+
+        let absSql = `SELECT * FROM absences WHERE date >= ? AND date <= ?`;
+        const absParams = [dateFrom, dateTo];
+        if (singleEmpId) {
+            absSql += ' AND employee_id = ?';
+            absParams.push(singleEmpId);
+        }
+        absSql += ' ORDER BY date ASC';
+        const absRows = await dbAll(absSql, absParams);
+
+        const attByEmp = new Map();
+        (attRows || []).forEach(r => {
+            const eid = Number(r.employee_id);
+            if (!attByEmp.has(eid)) attByEmp.set(eid, []);
+            attByEmp.get(eid).push(r);
+        });
+        const absByEmp = new Map();
+        (absRows || []).forEach(r => {
+            const eid = Number(r.employee_id);
+            if (!absByEmp.has(eid)) absByEmp.set(eid, []);
+            absByEmp.get(eid).push(r);
+        });
+
+        const employeeSummaries = [];
+        const totals = {
+            employees_count: 0,
+            present_days: 0,
+            absent_days: 0,
+            leave_days: 0,
+            incomplete_days: 0,
+            total_hours: 0,
+            delay_minutes: 0,
+            early_minutes: 0,
+            total_delay_minutes: 0,
+            overtime_minutes: 0,
+            delay_deduction: 0,
+            overtime_bonus: 0,
+            net_financial_impact: 0
+        };
+
+        for (const emp of employees) {
+            const eid = Number(emp.id);
+            const empAtt = attByEmp.get(eid) || [];
+            const empAbs = absByEmp.get(eid) || [];
+            // In "all employees" mode, include employees who have at least one record in range
+            if (!singleEmpId && empAtt.length === 0 && empAbs.length === 0) continue;
+
+            const effShiftStart = isCustomShift ? customStartStr : (emp.shift_start || '08:30');
+            const effShiftEnd = isCustomShift ? customEndStr : (emp.shift_end || '17:30');
+            const effStartMin = isCustomShift ? customStartMin : parseShiftMinutes(effShiftStart, 8 * 60 + 30);
+            const effEndMin = isCustomShift ? customEndMin : parseShiftMinutes(effShiftEnd, 17 * 60 + 30);
+
+            let presentDays = 0;
+            let absentDays = 0;
+            let leaveDays = 0;
+            let incompleteDays = 0;
+            let totalHours = 0;
+            let delayMinSum = 0;
+            let earlyMinSum = 0;
+            let overtimeMinSum = 0;
+
+            const seenDates = new Set();
+            const dailyRows = [];
+
+            for (const a of empAtt) {
+                const dateStr = String(a.date || '').slice(0, 10);
+                seenDates.add(dateStr);
+
+                if (a.status === 'absent') {
+                    absentDays++;
+                    dailyRows.push({
+                        date: dateStr,
+                        check_in: '',
+                        check_out: '',
+                        total_hours: 0,
+                        delay_minutes: 0,
+                        early_minutes: 0,
+                        total_delay_minutes: 0,
+                        overtime_minutes: 0,
+                        status: 'absent',
+                        notes: a.notes || 'غياب'
+                    });
+                    continue;
+                }
+                if (a.status === 'leave') {
+                    leaveDays++;
+                    dailyRows.push({
+                        date: dateStr,
+                        check_in: '',
+                        check_out: '',
+                        total_hours: 0,
+                        delay_minutes: 0,
+                        early_minutes: 0,
+                        total_delay_minutes: 0,
+                        overtime_minutes: 0,
+                        status: 'leave',
+                        notes: a.notes || 'إجازة معتمدة'
+                    });
+                    continue;
+                }
+
+                presentDays++;
+                const ciMin = extractTimeToMinutes(a.check_in_time, a.check_in);
+                const coMin = extractTimeToMinutes(a.check_out_time, a.check_out);
+                const ciDisp = formatPunchHHMM(a.check_in_time, a.check_in);
+                const coDisp = formatPunchHHMM(a.check_out_time, a.check_out);
+
+                let dDelay = 0;
+                let dEarly = 0;
+                let dOt = 0;
+                let dHours = Number(a.total_hours || 0);
+                let dStatus = a.status || 'present';
+
+                if (isCustomShift) {
+                    if (ciMin !== null) {
+                        const rawLate = ciMin - effStartMin;
+                        if (rawLate > grace) dDelay = rawLate;
+                    }
+                    if (coMin !== null) {
+                        if (coMin < effEndMin) dEarly = effEndMin - coMin;
+                        else if (coMin > effEndMin) dOt = coMin - effEndMin;
+                    }
+                    if (ciMin !== null && coMin !== null && coMin > ciMin) {
+                        dHours = Math.round(((coMin - ciMin) / 60) * 100) / 100;
+                    }
+                    if (a.status === 'incomplete' || (ciMin !== null && coMin === null) || (ciMin === null && coMin !== null)) {
+                        dStatus = 'incomplete';
+                    } else if (dDelay > 0) {
+                        dStatus = 'late';
+                    } else {
+                        dStatus = 'present';
+                    }
+                } else {
+                    dDelay = Number(a.delay_minutes || a.late_minutes || 0);
+                    dEarly = Number(a.early_departure_minutes || a.early_leaving_minutes || 0);
+                    dOt = Number(a.overtime_minutes || 0);
+                }
+
+                if (dStatus === 'incomplete') incompleteDays++;
+                totalHours += dHours;
+                delayMinSum += dDelay;
+                earlyMinSum += dEarly;
+                overtimeMinSum += dOt;
+
+                dailyRows.push({
+                    date: dateStr,
+                    check_in: ciDisp,
+                    check_out: coDisp,
+                    total_hours: Math.round(dHours * 100) / 100,
+                    delay_minutes: dDelay,
+                    early_minutes: dEarly,
+                    total_delay_minutes: dDelay + dEarly,
+                    overtime_minutes: dOt,
+                    status: dStatus,
+                    notes: a.notes || ''
+                });
+            }
+
+            // Include manual absences not already represented in attendance table
+            for (const ab of empAbs) {
+                const dateStr = String(ab.date || '').slice(0, 10);
+                if (dateStr && !seenDates.has(dateStr)) {
+                    absentDays++;
+                    dailyRows.push({
+                        date: dateStr,
+                        check_in: '',
+                        check_out: '',
+                        total_hours: 0,
+                        delay_minutes: 0,
+                        early_minutes: 0,
+                        total_delay_minutes: 0,
+                        overtime_minutes: 0,
+                        status: 'absent',
+                        notes: ab.reason || 'غياب مسجّل'
+                    });
+                }
+            }
+
+            dailyRows.sort((x, y) => x.date.localeCompare(y.date));
+
+            const totalDelayMin = delayMinSum + earlyMinSum;
+            const baseSalary = Number(emp.base_salary || 0);
+            const hourlyRate = baseSalary > 0 ? baseSalary / 240 : 0;
+            const delayDeduction = Math.round(((totalDelayMin / 60) * hourlyRate) * 100) / 100;
+            const overtimeBonus = Math.round(((overtimeMinSum / 60) * hourlyRate) * 100) / 100;
+            const netImpact = Math.round((overtimeBonus - delayDeduction) * 100) / 100;
+
+            employeeSummaries.push({
+                employee_id: eid,
+                employee_name: emp.name,
+                section_name: emp.section_name || 'عام',
+                base_salary: baseSalary,
+                shift_start: effShiftStart,
+                shift_end: effShiftEnd,
+                present_days: presentDays,
+                absent_days: absentDays,
+                leave_days: leaveDays,
+                incomplete_days: incompleteDays,
+                total_hours: Math.round(totalHours * 100) / 100,
+                delay_minutes: delayMinSum,
+                early_minutes: earlyMinSum,
+                total_delay_minutes: totalDelayMin,
+                total_delay_hours: Math.round((totalDelayMin / 60) * 100) / 100,
+                overtime_minutes: overtimeMinSum,
+                total_overtime_hours: Math.round((overtimeMinSum / 60) * 100) / 100,
+                delay_deduction: delayDeduction,
+                overtime_bonus: overtimeBonus,
+                net_financial_impact: netImpact,
+                daily_rows: dailyRows
+            });
+
+            totals.employees_count++;
+            totals.present_days += presentDays;
+            totals.absent_days += absentDays;
+            totals.leave_days += leaveDays;
+            totals.incomplete_days += incompleteDays;
+            totals.total_hours += totalHours;
+            totals.delay_minutes += delayMinSum;
+            totals.early_minutes += earlyMinSum;
+            totals.total_delay_minutes += totalDelayMin;
+            totals.overtime_minutes += overtimeMinSum;
+            totals.delay_deduction += delayDeduction;
+            totals.overtime_bonus += overtimeBonus;
+            totals.net_financial_impact += netImpact;
+        }
+
+        totals.total_hours = Math.round(totals.total_hours * 100) / 100;
+        totals.delay_deduction = Math.round(totals.delay_deduction * 100) / 100;
+        totals.overtime_bonus = Math.round(totals.overtime_bonus * 100) / 100;
+        totals.net_financial_impact = Math.round(totals.net_financial_impact * 100) / 100;
+        totals.total_delay_hours = Math.round((totals.total_delay_minutes / 60) * 100) / 100;
+        totals.total_overtime_hours = Math.round((totals.overtime_minutes / 60) * 100) / 100;
+
+        res.json({
+            period: { start_date: dateFrom, end_date: dateTo },
+            available_range: {
+                min_date: rangeRow?.min_date ? String(rangeRow.min_date).slice(0, 10) : null,
+                max_date: rangeRow?.max_date ? String(rangeRow.max_date).slice(0, 10) : null
+            },
+            shift_settings: {
+                shift_mode: isCustomShift ? 'custom' : 'section',
+                shift_start: customStartStr || '08:30',
+                shift_end: customEndStr || '17:30',
+                grace_minutes: grace
+            },
+            single_employee_id: singleEmpId,
+            totals,
+            employees: employeeSummaries
+        });
+    } catch (e) {
+        console.error('Attendance Summary Report Error:', e);
+        res.status(500).json({ message: 'خطأ في تجهيز ملخص تقرير الحضور والانصراف' });
+    }
+});
+
+router.post('/hr/attendance/recalculate', async (req, res) => {
+    try {
+        const {
+            start_date,
+            end_date,
+            employee_id,
+            shift_start,
+            shift_end,
+            grace_minutes = 5
+        } = req.body;
+
+        if (!start_date || !end_date || !shift_start || !shift_end) {
+            return res.status(400).json({ message: 'يرجى تحديد الفترة ووقت بداية ونهاية الدوام' });
+        }
+
+        const startStr = String(shift_start).slice(0, 5);
+        const endStr = String(shift_end).slice(0, 5);
+        const startMin = parseShiftMinutes(startStr, 8 * 60 + 30);
+        const endMin = parseShiftMinutes(endStr, 17 * 60 + 30);
+        const grace = Math.max(0, parseInt(grace_minutes, 10) || 0);
+
+        let sql = `SELECT * FROM attendance WHERE date >= ? AND date <= ? AND status NOT IN ('absent', 'leave')`;
+        const params = [start_date, end_date];
+        if (employee_id && employee_id !== 'all') {
+            sql += ' AND employee_id = ?';
+            params.push(Number(employee_id));
+        }
+        const rows = await dbAll(sql, params);
+
+        let updatedCount = 0;
+        for (const a of rows || []) {
+            const ciMin = extractTimeToMinutes(a.check_in_time, a.check_in);
+            const coMin = extractTimeToMinutes(a.check_out_time, a.check_out);
+
+            let delayMin = 0;
+            let earlyMin = 0;
+            let overtimeMin = 0;
+            let totalHours = Number(a.total_hours || 0);
+
+            if (ciMin !== null) {
+                const rawLate = ciMin - startMin;
+                if (rawLate > grace) delayMin = rawLate;
+            }
+            if (coMin !== null) {
+                if (coMin < endMin) earlyMin = endMin - coMin;
+                else if (coMin > endMin) overtimeMin = coMin - endMin;
+            }
+            if (ciMin !== null && coMin !== null && coMin > ciMin) {
+                totalHours = Math.round(((coMin - ciMin) / 60) * 100) / 100;
+            }
+
+            let status = 'present';
+            if (a.status === 'incomplete' || (ciMin !== null && coMin === null) || (ciMin === null && coMin !== null)) {
+                status = 'incomplete';
+            } else if (delayMin > 0) {
+                status = 'late';
+            }
+
+            await dbRun(`
+                UPDATE attendance
+                SET delay_minutes = ?, late_minutes = ?,
+                    early_departure_minutes = ?, early_leaving_minutes = ?,
+                    overtime_minutes = ?, total_hours = ?,
+                    shift_start = ?, shift_end = ?, status = ?
+                WHERE id = ?
+            `, [delayMin, delayMin, earlyMin, earlyMin, overtimeMin, totalHours, startStr, endStr, status, a.id]);
+            updatedCount++;
+        }
+
+        res.json({
+            message: `تم إعادة احتساب وحفظ ${updatedCount} سجل دوام على الوقت (${startStr} - ${endStr}) بنجاح`,
+            updated_count: updatedCount
+        });
+    } catch (e) {
+        console.error('Recalculate Attendance Error:', e);
+        res.status(500).json({ message: 'خطأ في إعادة احتساب سجلات الدوام' });
     }
 });
 

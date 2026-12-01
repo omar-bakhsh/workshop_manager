@@ -325,9 +325,138 @@
       margin-top: 16px;
     }
 
+    /* A4 Report Builder & Toggle Options */
+    .rep-toggles-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--u-bg-raised);
+      border: 1px solid var(--u-border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .rep-toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--u-bg-card);
+      border: 1px solid var(--u-border-strong);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--u-text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .rep-toggle-chip input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--u-accent);
+      cursor: pointer;
+    }
+    .rep-a4-stage {
+      background: #e2e8f0;
+      border: 1px solid var(--u-border-strong);
+      border-radius: 12px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+    body.dark-mode .rep-a4-stage {
+      background: #0f172a;
+    }
+    .rep-a4-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 26px 28px;
+      border-radius: 6px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+    }
+    .rep-a4-sheet.is-landscape {
+      max-width: 1120px;
+    }
+    .rep-a4-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .rep-a4-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .rep-a4-kpi {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #f8fafc;
+    }
+    .rep-a4-kpi-lbl {
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+    .rep-a4-kpi-val {
+      font-size: 15px;
+      font-weight: 700;
+      font-family: 'IBM Plex Mono', 'IBM Plex Sans Arabic', sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+    }
+    .rep-a4-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .rep-a4-table th,
+    .rep-a4-table td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 8px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .rep-a4-table th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .rep-a4-table tfoot td {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    .rep-a4-sigs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 32px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .rep-a4-sig-line {
+      border-top: 1px solid #475569;
+      margin-top: 36px;
+      padding-top: 6px;
+      font-weight: 600;
+    }
+
     @media (max-width: 768px) {
       .hr-shell { padding: 14px; }
       .hr-header h1 { font-size: 19px; }
+      .rep-a4-stage { padding: 10px; }
+      .rep-a4-sheet { padding: 14px; }
     }
   </style>
 </head>
@@ -383,6 +512,9 @@
     <div class="hr-tabs" role="tablist">
       <button type="button" class="hr-tab-btn active" data-tab="tabAttendanceImport" onclick="switchHrTab('tabAttendanceImport')">
         <i class="fa-solid fa-file-excel"></i> استيراد إكسل الدوامات والبصمة
+      </button>
+      <button type="button" class="hr-tab-btn" data-tab="tabAttendanceReport" onclick="switchHrTab('tabAttendanceReport')">
+        <i class="fa-solid fa-print"></i> تقرير وطباعة الحضور (A4)
       </button>
       <button type="button" class="hr-tab-btn" data-tab="tabProfile" onclick="switchHrTab('tabProfile')">
         <i class="fa-solid fa-id-badge"></i> ملف الموظف الشامل
@@ -452,6 +584,21 @@
                 <option value="">بدون إجازة أسبوعية</option>
               </select>
             </div>
+            <div class="hr-field">
+              <label>وقت احتساب الدوام</label>
+              <select id="impShiftMode" onchange="toggleImportShiftInputs()">
+                <option value="section" selected>حسب وردية كل قسم</option>
+                <option value="custom">تحديد وقت دوام مخصص (من - إلى)</option>
+              </select>
+            </div>
+            <div class="hr-field" id="impShiftStartWrap" style="display:none;">
+              <label>بداية الدوام (من)</label>
+              <input type="time" id="impShiftStart" value="08:30">
+            </div>
+            <div class="hr-field" id="impShiftEndWrap" style="display:none;">
+              <label>نهاية الدوام (إلى)</label>
+              <input type="time" id="impShiftEnd" value="17:30">
+            </div>
           </div>
 
           <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:16px; font-size:13.5px;">
@@ -494,7 +641,12 @@
         <div id="attCommitResultArea" style="display:none; margin-top:20px;">
           <div style="background:var(--u-pos-soft); border:1px solid var(--u-pos-border); color:var(--u-pos); border-radius:10px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div style="font-weight:600;" id="attCommitResultMsg"></div>
-            <a href="admin.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-calendar-check"></i> فتح سجل الحضور في لوحة المدير</a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openAttendanceReportFromImport()">
+                <i class="fa-solid fa-print"></i> معاينة وطباعة تقرير الحضور (A4)
+              </button>
+              <a href="admin.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-calendar-check"></i> سجل الحضور في لوحة المدير</a>
+            </div>
           </div>
           <div class="hr-table-wrap">
             <table class="hr-table">
@@ -508,6 +660,7 @@
                   <th>بصمات ناقصة</th>
                   <th>إجمالي التأخير</th>
                   <th>إجمالي الأوفرتايم</th>
+                  <th>طباعة A4</th>
                 </tr>
               </thead>
               <tbody id="attCommitSummaryBody"></tbody>
@@ -539,6 +692,118 @@
               <tr><td colspan="5" style="text-align:center; color:var(--u-text-muted); padding:16px;">لا توجد ارتباطات محفوظة بعد</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 1B: تقرير وطباعة ملخص الحضور والانصراف (A4)
+         ========================================================= -->
+    <section id="tabAttendanceReport" class="hr-tab-panel">
+      <div class="hr-card">
+        <div class="hr-card-head">
+          <h2><i class="fa-solid fa-file-lines" style="color:var(--u-accent);"></i> تقرير وطباعة ملخص الحضور والانصراف (ورقة A4)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportAttendanceSummaryCsv()">
+              <i class="fa-solid fa-file-excel"></i> تصدير إكسل (CSV)
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="printAttendanceA4Report()">
+              <i class="fa-solid fa-print"></i> طباعة ورقة A4
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters & Shift Calculation Time Controls -->
+        <div class="hr-form-grid" style="background:var(--u-bg-raised); padding:14px; border-radius:10px; border:1px solid var(--u-border); margin-bottom:14px;">
+          <div class="hr-field">
+            <label>نطاق الموظفين</label>
+            <select id="repEmpSelect" onchange="loadAttendanceSummaryReport()">
+              <option value="all">جميع الموظفين (تقرير شامل)</option>
+            </select>
+          </div>
+          <div class="hr-field">
+            <label>من تاريخ</label>
+            <input type="date" id="repDateFrom" onchange="loadAttendanceSummaryReport()">
+          </div>
+          <div class="hr-field">
+            <label>إلى تاريخ</label>
+            <input type="date" id="repDateTo" onchange="loadAttendanceSummaryReport()">
+          </div>
+          <div class="hr-field">
+            <label>طريقة احتساب وقت الدوام</label>
+            <select id="repShiftMode" onchange="toggleReportShiftInputs(); loadAttendanceSummaryReport();">
+              <option value="section" selected>حسب وردية كل قسم (المسجّلة)</option>
+              <option value="custom">تعديل وقت الدوام (من - إلى)</option>
+            </select>
+          </div>
+          <div class="hr-field" id="repShiftStartWrap" style="display:none;">
+            <label>بداية الدوام (من)</label>
+            <input type="time" id="repShiftStart" value="08:30" onchange="loadAttendanceSummaryReport()">
+          </div>
+          <div class="hr-field" id="repShiftEndWrap" style="display:none;">
+            <label>نهاية الدوام (إلى)</label>
+            <input type="time" id="repShiftEnd" value="17:30" onchange="loadAttendanceSummaryReport()">
+          </div>
+          <div class="hr-field" id="repGraceWrap" style="display:none;">
+            <label>فترة السماح (دقائق)</label>
+            <input type="number" id="repGraceMin" value="5" min="0" max="60" onchange="loadAttendanceSummaryReport()">
+          </div>
+          <div class="hr-field">
+            <label>اتجاه ورقة A4</label>
+            <select id="repOrientation" onchange="renderAttendanceA4Preview()">
+              <option value="portrait" selected>A4 عمودي (Portrait)</option>
+              <option value="landscape">A4 أفقي (Landscape)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div style="font-size:12.5px; color:var(--u-text-secondary);">
+            <i class="fa-solid fa-sliders"></i> اختر الأعمدة والأقسام التي ترغب بإظهارها أو إخفائها في التقرير والطباعة:
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadAttendanceSummaryReport()">
+              <i class="fa-solid fa-rotate"></i> تحديث الاحتساب
+            </button>
+            <button type="button" id="btnSaveRecalcShift" class="btn btn-secondary btn-sm" style="display:none; color:var(--u-accent-text); border-color:var(--u-accent-border);" onclick="saveRecalculatedShift()">
+              <i class="fa-solid fa-floppy-disk"></i> حفظ وقت الاحتساب الجديد في السجل
+            </button>
+          </div>
+        </div>
+
+        <!-- Customizable Print Visibility Checkboxes -->
+        <div class="rep-toggles-bar">
+          <label class="rep-toggle-chip">
+            <input type="checkbox" id="repShowDelay" checked onchange="renderAttendanceA4Preview()">
+            <span>التأخير والانصراف المبكر</span>
+          </label>
+          <label class="rep-toggle-chip">
+            <input type="checkbox" id="repShowOvertime" checked onchange="renderAttendanceA4Preview()">
+            <span>الأوفرتايم (الساعات الإضافية)</span>
+          </label>
+          <label class="rep-toggle-chip">
+            <input type="checkbox" id="repShowFinancial" checked onchange="renderAttendanceA4Preview()">
+            <span>الأثر المالي (خصم / بدل / صافي)</span>
+          </label>
+          <label class="rep-toggle-chip">
+            <input type="checkbox" id="repShowAbsences" checked onchange="renderAttendanceA4Preview()">
+            <span>أيام الغياب والإجازات</span>
+          </label>
+          <label class="rep-toggle-chip">
+            <input type="checkbox" id="repShowIncomplete" checked onchange="renderAttendanceA4Preview()">
+            <span>البصمات الناقصة والملاحظات</span>
+          </label>
+          <label class="rep-toggle-chip">
+            <input type="checkbox" id="repShowSignatures" checked onchange="renderAttendanceA4Preview()">
+            <span>خانة التوقيعات والاعتماد</span>
+          </label>
+        </div>
+
+        <!-- Live A4 Preview Stage -->
+        <div class="rep-a4-stage">
+          <div id="repA4PreviewBox" class="rep-a4-sheet">
+            <div style="text-align:center; padding:32px; color:#64748b;">جاري تجهيز معاينة تقرير الحضور...</div>
+          </div>
         </div>
       </div>
     </section>
@@ -836,6 +1101,8 @@
         .replace(/"/g, '&quot;');
     }
 
+    let currentAttendanceReportData = null;
+
     function switchHrTab(tabId) {
       document.querySelectorAll('.hr-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
       document.querySelectorAll('.hr-tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
@@ -844,6 +1111,7 @@
       if (tabId === 'tabDocuments') loadExpiringDocuments();
       if (tabId === 'tabCustody') loadCustodyList();
       if (tabId === 'tabAttendanceImport') loadBiometricMaps();
+      if (tabId === 'tabAttendanceReport') loadAttendanceSummaryReport();
     }
 
     async function initHrPage() {
@@ -871,17 +1139,26 @@
 
       await Promise.all([loadBaseData(), loadHrSummary(), loadBiometricMaps()]);
 
-      // Deep-linking via URL params (?tab=..., ?employee_id=...)
+      // Deep-linking via URL params (?tab=..., ?employee_id=..., ?start_date=..., ?end_date=...)
       const params = new URLSearchParams(window.location.search);
       const empParam = params.get('employee_id');
       const tabParam = params.get('tab');
-      if (empParam) {
+      const startParam = params.get('start_date');
+      const endParam = params.get('end_date');
+      if (startParam) document.getElementById('repDateFrom').value = startParam;
+      if (endParam) document.getElementById('repDateTo').value = endParam;
+
+      if (tabParam === 'report' || tabParam === 'attendance-report') {
+        if (empParam) document.getElementById('repEmpSelect').value = empParam;
+        switchHrTab('tabAttendanceReport');
+      } else if (empParam) {
         document.getElementById('profileEmpSelect').value = empParam;
         switchHrTab('tabProfile');
         loadEmployeeProfile(empParam);
       } else if (tabParam) {
         const map = {
           attendance: 'tabAttendanceImport',
+          report: 'tabAttendanceReport',
           profile: 'tabProfile',
           disciplinary: 'tabDisciplinary',
           announcements: 'tabAnnouncements',
@@ -910,6 +1187,10 @@
       document.getElementById('custEmpId').innerHTML = `<option value="">-- اختر الموظف --</option>` + empOpts;
       document.getElementById('discFilterEmp').innerHTML = empOptsWithAll;
       document.getElementById('custFilterEmp').innerHTML = empOptsWithAll;
+      const repEmpSel = document.getElementById('repEmpSelect');
+      if (repEmpSel) {
+        repEmpSel.innerHTML = `<option value="all">جميع الموظفين (تقرير شامل)</option>` + empOpts;
+      }
 
       document.getElementById('annSectionId').innerHTML =
         `<option value="">جميع الموظفين (كافة الأقسام)</option>` +
@@ -1050,6 +1331,7 @@
         const offVal = document.getElementById('impWeeklyOff').value;
         const weeklyOffDays = offVal ? offVal.split(',').map(Number) : [];
 
+        const useCustomShift = document.getElementById('impShiftMode').value === 'custom';
         const res = await fetch('/api/attendance/import-excel/commit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1060,7 +1342,10 @@
             grace_minutes: Number(document.getElementById('impGraceMin').value) || 0,
             weekly_off_days: weeklyOffDays,
             record_absences: document.getElementById('impRecordAbsences').checked,
-            save_mappings: document.getElementById('impSaveMappings').checked
+            save_mappings: document.getElementById('impSaveMappings').checked,
+            use_custom_shift: useCustomShift,
+            custom_shift_start: useCustomShift ? document.getElementById('impShiftStart').value : null,
+            custom_shift_end: useCustomShift ? document.getElementById('impShiftEnd').value : null
           })
         });
         const result = await res.json();
@@ -1084,6 +1369,11 @@
             <td>${row.incomplete_days > 0 ? `<span class="u-pill u-pill-warn">${row.incomplete_days}</span>` : '0'}</td>
             <td style="color:var(--u-neg); font-weight:600;">${(row.total_delay_minutes / 60).toFixed(1)} س (${row.total_delay_minutes} د)</td>
             <td style="color:var(--u-pos); font-weight:600;">${(row.total_overtime_minutes / 60).toFixed(1)} س (${row.total_overtime_minutes} د)</td>
+            <td>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openAttendanceReportFromImport(${row.employee_id})" title="طباعة تقرير A4 لهذا الموظف">
+                <i class="fa-solid fa-print"></i>
+              </button>
+            </td>
           </tr>
         `).join('');
 
@@ -1679,6 +1969,431 @@
       `);
       w.document.close();
       setTimeout(() => w.print(), 350);
+    }
+
+    // =========================================================
+    // Attendance Summary Report, Custom Shift Recalc & A4 Print
+    // =========================================================
+
+    function toggleImportShiftInputs() {
+      const isCustom = document.getElementById('impShiftMode').value === 'custom';
+      document.getElementById('impShiftStartWrap').style.display = isCustom ? '' : 'none';
+      document.getElementById('impShiftEndWrap').style.display = isCustom ? '' : 'none';
+    }
+
+    function toggleReportShiftInputs() {
+      const isCustom = document.getElementById('repShiftMode').value === 'custom';
+      document.getElementById('repShiftStartWrap').style.display = isCustom ? '' : 'none';
+      document.getElementById('repShiftEndWrap').style.display = isCustom ? '' : 'none';
+      document.getElementById('repGraceWrap').style.display = isCustom ? '' : 'none';
+      const saveBtn = document.getElementById('btnSaveRecalcShift');
+      if (saveBtn) saveBtn.style.display = isCustom ? 'inline-flex' : 'none';
+    }
+
+    function openAttendanceReportFromImport(specificEmployeeId) {
+      const df = document.getElementById('impDateFrom').value;
+      const dt = document.getElementById('impDateTo').value;
+      if (df) document.getElementById('repDateFrom').value = df;
+      if (dt) document.getElementById('repDateTo').value = dt;
+      document.getElementById('repEmpSelect').value = specificEmployeeId ? String(specificEmployeeId) : 'all';
+
+      const impMode = document.getElementById('impShiftMode').value;
+      document.getElementById('repShiftMode').value = impMode;
+      if (impMode === 'custom') {
+        document.getElementById('repShiftStart').value = document.getElementById('impShiftStart').value || '08:30';
+        document.getElementById('repShiftEnd').value = document.getElementById('impShiftEnd').value || '17:30';
+      }
+      document.getElementById('repGraceMin').value = document.getElementById('impGraceMin').value || '5';
+      toggleReportShiftInputs();
+      switchHrTab('tabAttendanceReport');
+    }
+
+    function getReportPrintOptions() {
+      return {
+        showDelay: document.getElementById('repShowDelay').checked,
+        showOvertime: document.getElementById('repShowOvertime').checked,
+        showFinancial: document.getElementById('repShowFinancial').checked,
+        showAbsences: document.getElementById('repShowAbsences').checked,
+        showIncomplete: document.getElementById('repShowIncomplete').checked,
+        showSignatures: document.getElementById('repShowSignatures').checked,
+        orientation: document.getElementById('repOrientation').value || 'portrait'
+      };
+    }
+
+    function fmtReportMins(mins) {
+      const m = Math.max(0, Math.round(Number(mins || 0)));
+      if (m === 0) return '0';
+      const h = (m / 60).toFixed(1);
+      return `${h} س (${m} د)`;
+    }
+
+    async function loadAttendanceSummaryReport() {
+      const box = document.getElementById('repA4PreviewBox');
+      if (box) box.innerHTML = '<div style="text-align:center; padding:32px; color:#64748b;"><i class="fa-solid fa-spinner fa-spin"></i> جاري احتساب وتجهيز ملخص الحضور والانصراف...</div>';
+      try {
+        const params = new URLSearchParams();
+        const empId = document.getElementById('repEmpSelect').value || 'all';
+        const df = document.getElementById('repDateFrom').value;
+        const dt = document.getElementById('repDateTo').value;
+        const shiftMode = document.getElementById('repShiftMode').value || 'section';
+
+        if (empId && empId !== 'all') params.set('employee_id', empId);
+        if (df) params.set('start_date', df);
+        if (dt) params.set('end_date', dt);
+        params.set('shift_mode', shiftMode);
+        if (shiftMode === 'custom') {
+          params.set('shift_start', document.getElementById('repShiftStart').value || '08:30');
+          params.set('shift_end', document.getElementById('repShiftEnd').value || '17:30');
+          params.set('grace_minutes', document.getElementById('repGraceMin').value || '5');
+        }
+
+        const res = await fetch('/api/hr/attendance/summary-report?' + params.toString());
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'فشل تحميل التقرير');
+
+        currentAttendanceReportData = data;
+        if (!df && data.period?.start_date) document.getElementById('repDateFrom').value = data.period.start_date;
+        if (!dt && data.period?.end_date) document.getElementById('repDateTo').value = data.period.end_date;
+
+        renderAttendanceA4Preview();
+      } catch (err) {
+        if (box) box.innerHTML = `<div style="text-align:center; padding:28px; color:#dc2626;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function saveRecalculatedShift() {
+      const df = document.getElementById('repDateFrom').value;
+      const dt = document.getElementById('repDateTo').value;
+      const shiftStart = document.getElementById('repShiftStart').value;
+      const shiftEnd = document.getElementById('repShiftEnd').value;
+      const grace = Number(document.getElementById('repGraceMin').value) || 0;
+      const empId = document.getElementById('repEmpSelect').value || 'all';
+
+      if (!df || !dt || !shiftStart || !shiftEnd) {
+        notify('يرجى تحديد الفترة ووقت بداية ونهاية الدوام', 'warning');
+        return;
+      }
+      const scopeLabel = empId === 'all' ? 'جميع الموظفين' : 'الموظف المحدد';
+      if (!confirm(`سيتم إعادة احتساب وحفظ التأخيرات والأوفرتايم لـ (${scopeLabel}) للفترة (${df} إلى ${dt}) بناءً على الدوام (${shiftStart} - ${shiftEnd})، وسيتحدث سجل الموظفين فوراً. متابعة؟`)) {
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveRecalcShift');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
+      try {
+        const res = await fetch('/api/hr/attendance/recalculate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            start_date: df,
+            end_date: dt,
+            employee_id: empId,
+            shift_start: shiftStart,
+            shift_end: shiftEnd,
+            grace_minutes: grace
+          })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'فشل الحفظ');
+        notify(result.message, 'success');
+        loadAttendanceSummaryReport();
+      } catch (err) {
+        notify(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+      }
+    }
+
+    function buildAttendanceA4InnerHtml(data, opts) {
+      const workshop = (window.APP_CONFIG && APP_CONFIG.getWorkshopName) ? APP_CONFIG.getWorkshopName() : 'الورشة';
+      const emps = Array.isArray(data.employees) ? data.employees : [];
+      const t = data.totals || {};
+      const isSingle = Boolean(data.single_employee_id && emps.length === 1);
+      const singleEmp = isSingle ? emps[0] : null;
+
+      const shiftLabel = data.shift_settings?.shift_mode === 'custom'
+        ? `مخصص: ${escapeHtml(data.shift_settings.shift_start)} — ${escapeHtml(data.shift_settings.shift_end)} (سماح ${data.shift_settings.grace_minutes} د)`
+        : (singleEmp ? `وردية القسم: ${escapeHtml(singleEmp.shift_start)} — ${escapeHtml(singleEmp.shift_end)}` : 'حسب وردية كل قسم');
+
+      const reportTitle = isSingle
+        ? `تقرير الحضور والانصراف التفصيلي — ${escapeHtml(singleEmp.employee_name)}`
+        : 'ملخص تقرير الحضور والانصراف لجميع الموظفين';
+
+      // KPIs (only checked sections)
+      const kpiCards = [];
+      if (!isSingle) {
+        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">عدد الموظفين</div><div class="rep-a4-kpi-val">${t.employees_count || 0}</div></div>`);
+      }
+      kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">أيام الحضور</div><div class="rep-a4-kpi-val" style="color:#1d4ed8;">${t.present_days || 0} يوم</div></div>`);
+      if (opts.showAbsences) {
+        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">أيام الغياب</div><div class="rep-a4-kpi-val" style="color:#dc2626;">${t.absent_days || 0} يوم</div></div>`);
+      }
+      if (opts.showDelay) {
+        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">إجمالي ساعات التأخير</div><div class="rep-a4-kpi-val" style="color:#c2410c;">${(Number(t.total_delay_minutes || 0) / 60).toFixed(1)} س</div></div>`);
+      }
+      if (opts.showOvertime) {
+        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">إجمالي ساعات الأوفرتايم</div><div class="rep-a4-kpi-val" style="color:#15803d;">${(Number(t.overtime_minutes || 0) / 60).toFixed(1)} س</div></div>`);
+      }
+      if (opts.showFinancial) {
+        const net = Number(t.net_financial_impact || 0);
+        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">صافي الأثر المالي</div><div class="rep-a4-kpi-val" style="color:${net >= 0 ? '#15803d' : '#dc2626'};">${net >= 0 ? '+' : ''}${net.toFixed(0)} ﷼</div></div>`);
+      }
+
+      let tableHtml = '';
+      if (emps.length === 0) {
+        tableHtml = '<div style="text-align:center; padding:28px; border:1px dashed #cbd5e1; border-radius:8px; color:#64748b;">لا توجد سجلات حضور وانصراف ضمن الفترة المحددة.</div>';
+      } else if (isSingle) {
+        // Single Employee Detailed Day-by-Day Table
+        const weekdays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const stLabels = { present: 'حاضر', late: 'متأخر', incomplete: 'بصمة ناقصة', absent: 'غياب', leave: 'إجازة' };
+        const rows = singleEmp.daily_rows || [];
+        tableHtml = `
+          <div style="display:flex; flex-wrap:wrap; gap:16px; margin-bottom:12px; padding:8px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <span><strong>الموظف:</strong> ${escapeHtml(singleEmp.employee_name)}</span>
+            <span><strong>القسم:</strong> ${escapeHtml(singleEmp.section_name)}</span>
+            <span><strong>وقت الاحتساب:</strong> ${escapeHtml(singleEmp.shift_start)} — ${escapeHtml(singleEmp.shift_end)}</span>
+            ${opts.showFinancial && singleEmp.base_salary > 0 ? `<span><strong>الراتب الأساسي:</strong> ${Number(singleEmp.base_salary).toLocaleString()} ﷼</span>` : ''}
+          </div>
+          <table class="rep-a4-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>اليوم</th>
+                <th>الدخول</th>
+                <th>الخروج</th>
+                <th>الساعات</th>
+                ${opts.showDelay ? '<th>التأخير / المبكر</th>' : ''}
+                ${opts.showOvertime ? '<th>الأوفرتايم</th>' : ''}
+                <th>الحالة</th>
+                ${opts.showIncomplete ? '<th>ملاحظات</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => {
+                if (!opts.showAbsences && (r.status === 'absent' || r.status === 'leave')) return '';
+                const dObj = new Date(r.date + 'T00:00:00Z');
+                const dayName = isNaN(dObj.getTime()) ? '' : weekdays[dObj.getUTCDay()];
+                const rowBg = r.status === 'absent' ? 'background:#fef2f2;' : r.status === 'leave' ? 'background:#f1f5f9;' : '';
+                return `
+                  <tr style="${rowBg}">
+                    <td style="font-family:'IBM Plex Mono', monospace;">${escapeHtml(r.date)}</td>
+                    <td>${dayName}</td>
+                    <td style="font-family:'IBM Plex Mono', monospace;">${r.check_in || '---'}</td>
+                    <td style="font-family:'IBM Plex Mono', monospace;">${r.check_out || '---'}</td>
+                    <td>${r.total_hours > 0 ? r.total_hours.toFixed(1) + ' س' : '---'}</td>
+                    ${opts.showDelay ? `<td style="color:${r.total_delay_minutes > 0 ? '#c2410c' : '#64748b'}; font-weight:${r.total_delay_minutes > 0 ? '600' : '400'};">${fmtReportMins(r.total_delay_minutes)}</td>` : ''}
+                    ${opts.showOvertime ? `<td style="color:${r.overtime_minutes > 0 ? '#15803d' : '#64748b'}; font-weight:${r.overtime_minutes > 0 ? '600' : '400'};">${fmtReportMins(r.overtime_minutes)}</td>` : ''}
+                    <td><strong>${stLabels[r.status] || r.status}</strong></td>
+                    ${opts.showIncomplete ? `<td style="font-size:11px; color:#475569;">${escapeHtml(r.notes || '')}</td>` : ''}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4">الإجمالي</td>
+                <td>${Number(singleEmp.total_hours || 0).toFixed(1)} س</td>
+                ${opts.showDelay ? `<td style="color:#c2410c;">${fmtReportMins(singleEmp.total_delay_minutes)}</td>` : ''}
+                ${opts.showOvertime ? `<td style="color:#15803d;">${fmtReportMins(singleEmp.overtime_minutes)}</td>` : ''}
+                <td colspan="${opts.showIncomplete ? 2 : 1}">
+                  ${opts.showFinancial ? `خصم: ${singleEmp.delay_deduction.toFixed(0)} ﷼ | بدل: +${singleEmp.overtime_bonus.toFixed(0)} ﷼ | صافي: ${singleEmp.net_financial_impact >= 0 ? '+' : ''}${singleEmp.net_financial_impact.toFixed(0)} ﷼` : `حضور: ${singleEmp.present_days} يوم`}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+      } else {
+        // All Employees Executive Summary Table
+        tableHtml = `
+          <table class="rep-a4-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الموظف</th>
+                <th>القسم</th>
+                <th>الوردية</th>
+                <th>حضور</th>
+                ${opts.showAbsences ? '<th>غياب</th><th>إجازة</th>' : ''}
+                ${opts.showIncomplete ? '<th>ناقصة</th>' : ''}
+                ${opts.showDelay ? '<th>التأخير</th>' : ''}
+                ${opts.showOvertime ? '<th>الأوفرتايم</th>' : ''}
+                ${opts.showFinancial ? '<th>خصم التأخير</th><th>بدل الإضافي</th><th>الصافي</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${emps.map((e, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td style="font-weight:600;">${escapeHtml(e.employee_name)}</td>
+                  <td>${escapeHtml(e.section_name)}</td>
+                  <td style="font-family:'IBM Plex Mono', monospace; font-size:11px;">${escapeHtml(e.shift_start)}-${escapeHtml(e.shift_end)}</td>
+                  <td><strong>${e.present_days}</strong></td>
+                  ${opts.showAbsences ? `<td style="color:${e.absent_days > 0 ? '#dc2626' : '#64748b'}; font-weight:${e.absent_days > 0 ? '700' : '400'};">${e.absent_days}</td><td>${e.leave_days}</td>` : ''}
+                  ${opts.showIncomplete ? `<td style="color:${e.incomplete_days > 0 ? '#b45309' : '#64748b'};">${e.incomplete_days}</td>` : ''}
+                  ${opts.showDelay ? `<td style="color:${e.total_delay_minutes > 0 ? '#c2410c' : '#64748b'}; font-weight:${e.total_delay_minutes > 0 ? '600' : '400'};">${fmtReportMins(e.total_delay_minutes)}</td>` : ''}
+                  ${opts.showOvertime ? `<td style="color:${e.overtime_minutes > 0 ? '#15803d' : '#64748b'}; font-weight:${e.overtime_minutes > 0 ? '600' : '400'};">${fmtReportMins(e.overtime_minutes)}</td>` : ''}
+                  ${opts.showFinancial ? `
+                    <td style="color:#dc2626;">${e.delay_deduction > 0 ? '-' + e.delay_deduction.toFixed(0) + ' ﷼' : '0'}</td>
+                    <td style="color:#15803d;">${e.overtime_bonus > 0 ? '+' + e.overtime_bonus.toFixed(0) + ' ﷼' : '0'}</td>
+                    <td style="font-weight:700; color:${e.net_financial_impact >= 0 ? '#15803d' : '#dc2626'};">${e.net_financial_impact >= 0 ? '+' : ''}${e.net_financial_impact.toFixed(0)} ﷼</td>
+                  ` : ''}
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4">الإجمالي العام (${t.employees_count || 0} موظف)</td>
+                <td>${t.present_days || 0}</td>
+                ${opts.showAbsences ? `<td style="color:#dc2626;">${t.absent_days || 0}</td><td>${t.leave_days || 0}</td>` : ''}
+                ${opts.showIncomplete ? `<td>${t.incomplete_days || 0}</td>` : ''}
+                ${opts.showDelay ? `<td style="color:#c2410c;">${fmtReportMins(t.total_delay_minutes)}</td>` : ''}
+                ${opts.showOvertime ? `<td style="color:#15803d;">${fmtReportMins(t.overtime_minutes)}</td>` : ''}
+                ${opts.showFinancial ? `
+                  <td style="color:#dc2626;">-${Number(t.delay_deduction || 0).toFixed(0)} ﷼</td>
+                  <td style="color:#15803d;">+${Number(t.overtime_bonus || 0).toFixed(0)} ﷼</td>
+                  <td style="color:${Number(t.net_financial_impact || 0) >= 0 ? '#15803d' : '#dc2626'};">${Number(t.net_financial_impact || 0) >= 0 ? '+' : ''}${Number(t.net_financial_impact || 0).toFixed(0)} ﷼</td>
+                ` : ''}
+              </tr>
+            </tfoot>
+          </table>
+        `;
+      }
+
+      const sigsHtml = opts.showSignatures ? `
+        <div class="rep-a4-sigs">
+          <div><div class="rep-a4-sig-line">إعداد / الموارد البشرية</div></div>
+          <div><div class="rep-a4-sig-line">${isSingle ? 'توقيع الموظف بالاطلاع' : 'المراجعة والمحاسبة'}</div></div>
+          <div><div class="rep-a4-sig-line">اعتماد المدير العام</div></div>
+        </div>
+      ` : '';
+
+      return `
+        <div class="rep-a4-head">
+          <div>
+            <div style="font-size:18px; font-weight:700; color:#0f172a;">${escapeHtml(workshop)}</div>
+            <div style="font-size:14px; font-weight:600; color:#1d4ed8; margin-top:2px;">${reportTitle}</div>
+          </div>
+          <div style="text-align:left; font-size:12px; color:#334155; line-height:1.65;">
+            <div><strong>الفترة:</strong> <span style="font-family:'IBM Plex Mono', monospace;">${escapeHtml(data.period?.start_date || '')} → ${escapeHtml(data.period?.end_date || '')}</span></div>
+            <div><strong>وقت الاحتساب:</strong> ${shiftLabel}</div>
+            <div><strong>تاريخ الطباعة:</strong> <span style="font-family:'IBM Plex Mono', monospace;">${new Date().toISOString().slice(0, 10)}</span></div>
+          </div>
+        </div>
+        <div class="rep-a4-kpis">${kpiCards.join('')}</div>
+        ${tableHtml}
+        ${sigsHtml}
+      `;
+    }
+
+    function renderAttendanceA4Preview() {
+      const box = document.getElementById('repA4PreviewBox');
+      if (!box || !currentAttendanceReportData) return;
+      const opts = getReportPrintOptions();
+      box.classList.toggle('is-landscape', opts.orientation === 'landscape');
+      box.innerHTML = buildAttendanceA4InnerHtml(currentAttendanceReportData, opts);
+    }
+
+    function printAttendanceA4Report() {
+      if (!currentAttendanceReportData) {
+        notify('يرجى تحميل بيانات التقرير أولاً', 'warning');
+        return;
+      }
+      const opts = getReportPrintOptions();
+      const inner = buildAttendanceA4InnerHtml(currentAttendanceReportData, opts);
+      const pageDir = opts.orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait';
+      const w = window.open('', '_blank');
+      w.document.write(`
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="UTF-8">
+          <title>تقرير الحضور والانصراف A4</title>
+          <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+          <style>
+            @page { size: ${pageDir}; margin: 10mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { font-family: 'IBM Plex Sans Arabic', sans-serif; color: #0f172a; background: #ffffff; margin: 0; padding: 0; font-size: 12px; line-height: 1.5; }
+            .rep-a4-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; }
+            .rep-a4-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; margin-bottom:14px; }
+            .rep-a4-kpi { border:1px solid #cbd5e1; border-radius:6px; padding:7px 9px; background:#f8fafc; }
+            .rep-a4-kpi-lbl { font-size:10.5px; color:#475569; margin-bottom:2px; }
+            .rep-a4-kpi-val { font-size:14px; font-weight:700; font-family:'IBM Plex Mono','IBM Plex Sans Arabic',sans-serif; font-variant-numeric:tabular-nums; }
+            .rep-a4-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+            .rep-a4-table thead { display:table-header-group; }
+            .rep-a4-table tr { page-break-inside:avoid; }
+            .rep-a4-table th, .rep-a4-table td { border:1px solid #94a3b8; padding:6px 7px; text-align:right; font-variant-numeric:tabular-nums; }
+            .rep-a4-table th { background:#f1f5f9; font-weight:600; }
+            .rep-a4-table tfoot td { background:#f1f5f9; font-weight:700; }
+            .rep-a4-sigs { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; margin-top:28px; text-align:center; font-size:11.5px; page-break-inside:avoid; }
+            .rep-a4-sig-line { border-top:1px solid #475569; margin-top:34px; padding-top:6px; font-weight:600; }
+          </style>
+        </head>
+        <body>${inner}</body>
+        </html>
+      `);
+      w.document.close();
+      setTimeout(() => { w.focus(); w.print(); }, 400);
+    }
+
+    function exportAttendanceSummaryCsv() {
+      if (!currentAttendanceReportData || !currentAttendanceReportData.employees?.length) {
+        notify('لا توجد بيانات لتصديرها', 'warning');
+        return;
+      }
+      const opts = getReportPrintOptions();
+      const data = currentAttendanceReportData;
+      const isSingle = Boolean(data.single_employee_id && data.employees.length === 1);
+      const rows = [];
+
+      if (isSingle) {
+        const e = data.employees[0];
+        const header = ['التاريخ', 'الدخول', 'الخروج', 'ساعات العمل'];
+        if (opts.showDelay) header.push('التأخير (دقيقة)');
+        if (opts.showOvertime) header.push('الأوفرتايم (دقيقة)');
+        header.push('الحالة');
+        if (opts.showIncomplete) header.push('ملاحظات');
+        rows.push(header);
+        (e.daily_rows || []).forEach(r => {
+          if (!opts.showAbsences && (r.status === 'absent' || r.status === 'leave')) return;
+          const line = [r.date, r.check_in || '', r.check_out || '', r.total_hours || 0];
+          if (opts.showDelay) line.push(r.total_delay_minutes || 0);
+          if (opts.showOvertime) line.push(r.overtime_minutes || 0);
+          line.push(r.status);
+          if (opts.showIncomplete) line.push(r.notes || '');
+          rows.push(line);
+        });
+      } else {
+        const header = ['الموظف', 'القسم', 'الوردية', 'أيام الحضور'];
+        if (opts.showAbsences) header.push('أيام الغياب', 'الإجازات');
+        if (opts.showIncomplete) header.push('بصمات ناقصة');
+        if (opts.showDelay) header.push('التأخير (ساعات)', 'التأخير (دقائق)');
+        if (opts.showOvertime) header.push('الأوفرتايم (ساعات)', 'الأوفرتايم (دقائق)');
+        if (opts.showFinancial) header.push('خصم التأخير', 'بدل الأوفرتايم', 'الصافي المالي');
+        rows.push(header);
+        data.employees.forEach(e => {
+          const line = [e.employee_name, e.section_name, `${e.shift_start}-${e.shift_end}`, e.present_days];
+          if (opts.showAbsences) line.push(e.absent_days, e.leave_days);
+          if (opts.showIncomplete) line.push(e.incomplete_days);
+          if (opts.showDelay) line.push(e.total_delay_hours, e.total_delay_minutes);
+          if (opts.showOvertime) line.push(e.total_overtime_hours, e.overtime_minutes);
+          if (opts.showFinancial) line.push(e.delay_deduction, e.overtime_bonus, e.net_financial_impact);
+          rows.push(line);
+        });
+      }
+
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `attendance_summary_${data.period?.start_date || 'report'}_${data.period?.end_date || ''}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     document.addEventListener('DOMContentLoaded', initHrPage);
