@@ -17,7 +17,8 @@
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
 
-    <style>
+      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+  <style>
         :root {
             --primary: #1d4ed8;
             --primary-gradient: #1d4ed8;
@@ -635,7 +636,6 @@
         }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -686,8 +686,7 @@
                     <span>ستيكر الصيانة</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="goBackDashboard()">
-                    <span></span>
-                    <span>رجوع</span>
+                    <i class="fa-solid fa-arrow-right"></i> <span>رجوع</span>
                 </button>
             </div>
         </div>
@@ -724,14 +723,14 @@
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-pending" onclick="filterByCarStatus('pending')">
-                    <div class="kpi-icon" style="background: #fef3c7; color: #b45309;"></div>
+                    <div class="kpi-icon" style="background: #fef3c7; color: #b45309;"><i class="fa-solid fa-hourglass-half"></i></div>
                     <div class="kpi-info">
                         <h3>قيد الانتظار</h3>
                         <div class="val" id="kpiPending">0</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-completed" onclick="filterByCarStatus('completed')">
-                    <div class="kpi-icon" style="background: #f1f5f9; color: #475569;"></div>
+                    <div class="kpi-icon" style="background: #f1f5f9; color: #475569;"><i class="fa-solid fa-flag-checkered"></i></div>
                     <div class="kpi-info">
                         <h3>تم تسليمها</h3>
                         <div class="val" id="kpiCompleted">0</div>
@@ -1071,7 +1070,7 @@
                             <button class="btn-action-icon btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})' title="واتساب"><i class="fa-solid fa-comment-dots"></i> واتساب</button>
                             ${canEditOrders ? `<button class="btn-action-icon btn-edit" onclick="openInspectionEditor(${item.id})" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>` : ''}
                             ${canEditOrders ? `<button class="btn-action-icon btn-assign" onclick="openAssignModal(${item.id})" title="تعيين فني"><i class="fa-solid fa-users"></i></button>` : ''}
-                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteOrder(${item.id})" title="حذف"></button>` : ''}
+                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteOrder(${item.id})" title="حذف"><i class="fa-solid fa-trash-can"></i></button>` : ''}
                         </div>
                     </td>
                 `;
@@ -1149,9 +1148,9 @@
                             </button>
                         ` : ''}
                         ${canDelete ? `
-                            <button class="btn-card-touch btn-delete" onclick="deleteOrder(${item.id})">
-                                <span></span>
-                            </button>
+                            <button class="btn-card-touch btn-delete" onclick="deleteOrder(${item.id})" title="حذف">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
                         ` : ''}
                     </div>
                 `;

@@ -9,7 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="public/js/app-config.js"></script>
-    <style>
+      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+  <style>
         :root {
             --bg-color: #f3f4f6;
             --card-bg: #ffffff;
@@ -289,7 +290,6 @@
     </style>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -301,8 +301,7 @@
         <p class="subtitle">متابعة سير العمل واحتياجات الفنيين</p>
         <div class="header-actions">
             <button onclick="APP_NAV.goBack()" class="back-btn">
-                <span></span>
-                <span>الرجوع</span>
+                <i class="fa-solid fa-arrow-right"></i> <span>الرجوع</span>
             </button>
             <span id="currentUserDisplay" style="font-weight: 600; color: var(--primary);"></span>
         </div>
@@ -358,7 +357,7 @@
 
                 let statusClass = '';
                 let statusText = 'متاح';
-                let icon = '';
+                let icon = '<i class="fa-solid fa-car"></i>';
 
                 switch (lift.status) {
                     case 'working':
@@ -374,23 +373,23 @@
                     case 'lathe':
                         statusClass = 'status-lathe';
                         statusText = 'مخرطة';
-                        icon = '';
+                        icon = '<i class="fa-solid fa-gears"></i>';
                         break;
                     case 'supervisor':
                         statusClass = 'status-supervisor';
                         statusText = 'طلب مشرف';
-                        icon = '';
+                        icon = '<i class="fa-solid fa-user-tie"></i>';
                         break;
                     case 'red':
                         statusClass = 'status-supervisor';
                         statusText = 'خطر / توقف';
-                        icon = '';
+                        icon = '<i class="fa-solid fa-triangle-exclamation"></i>';
                         break;
                     case 'idle':
                     default:
                         statusClass = '';
                         statusText = 'متاح';
-                        icon = '';
+                        icon = '<i class="fa-solid fa-car"></i>';
                 }
 
                 return `

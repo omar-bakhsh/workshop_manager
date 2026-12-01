@@ -17,7 +17,8 @@
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
 
-    <style>
+      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+  <style>
         :root {
             --primary: #1d4ed8;
             --primary-gradient: #1d4ed8;
@@ -564,7 +565,6 @@
         }
     </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -603,16 +603,13 @@
             </div>
             <div class="top-action-group">
                 <button class="btn-top btn-primary-top" id="newQuotationBtn" onclick="window.location.href='inspector.html'">
-                    <span></span>
-                    <span>تسعيرة جديدة</span>
+                    <i class="fa-solid fa-plus"></i> <span>تسعيرة جديدة</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="window.location.href='job_orders_list.html'" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
-                    <span></span>
-                    <span>أوامر العمل</span>
+                    <i class="fa-solid fa-car"></i> <span>أوامر العمل</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="goBackDashboard()">
-                    <span></span>
-                    <span>رجوع</span>
+                    <i class="fa-solid fa-arrow-right"></i> <span>رجوع</span>
                 </button>
             </div>
         </div>
@@ -620,14 +617,14 @@
         <!-- KPI Summary Cards -->
         <div class="kpi-grid">
             <div class="kpi-card">
-                <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;"></div>
+                <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-file-lines"></i></div>
                 <div class="kpi-info">
                     <h3>إجمالي التسعيرات</h3>
                     <div class="val" id="kpiCount">0</div>
                 </div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-icon" style="background: #dcfce7; color: #16a34a;"></div>
+                <div class="kpi-icon" style="background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-sack-dollar"></i></div>
                 <div class="kpi-info">
                     <h3>إجمالي المبالغ</h3>
                     <div class="val" id="kpiAmount">0 ﷼</div>
@@ -902,10 +899,10 @@
                     <td>
                         <div class="action-btns" style="justify-content: center;">
                             <button class="btn-action-icon btn-edit" onclick="openInspection(${item.id})" title="${editBtnText}">${editBtnText}</button>
-                            <button class="btn-action-icon btn-print" onclick="printInspectionDirect(${item.id})" title="طباعة"></button>
-                            <button class="btn-action-icon btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})' title="واتساب">💬</button>
+                            <button class="btn-action-icon btn-print" onclick="printInspectionDirect(${item.id})" title="طباعة"><i class="fa-solid fa-print"></i></button>
+                            <button class="btn-action-icon btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})' title="واتساب"><i class="fa-brands fa-whatsapp"></i></button>
                             ${!isJobOrder && canEdit ? `<button class="btn-action-icon btn-convert" onclick="convertToJobOrder(${item.id})" title="تحويل لأمر عمل"><i class="fa-solid fa-screwdriver-wrench"></i> تحويل</button>` : ''}
-                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteInspection(${item.id})" title="حذف"></button>` : ''}
+                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteInspection(${item.id})" title="حذف"><i class="fa-solid fa-trash-can"></i></button>` : ''}
                         </div>
                     </td>
                 `;
@@ -964,9 +961,9 @@
                             </button>
                         ` : ''}
                         ${canDelete ? `
-                            <button class="btn-touch-action btn-delete" onclick="deleteInspection(${item.id})">
-                                <span></span>
-                            </button>
+                            <button class="btn-touch-action btn-delete" onclick="deleteInspection(${item.id})" title="حذف">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
                         ` : ''}
                     </div>
                 `;

@@ -20,7 +20,8 @@
     <script src="toast_helpers.js?v=5.5"></script>
     <script src="public/js/app-config.js"></script>
 
-    <style>
+      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+  <style>
         :root {
             --primary: #1d4ed8;
             --primary-gradient: #1d4ed8;
@@ -184,13 +185,13 @@
             transform: scale(0.97);
         }
 
-        .btn-success { background: var(--success-gradient); }
+        .btn-success { background: var(--success-gradient); color: #ffffff; }
         .btn-success:hover { box-shadow: none; }
 
         .btn-warning { background: var(--warning-gradient); color: #fff; }
         .btn-warning:hover { box-shadow: none; }
 
-        .btn-danger { background: var(--danger-gradient); }
+        .btn-danger { background: var(--danger-gradient); color: #ffffff; }
         .btn-danger:hover { box-shadow: none; }
 
         .btn-secondary {
@@ -957,7 +958,6 @@
             }
         }
     </style>
-  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 <body>
 
@@ -993,7 +993,7 @@
                     <i class="fa-solid fa-user-plus"></i> إضافة موظف
                 </button>
                 <button class="btn btn-secondary btn-icon" onclick="toggleDarkMode()" title="المظهر">
-                    <span id="darkModeIcon"></span>
+                    <span id="darkModeIcon"><i class="fa-solid fa-moon"></i></span>
                 </button>
             </div>
         </header>
@@ -1461,7 +1461,7 @@
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="8" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
-                            <div style="font-size:36px; margin-bottom:10px; opacity:0.6;"></div>
+                            <div style="font-size:32px; margin-bottom:10px; opacity:0.6;"><i class="fa-solid fa-magnifying-glass"></i></div>
                             <div style="font-weight:700; font-size:14px; margin-bottom:4px;">لا توجد نتائج مطابقة</div>
                             <div style="font-size:12px; opacity:0.8;">جرّب تعديل معايير البحث أو تصفية الأقسام</div>
                         </td>
@@ -1968,14 +1968,14 @@
             document.body.classList.toggle('dark-mode');
             const isDark = document.body.classList.contains('dark-mode');
             localStorage.setItem('darkMode', isDark);
-            document.getElementById('darkModeIcon').textContent = isDark ? '' : '';
+            document.getElementById('darkModeIcon').innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
         }
 
         // Init Dark Mode from storage
         if (localStorage.getItem('darkMode') === 'true') {
             document.body.classList.add('dark-mode');
             const icon = document.getElementById('darkModeIcon');
-            if (icon) icon.textContent = '';
+            if (icon) icon.innerHTML = '<i class="fa-solid fa-sun"></i>';
         }
 
         // Initialize!

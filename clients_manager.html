@@ -13,7 +13,8 @@
     <script src="toast_helpers.js?v=5.0"></script>
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
-    <style>
+      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+  <style>
         :root {
             --primary: #1d4ed8;
             --primary-light: #e0e7ff;
@@ -377,6 +378,7 @@
             border-radius: 8px;
             border: 1px solid var(--border-color);
             background: white;
+            color: var(--u-text-primary, #171717);
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
@@ -497,7 +499,6 @@
         }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -513,8 +514,7 @@
             </div>
             <div class="header-actions">
                 <a href="admin.html" class="btn btn-secondary">
-                    <span></span>
-                    <span>لوحة التحكم</span>
+                    <i class="fa-solid fa-arrow-right"></i> <span>لوحة التحكم</span>
                 </a>
                 <a href="inspector.html" class="btn btn-secondary" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;">
                     <span><i class="fa-solid fa-screwdriver-wrench"></i></span>
@@ -540,7 +540,7 @@
                 </div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-icon-box" style="background: #fef3c7; color: #b45309;"></div>
+                <div class="kpi-icon-box" style="background: #fef3c7; color: #b45309;"><i class="fa-solid fa-bolt"></i></div>
                 <div class="kpi-content">
                     <h3>ملف النظام المعتمد</h3>
                     <div class="kpi-value" style="font-size: 15px; margin-top: 6px;">CLIENTS NO.xls</div>
@@ -567,8 +567,7 @@
                 </button>
 
                 <button class="btn btn-success" onclick="exportToExcel()" title="تنزيل نسخة إكسل كاملة">
-                    <span></span>
-                    <span>تصدير إكسل</span>
+                    <i class="fa-solid fa-file-export"></i> <span>تصدير إكسل</span>
                 </button>
 
                 <button class="btn btn-primary" onclick="openAddModal()">
@@ -745,12 +744,8 @@
                         <td style="color: var(--text-gray); font-size: 12px;">${dateStr}</td>
                         <td style="text-align: center;">
                             <div style="display: flex; gap: 6px; justify-content: center;">
-                                <button class="action-btn-sm action-edit" onclick="openEditModal(${c.id}, '${escapeHtml(c.name)}', '${escapeHtml(c.phone)}', '${escapeHtml(c.intl_phone || '')}', '${escapeHtml(c.notes || '')}')" title="تعديل">
-                                    ✏️
-                                </button>
-                                <button class="action-btn-sm action-delete" onclick="deleteClient(${c.id}, '${escapeHtml(c.name)}')" title="حذف">
-                                    🗑️
-                                </button>
+                                <button class="action-btn-sm action-edit" onclick="openEditModal(${c.id}, '${escapeHtml(c.name)}', '${escapeHtml(c.phone)}', '${escapeHtml(c.intl_phone || '')}', '${escapeHtml(c.notes || '')}')" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                                <button class="action-btn-sm action-delete" onclick="deleteClient(${c.id}, '${escapeHtml(c.name)}')" title="حذف"><i class="fa-solid fa-trash-can"></i></button>
                             </div>
                         </td>
                     </tr>
@@ -865,7 +860,7 @@
             const btn = document.getElementById('btnDefaultImport');
             const origText = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<span></span><span>جاري الاستيراد...</span>';
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري الاستيراد...</span>';
 
             try {
                 const res = await fetch('/api/clients/import-default', { method: 'POST' });

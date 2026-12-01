@@ -19,7 +19,8 @@
     <script src="public/js/zatca-qr.js?v=2.0"></script>
     <script src="public/js/pricing-engine.js?v=1.0"></script>
 
-    <style>
+      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+  <style>
         :root {
             --primary: #1d4ed8;
             --primary-gradient: #1d4ed8;
@@ -1171,7 +1172,6 @@
 
     </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -1460,22 +1460,22 @@
         </div>
         <div class="bottom-actions-group">
             <button type="button" class="btn-bottom btn-bottom-save" onclick="saveInspection()">
-                <span></span>
+                <i class="fa-solid fa-floppy-disk"></i>
                 <span>حفظ</span>
             </button>
             <button type="button" id="convertDocBtn" class="btn-bottom" onclick="toggleConvertDoc()" style="background:#fef3c7; color:#92400e;">
-                <span></span>
+                <i class="fa-solid fa-wrench"></i>
                 <span>تحويل</span>
             </button>
             <button type="button" id="mobileStampToggleBtn" class="btn-bottom" onclick="toggleMobileStamp()" style="background:#ecfdf5; color:#065f46;" title="تبديل الختم">
-                <span></span>
+                <i class="fa-solid fa-stamp"></i>
                 <span>الختم</span>
             </button>
-            <button type="button" class="btn-bottom btn-bottom-print" onclick="doPrint()">
-                <span></span>
+            <button type="button" class="btn-bottom btn-bottom-print" onclick="doPrint()" title="طباعة">
+                <i class="fa-solid fa-print"></i>
             </button>
-            <button type="button" class="btn-bottom" onclick="resetForm()" style="background:#fee2e2; color:#b91c1c;">
-                <span></span>
+            <button type="button" class="btn-bottom" onclick="resetForm()" style="background:#fee2e2; color:#b91c1c;" title="إعادة تعيين">
+                <i class="fa-solid fa-rotate-right"></i>
             </button>
         </div>
     </div>
@@ -1483,7 +1483,7 @@
     <!-- Unsaved Changes Warning Modal (تنبيه التعديلات غير المحفوظة) -->
     <div id="unsavedChangesModal" class="no-print" style="display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, 0.72);  align-items: center; justify-content: center; padding: 18px;">
         <div class="unsaved-modal-card" style="background: #ffffff; border-radius: 20px; max-width: 480px; width: 100%; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border: 1.5px solid #e2e8f0; overflow: hidden; text-align: center; direction: rtl; padding: 26px 22px;">
-            <div style="width: 68px; height: 68px; border-radius: 50%; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 16px; border: 4px solid #fef9c3; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.15);"> </div>
+            <div style="width: 68px; height: 68px; border-radius: 50%; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 16px; border: 4px solid #fef9c3;"><i class="fa-solid fa-triangle-exclamation"></i></div>
             <h3 style="font-size: 19px; font-weight: 600; color: #0f172a; margin-bottom: 8px;">تنبيه: تعديلات غير محفوظة</h3>
             <p style="font-size: 13.5px; color: #475569; line-height: 1.6; margin-bottom: 22px; font-weight: 600;">
                 لديك تغييرات غير محفوظة في هذا المستند. هل تريد الخروج دون حفظ؟
@@ -1578,12 +1578,12 @@
             const btn = document.getElementById('btnSaveAndExitModal');
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = '<span></span><span>جاري الحفظ ثم المغادرة...</span>';
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري الحفظ ثم المغادرة...</span>';
             }
             const saveSuccess = await saveInspection();
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '<span></span><span>احفظ أولاً ثم غادر</span>';
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>احفظ أولاً ثم غادر</span>';
             }
             if (saveSuccess) {
                 isFormDirty = false;
@@ -1655,7 +1655,7 @@
                 }
                 if (statusGroup) statusGroup.style.display = 'flex';
                 if (convertTopBtn) {
-                    convertTopBtn.innerHTML = '<span></span><span>فاتورة</span>';
+                    convertTopBtn.innerHTML = '<i class="fa-solid fa-receipt"></i> <span>فاتورة</span>';
                     convertTopBtn.style.background = '#dcfce7';
                     convertTopBtn.style.color = '#166534';
                 }
@@ -1668,7 +1668,7 @@
                 }
                 if (statusGroup) statusGroup.style.display = 'none';
                 if (convertTopBtn) {
-                    convertTopBtn.innerHTML = '<span></span><span>تسعيرة</span>';
+                    convertTopBtn.innerHTML = '<i class="fa-solid fa-clipboard-list"></i> <span>تسعيرة</span>';
                     convertTopBtn.style.background = '#e0f2fe';
                     convertTopBtn.style.color = '#0369a1';
                 }
@@ -1681,7 +1681,7 @@
                 }
                 if (statusGroup) statusGroup.style.display = 'none';
                 if (convertTopBtn) {
-                    convertTopBtn.innerHTML = '<span></span><span>تحويل</span>';
+                    convertTopBtn.innerHTML = '<i class="fa-solid fa-wrench"></i> <span>تحويل</span>';
                     convertTopBtn.style.background = '#fef3c7';
                     convertTopBtn.style.color = '#92400e';
                 }
@@ -2044,7 +2044,7 @@
                         const icon = document.getElementById('toggleBundlesIcon');
                         const text = document.getElementById('toggleBundlesText');
                         if (card) card.classList.add('collapsed');
-                        if (icon) icon.textContent = '';
+                        if (icon) icon.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
                         if (text) text.textContent = 'عرض الباقات';
                     }
                 } catch(e) {}

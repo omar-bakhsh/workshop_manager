@@ -1154,7 +1154,7 @@ async function loadPendingRequests() {
                 </button>` : '';
 
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);">🏖️</div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);"><i class="fa-solid fa-umbrella-beach"></i></div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
                 <div style="font-weight:700;">${l.employee_name}</div>
                 <div class="stat-value" style="font-size:20px;">${l.days_count} يوم</div>
                 <div class="stat-label">${l.leave_type} (${l.start_date} - ${l.end_date})</div>
@@ -1171,7 +1171,7 @@ async function loadPendingRequests() {
             card.className = 'stat-card';
             card.style.borderRight = '4px solid var(--primary)';
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);">📁</div><span class="badge-status badge-status-warning">مستند معلق</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);"><i class="fa-solid fa-folder-open"></i></div><span class="badge-status badge-status-warning">مستند معلق</span></div>
                 <div style="font-weight:700;">${d.employee_name}</div>
                 <div class="stat-value" style="font-size:16px; font-weight:800; color:var(--text-dark);">${d.title}</div>
                 <div class="stat-label">${d.document_type} • ${d.notes || 'بدون تفاصيل'}</div>
