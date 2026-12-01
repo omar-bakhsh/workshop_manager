@@ -7,12 +7,12 @@
     <title>إدارة اختصارات الكشف - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="public/js/app-config.js"></script>
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
+            --primary: #1d4ed8;
+            --primary-hover: #1e40af;
             --success: #10b981;
             --danger: #ef4444;
             --bg-gray: #f3f4f6;
@@ -25,7 +25,7 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
         }
 
         body {
@@ -68,9 +68,9 @@
             padding: 10px 20px;
             border: none;
             border-radius: 8px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -113,7 +113,7 @@
         th {
             background: #f9fafb;
             color: var(--text-gray);
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .modal {
@@ -175,21 +175,22 @@
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
     <div id="atenzaNavbar"></div>
     <div class="container">
         <div class="header">
-            <h1>🚀 إدارة اختصارات الكشف (الباقات)</h1>
+            <h1> إدارة اختصارات الكشف (الباقات)</h1>
             <div style="display: flex; gap: 10px;">
-                <button class="btn btn-secondary" onclick="APP_NAV.goBack('admin.html')">🔙 رجوع</button>
+                <button class="btn btn-secondary" onclick="APP_NAV.goBack('admin.html')"> رجوع</button>
                 <button class="btn btn-primary" onclick="showAddModal()">إضافة باقة جديدة <i class="fa-solid fa-plus"></i></button>
             </div>
         </div>
 
         <div id="bundlesList">
-            <div style="text-align: center; padding: 40px; color: var(--text-gray);">⏳ جاري تحميل الباقات...</div>
+            <div style="text-align: center; padding: 40px; color: var(--text-gray);"> جاري تحميل الباقات...</div>
         </div>
     </div>
 
@@ -224,7 +225,7 @@
 
                 <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
                     <button type="button" class="btn btn-secondary" onclick="closeModal()">إلغاء</button>
-                    <button type="submit" class="btn btn-success">حفظ الباقة 💾</button>
+                    <button type="submit" class="btn btn-success">حفظ الباقة </button>
                 </div>
             </form>
         </div>
@@ -268,8 +269,8 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:1px solid #eee; padding-bottom:10px;">
                         <h3 style="font-size:18px;">${b.icon || '<i class="fa-solid fa-box"></i>'} ${b.name}</h3>
                         <div style="display:flex; gap:10px;">
-                            <button class="btn btn-primary" style="padding:5px 15px; font-size:12px;" onclick="editBundle(${b.id})">تعديل ✏️</button>
-                            <button class="btn btn-danger" style="padding:5px 15px; font-size:12px;" onclick="deleteBundle(${b.id})">حذف 🗑️</button>
+                            <button class="btn btn-primary" style="padding:5px 15px; font-size:12px;" onclick="editBundle(${b.id})">تعديل</button>
+                            <button class="btn btn-danger" style="padding:5px 15px; font-size:12px;" onclick="deleteBundle(${b.id})">حذف</button>
                         </div>
                     </div>
                     <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:10px;">

@@ -7,7 +7,7 @@
     <title>نظام إدارة العمل - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="public/js/app-config.js"></script>
     <style>
         :root {
@@ -18,10 +18,10 @@
             --status-idle: #9ca3af;
             --status-working: #10b981;
             --status-parts: #f59e0b;
-            --status-lathe: #8b5cf6;
+            --status-lathe: #1d4ed8;
             --status-supervisor: #ef4444;
             --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            --primary: #4f46e5;
+            --primary: #1d4ed8;
             --danger: #ef4444;
         }
 
@@ -29,7 +29,7 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
         }
 
         body {
@@ -75,7 +75,7 @@
         }
 
         .lift-card:hover {
-            transform: translateY(-4px);
+            
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
         }
 
@@ -88,7 +88,7 @@
 
         .lift-name {
             font-size: 1.5rem;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .lift-icon {
@@ -116,7 +116,7 @@
         }
 
         .technician-name {
-            font-weight: 700;
+            font-weight: 600;
             font-size: 1.1rem;
             color: var(--text-primary);
         }
@@ -139,7 +139,7 @@
             border-radius: 8px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             width: 100%;
             font-size: 0.9rem;
             display: flex;
@@ -218,7 +218,7 @@
             font-family: inherit;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             text-decoration: none;
             font-size: 0.9rem;
         }
@@ -254,20 +254,20 @@
         .lift-card.status-supervisor {
             border-top-color: var(--status-supervisor);
             background-color: #fef2f2;
-            animation: pulse 2s infinite;
+            animation: none;
         }
 
         @keyframes pulse {
             0% {
-                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+                box-shadow: none;
             }
 
             70% {
-                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+                box-shadow: none;
             }
 
             100% {
-                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+                box-shadow: none;
             }
         }
 
@@ -289,6 +289,7 @@
     </style>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -296,11 +297,11 @@
     <div id="loading">جاري التحميل...</div>
 
     <header>
-        <h1>🏗️ نظام إدارة العمل</h1>
+        <h1> نظام إدارة العمل</h1>
         <p class="subtitle">متابعة سير العمل واحتياجات الفنيين</p>
         <div class="header-actions">
             <button onclick="APP_NAV.goBack()" class="back-btn">
-                <span>🔙</span>
+                <span></span>
                 <span>الرجوع</span>
             </button>
             <span id="currentUserDisplay" style="font-weight: 600; color: var(--primary);"></span>
@@ -357,7 +358,7 @@
 
                 let statusClass = '';
                 let statusText = 'متاح';
-                let icon = '🏗️';
+                let icon = '';
 
                 switch (lift.status) {
                     case 'working':
@@ -373,23 +374,23 @@
                     case 'lathe':
                         statusClass = 'status-lathe';
                         statusText = 'مخرطة';
-                        icon = '🌀';
+                        icon = '';
                         break;
                     case 'supervisor':
                         statusClass = 'status-supervisor';
                         statusText = 'طلب مشرف';
-                        icon = '👷';
+                        icon = '';
                         break;
                     case 'red':
                         statusClass = 'status-supervisor';
                         statusText = 'خطر / توقف';
-                        icon = '🚨';
+                        icon = '';
                         break;
                     case 'idle':
                     default:
                         statusClass = '';
                         statusText = 'متاح';
-                        icon = '🏗️';
+                        icon = '';
                 }
 
                 return `
@@ -434,9 +435,9 @@
                         <div class="btn-group" style="margin-bottom: 10px;">
                             <button class="btn btn-success ${lift.status === 'working' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'working')"><i class="fa-solid fa-gear"></i> يعمل</button>
                             <button class="btn btn-warning ${lift.status === 'parts' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'parts')"><i class="fa-solid fa-box"></i> قطع</button>
-                            <button class="btn btn-purple ${lift.status === 'lathe' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'lathe')">🌀 مخرطة</button>
-                            <button class="btn btn-danger ${lift.status === 'supervisor' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'supervisor')">👷 مشرف</button>
-                            <button class="btn btn-danger ${lift.status === 'red' ? 'active' : ''}" style="grid-column: span 2; background-color: #000;" onclick="updateStatus('${lift.id}', 'red')">🚨 خطر / توقف</button>
+                            <button class="btn btn-purple ${lift.status === 'lathe' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'lathe')">مخرطة</button>
+                            <button class="btn btn-danger ${lift.status === 'supervisor' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'supervisor')">مشرف</button>
+                            <button class="btn btn-danger ${lift.status === 'red' ? 'active' : ''}" style="grid-column: span 2; background-color: #000;" onclick="updateStatus('${lift.id}', 'red')">خطر / توقف</button>
                         </div>
 
                         <select onchange="assignTechnician('${lift.id}', this.value)" style="margin-bottom: 10px;">
@@ -444,14 +445,14 @@
                             ${employees.map(e => `<option value="${e.id}" ${lift.technician_id === e.id ? 'selected' : ''}>${e.name}</option>`).join('')}
                         </select>
                         
-                        <button class="btn btn-outline" onclick="releaseLift('${lift.id}')">🔄 تصفير كامل</button>
+                        <button class="btn btn-outline" onclick="releaseLift('${lift.id}')">تصفير كامل</button>
                     </div>
                 `;
                 return html;
             }
 
             if (lift.status === 'idle') {
-                return `<button class="btn btn-primary" onclick="assignSelf('${lift.id}')">✋ بدأ العمل</button>`;
+                return `<button class="btn btn-primary" onclick="assignSelf('${lift.id}')">بدأ العمل</button>`;
             }
 
             if (isAssignedToMe) {
@@ -459,10 +460,10 @@
                     <div class="btn-group">
                         <button class="btn btn-success ${lift.status === 'working' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'working')"><i class="fa-solid fa-gear"></i> يعمل</button>
                         <button class="btn btn-warning ${lift.status === 'parts' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'parts')"><i class="fa-solid fa-box"></i> قطع</button>
-                        <button class="btn btn-purple ${lift.status === 'lathe' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'lathe')">🌀 مخرطة</button>
-                        <button class="btn btn-danger ${lift.status === 'supervisor' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'supervisor')">👷 مشرف</button>
+                        <button class="btn btn-purple ${lift.status === 'lathe' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'lathe')">مخرطة</button>
+                        <button class="btn btn-danger ${lift.status === 'supervisor' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'supervisor')">مشرف</button>
                     </div>
-                    <button class="btn btn-outline" style="margin-top:10px" onclick="releaseLift('${lift.id}')">🏁 إنهاء العمل</button>
+                    <button class="btn btn-outline" style="margin-top:10px" onclick="releaseLift('${lift.id}')">إنهاء العمل</button>
                 `;
             }
 

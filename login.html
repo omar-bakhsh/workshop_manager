@@ -4,15 +4,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#4f46e5" />
+  <meta name="theme-color" content="#1d4ed8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Atenza App" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="public/css/unslop.css">
   <title>تسجيل الدخول - Atenza App</title>
   <script src="public/js/motion.js"></script>
   <script src="public/js/motion-ui.js"></script>
@@ -25,140 +27,168 @@
     }
 
     body {
-      font-family: 'Cairo', sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-family: var(--u-font-sans);
+      background: var(--u-bg-page);
+      color: var(--u-text-primary);
       display: flex;
       justify-content: center;
       align-items: center;
       min-height: 100vh;
-      padding: 20px;
+      padding: 24px;
     }
 
     .login-container {
-      background: white;
-      padding: 48px 40px;
+      background: var(--u-bg-card);
+      padding: 32px;
       border-radius: 16px;
       width: 100%;
-      max-width: 420px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 400px;
+      border: 1px solid var(--u-border);
+      box-shadow: var(--u-shadow-float);
     }
 
     .logo-container {
-      text-align: center;
-      margin-bottom: 32px;
+      text-align: start;
+      margin-bottom: 24px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
     .logo {
-      width: 80px;
-      height: 80px;
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      border-radius: 16px;
+      width: 40px;
+      height: 40px;
+      background: var(--u-text-primary);
+      color: var(--u-bg-card);
+      border-radius: 8px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 40px;
-      margin-bottom: 16px;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+      font-size: 18px;
+      flex-shrink: 0;
     }
 
     h1 {
-      text-align: center;
-      font-size: 28px;
-      font-weight: 700;
-      color: #111827;
-      margin-bottom: 8px;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--u-text-primary);
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--u-text-muted);
+      margin-top: 2px;
     }
 
     .subtitle {
-      text-align: center;
-      color: #6b7280;
+      color: var(--u-text-secondary);
       font-size: 14px;
-      margin-bottom: 32px;
+      line-height: 1.6;
     }
 
     .form-group {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
 
     label {
       display: block;
       font-size: 14px;
-      font-weight: 600;
-      color: #374151;
+      font-weight: 500;
+      color: var(--u-text-primary);
       margin-bottom: 8px;
     }
 
     input {
       width: 100%;
-      padding: 14px 16px;
-      border: 2px solid #e5e7eb;
-      border-radius: 10px;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--u-border-strong);
+      border-radius: 8px;
       font-size: 15px;
-      font-family: 'Cairo', sans-serif;
-      transition: all 0.2s;
-      background: #f9fafb;
+      font-family: var(--u-font-sans);
+      color: var(--u-text-primary);
+      background: var(--u-bg-card);
+      transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     input:focus {
       outline: none;
-      border-color: #4f46e5;
-      background: white;
-      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+      border-color: var(--u-accent);
+      background: var(--u-bg-card);
     }
 
     input::placeholder {
-      color: #9ca3af;
+      color: var(--u-text-muted);
     }
 
     .btn {
       width: 100%;
-      padding: 14px;
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      border: none;
-      color: white;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: 700;
+      height: 44px;
+      padding: 0 16px;
+      background: var(--u-accent);
+      border: 1px solid transparent;
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
       cursor: pointer;
-      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
       margin-top: 8px;
-      font-family: 'Cairo', sans-serif;
+      font-family: var(--u-font-sans);
     }
 
     .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+      background: var(--u-accent-hover);
     }
 
     .btn:active {
-      transform: translateY(0);
+      transform: scale(0.98);
     }
 
     .btn:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: not-allowed;
       transform: none;
     }
 
     .install-btn {
-      background: linear-gradient(135deg, #10b981, #059669);
+      background: var(--u-bg-raised);
+      color: var(--u-text-primary);
+      border: 1px solid var(--u-border);
       margin-top: 12px;
       display: none;
     }
 
     .install-btn:hover {
-      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+      background: var(--u-bg-hover);
+      border-color: var(--u-border-strong);
     }
 
     .error {
-      background: #fee2e2;
-      color: #dc2626;
+      background: var(--u-neg-soft);
+      color: var(--u-neg);
       padding: 12px 16px;
       border-radius: 8px;
       font-size: 14px;
-      text-align: center;
+      text-align: start;
       margin-top: 16px;
-      border: 1px solid #fecaca;
+      border: 1px solid var(--u-neg-border);
       display: none;
     }
 
@@ -168,25 +198,26 @@
 
     .loading {
       display: none;
-      text-align: center;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       margin-top: 16px;
-      color: #4f46e5;
+      color: var(--u-text-secondary);
       font-size: 14px;
     }
 
     .loading.show {
-      display: block;
+      display: flex;
     }
 
     .spinner {
       display: inline-block;
       width: 16px;
       height: 16px;
-      border: 2px solid #e5e7eb;
-      border-top-color: #4f46e5;
+      border: 2px solid var(--u-border-strong);
+      border-top-color: var(--u-accent);
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin-left: 8px;
+      animation: spin 0.75s linear infinite;
     }
 
     @keyframes spin {
@@ -196,50 +227,49 @@
     }
 
     .footer {
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       margin-top: 24px;
-      padding-top: 24px;
-      border-top: 1px solid #e5e7eb;
-      color: #6b7280;
+      padding-top: 16px;
+      border-top: 1px solid var(--u-border);
+      color: var(--u-text-muted);
       font-size: 13px;
     }
 
     @media (max-width: 480px) {
       .login-container {
-        padding: 32px 24px;
-      }
-
-      h1 {
-        font-size: 24px;
-      }
-
-      .logo {
-        width: 64px;
-        height: 64px;
-        font-size: 32px;
+        padding: 24px;
       }
     }
   </style>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
 <body>
   <div class="login-container">
     <div class="logo-container">
-      <div class="logo"><i class="fa-solid fa-wrench"></i></div>
-      <h1 class="app-name-text">Atenza App</h1>
-      <p class="subtitle">مرحباً بك! الرجاء تسجيل الدخول للمتابعة</p>
+      <div class="brand-row">
+        <div class="logo"><i class="fa-solid fa-wrench"></i></div>
+        <div>
+          <h1 class="app-name-text">Atenza App</h1>
+          <div class="brand-meta">
+            <span class="atenza-status-dot is-active"></span>
+            <span>نظام إدارة مركز الصيانة</span>
+          </div>
+        </div>
+      </div>
+      <p class="subtitle">تسجيل الدخول بحساب الإدارة أو الفني للمتابعة</p>
     </div>
 
     <form id="loginForm">
       <div class="form-group">
         <label for="username">اسم المستخدم</label>
-        <input type="text" id="username" placeholder="أدخل اسم المستخدم" autocomplete="username" required />
+        <input type="text" id="username" placeholder="اسم المستخدم" autocomplete="username" required />
       </div>
 
       <div class="form-group">
         <label for="password">كلمة المرور</label>
-        <input type="password" id="password" placeholder="أدخل كلمة المرور" autocomplete="current-password" required />
+        <input type="password" id="password" placeholder="كلمة المرور" autocomplete="current-password" required />
       </div>
 
       <button type="submit" class="btn" id="loginBtn">
@@ -247,19 +277,21 @@
       </button>
 
       <button type="button" class="btn install-btn" id="installBtn">
-        📲 تحميل التطبيق
+        <i class="fa-solid fa-download"></i>
+        <span>تثبيت التطبيق</span>
       </button>
 
       <div class="loading" id="loading">
-        <span>جاري تسجيل الدخول</span>
         <span class="spinner"></span>
+        <span>جاري تسجيل الدخول</span>
       </div>
 
       <div class="error" id="error"></div>
     </form>
 
     <div class="footer">
-      <span class="app-name-text">Atenza App</span> - نظام إدارة الورشة والموظفين
+      <span class="app-name-text">Atenza App</span>
+      <span class="atenza-code-tag">v5.0</span>
     </div>
   </div>
 
@@ -278,13 +310,13 @@
     }
 
     if (isIos() && !isStandalone()) {
-      installBtn.style.display = 'block';
+      installBtn.style.display = 'inline-flex';
     }
 
     if (isMobile() && !isIos() && !isStandalone()) {
       setTimeout(() => {
         if (!deferredPrompt && installBtn.style.display === 'none') {
-          installBtn.style.display = 'block';
+          installBtn.style.display = 'inline-flex';
         }
       }, 2000);
     }
@@ -292,12 +324,12 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      installBtn.style.display = 'block';
+      installBtn.style.display = 'inline-flex';
     });
 
     installBtn.addEventListener('click', () => {
       if (isIos()) {
-        alert('لتثبيت التطبيق على iPhone:\n\n1. اضغط على زر المشاركة 📤\n2. اختر "إضافة إلى الشاشة الرئيسية" \n3. اضغط "إضافة" ');
+        alert('لتثبيت التطبيق على iPhone:\n\n1. اضغط على زر المشاركة\n2. اختر «إضافة إلى الشاشة الرئيسية»\n3. اضغط «إضافة»');
       } else if (deferredPrompt) {
         installBtn.style.display = 'none';
         deferredPrompt.prompt();
@@ -305,12 +337,12 @@
           if (choiceResult.outcome === 'accepted') {
             console.log('User accepted install');
           } else {
-            installBtn.style.display = 'block';
+            installBtn.style.display = 'inline-flex';
           }
           deferredPrompt = null;
         });
       } else if (isAndroid()) {
-        alert('لتثبيت التطبيق:\n\n1. تأكد من فتح الموقع عبر HTTPS\n2. استخدم Chrome أو Edge\n3. اختر "تثبيت" من قائمة المتصفح');
+        alert('لتثبيت التطبيق:\n\n1. تأكد من فتح الموقع عبر HTTPS\n2. استخدم Chrome أو Edge\n3. اختر «تثبيت» من قائمة المتصفح');
       } else {
         alert('استخدم قائمة المتصفح لتثبيت التطبيق');
       }
@@ -328,7 +360,6 @@
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value.trim();
 
-      // Reset states
       errorDiv.classList.remove('show');
       errorDiv.textContent = '';
       loginBtn.disabled = true;
@@ -347,11 +378,9 @@
           throw new Error(data.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');
         }
 
-        // Save auth data
         localStorage.setItem('token', 'authenticated');
         localStorage.setItem('user', JSON.stringify(data));
 
-        // Redirect based on role
         if (data.role === 'admin') {
           window.location.href = 'admin.html';
         } else if (data.role === 'employee') {
@@ -364,18 +393,16 @@
         console.error('Login error:', error);
         loadingDiv.classList.remove('show');
         loginBtn.disabled = false;
-        errorDiv.textContent = error.message || 'حدث خطأ في الاتصال بالخادم. تأكد من تشغيل السيرفر.';
+        errorDiv.textContent = error.message || 'تعذر الاتصال بالخادم، تأكد من تشغيل السيرفر';
         errorDiv.classList.add('show');
         if (window.Motion && typeof window.Motion.animate === 'function') {
-          window.Motion.animate(errorDiv, { x: [-10, 10, -8, 8, -4, 4, 0] }, { duration: 0.45, ease: 'easeInOut' });
+          window.Motion.animate(errorDiv, { opacity: [0, 1], y: [4, 0] }, { duration: 0.2, ease: [0.22, 1, 0.36, 1] });
         }
       }
     });
 
-    // Focus username on load
     document.getElementById('username').focus();
 
-    // Register Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js')

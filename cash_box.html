@@ -6,7 +6,7 @@
     <title>الصندوق والخزينة اليومية - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="public/js/motion.js"></script>
@@ -27,7 +27,7 @@
             --cb-danger-light: #fef2f2;
             --cb-warning: #f59e0b;
             --cb-warning-light: #fffbeb;
-            --cb-purple: #8b5cf6;
+            --cb-purple: #1d4ed8;
             --cb-purple-light: #f5f3ff;
             --cb-dark: #0f172a;
             --cb-slate: #334155;
@@ -43,7 +43,7 @@
         body {
             background: var(--cb-bg);
             color: var(--cb-slate);
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
             margin: 0;
             padding-bottom: 50px;
             -webkit-font-smoothing: antialiased;
@@ -80,22 +80,22 @@
             width: 52px;
             height: 52px;
             border-radius: 14px;
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            background: #1d4ed8;
             color: white;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 24px;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+            box-shadow: none;
             flex-shrink: 0;
         }
 
         .cb-hero-left h1 {
             font-size: 20px;
-            font-weight: 900;
+            font-weight: 600;
             margin: 0;
             color: var(--cb-dark);
-            letter-spacing: -0.3px;
+            letter-spacing: 0;
         }
 
         .cb-hero-left p {
@@ -118,18 +118,18 @@
             border-radius: 10px;
             padding: 10px 18px;
             font-size: 13.5px;
-            font-weight: 800;
+            font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
             white-space: nowrap;
         }
 
         .cb-btn:hover {
-            transform: translateY(-2px);
+            
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
         }
 
@@ -138,30 +138,30 @@
         }
 
         .cb-btn-success {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            background: #16a34a;
             color: white;
-            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+            box-shadow: none;
         }
         .cb-btn-success:hover {
-            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4);
+            box-shadow: none;
         }
 
         .cb-btn-danger {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            background: #dc2626;
             color: white;
-            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
+            box-shadow: none;
         }
         .cb-btn-danger:hover {
-            box-shadow: 0 6px 18px rgba(239, 68, 68, 0.4);
+            box-shadow: none;
         }
 
         .cb-btn-primary {
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            background: #1d4ed8;
             color: white;
-            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+            box-shadow: none;
         }
         .cb-btn-primary:hover {
-            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.4);
+            box-shadow: none;
         }
 
         .cb-btn-secondary {
@@ -203,11 +203,11 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            transition: all 0.25s ease;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .cb-metric-card:hover {
-            transform: translateY(-3px);
+            
             box-shadow: var(--cb-shadow-hover);
         }
 
@@ -220,7 +220,7 @@
 
         .cb-metric-lbl {
             font-size: 12.5px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--cb-muted);
         }
 
@@ -236,16 +236,16 @@
 
         .cb-metric-val {
             font-size: 22px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--cb-dark);
             direction: ltr;
             text-align: right;
-            letter-spacing: -0.5px;
+            letter-spacing: 0;
         }
 
         .cb-metric-val small {
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--cb-muted);
             margin-right: 4px;
         }
@@ -296,17 +296,17 @@
             border-radius: 9px;
             padding: 8px 12px;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--cb-dark);
             background: #ffffff;
             outline: none;
-            transition: all 0.2s;
-            font-family: 'Cairo', sans-serif;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
         }
 
         .cb-input:focus {
             border-color: var(--cb-primary);
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+            box-shadow: none;
         }
 
         .cb-quick-presets {
@@ -321,10 +321,10 @@
             border-radius: 20px;
             padding: 5px 12px;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--cb-slate);
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .cb-preset-btn:hover, .cb-preset-btn.active {
@@ -355,7 +355,7 @@
             border-bottom: 2px solid var(--cb-border);
             border-left: 1px solid #edf2f7;
             padding: 12px 10px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--cb-dark);
             white-space: nowrap;
         }
@@ -364,7 +364,7 @@
             padding: 11px 10px;
             border-bottom: 1px solid #f1f5f9;
             border-left: 1px solid #f8fafc;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--cb-slate);
             transition: background 0.15s;
         }
@@ -381,7 +381,7 @@
             padding: 4px 10px;
             border-radius: 20px;
             font-size: 11.5px;
-            font-weight: 800;
+            font-weight: 600;
         }
 
         .badge-receipt { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
@@ -395,13 +395,13 @@
             padding: 3px 8px;
             border-radius: 6px;
             font-size: 11.5px;
-            font-weight: 800;
+            font-weight: 600;
             background: #f1f5f9;
             color: var(--cb-slate);
         }
 
-        .val-plus { color: #16a34a; font-weight: 900; }
-        .val-minus { color: #dc2626; font-weight: 900; }
+        .val-plus { color: #16a34a; font-weight: 600; }
+        .val-minus { color: #dc2626; font-weight: 600; }
 
         /* Action buttons in row */
         .cb-row-btn {
@@ -415,7 +415,7 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .cb-row-btn:hover {
@@ -457,7 +457,7 @@
 
         .cb-total-box span {
             font-size: 11.5px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--cb-muted);
             display: block;
             margin-bottom: 2px;
@@ -465,7 +465,7 @@
 
         .cb-total-box b {
             font-size: 16px;
-            font-weight: 900;
+            font-weight: 600;
         }
 
         /* --- Modal Styling --- */
@@ -478,7 +478,6 @@
             height: 100%;
             z-index: 9999;
             background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(6px);
             align-items: center;
             justify-content: center;
             direction: rtl;
@@ -518,7 +517,7 @@
         .cb-modal-header h3 {
             margin: 0;
             font-size: 18px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--cb-dark);
             display: flex;
             align-items: center;
@@ -534,7 +533,7 @@
             font-size: 16px;
             cursor: pointer;
             color: var(--cb-muted);
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .cb-close-btn:hover {
@@ -549,7 +548,7 @@
         .form-group label {
             display: block;
             font-size: 12.5px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--cb-slate);
             margin-bottom: 6px;
         }
@@ -560,18 +559,18 @@
             border-radius: 9px;
             padding: 9px 12px;
             font-size: 13.5px;
-            font-weight: 700;
-            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
             outline: none;
             box-sizing: border-box;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             background: #fafafa;
         }
 
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
             background: #ffffff;
             border-color: var(--cb-primary);
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+            box-shadow: none;
         }
 
         /* --- Print Sheet --- */
@@ -586,11 +585,12 @@
                 background: #fff;
                 padding: 15px;
                 color: #000;
-                font-family: 'Cairo', sans-serif;
+                font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
             }
             .no-print { display: none !important; }
         }
     </style>
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 <body>
     <div id="atenzaNavbar"></div>
@@ -636,7 +636,7 @@
                     <span class="cb-metric-lbl">مقبوضات الشبكة (مدى/POS)</span>
                     <div class="cb-metric-icon"><i class="fa-solid fa-credit-card"></i></div>
                 </div>
-                <div class="cb-metric-val" id="dispCardPos" style="color:#8b5cf6;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispCardPos" style="color:#1d4ed8;">0.00 <small>﷼</small></div>
             </div>
 
             <div class="cb-metric-card bank">
@@ -669,12 +669,12 @@
             <div class="cb-filters-row">
                 <div class="cb-filter-group">
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-size:12px; font-weight:800; color:var(--cb-muted);">من:</span>
+                        <span style="font-size:12px; font-weight: 600; color:var(--cb-muted);">من:</span>
                         <input type="date" id="cbStartDate" class="cb-input">
                     </div>
 
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-size:12px; font-weight:800; color:var(--cb-muted);">إلى:</span>
+                        <span style="font-size:12px; font-weight: 600; color:var(--cb-muted);">إلى:</span>
                         <input type="date" id="cbEndDate" class="cb-input">
                     </div>
 
@@ -705,7 +705,7 @@
 
                 <div class="cb-filter-group">
                     <input type="text" id="cbSearchInput" class="cb-input" placeholder="بحث سريع بالبيان، رقم القيد، كرت العمل..." onkeyup="filterLocalTable()" style="width:230px;">
-                    <span style="font-size:12.5px; font-weight:800; color:var(--cb-muted); background:#f1f5f9; padding:6px 12px; border-radius:20px;">
+                    <span style="font-size:12.5px; font-weight: 600; color:var(--cb-muted); background:#f1f5f9; padding:6px 12px; border-radius:20px;">
                         العمليات: <b id="dispOpsCount" style="color:var(--cb-primary);">0</b>
                     </span>
                 </div>
@@ -899,7 +899,7 @@
                 <tbody id="prTableTbody"></tbody>
             </table>
 
-            <div style="margin-top:30px; display:flex; justify-content:space-between; text-align:center; font-size:12px; font-weight:800;">
+            <div style="margin-top:30px; display:flex; justify-content:space-between; text-align:center; font-size:12px; font-weight: 600;">
                 <div>توقيع أمين الصندوق: ...........................</div>
                 <div>توقيع المحاسب المسؤول: ...........................</div>
                 <div>اعتماد الإدارة والختم: ...........................</div>

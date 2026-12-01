@@ -7,12 +7,12 @@
     <title>إدارة الخدمات والأسعار - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="public/js/app-config.js"></script>
     <style>
         :root {
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
+            --primary: #1d4ed8;
+            --primary-hover: #1d4ed8;
             --success: #10b981;
             --danger: #ef4444;
             --warning: #f59e0b;
@@ -27,14 +27,12 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
         }
 
         body {
             background-color: var(--bg-gray);
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
-                radial-gradient(at 50% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+            background: transparent;
             color: var(--text-dark);
             line-height: 1.6;
             min-height: 100vh;
@@ -49,8 +47,6 @@
         /* Premium Header */
         .header-glass {
             background: var(--glass);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.3);
             padding: 30px;
             border-radius: 24px;
@@ -70,24 +66,23 @@
         .header-icon {
             width: 64px;
             height: 64px;
-            background: linear-gradient(135deg, var(--primary), #818cf8);
+            background: var(--u-accent, #1d4ed8);
             border-radius: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 32px;
             color: white;
-            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+            box-shadow: none;
         }
 
         .header-text h1 {
             font-size: 26px;
-            font-weight: 800;
+            font-weight: 600;
             margin-bottom: 4px;
-            background: linear-gradient(135deg, var(--text-dark), var(--primary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+            background: transparent; color: var(--u-text-primary, #171717);
+            color: #171717;
+}
 
         .header-text p {
             color: var(--text-gray);
@@ -125,13 +120,13 @@
             border: 1.5px solid var(--border-color);
             border-radius: 12px;
             outline: none;
-            transition: all 0.3s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             font-size: 15px;
         }
 
         .search-wrapper input:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+            box-shadow: none;
         }
 
         .search-icon {
@@ -149,7 +144,7 @@
             outline: none;
             min-width: 180px;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .filter-select:focus {
@@ -161,9 +156,9 @@
             padding: 12px 24px;
             border: none;
             border-radius: 12px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -173,13 +168,13 @@
         .btn-primary {
             background: var(--primary);
             color: white;
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+            box-shadow: none;
         }
 
         .btn-primary:hover {
             background: var(--primary-hover);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.3);
+            
+            box-shadow: none;
         }
 
         .btn-secondary {
@@ -220,9 +215,9 @@
             text-align: right;
             color: var(--text-gray);
             font-size: 13px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            font-weight: 600;
+            
+            letter-spacing: 0;
         }
 
         td {
@@ -254,13 +249,13 @@
             padding: 6px 12px;
             border-radius: 8px;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             background: #eef2ff;
             color: var(--primary);
         }
 
         .price-text {
-            font-weight: 800;
+            font-weight: 600;
             color: var(--success);
             font-size: 16px;
         }
@@ -274,7 +269,6 @@
             width: 100%;
             height: 100%;
             background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(8px);
             z-index: 2000;
             justify-content: center;
             align-items: center;
@@ -302,7 +296,7 @@
         .form-group label {
             display: block;
             margin-bottom: 8px;
-            font-weight: 700;
+            font-weight: 600;
             font-size: 14px;
             color: var(--text-dark);
         }
@@ -344,6 +338,7 @@
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -359,7 +354,7 @@
                 </div>
             </div>
             <div style="display: flex; gap: 12px;">
-                <button class="btn btn-secondary" onclick="APP_NAV.goBack('admin.html')">🔙 رجوع</button>
+                <button class="btn btn-secondary" onclick="APP_NAV.goBack('admin.html')"> رجوع</button>
                 <button class="btn btn-primary" onclick="showAddModal()">إضافة خدمة جديدة <i class="fa-solid fa-plus"></i></button>
             </div>
         </div>
@@ -399,7 +394,7 @@
     <!-- Add/Edit Modal -->
     <div id="serviceModal" class="modal">
         <div class="modal-content">
-            <h2 id="modalTitle" style="font-weight: 800; margin-bottom: 25px; color: var(--text-dark);">إضافة خدمة جديدة</h2>
+            <h2 id="modalTitle" style="font-weight: 600; margin-bottom: 25px; color: var(--text-dark);">إضافة خدمة جديدة</h2>
             <form id="serviceForm">
                 <input type="hidden" id="serviceId">
                 <div class="form-group">
@@ -477,8 +472,8 @@
                     <td><span class="price-text">${s.price.toLocaleString()} ﷼</span></td>
                     <td>
                         <div class="actions-cell">
-                            <button class="btn btn-warning" style="padding: 6px 12px;" onclick="editService(${s.id})">✏️</button>
-                            <button class="btn btn-danger" style="padding: 6px 12px;" onclick="deleteService(${s.id})">🗑️</button>
+                            <button class="btn btn-warning" style="padding: 6px 12px;" onclick="editService(${s.id})"></button>
+                            <button class="btn btn-danger" style="padding: 6px 12px;" onclick="deleteService(${s.id})"></button>
                         </div>
                     </td>
                 </tr>

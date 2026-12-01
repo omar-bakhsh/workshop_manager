@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#4f46e5">
+    <meta name="theme-color" content="#1d4ed8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>إدارة الموظفين والأقسام | Atenza App</title>
@@ -11,7 +11,7 @@
     <!-- Google Fonts & FontAwesome -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Toast System -->
@@ -22,17 +22,17 @@
 
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --primary: #1d4ed8;
+            --primary-gradient: #1d4ed8;
             --primary-light: #eef2ff;
             --secondary: #0ea5e9;
-            --secondary-gradient: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            --secondary-gradient: #1d4ed8;
             --success: #10b981;
-            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --success-gradient: #16a34a;
             --warning: #f59e0b;
-            --warning-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --warning-gradient: #b45309;
             --danger: #ef4444;
-            --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            --danger-gradient: #dc2626;
             --bg-body: #f8fafc;
             --surface: #ffffff;
             --surface-hover: #f1f5f9;
@@ -68,7 +68,7 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
 
@@ -88,8 +88,6 @@
         /* --- Header Bar --- */
         .app-header {
             background: var(--glass-bg);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-lg);
             padding: 20px 28px;
@@ -118,12 +116,12 @@
             align-items: center;
             justify-content: center;
             font-size: 24px;
-            box-shadow: 0 8px 16px rgba(79, 70, 229, 0.3);
+            box-shadow: none;
         }
 
         .header-title-text h1 {
             font-size: 22px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--text-main);
             display: flex;
             align-items: center;
@@ -142,7 +140,7 @@
         .header-title-text .breadcrumb a {
             color: var(--primary);
             text-decoration: none;
-            font-weight: 700;
+            font-weight: 600;
             display: inline-flex;
             align-items: center;
             gap: 4px;
@@ -167,9 +165,9 @@
             border: none;
             border-radius: var(--radius-sm);
             cursor: pointer;
-            font-weight: 800;
+            font-weight: 600;
             font-size: 13.5px;
-            transition: all 0.2s ease;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -178,8 +176,8 @@
         }
 
         .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+            
+            box-shadow: none;
         }
 
         .btn:active {
@@ -187,13 +185,13 @@
         }
 
         .btn-success { background: var(--success-gradient); }
-        .btn-success:hover { box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3); }
+        .btn-success:hover { box-shadow: none; }
 
         .btn-warning { background: var(--warning-gradient); color: #fff; }
-        .btn-warning:hover { box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3); }
+        .btn-warning:hover { box-shadow: none; }
 
         .btn-danger { background: var(--danger-gradient); }
-        .btn-danger:hover { box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3); }
+        .btn-danger:hover { box-shadow: none; }
 
         .btn-secondary {
             background: var(--surface);
@@ -239,16 +237,16 @@
 
         .kpi-card-info h4 {
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--text-muted);
             margin-bottom: 6px;
         }
 
         .kpi-card-info .kpi-number {
             font-size: 24px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--text-main);
-            letter-spacing: -0.5px;
+            letter-spacing: 0;
         }
 
         .kpi-card-icon {
@@ -303,13 +301,13 @@
             font-size: 13.5px;
             font-weight: 600;
             outline: none;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .search-input:focus {
             border-color: var(--primary);
             background: var(--surface);
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+            box-shadow: none;
         }
 
         .filter-controls {
@@ -327,7 +325,7 @@
             background: var(--bg-body);
             color: var(--text-main);
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
             outline: none;
             cursor: pointer;
             transition: border-color 0.2s;
@@ -361,7 +359,7 @@
             background: var(--surface-hover);
             padding: 16px 18px;
             font-size: 13px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--text-muted);
             border-bottom: 1px solid var(--border-color);
             white-space: nowrap;
@@ -402,13 +400,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 800;
+            font-weight: 600;
             font-size: 15px;
             flex-shrink: 0;
         }
 
         .emp-name-text {
-            font-weight: 800;
+            font-weight: 600;
             color: var(--text-main);
         }
 
@@ -424,7 +422,7 @@
             padding: 4px 10px;
             border-radius: var(--radius-full);
             font-size: 11.5px;
-            font-weight: 800;
+            font-weight: 600;
         }
 
         .badge-section { background: rgba(79, 70, 229, 0.1); color: var(--primary); }
@@ -450,7 +448,7 @@
             align-items: center;
             justify-content: center;
             font-size: 13px;
-            transition: all 0.15s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .action-icon-btn:hover {
@@ -471,8 +469,6 @@
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.65);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
             align-items: center;
             justify-content: center;
             z-index: 2000;
@@ -504,7 +500,7 @@
 
         .modal-header h2 {
             font-size: 18px;
-            font-weight: 800;
+            font-weight: 600;
             display: flex;
             align-items: center;
             gap: 8px;
@@ -532,7 +528,7 @@
         .form-group label {
             display: block;
             margin-bottom: 6px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--text-main);
             font-size: 13px;
         }
@@ -548,14 +544,14 @@
             font-weight: 600;
             background: var(--bg-body);
             color: var(--text-main);
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .form-group input:focus, .form-group select:focus {
             outline: none;
             border-color: var(--primary);
             background: var(--surface);
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+            box-shadow: none;
         }
 
         .permission-toggle-box {
@@ -571,7 +567,7 @@
 
         .permission-toggle-info {
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
         }
 
         .permission-toggle-sub {
@@ -721,7 +717,7 @@
 
             .kpi-card-info .kpi-number {
                 font-size: 17px;
-                font-weight: 800;
+                font-weight: 600;
             }
 
             .kpi-card-icon {
@@ -877,7 +873,7 @@
                 display: inline-block;
                 font-size: 11px;
                 color: var(--text-muted);
-                font-weight: 700;
+                font-weight: 600;
             }
 
             /* Mobile Actions Row */
@@ -900,7 +896,7 @@
                 align-items: center;
                 justify-content: center;
                 gap: 6px;
-                font-weight: 800;
+                font-weight: 600;
                 font-size: 12.5px;
             }
 
@@ -920,9 +916,9 @@
                 border: none;
                 border-radius: 50px;
                 padding: 12px 20px;
-                font-weight: 800;
+                font-weight: 600;
                 font-size: 13.5px;
-                box-shadow: 0 10px 25px rgba(79, 70, 229, 0.45);
+                box-shadow: none;
                 align-items: center;
                 gap: 8px;
                 cursor: pointer;
@@ -961,6 +957,7 @@
             }
         }
     </style>
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 <body>
 
@@ -996,7 +993,7 @@
                     <i class="fa-solid fa-user-plus"></i> إضافة موظف
                 </button>
                 <button class="btn btn-secondary btn-icon" onclick="toggleDarkMode()" title="المظهر">
-                    <span id="darkModeIcon">🌙</span>
+                    <span id="darkModeIcon"></span>
                 </button>
             </div>
         </header>
@@ -1008,7 +1005,7 @@
                     <h4>إجمالي الكادر</h4>
                     <div class="kpi-number" id="kpiTotalEmployees">0</div>
                 </div>
-                <div class="kpi-card-icon" style="background:#eef2ff; color:#4f46e5;">
+                <div class="kpi-card-icon" style="background:#eef2ff; color:#1d4ed8;">
                     <i class="fa-solid fa-users"></i>
                 </div>
             </div>
@@ -1167,7 +1164,7 @@
 
             <!-- Add New Section Row -->
             <div style="background:var(--surface-hover); border:1px solid var(--border-color); border-radius:12px; padding:14px; margin-bottom:18px;">
-                <div style="font-weight:800; font-size:13px; margin-bottom:10px; color:var(--text-main);"><i class="fa-solid fa-plus-circle"></i> إضافة قسم جديد</div>
+                <div style="font-weight: 600; font-size:13px; margin-bottom:10px; color:var(--text-main);"><i class="fa-solid fa-plus-circle"></i> إضافة قسم جديد</div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <input type="text" id="newSectionName" placeholder="اسم القسم (مثال: صيانة محركات)" style="flex:1; min-width:180px; height:42px; padding:0 12px; border:1.5px solid var(--border-color); border-radius:10px; background:var(--surface);">
                     <button class="btn btn-warning" onclick="addSection()"><i class="fa-solid fa-plus"></i> إضافة قسم</button>
@@ -1213,7 +1210,7 @@
                     </div>
                 </div>
 
-                <div style="font-weight:800; font-size:13px; margin: 16px 0 10px; color:var(--text-main);">صلاحيات موظفي هذا القسم:</div>
+                <div style="font-weight: 600; font-size:13px; margin: 16px 0 10px; color:var(--text-main);">صلاحيات موظفي هذا القسم:</div>
 
                 <div class="permission-toggle-box">
                     <div>
@@ -1339,7 +1336,7 @@
             </div>
 
             <div style="background:var(--surface-hover); border:1px solid var(--border-color); border-radius:12px; padding:16px; margin-bottom:16px; font-size:13px; line-height:1.6;">
-                <div style="font-weight:800; color:var(--text-main); margin-bottom:4px;"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> ميزة الكشف الذكي للملفات:</div>
+                <div style="font-weight: 600; color:var(--text-main); margin-bottom:4px;"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> ميزة الكشف الذكي للملفات:</div>
                 <div style="color:var(--text-muted);">يدعم النظام ملفات الرواتب المصفوفية (مثل Salaries-9.xlsx) وقوائم الموظفين (موظفين.xlsx) تلقائياً، مع مطابقة الأقسام وإنشاء الحسابات.</div>
             </div>
 
@@ -1464,7 +1461,7 @@
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="8" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
-                            <div style="font-size:36px; margin-bottom:10px; opacity:0.6;">🔍</div>
+                            <div style="font-size:36px; margin-bottom:10px; opacity:0.6;"></div>
                             <div style="font-weight:700; font-size:14px; margin-bottom:4px;">لا توجد نتائج مطابقة</div>
                             <div style="font-size:12px; opacity:0.8;">جرّب تعديل معايير البحث أو تصفية الأقسام</div>
                         </td>
@@ -1682,10 +1679,10 @@
                                 <span style="font-size:11px; color:var(--text-muted); font-weight:600;">(دوام: ${shift})</span>
                             </div>
                             <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px; display:flex; gap:10px;">
-                                <span>${sec.can_view_income !== 0 ? '🟢 رؤية الدخل' : '🔒 دخل مخفي'}</span>
-                                <span>${sec.can_withdraw !== 0 ? '🟢 سحب مالي' : '🔒 سحب مقفل'}</span>
-                                <span>${sec.can_inspect === 1 ? '🟢 كشف وتسعير' : '⚪ بدون كشف'}</span>
-                                <span>${sec.can_job_orders === 1 ? '🛠️ أوامر العمل' : '⚪ بدون أوامر عمل'}</span>
+                                <span>${sec.can_view_income !== 0 ? 'رؤية الدخل' : 'دخل مخفي'}</span>
+                                <span>${sec.can_withdraw !== 0 ? 'سحب مالي' : 'سحب مقفل'}</span>
+                                <span>${sec.can_inspect === 1 ? 'كشف وتسعير' : 'بدون كشف'}</span>
+                                <span>${sec.can_job_orders === 1 ? 'أوامر العمل' : 'بدون أوامر عمل'}</span>
                             </div>
                         </div>
                         <div style="display:flex; gap:6px;">
@@ -1971,14 +1968,14 @@
             document.body.classList.toggle('dark-mode');
             const isDark = document.body.classList.contains('dark-mode');
             localStorage.setItem('darkMode', isDark);
-            document.getElementById('darkModeIcon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('darkModeIcon').textContent = isDark ? '' : '';
         }
 
         // Init Dark Mode from storage
         if (localStorage.getItem('darkMode') === 'true') {
             document.body.classList.add('dark-mode');
             const icon = document.getElementById('darkModeIcon');
-            if (icon) icon.textContent = '☀️';
+            if (icon) icon.textContent = '';
         }
 
         // Initialize!

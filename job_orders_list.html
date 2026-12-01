@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#4f46e5">
+    <meta name="theme-color" content="#1d4ed8">
     <title>أوامر العمل والسيارات بالمركز - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
@@ -19,8 +19,8 @@
 
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --primary: #1d4ed8;
+            --primary-gradient: #1d4ed8;
             --secondary: #0ea5e9;
             --success: #10b981;
             --warning: #f59e0b;
@@ -56,7 +56,7 @@
         }
 
         body {
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
             background-color: var(--bg-body);
             color: var(--text-main);
             min-height: 100vh;
@@ -81,7 +81,7 @@
 
         .page-top-bar h1 {
             font-size: 22px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--text-main);
             line-height: 1.2;
         }
@@ -102,14 +102,14 @@
         .btn-top {
             padding: 9px 16px;
             border-radius: var(--radius-sm);
-            font-weight: 800;
+            font-weight: 600;
             font-size: 13px;
             border: none;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             text-decoration: none;
         }
 
@@ -120,7 +120,7 @@
         .btn-primary-top {
             background: var(--primary-gradient);
             color: #fff;
-            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+            box-shadow: none;
         }
 
         .btn-secondary-top {
@@ -166,13 +166,13 @@
             align-items: center;
             gap: 10px;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             user-select: none;
         }
 
         .kpi-card:active, .kpi-card.active-filter {
             border-color: var(--primary);
-            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+            box-shadow: none;
             background: var(--surface-hover);
         }
 
@@ -191,13 +191,13 @@
             margin: 0;
             font-size: 11px;
             color: var(--text-muted);
-            font-weight: 700;
+            font-weight: 600;
             line-height: 1.2;
         }
 
         .kpi-info .val {
             font-size: 18px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--text-main);
             margin-top: 2px;
         }
@@ -233,14 +233,14 @@
             font-weight: 600;
             background: var(--bg-body);
             color: var(--text-main);
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .search-input-wrap input:focus {
             background: var(--surface);
             border-color: var(--primary);
             outline: none;
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+            box-shadow: none;
         }
 
         .search-icon-inside {
@@ -261,7 +261,7 @@
             color: var(--text-main);
             font-family: inherit;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -288,7 +288,7 @@
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-4px); }
+            from { opacity: 0;  }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -300,7 +300,7 @@
 
         .filter-group label {
             font-size: 11px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--text-muted);
         }
 
@@ -328,7 +328,7 @@
             padding: 6px 10px;
             border-radius: var(--radius-full);
             font-size: 12px;
-            font-weight: 800;
+            font-weight: 600;
             border: 1.5px solid var(--border-color);
             font-family: inherit;
             cursor: pointer;
@@ -347,8 +347,8 @@
             border: 1.5px solid #000;
             border-radius: 4px;
             padding: 2px 6px;
-            font-weight: 900;
-            letter-spacing: 1px;
+            font-weight: 600;
+            letter-spacing: 0;
             font-size: 12px;
             color: #000;
         }
@@ -373,7 +373,7 @@
             background: var(--surface-hover);
             padding: 12px 14px;
             font-size: 12px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--text-muted);
             border-bottom: 2px solid var(--border-color);
             text-align: right;
@@ -399,14 +399,14 @@
         .btn-action-icon {
             padding: 6px 10px;
             font-size: 12px;
-            font-weight: 800;
+            font-weight: 600;
             border-radius: 6px;
             display: inline-flex;
             align-items: center;
             gap: 4px;
             cursor: pointer;
             border: none;
-            transition: all 0.15s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .btn-action-icon:active {
@@ -415,7 +415,7 @@
 
         .btn-card { background: var(--primary); color: white; }
         .btn-whatsapp { background: #25d366; color: white; }
-        .btn-edit { background: #e0e7ff; color: #4338ca; }
+        .btn-edit { background: #e0e7ff; color: #1e40af; }
         .btn-assign { background: #fef3c7; color: #92400e; }
         .btn-delete { background: #fee2e2; color: #b91c1c; }
 
@@ -473,7 +473,7 @@
 
         .job-card-id {
             font-size: 15px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--text-main);
         }
 
@@ -495,7 +495,7 @@
 
         .job-car-title {
             font-size: 14px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--text-main);
         }
 
@@ -507,7 +507,7 @@
         }
 
         .job-cust-name {
-            font-weight: 700;
+            font-weight: 600;
             color: var(--text-main);
         }
 
@@ -516,7 +516,7 @@
             align-items: center;
             gap: 4px;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--primary);
             text-decoration: none;
             background: rgba(79, 70, 229, 0.08);
@@ -535,7 +535,7 @@
 
         .job-amount-val {
             font-size: 16px;
-            font-weight: 900;
+            font-weight: 600;
             color: var(--text-main);
         }
 
@@ -550,7 +550,7 @@
             padding: 8px 10px;
             border-radius: var(--radius-sm);
             font-size: 12px;
-            font-weight: 800;
+            font-weight: 600;
             border: none;
             display: flex;
             align-items: center;
@@ -558,7 +558,7 @@
             gap: 4px;
             cursor: pointer;
             text-decoration: none;
-            transition: all 0.15s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .btn-card-touch:active {
@@ -574,7 +574,6 @@
             right: 0;
             bottom: 0;
             background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
             z-index: 1000;
             padding: 16px;
             align-items: center;
@@ -636,6 +635,7 @@
         }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -686,7 +686,7 @@
                     <span>ستيكر الصيانة</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="goBackDashboard()">
-                    <span>🔙</span>
+                    <span></span>
                     <span>رجوع</span>
                 </button>
             </div>
@@ -724,14 +724,14 @@
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-pending" onclick="filterByCarStatus('pending')">
-                    <div class="kpi-icon" style="background: #fef3c7; color: #b45309;">⏳</div>
+                    <div class="kpi-icon" style="background: #fef3c7; color: #b45309;"></div>
                     <div class="kpi-info">
                         <h3>قيد الانتظار</h3>
                         <div class="val" id="kpiPending">0</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-completed" onclick="filterByCarStatus('completed')">
-                    <div class="kpi-icon" style="background: #f1f5f9; color: #475569;">🏁</div>
+                    <div class="kpi-icon" style="background: #f1f5f9; color: #475569;"></div>
                     <div class="kpi-info">
                         <h3>تم تسليمها</h3>
                         <div class="val" id="kpiCompleted">0</div>
@@ -759,31 +759,31 @@
                     <select id="presenceFilter" onchange="loadOrders()">
                         <option value="active_in_shop" selected>متواجدة بالمركز حالياً</option>
                         <option value="all">جميع أوامر العمل (الحالية والمسلمة)</option>
-                        <option value="completed">🏁 سيارات تم تسليمها فقط</option>
+                        <option value="completed"> سيارات تم تسليمها فقط</option>
                     </select>
                 </div>
                 <div class="filter-group">
                     <label><i class="fa-solid fa-gear"></i> حالة العمل</label>
                     <select id="carStatusFilter" onchange="loadOrders()">
                         <option value="all" selected>جميع الحالات</option>
-                        <option value="pending">⏳ قيد الانتظار</option>
+                        <option value="pending"> قيد الانتظار</option>
                         <option value="in_progress">جاري العمل</option>
                         <option value="waiting_parts">بانتظار قطع غيار</option>
                         <option value="ready">جاهزة للتسليم</option>
-                        <option value="completed">🏁 تم التسليم</option>
+                        <option value="completed"> تم التسليم</option>
                     </select>
                 </div>
                 <div class="filter-group">
-                    <label>📅 من تاريخ</label>
+                    <label> من تاريخ</label>
                     <input type="date" id="startDate" onchange="loadOrders()">
                 </div>
                 <div class="filter-group">
-                    <label>📅 إلى تاريخ</label>
+                    <label> إلى تاريخ</label>
                     <input type="date" id="endDate" onchange="loadOrders()">
                 </div>
                 <div style="display: flex; gap: 6px; align-items: flex-end;">
                     <button class="btn-top btn-secondary-top" onclick="resetFilters()" style="width: 100%; height: 38px; justify-content: center;">
-                        <span>تفريغ الفلاتر 🔄</span>
+                        <span>تفريغ الفلاتر </span>
                     </button>
                 </div>
             </div>
@@ -807,9 +807,7 @@
                 </thead>
                 <tbody id="tableBody">
                     <tr>
-                        <td colspan="9" style="text-align:center; padding: 40px; color: var(--text-muted);">
-                            ⏳ جاري تحميل أوامر العمل...
-                        </td>
+                        <td colspan="9" style="text-align:center; padding: 40px; color: var(--text-muted);"> جاري تحميل أوامر العمل... </td>
                     </tr>
                 </tbody>
             </table>
@@ -817,9 +815,7 @@
 
         <!-- Mobile Cards View (Rendered automatically on phones) -->
         <div class="mobile-cards-wrap" id="mobileCardsBody">
-            <div style="text-align:center; padding: 40px; color: var(--text-muted);">
-                ⏳ جاري تحميل أوامر العمل...
-            </div>
+            <div style="text-align:center; padding: 40px; color: var(--text-muted);"> جاري تحميل أوامر العمل... </div>
         </div>
     </div>
 
@@ -827,7 +823,7 @@
     <div id="assignModal" class="modal">
         <div class="modal-content">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <h2 style="margin: 0; font-size: 17px; font-weight: 800;"><i class="fa-solid fa-users"></i> تعيين الفنيين لأمر العمل #<span id="assignOrderId"></span></h2>
+                <h2 style="margin: 0; font-size: 17px; font-weight: 600;"><i class="fa-solid fa-users"></i> تعيين الفنيين لأمر العمل #<span id="assignOrderId"></span></h2>
                 <button onclick="closeAssignModal()" style="background:none; border:none; font-size:18px; cursor:pointer; color:var(--text-muted);">✕</button>
             </div>
             <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">حدد الفنيين المسؤولين عن إنجاز خدمات أمر العمل:</p>
@@ -938,9 +934,9 @@
         async function loadOrders() {
             const tbody = document.getElementById('tableBody');
             const mobileCards = document.getElementById('mobileCardsBody');
-            const loadingHtml = `<div style="text-align:center; padding:30px; color:var(--text-muted);">⏳ جاري التحميل...</div>`;
+            const loadingHtml = `<div style="text-align:center; padding:30px; color:var(--text-muted);">جاري التحميل...</div>`;
             
-            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">⏳ جاري التحميل...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">جاري التحميل...</td></tr>`;
             mobileCards.innerHTML = loadingHtml;
 
             loadSummary();
@@ -984,11 +980,11 @@
 
         function getStatusLabel(st) {
             switch(st) {
-                case 'pending': return '⏳ قيد الانتظار';
+                case 'pending': return 'قيد الانتظار';
                 case 'in_progress': return '<i class="fa-solid fa-gear"></i> جاري العمل';
                 case 'waiting_parts': return '<i class="fa-solid fa-box"></i> بانتظار قطع';
                 case 'ready': return '<i class="fa-solid fa-circle-check"></i> جاهزة للتسليم';
-                case 'completed': return '🏁 تم التسليم';
+                case 'completed': return 'تم التسليم';
                 default: return '<i class="fa-solid fa-gear"></i> جاري العمل';
             }
         }
@@ -1023,11 +1019,11 @@
                 if (canEditOrders) {
                     statusSelectOrBadge = `
                         <select class="status-select-inline status-${currentStatus}" onchange="updateCarStatus(${item.id}, this.value, this)">
-                            <option value="pending" ${currentStatus === 'pending' ? 'selected' : ''}>⏳ قيد الانتظار</option>
+                            <option value="pending" ${currentStatus === 'pending' ? 'selected' : ''}>قيد الانتظار</option>
                             <option value="in_progress" ${currentStatus === 'in_progress' ? 'selected' : ''}>جاري العمل</option>
                             <option value="waiting_parts" ${currentStatus === 'waiting_parts' ? 'selected' : ''}>بانتظار قطع</option>
                             <option value="ready" ${currentStatus === 'ready' ? 'selected' : ''}>جاهزة للتسليم</option>
-                            <option value="completed" ${currentStatus === 'completed' ? 'selected' : ''}>🏁 تم التسليم</option>
+                            <option value="completed" ${currentStatus === 'completed' ? 'selected' : ''}>تم التسليم</option>
                         </select>
                     `;
                 } else {
@@ -1058,7 +1054,7 @@
                     </td>
                     <td><b>${item.customer_name || 'عميل نقدي'}</b></td>
                     <td dir="ltr" style="text-align:right;">
-                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" style="color:var(--primary); text-decoration:none; font-weight:700;">📞 ${item.customer_phone}</a>` : '-'}
+                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" style="color:var(--primary); text-decoration:none; font-weight:700;">${item.customer_phone}</a>` : '-'}
                     </td>
                     <td>
                         <div><b>${item.car_type || ''} ${item.car_model || ''}</b> ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}</div>
@@ -1075,7 +1071,7 @@
                             <button class="btn-action-icon btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})' title="واتساب"><i class="fa-solid fa-comment-dots"></i> واتساب</button>
                             ${canEditOrders ? `<button class="btn-action-icon btn-edit" onclick="openInspectionEditor(${item.id})" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>` : ''}
                             ${canEditOrders ? `<button class="btn-action-icon btn-assign" onclick="openAssignModal(${item.id})" title="تعيين فني"><i class="fa-solid fa-users"></i></button>` : ''}
-                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteOrder(${item.id})" title="حذف">🗑️</button>` : ''}
+                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteOrder(${item.id})" title="حذف"></button>` : ''}
                         </div>
                     </td>
                 `;
@@ -1105,7 +1101,7 @@
 
                     <div class="job-customer-row">
                         <span class="job-cust-name"><i class="fa-solid fa-user"></i> ${item.customer_name || 'عميل نقدي'}</span>
-                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" class="job-phone-link">📞 ${item.customer_phone}</a>` : ''}
+                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" class="job-phone-link">${item.customer_phone}</a>` : ''}
                     </div>
 
                     <div class="job-meta-row">
@@ -1154,7 +1150,7 @@
                         ` : ''}
                         ${canDelete ? `
                             <button class="btn-card-touch btn-delete" onclick="deleteOrder(${item.id})">
-                                <span>🗑️</span>
+                                <span></span>
                             </button>
                         ` : ''}
                     </div>
@@ -1223,7 +1219,7 @@
                 const res = await fetch(`/api/inspections/${id}`, { method: 'DELETE' });
                 if (res.ok) {
                     if (typeof showSuccess === 'function') {
-                        showSuccess(`تم حذف أمر العمل #${id} بنجاح 🗑️`);
+                        showSuccess(`تم حذف أمر العمل #${id} بنجاح`);
                     } else {
                         alert('تم الحذف بنجاح');
                     }

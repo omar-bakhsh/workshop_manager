@@ -7,7 +7,7 @@
     <title>إدارة العملاء - استيراد وتصدير | Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="toast.css?v=5.0">
     <script src="toast.js?v=5.0"></script>
     <script src="toast_helpers.js?v=5.0"></script>
@@ -15,9 +15,9 @@
     <script src="public/js/motion-ui.js"></script>
     <style>
         :root {
-            --primary: #4f46e5;
+            --primary: #1d4ed8;
             --primary-light: #e0e7ff;
-            --primary-hover: #4338ca;
+            --primary-hover: #1e40af;
             --success: #10b981;
             --success-light: #d1fae5;
             --danger: #ef4444;
@@ -34,14 +34,12 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
         }
 
         body {
             background-color: var(--bg-gray);
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.06) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.06) 0px, transparent 50%);
+            background: transparent;
             color: var(--text-dark);
             line-height: 1.6;
             min-height: 100vh;
@@ -57,7 +55,6 @@
         /* Glass Header */
         .header-glass {
             background: var(--glass);
-            backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.6);
             padding: 26px 32px;
             border-radius: 20px;
@@ -79,19 +76,19 @@
         .header-icon {
             width: 58px;
             height: 58px;
-            background: linear-gradient(135deg, var(--primary), #6366f1);
+            background: #1d4ed8;
             border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 30px;
             color: white;
-            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+            box-shadow: none;
         }
 
         .header-title-group h1 {
             font-size: 24px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--text-dark);
         }
 
@@ -143,7 +140,7 @@
 
         .kpi-content .kpi-value {
             font-size: 22px;
-            font-weight: 800;
+            font-weight: 600;
             color: var(--text-dark);
             margin-top: 2px;
         }
@@ -176,14 +173,14 @@
             border-radius: 12px;
             font-size: 14px;
             outline: none;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             background: #f8fafc;
         }
 
         .search-box input:focus {
             border-color: var(--primary);
             background: white;
-            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            box-shadow: none;
         }
 
         .search-icon {
@@ -209,17 +206,17 @@
             padding: 10px 18px;
             border-radius: 12px;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
             border: none;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             text-decoration: none;
         }
 
         .btn-primary {
             background: var(--primary);
             color: white;
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+            box-shadow: none;
         }
 
         .btn-primary:hover {
@@ -230,7 +227,7 @@
         .btn-success {
             background: var(--success);
             color: white;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+            box-shadow: none;
         }
 
         .btn-success:hover {
@@ -249,13 +246,13 @@
         }
 
         .btn-default-import {
-            background: linear-gradient(135deg, #0284c7, #0369a1);
+            background: #1d4ed8;
             color: white;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+            box-shadow: none;
         }
 
         .btn-default-import:hover {
-            background: linear-gradient(135deg, #0369a1, #075985);
+            background: #1e40af;
             transform: translateY(-1px);
         }
 
@@ -282,7 +279,7 @@
             background: #f8fafc;
             padding: 14px 18px;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--text-gray);
             border-bottom: 1.5px solid var(--border-color);
             white-space: nowrap;
@@ -309,7 +306,7 @@
             padding: 4px 10px;
             border-radius: 8px;
             font-family: monospace;
-            font-weight: 700;
+            font-weight: 600;
             font-size: 13px;
             direction: ltr;
         }
@@ -327,16 +324,16 @@
             border: none;
             cursor: pointer;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            transition: all 0.15s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .action-edit {
             background: #e0e7ff;
-            color: #4338ca;
+            color: #1e40af;
         }
 
         .action-edit:hover {
@@ -381,9 +378,9 @@
             border: 1px solid var(--border-color);
             background: white;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.15s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .page-btn:hover:not(:disabled) {
@@ -401,7 +398,6 @@
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(4px);
             display: none;
             align-items: center;
             justify-content: center;
@@ -435,7 +431,7 @@
 
         .modal-header h2 {
             font-size: 18px;
-            font-weight: 800;
+            font-weight: 600;
         }
 
         .close-btn {
@@ -453,7 +449,7 @@
         .form-group label {
             display: block;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--text-dark);
             margin-bottom: 6px;
         }
@@ -480,7 +476,7 @@
             text-align: center;
             background: #f8fafc;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
             margin-bottom: 20px;
         }
 
@@ -501,6 +497,7 @@
         }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body>
@@ -516,7 +513,7 @@
             </div>
             <div class="header-actions">
                 <a href="admin.html" class="btn btn-secondary">
-                    <span>🔙</span>
+                    <span></span>
                     <span>لوحة التحكم</span>
                 </a>
                 <a href="inspector.html" class="btn btn-secondary" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;">
@@ -543,7 +540,7 @@
                 </div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-icon-box" style="background: #fef3c7; color: #b45309;">⚡</div>
+                <div class="kpi-icon-box" style="background: #fef3c7; color: #b45309;"></div>
                 <div class="kpi-content">
                     <h3>ملف النظام المعتمد</h3>
                     <div class="kpi-value" style="font-size: 15px; margin-top: 6px;">CLIENTS NO.xls</div>
@@ -560,7 +557,7 @@
 
             <div class="tools-buttons">
                 <button class="btn btn-default-import" onclick="importFromDefaultFile()" id="btnDefaultImport" title="استيراد الملف الموجود على السيرفر مباشرة">
-                    <span>⚡</span>
+                    <span></span>
                     <span>استيراد CLIENTS NO.xls الأصلي</span>
                 </button>
 
@@ -570,7 +567,7 @@
                 </button>
 
                 <button class="btn btn-success" onclick="exportToExcel()" title="تنزيل نسخة إكسل كاملة">
-                    <span>📤</span>
+                    <span></span>
                     <span>تصدير إكسل</span>
                 </button>
 
@@ -598,7 +595,7 @@
                     </thead>
                     <tbody id="clientsTableBody">
                         <tr>
-                            <td colspan="7" class="empty-state">⏳ جاري تحميل بيانات العملاء...</td>
+                            <td colspan="7" class="empty-state"> جاري تحميل بيانات العملاء...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -610,9 +607,9 @@
                     عرض 0 من 0 عميل
                 </div>
                 <div class="pagination-controls">
-                    <button class="page-btn" id="prevBtn" onclick="changePage(-1)" disabled>◀ السابق</button>
+                    <button class="page-btn" id="prevBtn" onclick="changePage(-1)" disabled> السابق</button>
                     <span id="pageNumberDisplay" style="font-weight: 700; font-size: 12px; margin: 0 4px;">1</span>
-                    <button class="page-btn" id="nextBtn" onclick="changePage(1)" disabled>التالي ▶</button>
+                    <button class="page-btn" id="nextBtn" onclick="changePage(1)" disabled>التالي </button>
                 </div>
             </div>
         </div>
@@ -632,11 +629,11 @@
                     <input type="text" id="clientName" placeholder="الاسم الكريم" required>
                 </div>
                 <div class="form-group">
-                    <label>📞 رقم الجوال *</label>
+                    <label> رقم الجوال *</label>
                     <input type="tel" id="clientPhone" placeholder="05xxxxxxxx" required dir="ltr">
                 </div>
                 <div class="form-group">
-                    <label>🌐 الرقم بالصيغة الدولية (اختياري)</label>
+                    <label> الرقم بالصيغة الدولية (اختياري)</label>
                     <input type="text" id="clientIntlPhone" placeholder="9665xxxxxxxx" dir="ltr">
                 </div>
                 <div class="form-group">
@@ -645,7 +642,7 @@
                 </div>
                 <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
                     <button type="button" class="btn btn-secondary" onclick="closeClientModal()">إلغاء</button>
-                    <button type="submit" class="btn btn-primary" id="saveClientBtn">💾 حفظ العميل</button>
+                    <button type="submit" class="btn btn-primary" id="saveClientBtn"> حفظ العميل</button>
                 </div>
             </form>
         </div>
@@ -671,12 +668,12 @@
                 </div>
 
                 <div id="importProgress" style="display: none; margin-bottom: 16px;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px;">⏳ جاري قراءة واستيراد السجلات... يرجى الانتظار</div>
+                    <div style="font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px;"> جاري قراءة واستيراد السجلات... يرجى الانتظار</div>
                 </div>
 
                 <div style="display: flex; gap: 10px; justify-content: flex-end;">
                     <button type="button" class="btn btn-secondary" onclick="closeImportModal()">إلغاء</button>
-                    <button type="button" class="btn btn-primary" id="startImportBtn" onclick="submitExcelImport()" disabled>🚀 بدء الاستيراد</button>
+                    <button type="button" class="btn btn-primary" id="startImportBtn" onclick="submitExcelImport()" disabled> بدء الاستيراد</button>
                 </div>
             </div>
         </div>
@@ -698,7 +695,7 @@
         async function loadClients() {
             const query = document.getElementById('searchInput').value.trim();
             const tableBody = document.getElementById('clientsTableBody');
-            tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">⏳ جاري التحميل...</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">جاري التحميل...</td></tr>`;
 
             try {
                 const url = `/api/clients?page=${currentPage}&limit=${pageSize}&search=${encodeURIComponent(query)}`;
@@ -723,7 +720,7 @@
         function renderTable(clients) {
             const tableBody = document.getElementById('clientsTableBody');
             if (!clients.length) {
-                tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">📭 لا توجد سجلات مطابقة للبحث</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">لا توجد سجلات مطابقة للبحث</td></tr>`;
                 return;
             }
 
@@ -737,7 +734,7 @@
                             ${escapeHtml(c.name || 'عميل غير مسجل')}
                         </td>
                         <td>
-                            ${c.phone ? `<span class="phone-badge">📞 ${escapeHtml(c.phone)}</span>` : '<span style="color:#94a3b8;">-</span>'}
+                            ${c.phone ? `<span class="phone-badge">${escapeHtml(c.phone)}</span>` : '<span style="color:#94a3b8;">-</span>'}
                         </td>
                         <td>
                             ${c.intl_phone ? `<span class="intl-badge">${escapeHtml(c.intl_phone)}</span>` : '<span style="color:#94a3b8;">-</span>'}
@@ -798,7 +795,7 @@
         }
 
         function openEditModal(id, name, phone, intl, notes) {
-            document.getElementById('modalTitle').textContent = '✏️ تعديل بيانات العميل';
+            document.getElementById('modalTitle').textContent = 'تعديل بيانات العميل';
             document.getElementById('clientId').value = id;
             document.getElementById('clientName').value = name || '';
             document.getElementById('clientPhone').value = phone || '';
@@ -821,7 +818,7 @@
 
             const btn = document.getElementById('saveClientBtn');
             btn.disabled = true;
-            btn.textContent = '⏳ جاري الحفظ...';
+            btn.textContent = 'جاري الحفظ...';
 
             try {
                 const res = await fetch('/api/clients', {
@@ -832,7 +829,7 @@
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message || 'فشل الحفظ');
 
-                if (window.showSuccessToast) showSuccessToast(data.message || 'تم الحفظ بنجاح 🚀');
+                if (window.showSuccessToast) showSuccessToast(data.message || 'تم الحفظ بنجاح');
                 else alert(data.message);
 
                 closeClientModal();
@@ -841,7 +838,7 @@
                 alert('خطأ: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.textContent = '💾 حفظ العميل';
+                btn.textContent = 'حفظ العميل';
             }
         }
 
@@ -868,7 +865,7 @@
             const btn = document.getElementById('btnDefaultImport');
             const origText = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<span>⏳</span><span>جاري الاستيراد...</span>';
+            btn.innerHTML = '<span></span><span>جاري الاستيراد...</span>';
 
             try {
                 const res = await fetch('/api/clients/import-default', { method: 'POST' });
@@ -890,7 +887,7 @@
 
         // Excel Export
         function exportToExcel() {
-            if (window.showInfoToast) showInfoToast('جاري إنشاء ملف الإكسل وتنزيله... ⏳');
+            if (window.showInfoToast) showInfoToast('جاري إنشاء ملف الإكسل وتنزيله...');
             window.location.href = '/api/clients/export';
         }
 

@@ -219,7 +219,7 @@ function renderSections() {
         card.innerHTML = `
         <div class="section-header" onclick="toggleSection('section-${section.id}')">
             <div class="section-info">
-                <div class="section-icon">📂</div>
+                <div class="section-icon"><i class="fa-solid fa-folder"></i></div>
                 <div class="section-title-group" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <h2 style="margin:0;">${section.name}</h2>
                     ${shiftBadge}
@@ -466,7 +466,7 @@ function renderIncomeChart(data) {
             labels: data.map(d => d.name),
             datasets: [{
                 data: data.map(d => d.income),
-                backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899', '#8b5cf6'],
+                backgroundColor: ['#1d4ed8', '#525252', '#737373', '#a1a1a6', '#3b82f6', '#d4d4d8', '#262626'],
                 borderWidth: 2, borderColor: '#fff'
             }]
         },
@@ -483,9 +483,9 @@ function renderAchievementChart(data) {
         type: 'bar',
         data: {
             labels: data.map(d => d.name),
-            datasets: [{ label: 'الإنجاز %', data: data.map(d => d.percent), backgroundColor: '#6366f1', borderRadius: 8 }]
+            datasets: [{ label: 'الإنجاز %', data: data.map(d => d.percent), backgroundColor: '#1d4ed8', borderRadius: 6, maxBarThickness: 40 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 100, grid: { color: 'rgba(23,23,23,0.06)' }, ticks: { font: { family: 'IBM Plex Mono' } } } } }
     });
 }
 
@@ -646,7 +646,7 @@ async function handleAddWithdrawal(e) {
 }
 
 function deleteEmployee(id) {
-    if (!confirm('🚮 هل أنت متأكد من حذف هذا الموظف نهائياً؟')) return;
+    if (!confirm('هل أنت متأكد من حذف هذا الموظف نهائياً؟')) return;
     fetch(`/api/employees/${id}`, { method: 'DELETE' }).then(res => res.ok ? loadData() : alert('فشل الحذف'));
 }
 
@@ -837,7 +837,7 @@ function updateAttendanceSummaryCards(delayMin, overtimeMin, delayDeduction, ove
 
     if (elNetImpact) {
         elNetImpact.textContent = `${netFinancial > 0 ? '+' : ''}${netFinancial.toFixed(1)} ﷼`;
-        elNetImpact.style.color = netFinancial > 0 ? '#16a34a' : netFinancial < 0 ? '#dc2626' : '#7c3aed';
+        elNetImpact.style.color = netFinancial > 0 ? '#16a34a' : netFinancial < 0 ? '#dc2626' : '#1d4ed8';
     }
 }
 
@@ -1014,7 +1014,7 @@ function printAttendanceReport() {
                 </div>
                 <div class="stat-card" style="background:#faf5ff;">
                     <div>صافي الأثر المالي</div>
-                    <b style="color:#7c3aed;">${netTotal > 0 ? '+' : ''}${netTotal.toFixed(1)} ﷼</b>
+                    <b style="color:#1d4ed8;">${netTotal > 0 ? '+' : ''}${netTotal.toFixed(1)} ﷼</b>
                     <small>محسوب على أساس الراتب</small>
                 </div>
             </div>
@@ -1274,7 +1274,7 @@ async function updateChatEmployeeSelect() {
     const current = s.value;
     s.innerHTML = '<option value="">-- اختر موظفاً لبدء المحادثة --</option>' + employees.map(e => {
         const ur = unreadCounts[e.id] || 0;
-        return `<option value="${e.id}">${e.name} ${ur > 0 ? `(🔴 ${ur} جديد)` : ''}</option>`;
+        return `<option value="${e.id}">${e.name} ${ur > 0 ? `(${ur} جديد)` : ''}</option>`;
     }).join('');
     s.value = current;
 }
@@ -1463,7 +1463,7 @@ async function loadAllLeaveRequests(filterStatus = '') {
         }).join('');
     } catch(e) {
         console.error('Error loading leave requests:', e);
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">❌ تعذر تحميل البيانات</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">تعذر تحميل البيانات</td></tr>';
     }
 }
 
@@ -1511,12 +1511,12 @@ async function loadAdminDocuments() {
         }
 
         const docTypesMap = {
-            'sick_leave': { label: 'إجازة مرضية / سكليف', icon: '🩺', color: '#ef4444' },
-            'national_id': { label: 'هوية / إقامة', icon: '🪪', color: '#3b82f6' },
-            'driving_license': { label: 'رخصة قيادة', icon: '🚗', color: '#10b981' },
-            'expense_invoice': { label: 'فاتورة / مصروفات', icon: '🧾', color: '#f59e0b' },
-            'certificate': { label: 'شهادة تدريبية', icon: '📜', color: '#8b5cf6' },
-            'other': { label: 'مستند رسمي', icon: '📝', color: '#64748b' }
+            'sick_leave': { label: 'إجازة مرضية / سكليف', icon: '<i class="fa-solid fa-notes-medical"></i>', color: '#dc2626' },
+            'national_id': { label: 'هوية / إقامة', icon: '<i class="fa-solid fa-id-card"></i>', color: '#1d4ed8' },
+            'driving_license': { label: 'رخصة قيادة', icon: '<i class="fa-solid fa-car"></i>', color: '#16a34a' },
+            'expense_invoice': { label: 'فاتورة / مصروفات', icon: '<i class="fa-solid fa-receipt"></i>', color: '#b45309' },
+            'certificate': { label: 'شهادة تدريبية', icon: '<i class="fa-solid fa-certificate"></i>', color: '#525252' },
+            'other': { label: 'مستند رسمي', icon: '<i class="fa-solid fa-file-lines"></i>', color: '#525252' }
         };
 
         tbody.innerHTML = docs.map(d => {
@@ -1565,7 +1565,7 @@ async function loadAdminDocuments() {
 
     } catch (e) {
         console.error('Error loading admin docs:', e);
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">❌ تعذر تحميل المستندات</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">تعذر تحميل المستندات</td></tr>';
     }
 }
 
@@ -1644,7 +1644,7 @@ async function uploadAndRestoreDatabase(input) {
         });
         const result = await res.json();
         if (res.ok) {
-            alert('🎉 ' + result.message);
+            alert( result.message);
             closeModal('backupModal');
             location.reload();
         } else {
@@ -1848,7 +1848,7 @@ async function importSalariesFromExcel(input) {
                     </div>`;
             }
             if (typeof smartAlert === 'function') {
-                smartAlert('✅ ' + (result.message || 'تم استيراد مسير الرواتب بنجاح'));
+                smartAlert( (result.message || 'تم استيراد مسير الرواتب بنجاح'));
             }
             loadData();
         } else {
@@ -2012,14 +2012,14 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
             localStorage.setItem('adminPrivacyBlurPermanent', 'disabled');
             clearInterval(privacyCountdownInterval);
             updatePrivacyButtonUI(false, false);
-            if (typeof smartAlert === 'function') smartAlert('🔓 تم إلغاء التغبيش بشكل دائم');
+            if (typeof smartAlert === 'function') smartAlert('تم إلغاء التغبيش بشكل دائم');
         } else {
             privacyBlurActive = true;
             document.body.classList.add('privacy-blur-active');
             localStorage.removeItem('adminPrivacyBlurPermanent');
             clearInterval(privacyCountdownInterval);
             updatePrivacyButtonUI(true, false);
-            if (typeof smartAlert === 'function') smartAlert('🔒 تم تفعيل التغبيش الدائم لحماية الخصوصية');
+            if (typeof smartAlert === 'function') smartAlert('تم تفعيل التغبيش الدائم لحماية الخصوصية');
         }
         return;
     }
@@ -2046,13 +2046,13 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
                 document.body.classList.add('privacy-blur-active');
                 updatePrivacyButtonUI(true, false);
                 if (typeof smartAlert === 'function') {
-                    smartAlert('🔒 تم إعادة تفعيل التغبيش التلقائي لحماية الخصوصية (مرور 5 دقائق)');
+                    smartAlert('تم إعادة تفعيل التغبيش التلقائي لحماية الخصوصية (مرور 5 دقائق)');
                 }
             }
         }, 1000);
 
         if (typeof smartAlert === 'function') {
-            smartAlert('👁️ تم إظهار الأرقام (سيعاد التغبيش تلقائياً بعد 5 دقائق)');
+            smartAlert('تم إظهار الأرقام (سيعاد التغبيش تلقائياً بعد 5 دقائق)');
         }
     } else {
         // إعادة التفعيل الفوري
@@ -2062,7 +2062,7 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
         localStorage.removeItem('adminPrivacyBlurPermanent');
         updatePrivacyButtonUI(true, false);
         if (typeof smartAlert === 'function') {
-            smartAlert('🔒 تم تفعيل تغبيش المعلومات الحساسة');
+            smartAlert('تم تفعيل تغبيش المعلومات الحساسة');
         }
     }
 }

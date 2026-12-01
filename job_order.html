@@ -17,7 +17,7 @@
     <style>
         body {
             background: #f8fafc;
-            font-family: 'Cairo', sans-serif;
+            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
             margin: 0;
             padding: 0;
         }
@@ -58,7 +58,7 @@
         }
 
         .info-item span {
-            font-weight: 700;
+            font-weight: 600;
             font-size: 15px;
             color: #0f172a;
         }
@@ -110,11 +110,11 @@
 
         .section-title {
             font-size: 18px;
-            font-weight: 700;
+            font-weight: 600;
             margin-bottom: 15px;
             border-bottom: 1px solid #e2e8f0;
             padding-bottom: 10px;
-            color: var(--primary, #4f46e5);
+            color: var(--primary, #1d4ed8);
         }
 
         textarea {
@@ -420,6 +420,9 @@
         }
 
     </style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="public/css/unslop.css?v=1.0">
 </head>
 
 <body class="job-order-page print-job-order-mode">
@@ -435,7 +438,7 @@
                 </div>
             </div>
             <div style="text-align: left;">
-                <h2 style="font-weight: 900; font-size: 24px;">أمر عمل / Job Order</h2>
+                <h2 style="font-weight: 600; font-size: 24px;">أمر عمل / Job Order</h2>
                 <div style="border: 2px solid red; color: red; padding: 5px 15px; border-radius: 6px; display: inline-block; margin: 5px 0;">
                     <h3 style="margin:0;">#<span id="orderId">...</span></h3>
                 </div>
@@ -450,35 +453,35 @@
             <div class="info-item"><label>رقم اللوحة</label><span id="plateNum">-</span></div>
             <div class="info-item"><label>الموديل/اللون</label><span id="carModelColor">-</span></div>
             <div class="info-item"><label>المسؤول</label><span id="inspectorName">-</span></div>
-            <div class="info-item" id="promoInfoItem" style="display:none;"><label>كود الخصم المطبق</label><span id="promoCodeVal" style="color:#b45309; font-weight:800;">-</span></div>
+            <div class="info-item" id="promoInfoItem" style="display:none;"><label>كود الخصم المطبق</label><span id="promoCodeVal" style="color:#b45309; font-weight: 600;">-</span></div>
         </div>
 
-        <div class="section-title">📋 قائمة الخدمات المطلوبة</div>
+        <div class="section-title"> قائمة الخدمات المطلوبة</div>
         <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
             <thead>
                 <tr style="background:#f1f5f9;">
                     <th style="padding:10px; text-align:right;">الخدمة المطلوبة</th>
                     <th style="padding:10px; text-align:center; width: 80px;">القسم</th>
                     <th style="padding:10px; text-align:center; width: 60px;">الكمية</th>
-                    <th style="padding:10px; text-align:center; width: 190px;">☑️ حالة الإنجاز</th>
+                    <th style="padding:10px; text-align:center; width: 190px;"> حالة الإنجاز</th>
                 </tr>
             </thead>
             <tbody id="servicesList"></tbody>
         </table>
 
-        <div class="section-title">🚗 الفحص الظاهري (علم على الأضرار)</div>
+        <div class="section-title"> الفحص الظاهري (علم على الأضرار)</div>
         <p class="no-print" style="font-size:12px; color:gray; margin-bottom:10px;">اضغط على الصورة لتحديد أماكن الخدوش أو الصدمات.</p>
         <div class="diagram-container" id="diagramContainer">
             <img src="car_diagram.svg" alt="Car Diagram" onerror="this.src='car_diagram.png'">
         </div>
 
         <div class="notes-section">
-            <div class="section-title">📝 ملاحظات الفني / الورشة</div>
+            <div class="section-title"> ملاحظات الفني / الورشة</div>
             <textarea id="jobNotes" placeholder="اكتب أي ملاحظات إضافية هنا..."></textarea>
         </div>
 
         <div class="terms-section">
-            <div class="section-title">⚠️ الشروط والأحكام</div>
+            <div class="section-title"> الشروط والأحكام</div>
             <ul id="termsList" style="font-size:11px; color:#333; padding-right:20px; font-weight: 500;"></ul>
         </div>
 
@@ -489,10 +492,10 @@
         </div>
 
         <div class="signature-section">
-            <div class="section-title">✍️ توقيع العميل</div>
+            <div class="section-title"> توقيع العميل</div>
             <div class="signature-box" style="height: 60px;">
                 <canvas id="sigCanvas"></canvas>
-                <div class="clear-sig" onclick="clearSignature()">مسح التوقيع ❌</div>
+                <div class="clear-sig" onclick="clearSignature()">مسح التوقيع </div>
             </div>
         </div>
 
@@ -502,11 +505,11 @@
     </div>
 
     <div class="print-actions no-print">
-        <button class="btn btn-secondary" onclick="APP_NAV.goBack('job_orders_list.html')">🔙 رجوع</button>
-        <button class="btn btn-primary" onclick="saveOrder()">💾 حفظ التغييرات</button>
-        <button class="btn btn-primary" style="background:#0284c7" onclick="doPrint()">🖨️ طباعة كرت العمل</button>
-        <button class="btn btn-primary" style="background:#059669" onclick="convertToTaxInvoice()">🧾 تحويل إلى فاتورة ضريبية</button>
-        <button class="btn btn-primary" style="background:#4f46e5" onclick="printTaxInvoice()">🖨️ طباعة الفاتورة</button>
+        <button class="btn btn-secondary" onclick="APP_NAV.goBack('job_orders_list.html')"> رجوع</button>
+        <button class="btn btn-primary" onclick="saveOrder()"> حفظ التغييرات</button>
+        <button class="btn btn-primary" style="background:#0284c7" onclick="doPrint()"> طباعة كرت العمل</button>
+        <button class="btn btn-primary" style="background:#059669" onclick="convertToTaxInvoice()"> تحويل إلى فاتورة ضريبية</button>
+        <button class="btn btn-primary" style="background:#1d4ed8" onclick="printTaxInvoice()"> طباعة الفاتورة</button>
     </div>
 
     
@@ -623,7 +626,7 @@
                         <td id="jcVatVal">0.00</td>
                         <td id="jcRetainerVal">0.00</td>
                         <td id="jcPaidVal">0.00</td>
-                        <td id="jcResidualVal" style="font-weight: 900; background: #fef08a;">0.00</td>
+                        <td id="jcResidualVal" style="font-weight: 600; background: #fef08a;">0.00</td>
                     </tr>
                 </tbody>
             </table>
@@ -653,10 +656,10 @@
                             <!-- 1. موافقة وتوقيع العميل على أمر العمل (Job Order Approval & Signature) -->
                             <td style="width: 36%; vertical-align: top; padding: 6px 10px; text-align: right;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dotted #94a3b8; padding-bottom: 3px; margin-bottom: 6px;">
-                                    <span style="font-size: 11px; font-weight: 800; color: #000;">اسم العميل Customer:</span>
+                                    <span style="font-size: 11px; font-weight: 600; color: #000;">اسم العميل Customer:</span>
                                     <b id="jcSignCustName" style="font-size: 11.5px; color: #000;"></b>
                                 </div>
-                                <div style="font-size: 11px; font-weight: 800; margin-top: 6px;">
+                                <div style="font-size: 11px; font-weight: 600; margin-top: 6px;">
                                     توقيع أمر العمل Order Approval:
                                     <div style="margin-top: 10px; font-size: 11px; letter-spacing: 2px; color: #64748b; text-align: center;">..........................................</div>
                                 </div>
@@ -664,7 +667,7 @@
 
                             <!-- 2. توقيع واستلام العميل للمركبة (Customer Vehicle Receipt) -->
                             <td style="width: 36%; vertical-align: top; padding: 6px 10px; text-align: right;">
-                                <div style="font-size: 11px; font-weight: 800; color: #000; border-bottom: 1px dotted #94a3b8; padding-bottom: 3px; margin-bottom: 6px;">
+                                <div style="font-size: 11px; font-weight: 600; color: #000; border-bottom: 1px dotted #94a3b8; padding-bottom: 3px; margin-bottom: 6px;">
                                     توقيع واستلام العميل
                                     <span style="font-size: 9.5px; font-weight: 700; color: #475569; display: block;">Customer Receipt & Handover</span>
                                 </div>
@@ -678,7 +681,7 @@
 
                             <!-- 3. الختم والاعتماد الرسمي للمركز (Official Workshop Stamp) -->
                             <td style="width: 28%; vertical-align: middle; text-align: center; background: #fafafa; padding: 4px;">
-                                <div style="font-size: 10.5px; font-weight: 800; color: #1e293b; margin-bottom: 2px;">
+                                <div style="font-size: 10.5px; font-weight: 600; color: #1e293b; margin-bottom: 2px;">
                                     الختم والاعتماد الرسمي
                                     <div style="font-size: 9px; font-weight: 700; color: #64748b;">Official Workshop Stamp</div>
                                 </div>
@@ -692,9 +695,9 @@
 
                 <div class="jc-footer-bar">
                     <div class="jc-footer-contacts" id="jcFooterContacts">
-                        <span>📞 0556565135</span>
-                        <span>💬 0566522351</span>
-                        <span>✉️ info@mazda-spc.com</span>
+                        <span> 0556565135</span>
+                        <span> 0566522351</span>
+                        <span> info@mazda-spc.com</span>
                     </div>
                     <div><span>نسخه &nbsp; 1 &nbsp; copy</span></div>
                     <div><span>user name &nbsp;&nbsp; <b id="jcUserName">ADMIN</b> &nbsp;&nbsp; اسم المستخدم</span></div>
@@ -714,14 +717,14 @@
                     <div>
                         <h2 id="invShopName">مركز الصيانة المتخصص</h2>
                         <p id="invShopDesc">طريق مكة القديم - مجمع كيلو 14</p>
-                        <p id="invShopPhones">📞 0556565135 - 0566522351</p>
-                        <p style="font-weight:900; color:#1e3a8a;">الرقم الضريبي: <span id="invVatNumber">300000000000003</span></p>
+                        <p id="invShopPhones"> 0556565135 - 0566522351</p>
+                        <p style="font-weight: 600; color:#1e3a8a;">الرقم الضريبي: <span id="invVatNumber">300000000000003</span></p>
                     </div>
                 </div>
                 <div class="inv-header-left">
                     <h2 id="invShopEnName">Specialized Auto Care</h2>
                     <p>Simplified Tax Invoice</p>
-                    <p style="font-size:12px; font-weight:800; color:#047857;">VAT Reg: <span id="invVatNumberEn">300000000000003</span></p>
+                    <p style="font-size:12px; font-weight: 600; color:#047857;">VAT Reg: <span id="invVatNumberEn">300000000000003</span></p>
                     <p>نسخة أصلية &nbsp; <b>Original</b></p>
                 </div>
             </div>
@@ -805,8 +808,8 @@
                         <td id="invRemainingVal">0.00</td>
                     </tr>
                     <tr>
-                        <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight:900; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
-                        <td colspan="2" id="invGrandTotalCell" style="background:#bbf7d0; font-size:16px; font-weight:900; color:#065f46;">0.00 ﷼</td>
+                        <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight: 600; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
+                        <td colspan="2" id="invGrandTotalCell" style="background:#bbf7d0; font-size:16px; font-weight: 600; color:#065f46;">0.00 ﷼</td>
                     </tr>
                 </tbody>
             </table>
@@ -826,7 +829,7 @@
 
                 <!-- 2. Official Stamp Container -->
                 <div class="inv-stamp-card">
-                    <span style="font-size:11px; font-weight:800; color:#475569;">الختم والاعتماد الرسمي Stamp</span>
+                    <span style="font-size:11px; font-weight: 600; color:#475569;">الختم والاعتماد الرسمي Stamp</span>
                     <div id="invPrintStampContainer" style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invPrintStampImg" src="" alt="ختم الفاتورة" style="max-height:95px; max-width:170px; width:auto; height:auto; object-fit:contain; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.12));">
                     </div>
@@ -835,11 +838,11 @@
                 <!-- 3. Signatures & User -->
                 <div class="inv-sign-card">
                     <div>
-                        <span style="font-weight:800;">توقيع المحاسب / المسؤول:</span>
+                        <span style="font-weight: 600;">توقيع المحاسب / المسؤول:</span>
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
                     <div style="margin-top:10px;">
-                        <span style="font-weight:800;">توقيع واستلام العميل:</span>
+                        <span style="font-weight: 600;">توقيع واستلام العميل:</span>
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
                     <div style="font-size:10.5px; color:#64748b; margin-top:6px;">المستخدم: <b id="invUserName">ADMIN</b></div>
@@ -984,7 +987,7 @@
                         tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid #eee;">' + (item.service_description || '') + '</td>' +
                                        '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.category || 'قسم الميكانيكا') + '</td>' +
                                        '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.quantity || 1) + '</td>' +
-                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.status === 'completed' ? '✅ منجز' : '⏳ قيد العمل') + '</td>';
+                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.status === 'completed' ? 'منجز' : 'قيد العمل') + '</td>';
                         sList.appendChild(tr);
                     });
                 }
@@ -1014,8 +1017,8 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ notes: document.getElementById('jobNotes').value })
                 });
-                if (res.ok) alert('✅ تم الحفظ بنجاح');
-                else alert('❌ حدث خطأ أثناء الحفظ');
+                if (res.ok) alert('تم الحفظ بنجاح');
+                else alert('حدث خطأ أثناء الحفظ');
             } catch(e) {
                 alert('خطأ غير متوقع');
             }
@@ -1139,7 +1142,7 @@
             }
 
             const jcFooterContacts = document.getElementById('jcFooterContacts');
-            if (jcFooterContacts) jcFooterContacts.innerHTML = '<span>📞 ' + shopPhone + '</span>';
+            if (jcFooterContacts) jcFooterContacts.innerHTML = '<span>' + shopPhone + '</span>';
 
             // 2. Job Order ID & Dates
             let docId = getSafeVal('orderId', 'id') || 
@@ -1482,7 +1485,7 @@
             const invShopDesc = document.getElementById('invShopDesc');
             if (invShopDesc) invShopDesc.textContent = shopDesc;
             const invShopPhones = document.getElementById('invShopPhones');
-            if (invShopPhones) invShopPhones.textContent = '📞 ' + shopPhone;
+            if (invShopPhones) invShopPhones.textContent = '' + shopPhone;
             const invVatNumber = document.getElementById('invVatNumber');
             if (invVatNumber) invVatNumber.textContent = vatNumber;
             const invVatNumberEn = document.getElementById('invVatNumberEn');
