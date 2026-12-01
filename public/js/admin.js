@@ -460,17 +460,35 @@ function renderIncomeChart(data) {
     if(!el) return;
     const ctx = el.getContext('2d');
     if (charts.income) charts.income.destroy();
+    const isDark = document.body.classList.contains('dark-mode');
     charts.income = new Chart(ctx, {
         type: 'doughnut',
         data: {
             labels: data.map(d => d.name),
             datasets: [{
                 data: data.map(d => d.income),
-                backgroundColor: ['#1d4ed8', '#525252', '#737373', '#a1a1a6', '#3b82f6', '#d4d4d8', '#262626'],
-                borderWidth: 2, borderColor: '#fff'
+                backgroundColor: ['#1d4ed8', '#16a34a', '#d97706', '#dc2626', '#0d9488', '#7c3aed', '#ea580c', '#0284c7'],
+                borderWidth: 2,
+                borderColor: isDark ? '#19191b' : '#ffffff'
             }]
         },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '65%' }
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        padding: 14,
+                        color: isDark ? '#ededed' : '#171717',
+                        font: { family: 'IBM Plex Sans Arabic', size: 12, weight: '500' }
+                    }
+                }
+            }
+        }
     });
 }
 
