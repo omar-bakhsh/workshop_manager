@@ -3972,8 +3972,9 @@
           // قسم الكشف: لا يُحتسب التارقت من الدخل المحقق
           earnedIncentive = 0;
         } else if (isMechanics) {
-          // قسم الميكانيكا: الحافز = 10% من الدخل المحقق
-          earnedIncentive = Math.round(netIncome * 0.10);
+          // قسم الميكانيكا: الحافز = 10% من الدخل المحقق بمضاعفات الـ 50 (مثلاً 22980 -> 22950 -> 2295)
+          const eligibleIncome = Math.floor(Math.max(0, netIncome) / 50) * 50;
+          earnedIncentive = Math.round(eligibleIncome * 0.10);
         } else {
           // الأقسام الأخرى (بدون تغيير)
           let targetOther = Number(employeeData.info && employeeData.info.target) || 0;
