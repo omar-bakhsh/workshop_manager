@@ -298,26 +298,58 @@ async function enrichVehicleFromExistingRecords(vehicle) {
 }
 
 // ==========================================
-// ⚙️ جلب وحفظ إعدادات الذكاء الاصطناعي المجاني
+// ⚙️ جلب وحفظ إعدادات ومفاتيح الذكاء الاصطناعي الثلاثة (Gemini / Groq / OpenRouter)
 // ==========================================
+const modelDiscoveryCache = new Map(); // key: `${provider}:${apiKey.slice(-6)}` -> { ts, textModels, visionModels }
+
 async function getAiSettings() {
     const rows = await dbAll(`SELECT * FROM settings`);
     const map = {};
     (rows || []).forEach(r => { map[r.key] = r.value; });
 
-    const provider = (map.ai_provider || process.env.AI_PROVIDER || 'gemini').trim().toLowerCase();
-    const apiKey = (
-        map.ai_api_key ||
-        process.env.GEMINI_API_KEY ||
-        process.env.GOOGLE_API_KEY ||
-        process.env.GROQ_API_KEY ||
-        process.env.OPENROUTER_API_KEY ||
-        ''
-    ).trim();
+    let keyGemini = (map.ai_key_gemini || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+    let keyGroq = (map.ai_key_groq || process.env.GROQ_API_KEY || '').trim();
+    let keyOpenRouter = (map.ai_key_openrouter || process.env.OPENROUTER_API_KEY || '').trim();
+    const keyDeepseek = (map.ai_key_deepseek || process.env.DEEPSEEK_API_KEY || '').trim();
+
+    // توافق رجعي مع المفتاح الموحد السابق ai_api_key إن وجد
+    const legacyKey = (map.ai_api_key || '').trim();
+    if (legacyKey) {
+        if (legacyKey.startsWith('AIza') && !keyGemini) keyGemini = legacyKey;
+        else if (legacyKey.startsWith('gsk_') && !keyGroq) keyGroq = legacyKey;
+        else if (legacyKey.startsWith('sk-or-') && !keyOpenRouter) keyOpenRouter = legacyKey;
+        else if (!keyGemini && !keyGroq && !keyOpenRouter) {
+            const legacyProv = (map.ai_provider || 'gemini').trim().toLowerCase();
+            if (legacyProv === 'groq') keyGroq = legacyKey;
+            else if (legacyProv === 'openrouter') keyOpenRouter = legacyKey;
+            else keyGemini = legacyKey;
+        }
+    }
+
+    const keys = {
+        gemini: keyGemini,
+        groq: keyGroq,
+        openrouter: keyOpenRouter,
+        deepseek: keyDeepseek
+    };
+
+    let provider = (map.ai_provider || process.env.AI_PROVIDER || 'gemini').trim().toLowerCase();
+    if (!['gemini', 'groq', 'openrouter', 'deepseek'].includes(provider)) provider = 'gemini';
+
+    // إذا كان المزود المختار لا يملك مفتاحاً، اختر أول مزود يملك مفتاحاً مفعلاً
+    if (!keys[provider]) {
+        if (keys.gemini) provider = 'gemini';
+        else if (keys.openrouter) provider = 'openrouter';
+        else if (keys.groq) provider = 'groq';
+        else if (keys.deepseek) provider = 'deepseek';
+    }
+
+    const apiKey = keys[provider] || '';
+    const hasAnyKey = Boolean(keys.gemini || keys.groq || keys.openrouter || keys.deepseek);
     const model = (map.ai_model || process.env.AI_MODEL || '').trim();
     const autoAddServices = map.ai_auto_add_services !== 'false';
 
-    return { provider, apiKey, model, autoAddServices };
+    return { provider, apiKey, keys, hasAnyKey, model, autoAddServices };
 }
 
 function maskApiKey(key) {
@@ -328,11 +360,149 @@ function maskApiKey(key) {
 }
 
 // ==========================================
+// 🔎 اكتشاف الموديلات المتاحة فعلياً لكل مفتاح (لتجنب خطأ model does not exist)
+// ==========================================
+async function discoverProviderModels(provider, apiKey) {
+    const cacheKey = `${provider}:${String(apiKey).slice(-8)}`;
+    const cached = modelDiscoveryCache.get(cacheKey);
+    if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000) {
+        return cached;
+    }
+
+    let textModels = [];
+    let visionModels = [];
+
+    if (provider === 'groq') {
+        try {
+            const resp = await axios.get('https://api.groq.com/openai/v1/models', {
+                headers: { 'Authorization': `Bearer ${apiKey}` },
+                timeout: 12000
+            });
+            const rawList = Array.isArray(resp.data?.data) ? resp.data.data : [];
+            const activeIds = rawList
+                .filter(m => m && m.id && m.active !== false)
+                .map(m => String(m.id))
+                .filter(id => !/whisper|tts|guard|playai|orpheus|embed| safeguard/i.test(id));
+
+            // ترتيب موديلات الرؤية للصور في Groq إن كانت مفعلة في الحساب
+            const groqVisionPref = [
+                'meta-llama/llama-4-scout-17b-16e-instruct',
+                'meta-llama/llama-4-maverick-17b-128e-instruct',
+                'llama-3.2-90b-vision-preview',
+                'llama-3.2-11b-vision-preview'
+            ];
+            const detectedVision = activeIds.filter(id => /vision|scout|maverick|pixtral|vl|llava|multimodal/i.test(id));
+            visionModels = [...new Set([
+                ...groqVisionPref.filter(id => activeIds.includes(id)),
+                ...detectedVision
+            ])];
+
+            // ترتيب موديلات المحادثة والنصوص في Groq من الموديلات المتاحة فعلياً للحساب
+            const groqTextPref = [
+                'llama-3.3-70b-versatile',
+                'llama-3.1-8b-instant',
+                'qwen/qwen3-32b',
+                'qwen-qwq-32b',
+                'deepseek-r1-distill-llama-70b',
+                'gemma2-9b-it',
+                'llama3-70b-8192',
+                'llama3-8b-8192'
+            ];
+            textModels = [...new Set([
+                ...groqTextPref.filter(id => activeIds.includes(id)),
+                ...activeIds
+            ])];
+        } catch (err) {
+            if (err.response?.status === 401) {
+                throw new Error('مفتاح Groq API غير صالح (401 Unauthorized).');
+            }
+            textModels = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-70b-8192', 'llama3-8b-8192'];
+            visionModels = [];
+        }
+    } else if (provider === 'deepseek') {
+        // DeepSeek نصي فقط (لا يدعم قراءة الصور)
+        textModels = ['deepseek-chat', 'deepseek-reasoner'];
+        visionModels = [];
+    } else if (provider === 'openrouter') {
+        const defaultOrVision = [
+            'google/gemini-2.0-flash-exp:free',
+            'google/gemma-3-27b-it:free',
+            'google/gemma-3-12b-it:free',
+            'qwen/qwen2.5-vl-72b-instruct:free',
+            'qwen/qwen2.5-vl-32b-instruct:free',
+            'mistralai/mistral-small-3.1-24b-instruct:free',
+            'meta-llama/llama-3.2-11b-vision-instruct:free'
+        ];
+        try {
+            const resp = await axios.get('https://openrouter.ai/api/v1/models', { timeout: 12000 });
+            const rawList = Array.isArray(resp.data?.data) ? resp.data.data : [];
+            const freeModels = rawList.filter(m => m && m.id && (String(m.id).endsWith(':free') || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0)));
+            const freeVisionIds = freeModels
+                .filter(m => String(m.architecture?.modality || '').includes('image') || (Array.isArray(m.architecture?.input_modalities) && m.architecture.input_modalities.includes('image')))
+                .map(m => m.id);
+            const freeTextIds = freeModels.map(m => m.id);
+
+            const allIdsSet = new Set(rawList.map(m => m.id));
+            visionModels = [...new Set([
+                ...defaultOrVision.filter(id => allIdsSet.has(id)),
+                ...freeVisionIds,
+                ...defaultOrVision
+            ])].slice(0, 10);
+
+            textModels = [...new Set([
+                ...visionModels,
+                ...freeTextIds.slice(0, 8)
+            ])].slice(0, 10);
+        } catch (_) {
+            visionModels = defaultOrVision;
+            textModels = defaultOrVision;
+        }
+    } else {
+        // Gemini
+        const defaultGemini = [
+            'gemini-2.5-flash',
+            'gemini-2.5-flash-lite',
+            'gemini-2.0-flash',
+            'gemini-2.0-flash-lite',
+            'gemini-flash-latest'
+        ];
+        try {
+            const resp = await axios.get(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, { timeout: 12000 });
+            const rawModels = Array.isArray(resp.data?.models) ? resp.data.models : [];
+            const supported = rawModels
+                .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                .map(m => String(m.name || '').replace(/^models\//, ''))
+                .filter(id => /gemini/i.test(id) && !/tts|embedding|imagen|veo|aqa/i.test(id));
+
+            const ordered = [
+                ...defaultGemini.filter(id => supported.includes(id)),
+                ...supported.filter(id => /flash/i.test(id)),
+                ...supported
+            ];
+            visionModels = [...new Set(ordered.length > 0 ? ordered : defaultGemini)].slice(0, 8);
+            textModels = visionModels;
+        } catch (err) {
+            const errMsg = err.response?.data?.error?.message || '';
+            if ((err.response?.status === 400 || err.response?.status === 403) && /api key not valid|invalid api key/i.test(errMsg)) {
+                throw new Error('مفتاح Google Gemini API غير صالح.');
+            }
+            visionModels = defaultGemini;
+            textModels = defaultGemini;
+        }
+    }
+
+    const entry = { ts: Date.now(), textModels, visionModels };
+    modelDiscoveryCache.set(cacheKey, entry);
+    return entry;
+}
+
+// ==========================================
 // 🧠 استدعاء مزودي الذكاء الاصطناعي المجانيين (Gemini / Groq / OpenRouter)
 // ==========================================
 function extractJsonFromText(rawText) {
     if (!rawText) throw new Error('استجابة فارغة من نموذج الذكاء الاصطناعي');
     const cleaned = String(rawText)
+        .replace(/<think>[\s\S]*?<\/think>/gi, '') // إزالة وسوم التفكير لبعض موديلات Qwen/DeepSeek
         .replace(/^```json\s*/i, '')
         .replace(/^```\s*/i, '')
         .replace(/\s*```$/i, '')
@@ -351,10 +521,10 @@ function extractJsonFromText(rawText) {
 }
 
 async function callGeminiApi({ apiKey, model, systemPrompt, userPrompt, imageBase64, imageMimeType }) {
+    const discovered = await discoverProviderModels('gemini', apiKey);
     const candidateModels = model
-        ? [model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-flash-latest']
-        : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest'];
-    const uniqueModels = [...new Set(candidateModels)];
+        ? [...new Set([model, ...discovered.visionModels])]
+        : discovered.visionModels;
 
     const parts = [];
     if (imageBase64) {
@@ -368,7 +538,7 @@ async function callGeminiApi({ apiKey, model, systemPrompt, userPrompt, imageBas
     parts.push({ text: `${systemPrompt}\n\n---\n${userPrompt}` });
 
     let lastError = null;
-    for (const mdl of uniqueModels) {
+    for (const mdl of candidateModels) {
         try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(apiKey)}`;
             const resp = await axios.post(
@@ -392,11 +562,9 @@ async function callGeminiApi({ apiKey, model, systemPrompt, userPrompt, imageBas
             lastError = err;
             const status = err.response?.status;
             const errMsg = err.response?.data?.error?.message || err.message || '';
-            // إذا كان المفتاح غير صالح إطلاقاً (400 API_KEY_INVALID أو 403) لا داعي لتجربة بقية الموديلات إلا إذا كان الخطأ متعلقاً باسم الموديل
             if ((status === 400 || status === 403) && /api key not valid|invalid api key|permission_denied/i.test(errMsg)) {
-                throw new Error('مفتاح Google Gemini API غير صالح. يرجى التأكد من نسخ المفتاح الصحيح من Google AI Studio.');
+                throw new Error('مفتاح Google Gemini API غير صالح. يرجى التأكد من المفتاح.');
             }
-            // في حالة 404 (الموديل غير متاح) أو 429 (ضغط مؤقت) أو 503 ننتقل تلقائياً للموديل المجاني التالي
             continue;
         }
     }
@@ -407,31 +575,39 @@ async function callGeminiApi({ apiKey, model, systemPrompt, userPrompt, imageBas
 
 async function callOpenAiCompatibleApi({ provider, apiKey, model, systemPrompt, userPrompt, imageBase64, imageMimeType }) {
     const isGroq = provider === 'groq';
+    const isDeepseek = provider === 'deepseek';
     const endpoint = isGroq
         ? 'https://api.groq.com/openai/v1/chat/completions'
-        : 'https://openrouter.ai/api/v1/chat/completions';
+        : (isDeepseek
+            ? 'https://api.deepseek.com/chat/completions'
+            : 'https://openrouter.ai/api/v1/chat/completions');
+    const providerLabel = isGroq ? 'Groq' : (isDeepseek ? 'DeepSeek' : 'OpenRouter');
+
+    const discovered = await discoverProviderModels(provider, apiKey);
+    const poolModels = imageBase64 ? discovered.visionModels : discovered.textModels;
+
+    if (imageBase64 && (!poolModels || poolModels.length === 0)) {
+        throw new Error(`${providerLabel} لا يدعم قراءة الصور في هذا الحساب (نصي فقط)؛ سيتم التحويل تلقائياً لمزود بديل.`);
+    }
 
     const candidateModels = model
-        ? [model]
-        : (isGroq
-            ? (imageBase64
-                ? ['meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']
-                : ['llama-3.3-70b-versatile', 'meta-llama/llama-4-scout-17b-16e-instruct'])
-            : ['google/gemini-2.0-flash-exp:free', 'qwen/qwen2.5-vl-72b-instruct:free']);
+        ? [...new Set([model, ...poolModels])]
+        : poolModels;
 
-    const userContent = [];
-    if (imageBase64) {
-        userContent.push({
-            type: 'image_url',
-            image_url: {
-                url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}`
+    const userContent = imageBase64
+        ? [
+            {
+                type: 'image_url',
+                image_url: {
+                    url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}`
+                }
+            },
+            {
+                type: 'text',
+                text: `${systemPrompt}\n\n---\n${userPrompt}`
             }
-        });
-    }
-    userContent.push({
-        type: 'text',
-        text: `${systemPrompt}\n\n---\n${userPrompt}`
-    });
+        ]
+        : `${systemPrompt}\n\n---\n${userPrompt}`;
 
     let lastError = null;
     for (const mdl of candidateModels) {
@@ -440,7 +616,7 @@ async function callOpenAiCompatibleApi({ provider, apiKey, model, systemPrompt, 
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
             };
-            if (!isGroq) {
+            if (!isGroq && !isDeepseek) {
                 headers['HTTP-Referer'] = 'http://localhost:8080';
                 headers['X-Title'] = 'Atenza Workshop Management';
             }
@@ -463,7 +639,7 @@ async function callOpenAiCompatibleApi({ provider, apiKey, model, systemPrompt, 
             lastError = err;
             const status = err.response?.status;
             if (status === 401) {
-                throw new Error(`مفتاح ${isGroq ? 'Groq' : 'OpenRouter'} API غير صالح.`);
+                throw new Error(`مفتاح ${providerLabel} API غير صالح.`);
             }
             continue;
         }
@@ -473,52 +649,74 @@ async function callOpenAiCompatibleApi({ provider, apiKey, model, systemPrompt, 
     throw new Error(finalMsg);
 }
 
-async function runAiInference({ settings, systemPrompt, userPrompt, imageBase64, imageMimeType }) {
-    const keys = String(settings.apiKey || '')
-        .split(/[,;\n]+/)
-        .map(k => k.trim())
-        .filter(Boolean);
+async function runSingleProviderCall({ provider, apiKey, model, systemPrompt, userPrompt, imageBase64, imageMimeType }) {
+    let effectiveProvider = provider || 'gemini';
+    if (apiKey.startsWith('AIza')) effectiveProvider = 'gemini';
+    else if (apiKey.startsWith('gsk_')) effectiveProvider = 'groq';
+    else if (apiKey.startsWith('sk-or-')) effectiveProvider = 'openrouter';
+    else if (apiKey.startsWith('sk-') && effectiveProvider === 'deepseek') effectiveProvider = 'deepseek';
 
-    if (keys.length === 0) {
-        const err = new Error('لم يتم إعداد مفتاح الذكاء الاصطناعي المجاني بعد.');
+    if (effectiveProvider === 'gemini') {
+        return await callGeminiApi({ apiKey, model, systemPrompt, userPrompt, imageBase64, imageMimeType });
+    }
+    return await callOpenAiCompatibleApi({ provider: effectiveProvider, apiKey, model, systemPrompt, userPrompt, imageBase64, imageMimeType });
+}
+
+async function runAiInference({ settings, systemPrompt, userPrompt, imageBase64, imageMimeType, strictSingleProvider = false }) {
+    // بناء طابور المفاتيح المرتب: يبدأ بالمزود الأساسي المختار ثم يتحول تلقائياً للمفاتيح الاحتياطية المحفوظة عند أي خطأ أو ضغط!
+    const attempts = [];
+
+    if (strictSingleProvider && settings.apiKey) {
+        attempts.push({ provider: settings.provider || 'gemini', apiKey: settings.apiKey, model: settings.model || '' });
+    } else {
+        const keysObj = settings.keys || {};
+        const primary = settings.provider || 'gemini';
+        // للصور نعطي أولوية التبديل لـ Gemini ثم OpenRouter ثم Groq، مع وضع اختيار المستخدم أولاً
+        const fallbackOrder = imageBase64
+            ? [primary, 'gemini', 'openrouter', 'groq']
+            : [primary, 'gemini', 'groq', 'openrouter', 'deepseek'];
+        const uniqueOrder = [...new Set(fallbackOrder)];
+
+        for (const prov of uniqueOrder) {
+            const rawVal = keysObj[prov] || (prov === primary ? settings.apiKey : '');
+            if (!rawVal) continue;
+            String(rawVal)
+                .split(/[,;\n]+/)
+                .map(k => k.trim())
+                .filter(Boolean)
+                .forEach(k => {
+                    attempts.push({
+                        provider: prov,
+                        apiKey: k,
+                        model: prov === primary ? (settings.model || '') : ''
+                    });
+                });
+        }
+    }
+
+    if (attempts.length === 0) {
+        const err = new Error('لم يتم إعداد أي مفتاح ذكاء اصطناعي بعد.');
         err.code = 'MISSING_API_KEY';
         throw err;
     }
 
-    let lastErr = null;
-    for (const key of keys) {
+    const errors = [];
+    for (const att of attempts) {
         try {
-            // كشف تلقائي لنوع المفتاح حتى لو نسي المستخدم تغيير المزود في الإعدادات!
-            let effectiveProvider = settings.provider || 'gemini';
-            if (key.startsWith('AIza')) effectiveProvider = 'gemini';
-            else if (key.startsWith('gsk_')) effectiveProvider = 'groq';
-            else if (key.startsWith('sk-or-')) effectiveProvider = 'openrouter';
-
-            if (effectiveProvider === 'gemini') {
-                return await callGeminiApi({
-                    apiKey: key,
-                    model: settings.model,
-                    systemPrompt,
-                    userPrompt,
-                    imageBase64,
-                    imageMimeType
-                });
-            } else {
-                return await callOpenAiCompatibleApi({
-                    provider: effectiveProvider,
-                    apiKey: key,
-                    model: settings.model,
-                    systemPrompt,
-                    userPrompt,
-                    imageBase64,
-                    imageMimeType
-                });
-            }
+            return await runSingleProviderCall({
+                provider: att.provider,
+                apiKey: att.apiKey,
+                model: att.model,
+                systemPrompt,
+                userPrompt,
+                imageBase64,
+                imageMimeType
+            });
         } catch (err) {
-            lastErr = err;
+            errors.push(`[${att.provider.toUpperCase()}] ${err.message}`);
         }
     }
-    throw lastErr;
+    throw new Error(errors.join(' | '));
 }
 
 // ==========================================
@@ -975,9 +1173,18 @@ ${mode === 'inspection' ? '\nتركيز المستخدم الحالي: تحلي�
 router.get('/status', async (req, res) => {
     try {
         const settings = await getAiSettings();
+        const activeProviders = ['gemini', 'groq', 'openrouter', 'deepseek'].filter(p => Boolean(settings.keys[p]));
         res.json({
-            configured: Boolean(settings.apiKey),
+            configured: settings.hasAnyKey,
             provider: settings.provider || 'gemini',
+            active_providers: activeProviders,
+            active_count: activeProviders.length,
+            keys_status: {
+                gemini: Boolean(settings.keys.gemini),
+                groq: Boolean(settings.keys.groq),
+                openrouter: Boolean(settings.keys.openrouter),
+                deepseek: Boolean(settings.keys.deepseek)
+            },
             model: settings.model || '',
             masked_key: maskApiKey(settings.apiKey),
             auto_add_services: settings.autoAddServices
@@ -987,41 +1194,238 @@ router.get('/status', async (req, res) => {
     }
 });
 
-// 2. حفظ واختبار إعدادات الذكاء الاصطناعي المجاني مباشرة
+// 1-ب. جلب المفاتيح الثلاثة لإدارتها (تعديل / حفظ / حذف) في صفحة المفاتيح الموحدة
+router.get('/keys', async (req, res) => {
+    try {
+        const settings = await getAiSettings();
+        res.json({
+            success: true,
+            primary_provider: settings.provider || 'gemini',
+            auto_add_services: settings.autoAddServices,
+            keys: {
+                gemini: {
+                    configured: Boolean(settings.keys.gemini),
+                    value: settings.keys.gemini || '',
+                    masked: maskApiKey(settings.keys.gemini)
+                },
+                groq: {
+                    configured: Boolean(settings.keys.groq),
+                    value: settings.keys.groq || '',
+                    masked: maskApiKey(settings.keys.groq)
+                },
+                openrouter: {
+                    configured: Boolean(settings.keys.openrouter),
+                    value: settings.keys.openrouter || '',
+                    masked: maskApiKey(settings.keys.openrouter)
+                },
+                deepseek: {
+                    configured: Boolean(settings.keys.deepseek),
+                    value: settings.keys.deepseek || '',
+                    masked: maskApiKey(settings.keys.deepseek)
+                }
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// 1-ج. حفظ أو تعديل المفاتيح الثلاثة فوراً في قاعدة البيانات
+router.post('/keys', async (req, res) => {
+    try {
+        const { gemini, groq, openrouter, deepseek, primary_provider, auto_add_services } = req.body || {};
+        const keyFieldMap = {
+            gemini: 'ai_key_gemini',
+            groq: 'ai_key_groq',
+            openrouter: 'ai_key_openrouter',
+            deepseek: 'ai_key_deepseek'
+        };
+
+        const incoming = { gemini, groq, openrouter, deepseek };
+        for (const [prov, dbKey] of Object.entries(keyFieldMap)) {
+            if (incoming[prov] !== undefined && incoming[prov] !== '__KEEP__') {
+                const cleanVal = String(incoming[prov] || '').trim();
+                await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', [dbKey, cleanVal]);
+            }
+        }
+
+        if (primary_provider && ['gemini', 'groq', 'openrouter', 'deepseek'].includes(String(primary_provider).toLowerCase())) {
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_provider', String(primary_provider).toLowerCase()]);
+        }
+        if (auto_add_services !== undefined) {
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_auto_add_services', auto_add_services ? 'true' : 'false']);
+        }
+
+        // مسح المفتاح القديم الموحد إن تم الحفظ بالنظام الجديد لمنع التداخل عند الحذف
+        const updated = await getAiSettings();
+        await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_api_key', updated.apiKey || '']);
+
+        modelDiscoveryCache.clear();
+
+        res.json({
+            success: true,
+            message: 'تم حفظ وتحديث المفاتيح بنجاح!',
+            primary_provider: updated.provider,
+            auto_add_services: updated.autoAddServices,
+            keys: {
+                gemini: { configured: Boolean(updated.keys.gemini), value: updated.keys.gemini, masked: maskApiKey(updated.keys.gemini) },
+                groq: { configured: Boolean(updated.keys.groq), value: updated.keys.groq, masked: maskApiKey(updated.keys.groq) },
+                openrouter: { configured: Boolean(updated.keys.openrouter), value: updated.keys.openrouter, masked: maskApiKey(updated.keys.openrouter) },
+                deepseek: { configured: Boolean(updated.keys.deepseek), value: updated.keys.deepseek, masked: maskApiKey(updated.keys.deepseek) }
+            }
+        });
+    } catch (error) {
+        console.error('Save AI Keys Error:', error);
+        res.status(500).json({ success: false, message: 'فشل حفظ المفاتيح: ' + error.message });
+    }
+});
+
+// 1-د. حذف مفتاح مزود محدد (أو حذف الكل)
+router.delete('/keys/:provider', async (req, res) => {
+    try {
+        const prov = String(req.params.provider || '').trim().toLowerCase();
+        const keyFieldMap = {
+            gemini: 'ai_key_gemini',
+            groq: 'ai_key_groq',
+            openrouter: 'ai_key_openrouter',
+            deepseek: 'ai_key_deepseek'
+        };
+
+        if (prov === 'all') {
+            for (const dbKey of Object.values(keyFieldMap)) {
+                await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', [dbKey, '']);
+            }
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_api_key', '']);
+        } else if (keyFieldMap[prov]) {
+            const current = await getAiSettings();
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', [keyFieldMap[prov], '']);
+            // إذا كان المفتاح القديم ai_api_key يطابق نفس المزود نمسحه أيضاً حتى لا يعود تلقائياً
+            const legacyMatches =
+                (prov === 'gemini' && current.keys.gemini) ||
+                (prov === 'groq' && current.keys.groq) ||
+                (prov === 'openrouter' && current.keys.openrouter) ||
+                (prov === 'deepseek' && current.keys.deepseek);
+            if (legacyMatches) {
+                const after = { ...current.keys, [prov]: '' };
+                const fallbackKey = after.gemini || after.openrouter || after.groq || after.deepseek || '';
+                await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_api_key', fallbackKey]);
+            }
+        } else {
+            return res.status(400).json({ success: false, message: 'مزود غير معروف' });
+        }
+
+        modelDiscoveryCache.clear();
+        const updated = await getAiSettings();
+
+        res.json({
+            success: true,
+            message: prov === 'all' ? 'تم حذف جميع المفاتيح بنجاح' : `تم حذف مفتاح ${prov.toUpperCase()} بنجاح`,
+            primary_provider: updated.provider,
+            keys: {
+                gemini: { configured: Boolean(updated.keys.gemini), value: updated.keys.gemini, masked: maskApiKey(updated.keys.gemini) },
+                groq: { configured: Boolean(updated.keys.groq), value: updated.keys.groq, masked: maskApiKey(updated.keys.groq) },
+                openrouter: { configured: Boolean(updated.keys.openrouter), value: updated.keys.openrouter, masked: maskApiKey(updated.keys.openrouter) },
+                deepseek: { configured: Boolean(updated.keys.deepseek), value: updated.keys.deepseek, masked: maskApiKey(updated.keys.deepseek) }
+            }
+        });
+    } catch (error) {
+        console.error('Delete AI Key Error:', error);
+        res.status(500).json({ success: false, message: 'فشل حذف المفتاح: ' + error.message });
+    }
+});
+
+// 1-هـ. اختبار اتصال مفتاح واحد أو جميع المفاتيح المحفوظة
+router.post('/keys/test', async (req, res) => {
+    try {
+        const { provider, api_key } = req.body || {};
+        const current = await getAiSettings();
+        const results = {};
+
+        const targets = provider
+            ? [String(provider).toLowerCase()]
+            : ['gemini', 'groq', 'openrouter', 'deepseek'].filter(p => Boolean(current.keys[p]));
+
+        if (targets.length === 0) {
+            return res.status(400).json({ success: false, message: 'لا توجد مفاتيح محفوظة للاختبار' });
+        }
+
+        for (const prov of targets) {
+            const keyToTest = (provider && api_key !== undefined) ? String(api_key).trim() : (current.keys[prov] || '');
+            if (!keyToTest) {
+                results[prov] = { ok: false, message: 'لا يوجد مفتاح مدخل لهذا المزود' };
+                continue;
+            }
+            try {
+                const testRes = await runAiInference({
+                    settings: { provider: prov, apiKey: keyToTest, model: '' },
+                    systemPrompt: 'أرجع JSON فقط بهذا الشكل: {"ok": true}',
+                    userPrompt: 'اختبار اتصال سريع',
+                    strictSingleProvider: true
+                });
+                results[prov] = {
+                    ok: true,
+                    used_model: testRes.usedModel,
+                    message: `متصل بنجاح (${testRes.usedModel})`
+                };
+            } catch (err) {
+                results[prov] = {
+                    ok: false,
+                    message: err.message || 'فشل الاتصال'
+                };
+            }
+        }
+
+        const anyOk = Object.values(results).some(r => r.ok);
+        res.json({ success: anyOk, results });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// 2. حفظ واختبار إعدادات الذكاء الاصطناعي المجاني مباشرة (للتوافق مع النوافذ السريعة)
 router.post('/config', async (req, res) => {
     try {
         const { provider, api_key, model, auto_add_services, test_only } = req.body || {};
         const current = await getAiSettings();
 
-        const targetProvider = (provider || current.provider || 'gemini').trim().toLowerCase();
+        let targetProvider = (provider || current.provider || 'gemini').trim().toLowerCase();
         const targetKey = (api_key !== undefined && api_key !== '__KEEP__')
             ? String(api_key).trim()
-            : current.apiKey;
+            : (current.keys[targetProvider] || current.apiKey);
         const targetModel = model !== undefined ? String(model).trim() : current.model;
 
         if (!targetKey) {
             return res.status(400).json({ success: false, message: 'يرجى إدخال مفتاح API المجاني أولاً' });
         }
 
-        // اختبار المفتاح بطلب خفيف وسريع للتأكد من صلاحيته قبل الاعتماد
-        const testResult = await runAiInference({
-            settings: { provider: targetProvider, apiKey: targetKey, model: targetModel },
-            systemPrompt: 'أرجع JSON فقط بهذا الشكل: {"ok": true}',
-            userPrompt: 'اختبار اتصال سريع'
-        });
+        if (targetKey.startsWith('AIza')) targetProvider = 'gemini';
+        else if (targetKey.startsWith('gsk_')) targetProvider = 'groq';
+        else if (targetKey.startsWith('sk-or-')) targetProvider = 'openrouter';
 
+        const dbKeyMap = { gemini: 'ai_key_gemini', groq: 'ai_key_groq', openrouter: 'ai_key_openrouter', deepseek: 'ai_key_deepseek' };
+
+        // نحفظ المفتاح أولاً حتى لا يضيع على المستخدم أبداً، ثم نختبره!
         if (!test_only) {
             await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_provider', targetProvider]);
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', [dbKeyMap[targetProvider] || 'ai_key_gemini', targetKey]);
             await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_api_key', targetKey]);
             await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_model', targetModel]);
             if (auto_add_services !== undefined) {
                 await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_auto_add_services', auto_add_services ? 'true' : 'false']);
             }
+            modelDiscoveryCache.clear();
         }
+
+        const testResult = await runAiInference({
+            settings: { provider: targetProvider, apiKey: targetKey, model: targetModel },
+            systemPrompt: 'أرجع JSON فقط بهذا الشكل: {"ok": true}',
+            userPrompt: 'اختبار اتصال سريع',
+            strictSingleProvider: true
+        });
 
         res.json({
             success: true,
-            message: `تم الاتصال بنجاح عبر (${testResult.provider.toUpperCase()} - ${testResult.usedModel}) وحفظ الإعدادات!`,
+            message: `تم حفظ المفتاح والاتصال بنجاح عبر (${testResult.provider.toUpperCase()} - ${testResult.usedModel})!`,
             provider: testResult.provider,
             used_model: testResult.usedModel,
             masked_key: maskApiKey(targetKey)
@@ -1030,7 +1434,8 @@ router.post('/config', async (req, res) => {
         console.error('AI Config Test Error:', error.message);
         res.status(400).json({
             success: false,
-            message: error.message || 'فشل اختبار مفتاح الذكاء الاصطناعي'
+            saved: true,
+            message: 'تم حفظ المفتاح، لكن تنبيه أثناء الاختبار: ' + (error.message || 'فشل الاختبار')
         });
     }
 });
@@ -1077,7 +1482,7 @@ router.post('/analyze', uploadMemory.single('image'), async (req, res) => {
         // في حال عدم وجود مفتاح AI بعد:
         // - إذا كان الإدخال نصاً ملصوقاً: نستخدم المحلل المحلي الذكي فوراً!
         // - إذا كان الإدخال صورة: نطلب من المستخدم إدخال المفتاح المجاني من النافذة السريعة
-        if (!settings.apiKey) {
+        if (!settings.hasAnyKey) {
             if (pastedText && !imageBase64) {
                 const localParsed = localSmartParseText(pastedText, catalog);
                 const normalizedVehicle = await enrichVehicleFromExistingRecords(normalizeVehicleDetails(localParsed.vehicle));

@@ -2195,14 +2195,20 @@ app.get('/api/settings', async (req, res) => {
         const settings = await dbAll(`SELECT * FROM settings`);
         const settingsObj = {};
         settings.forEach(s => settingsObj[s.key] = s.value);
-        if (settingsObj.ai_api_key) {
-            const rawK = String(settingsObj.ai_api_key).trim();
-            settingsObj.ai_api_key_configured = 'true';
-            settingsObj.ai_api_key_masked = rawK.length > 8 ? (rawK.slice(0, 6) + '••••••••' + rawK.slice(-4)) : '****';
-            delete settingsObj.ai_api_key;
-        } else {
-            settingsObj.ai_api_key_configured = 'false';
-            settingsObj.ai_api_key_masked = '';
+        const anyAiKey = settingsObj.ai_key_gemini || settingsObj.ai_key_groq || settingsObj.ai_key_openrouter || settingsObj.ai_key_deepseek || settingsObj.ai_api_key;
+        ['ai_api_key', 'ai_key_gemini', 'ai_key_groq', 'ai_key_openrouter', 'ai_key_deepseek'].forEach(kName => {
+            if (settingsObj[kName]) {
+                const rawK = String(settingsObj[kName]).trim();
+                settingsObj[kName + '_masked'] = rawK.length > 8 ? (rawK.slice(0, 6) + '••••••••' + rawK.slice(-4)) : '****';
+                delete settingsObj[kName];
+            } else {
+                settingsObj[kName + '_masked'] = '';
+                delete settingsObj[kName];
+            }
+        });
+        settingsObj.ai_api_key_configured = anyAiKey ? 'true' : 'false';
+        if (!settingsObj.ai_api_key_masked) {
+            settingsObj.ai_api_key_masked = settingsObj.ai_key_gemini_masked || settingsObj.ai_key_groq_masked || settingsObj.ai_key_openrouter_masked || '';
         }
         res.json(settingsObj);
     } catch (error) {

@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة مفاتيح الذكاء الاصطناعي - Atenza App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="toast.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
+    <script src="public/js/app-config.js"></script>
+    <script src="toast.js"></script>
+    <script src="toast_helpers.js"></script>
+    <style>
+        :root {
+            --primary: #1d4ed8;
+            --primary-hover: #1e40af;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg-page: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0 0 60px;
+        }
+
+        .keys-page-wrap {
+            max-width: 820px;
+            width: 94%;
+            margin: 28px auto;
+        }
+
+        .keys-header-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+
+        .keys-header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .keys-header-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .keys-header-title h1 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .keys-header-title p {
+            margin: 3px 0 0;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .keys-main-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px 24px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+
+        .smart-paste-tip {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 10px;
+            padding: 11px 14px;
+            margin-bottom: 18px;
+            font-size: 12.5px;
+            color: #0c4a6e;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .provider-key-box {
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+            background: #fcfdff;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+
+        .provider-key-box.has-key {
+            border-color: #bbf7d0;
+            background: #fafffe;
+        }
+
+        .provider-key-box.editing {
+            border-color: var(--primary);
+            background: #ffffff;
+        }
+
+        .provider-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .provider-name-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .provider-prefix-tag {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            padding: 2px 7px;
+            border-radius: 5px;
+            direction: ltr;
+        }
+
+        .key-status-pill {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+
+        .key-status-pill.saved {
+            background: #dcfce7;
+            color: #166534;
+            border-color: #86efac;
+        }
+
+        .key-status-pill.error {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #fca5a5;
+        }
+
+        .key-input-row {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .key-input-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+            display: flex;
+            align-items: center;
+        }
+
+        .key-input {
+            width: 100%;
+            padding: 11px 40px 11px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 9px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 13.5px;
+            color: var(--text-main);
+            background: #ffffff;
+            direction: ltr;
+            text-align: left;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+
+        .key-input:focus {
+            border-color: var(--primary);
+        }
+
+        .key-input[readonly] {
+            background: #f8fafc;
+            color: #334155;
+        }
+
+        .btn-eye-toggle {
+            position: absolute;
+            right: 8px;
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 6px;
+            font-size: 14px;
+        }
+
+        .key-actions-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-k {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #1e293b;
+            text-decoration: none;
+            transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+        }
+
+        .btn-k:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .btn-k:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-k-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-k-primary:hover {
+            background: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        .btn-k-success {
+            background: #16a34a;
+            border-color: #16a34a;
+            color: #ffffff;
+        }
+
+        .btn-k-success:hover {
+            background: #15803d;
+            border-color: #15803d;
+        }
+
+        .btn-k-edit {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+
+        .btn-k-edit:hover {
+            background: #dbeafe;
+        }
+
+        .btn-k-danger {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #dc2626;
+        }
+
+        .btn-k-danger:hover {
+            background: #fee2e2;
+            border-color: #f87171;
+        }
+
+        .provider-sub-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .provider-test-msg {
+            font-weight: 600;
+        }
+
+        .options-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding: 14px 16px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-top: 16px;
+        }
+
+        .footer-save-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="atenzaNavbar"></div>
+
+    <div class="keys-page-wrap">
+        <!-- Header -->
+        <div class="keys-header-card">
+            <div class="keys-header-title">
+                <div class="keys-header-icon">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <div>
+                    <h1>إدارة مفاتيح الذكاء الاصطناعي المجاني</h1>
+                    <p>إضافة وتعديل وحذف مفاتيح (Gemini + Groq + OpenRouter + DeepSeek) مع التبديل التلقائي الذكي</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="inspector.html" class="btn-k">
+                    <i class="fa-solid fa-file-invoice"></i>
+                    <span>صفحة التسعيرات والكشف</span>
+                </a>
+                <button type="button" class="btn-k" onclick="if(window.APP_NAV && APP_NAV.goBack) APP_NAV.goBack('settings.html'); else window.location.href='settings.html';">
+                    <i class="fa-solid fa-arrow-right"></i>
+                    <span>رجوع</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main 3-Inputs Form Card -->
+        <div class="keys-main-card">
+            <div class="smart-paste-tip">
+                <div>
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color:#0284c7; margin-left:5px;"></i>
+                    <b>لصق ذكي سريع:</b> يمكنك نسخ المفاتيح معاً ولصقها بـ <code>Ctrl+V</code> في أي مكان بالصفحة، وسيتم توزيع كل مفتاح في خانته تلقائياً!
+                </div>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#0369a1; font-weight:700; text-decoration:underline;">
+                    رابط مفتاح Gemini المجاني ↗
+                </a>
+            </div>
+
+            <!-- 1. Google Gemini Input -->
+            <div class="provider-key-box" id="box-gemini">
+                <div class="provider-top-row">
+                    <div class="provider-name-group">
+                        <i class="fa-solid fa-star" style="color:#d97706;"></i>
+                        <span>1. مفتاح Google Gemini</span>
+                        <span class="provider-prefix-tag">AIza...</span>
+                        <span style="font-size:11.5px; font-weight:600; color:#059669;">(الأفضل للاستمارة وخط اليد العربي)</span>
+                    </div>
+                    <span class="key-status-pill" id="badge-gemini">غير مضاف</span>
+                </div>
+                <div class="key-input-row">
+                    <div class="key-input-wrap">
+                        <input type="password" id="input-gemini" class="key-input" placeholder="AIzaSy..." autocomplete="off" spellcheck="false">
+                        <button type="button" class="btn-eye-toggle" onclick="toggleKeyVisibility('gemini')" title="إظهار / إخفاء المفتاح">
+                            <i class="fa-solid fa-eye" id="eye-gemini"></i>
+                        </button>
+                    </div>
+                    <div class="key-actions-group">
+                        <button type="button" class="btn-k btn-k-edit" onclick="enableEditKey('gemini')" title="تعديل المفتاح">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>تعديل</span>
+                        </button>
+                        <button type="button" class="btn-k" id="btnTest-gemini" onclick="testSingleKey('gemini')" title="اختبار الاتصال">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>اختبار</span>
+                        </button>
+                        <button type="button" class="btn-k btn-k-danger" onclick="deleteSingleKey('gemini')" title="حذف مفتاح Gemini">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>حذف</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="provider-sub-meta">
+                    <span>المصدر المجاني: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#1d4ed8;">aistudio.google.com/apikey</a></span>
+                    <span class="provider-test-msg" id="msg-gemini"></span>
+                </div>
+            </div>
+
+            <!-- 2. Groq Cloud Input -->
+            <div class="provider-key-box" id="box-groq">
+                <div class="provider-top-row">
+                    <div class="provider-name-group">
+                        <i class="fa-solid fa-bolt" style="color:#ea580c;"></i>
+                        <span>2. مفتاح Groq Cloud</span>
+                        <span class="provider-prefix-tag">gsk_...</span>
+                        <span style="font-size:11.5px; font-weight:600; color:#475569;">(سريع جداً + اكتشاف تلقائي للموديلات المفعّلة)</span>
+                    </div>
+                    <span class="key-status-pill" id="badge-groq">غير مضاف</span>
+                </div>
+                <div class="key-input-row">
+                    <div class="key-input-wrap">
+                        <input type="password" id="input-groq" class="key-input" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+                        <button type="button" class="btn-eye-toggle" onclick="toggleKeyVisibility('groq')" title="إظهار / إخفاء المفتاح">
+                            <i class="fa-solid fa-eye" id="eye-groq"></i>
+                        </button>
+                    </div>
+                    <div class="key-actions-group">
+                        <button type="button" class="btn-k btn-k-edit" onclick="enableEditKey('groq')" title="تعديل المفتاح">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>تعديل</span>
+                        </button>
+                        <button type="button" class="btn-k" id="btnTest-groq" onclick="testSingleKey('groq')" title="اختبار الاتصال">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>اختبار</span>
+                        </button>
+                        <button type="button" class="btn-k btn-k-danger" onclick="deleteSingleKey('groq')" title="حذف مفتاح Groq">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>حذف</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="provider-sub-meta">
+                    <span>المصدر المجاني: <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:#1d4ed8;">console.groq.com/keys</a></span>
+                    <span class="provider-test-msg" id="msg-groq"></span>
+                </div>
+            </div>
+
+            <!-- 3. OpenRouter Input -->
+            <div class="provider-key-box" id="box-openrouter">
+                <div class="provider-top-row">
+                    <div class="provider-name-group">
+                        <i class="fa-solid fa-network-wired" style="color:#2563eb;"></i>
+                        <span>3. مفتاح OpenRouter</span>
+                        <span class="provider-prefix-tag">sk-or-...</span>
+                        <span style="font-size:11.5px; font-weight:600; color:#475569;">(موديلات رؤية مجانية إضافية واحتياطية)</span>
+                    </div>
+                    <span class="key-status-pill" id="badge-openrouter">غير مضاف</span>
+                </div>
+                <div class="key-input-row">
+                    <div class="key-input-wrap">
+                        <input type="password" id="input-openrouter" class="key-input" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false">
+                        <button type="button" class="btn-eye-toggle" onclick="toggleKeyVisibility('openrouter')" title="إظهار / إخفاء المفتاح">
+                            <i class="fa-solid fa-eye" id="eye-openrouter"></i>
+                        </button>
+                    </div>
+                    <div class="key-actions-group">
+                        <button type="button" class="btn-k btn-k-edit" onclick="enableEditKey('openrouter')" title="تعديل المفتاح">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>تعديل</span>
+                        </button>
+                        <button type="button" class="btn-k" id="btnTest-openrouter" onclick="testSingleKey('openrouter')" title="اختبار الاتصال">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>اختبار</span>
+                        </button>
+                        <button type="button" class="btn-k btn-k-danger" onclick="deleteSingleKey('openrouter')" title="حذف مفتاح OpenRouter">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>حذف</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="provider-sub-meta">
+                    <span>المصدر المجاني: <a href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="color:#1d4ed8;">openrouter.ai/keys</a></span>
+                    <span class="provider-test-msg" id="msg-openrouter"></span>
+                </div>
+            </div>
+
+            <!-- 4. DeepSeek Input -->
+            <div class="provider-key-box" id="box-deepseek">
+                <div class="provider-top-row">
+                    <div class="provider-name-group">
+                        <i class="fa-solid fa-fish" style="color:#4f46e5;"></i>
+                        <span>4. مفتاح DeepSeek</span>
+                        <span class="provider-prefix-tag">sk-...</span>
+                        <span style="font-size:11.5px; font-weight:600; color:#475569;">(نصوص فقط — لا يقرأ الصور، يُستخدم لتحليل نص الكشف)</span>
+                    </div>
+                    <span class="key-status-pill" id="badge-deepseek">غير مضاف</span>
+                </div>
+                <div class="key-input-row">
+                    <div class="key-input-wrap">
+                        <input type="password" id="input-deepseek" class="key-input" placeholder="sk-..." autocomplete="off" spellcheck="false">
+                        <button type="button" class="btn-eye-toggle" onclick="toggleKeyVisibility('deepseek')" title="إظهار / إخفاء المفتاح">
+                            <i class="fa-solid fa-eye" id="eye-deepseek"></i>
+                        </button>
+                    </div>
+                    <div class="key-actions-group">
+                        <button type="button" class="btn-k btn-k-edit" onclick="enableEditKey('deepseek')" title="تعديل المفتاح">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>تعديل</span>
+                        </button>
+                        <button type="button" class="btn-k" id="btnTest-deepseek" onclick="testSingleKey('deepseek')" title="اختبار الاتصال">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>اختبار</span>
+                        </button>
+                        <button type="button" class="btn-k btn-k-danger" onclick="deleteSingleKey('deepseek')" title="حذف مفتاح DeepSeek">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>حذف</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="provider-sub-meta">
+                    <span>المصدر: <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener" style="color:#1d4ed8;">platform.deepseek.com/api_keys</a></span>
+                    <span class="provider-test-msg" id="msg-deepseek"></span>
+                </div>
+            </div>
+
+            <!-- Options -->
+            <div class="options-row">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label for="primaryProviderSelect" style="font-size:13px; font-weight:700; color:#334155;">المزود الأساسي المفضل:</label>
+                    <select id="primaryProviderSelect" style="padding:7px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-family:inherit; font-size:13px; font-weight:600; background:#fff;">
+                        <option value="gemini" selected>Google Gemini (مع التبديل التلقائي للبقية عند الحاجة)</option>
+                        <option value="groq">Groq Cloud (مع التبديل التلقائي لـ Gemini للصور)</option>
+                        <option value="openrouter">OpenRouter (مع التبديل التلقائي للبقية)</option>
+                        <option value="deepseek">DeepSeek (للنصوص فقط، والصور تتحول تلقائياً لـ Gemini)</option>
+                    </select>
+                </div>
+
+                <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:#1e293b; cursor:pointer;">
+                    <input type="checkbox" id="autoAddServicesCb" checked style="width:16px; height:16px; accent-color:#1d4ed8;">
+                    <span>إضافة الصيغ والبنود الجديدة تلقائياً لدليل الخدمات</span>
+                </label>
+            </div>
+
+            <!-- Main Save / Delete Footer -->
+            <div class="footer-save-bar">
+                <button type="button" class="btn-k btn-k-danger" onclick="deleteAllKeys()">
+                    <i class="fa-solid fa-trash"></i>
+                    <span>حذف جميع المفاتيح</span>
+                </button>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" id="btnSaveAndTestAll" class="btn-k" onclick="saveAllKeys(true)" style="border-color:#1d4ed8; color:#1d4ed8;">
+                        <i class="fa-solid fa-plug-circle-check"></i>
+                        <span>حفظ واختبار الكل</span>
+                    </button>
+                    <button type="button" id="btnSaveAllKeys" class="btn-k btn-k-success" onclick="saveAllKeys(false)" style="padding:10px 22px; font-size:14px;">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>حفظ المفاتيح</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!currentUser || !currentUser.role) {
+            window.location.href = 'login.html';
+        }
+
+        const PROVIDERS = ['gemini', 'groq', 'openrouter', 'deepseek'];
+        const isDeepseekKey = (t) => /^sk-/.test(t) && !/^sk-or-/.test(t);
+
+        function notify(msg, type = 'success') {
+            if (type === 'success' && typeof showSuccess === 'function') return showSuccess(msg);
+            if (type === 'error' && typeof showError === 'function') return showError(msg);
+            if (type === 'warning' && typeof showWarning === 'function') return showWarning(msg);
+            alert(msg);
+        }
+
+        function updateProviderBoxUI(prov, info) {
+            const box = document.getElementById(`box-${prov}`);
+            const inp = document.getElementById(`input-${prov}`);
+            const badge = document.getElementById(`badge-${prov}`);
+            if (!box || !inp || !badge) return;
+
+            const val = (info && info.value !== undefined) ? info.value : inp.value.trim();
+            inp.value = val;
+
+            if (val) {
+                box.classList.add('has-key');
+                box.classList.remove('editing');
+                inp.setAttribute('readonly', 'readonly');
+                inp.type = 'password';
+                const eye = document.getElementById(`eye-${prov}`);
+                if (eye) eye.className = 'fa-solid fa-eye';
+                badge.className = 'key-status-pill saved';
+                badge.textContent = `محفوظ (${info?.masked || (val.slice(0, 6) + '••••' + val.slice(-4))}) ✓`;
+            } else {
+                box.classList.remove('has-key', 'editing');
+                inp.removeAttribute('readonly');
+                badge.className = 'key-status-pill';
+                badge.textContent = 'غير مضاف';
+            }
+        }
+
+        async function loadSavedKeys() {
+            try {
+                const res = await fetch('/api/ai/keys');
+                if (!res.ok) throw new Error('فشل جلب المفاتيح');
+                const data = await res.json();
+
+                if (data.primary_provider) {
+                    const sel = document.getElementById('primaryProviderSelect');
+                    if (sel) sel.value = data.primary_provider;
+                }
+                const autoCb = document.getElementById('autoAddServicesCb');
+                if (autoCb && data.auto_add_services !== undefined) {
+                    autoCb.checked = Boolean(data.auto_add_services);
+                }
+
+                PROVIDERS.forEach(p => {
+                    updateProviderBoxUI(p, data.keys ? data.keys[p] : { value: '' });
+                });
+            } catch (e) {
+                console.error(e);
+                notify('تعذر تحميل المفاتيح المحفوظة: ' + e.message, 'error');
+            }
+        }
+
+        function toggleKeyVisibility(prov) {
+            const inp = document.getElementById(`input-${prov}`);
+            const eye = document.getElementById(`eye-${prov}`);
+            if (!inp) return;
+            const toText = inp.type === 'password';
+            inp.type = toText ? 'text' : 'password';
+            if (eye) eye.className = toText ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        }
+
+        function enableEditKey(prov) {
+            const box = document.getElementById(`box-${prov}`);
+            const inp = document.getElementById(`input-${prov}`);
+            const eye = document.getElementById(`eye-${prov}`);
+            if (!inp) return;
+
+            inp.removeAttribute('readonly');
+            inp.type = 'text';
+            if (eye) eye.className = 'fa-solid fa-eye-slash';
+            if (box) box.classList.add('editing');
+            inp.focus();
+            inp.select();
+        }
+
+        // توزيع ذكي في حال لصق المستخدم المفاتيح الثلاثة دفعة واحدة!
+        function tryDistributeBulkKeys(text) {
+            if (!text) return false;
+            const tokens = String(text).split(/[\s,;\r\n]+/).map(t => t.trim()).filter(Boolean);
+            let matchedCount = 0;
+
+            const found = {};
+            tokens.forEach(tok => {
+                if (tok.startsWith('AIza') && tok.length >= 25) {
+                    found.gemini = tok;
+                    matchedCount++;
+                } else if (tok.startsWith('gsk_') && tok.length >= 25) {
+                    found.groq = tok;
+                    matchedCount++;
+                } else if (tok.startsWith('sk-or-') && tok.length >= 25) {
+                    found.openrouter = tok;
+                    matchedCount++;
+                } else if (isDeepseekKey(tok) && tok.length >= 25) {
+                    found.deepseek = tok;
+                    matchedCount++;
+                }
+            });
+
+            if (matchedCount >= 2 || (matchedCount === 1 && !(document.activeElement && document.activeElement.classList.contains('key-input')))) {
+                Object.entries(found).forEach(([prov, val]) => {
+                    const inp = document.getElementById(`input-${prov}`);
+                    const box = document.getElementById(`box-${prov}`);
+                    if (inp) {
+                        inp.removeAttribute('readonly');
+                        inp.value = val;
+                    }
+                    if (box) box.classList.add('editing');
+                });
+                notify(`تم التعرف على ${matchedCount} مفاتيح وتوزيعها في خاناتها تلقائياً! اضغط "حفظ المفاتيح" لاعتمادها.`, 'success');
+                return true;
+            }
+            return false;
+        }
+
+        document.addEventListener('paste', (e) => {
+            const pasted = e.clipboardData?.getData('text/plain') || '';
+            if (pasted && (pasted.includes('\n') || !(document.activeElement && document.activeElement.classList.contains('key-input')))) {
+                if (tryDistributeBulkKeys(pasted)) {
+                    e.preventDefault();
+                }
+            }
+        });
+
+        async function saveAllKeys(alsoTest = false) {
+            const btnSave = document.getElementById('btnSaveAllKeys');
+            const btnTestAll = document.getElementById('btnSaveAndTestAll');
+
+            // في حال وضع المستخدم مفتاحاً في خانة خاطئة بالخطأ، نرتبه تلقائياً قبل الحفظ
+            const rawVals = {
+                gemini: document.getElementById('input-gemini')?.value.trim() || '',
+                groq: document.getElementById('input-groq')?.value.trim() || '',
+                openrouter: document.getElementById('input-openrouter')?.value.trim() || '',
+                deepseek: document.getElementById('input-deepseek')?.value.trim() || ''
+            };
+
+            const sortedVals = { gemini: '', groq: '', openrouter: '', deepseek: '' };
+            Object.entries(rawVals).forEach(([boxProv, v]) => {
+                if (!v) return;
+                if (v.startsWith('AIza')) sortedVals.gemini = v;
+                else if (v.startsWith('gsk_')) sortedVals.groq = v;
+                else if (v.startsWith('sk-or-')) sortedVals.openrouter = v;
+                else if (isDeepseekKey(v)) sortedVals.deepseek = v;
+                else sortedVals[boxProv] = v;
+            });
+
+            if (btnSave) btnSave.disabled = true;
+            if (btnTestAll) btnTestAll.disabled = true;
+
+            try {
+                const res = await fetch('/api/ai/keys', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        gemini: sortedVals.gemini,
+                        groq: sortedVals.groq,
+                        openrouter: sortedVals.openrouter,
+                        deepseek: sortedVals.deepseek,
+                        primary_provider: document.getElementById('primaryProviderSelect')?.value || 'gemini',
+                        auto_add_services: document.getElementById('autoAddServicesCb')?.checked !== false
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'فشل الحفظ');
+
+                PROVIDERS.forEach(p => {
+                    updateProviderBoxUI(p, data.keys ? data.keys[p] : { value: sortedVals[p] });
+                    const msgEl = document.getElementById(`msg-${p}`);
+                    if (msgEl && !sortedVals[p]) msgEl.textContent = '';
+                });
+
+                notify('تم حفظ المفاتيح بنجاح في قاعدة البيانات!', 'success');
+
+                if (alsoTest) {
+                    for (const p of PROVIDERS) {
+                        if (sortedVals[p]) {
+                            await testSingleKey(p, true);
+                        }
+                    }
+                }
+            } catch (err) {
+                notify(err.message, 'error');
+            } finally {
+                if (btnSave) btnSave.disabled = false;
+                if (btnTestAll) btnTestAll.disabled = false;
+            }
+        }
+
+        async function deleteSingleKey(prov) {
+            const inp = document.getElementById(`input-${prov}`);
+            if (!inp || !inp.value.trim()) {
+                notify('هذه الخانة فارغة بالفعل', 'warning');
+                return;
+            }
+            const names = { gemini: 'Google Gemini', groq: 'Groq Cloud', openrouter: 'OpenRouter', deepseek: 'DeepSeek' };
+            if (!confirm(`هل أنت متأكد من حذف مفتاح (${names[prov]})؟`)) return;
+
+            try {
+                const res = await fetch(`/api/ai/keys/${prov}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'فشل الحذف');
+
+                updateProviderBoxUI(prov, { value: '' });
+                const msgEl = document.getElementById(`msg-${prov}`);
+                if (msgEl) msgEl.textContent = '';
+                notify(`تم حذف مفتاح ${names[prov]} بنجاح`, 'success');
+            } catch (err) {
+                notify(err.message, 'error');
+            }
+        }
+
+        async function deleteAllKeys() {
+            if (!confirm('هل أنت متأكد من حذف جميع مفاتيح الذكاء الاصطناعي المحفوظة؟')) return;
+            try {
+                const res = await fetch('/api/ai/keys/all', { method: 'DELETE' });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'فشل حذف المفاتيح');
+
+                PROVIDERS.forEach(p => {
+                    updateProviderBoxUI(p, { value: '' });
+                    const msgEl = document.getElementById(`msg-${p}`);
+                    if (msgEl) msgEl.textContent = '';
+                });
+                notify('تم حذف جميع المفاتيح بنجاح', 'success');
+            } catch (err) {
+                notify(err.message, 'error');
+            }
+        }
+
+        async function testSingleKey(prov, silentToast = false) {
+            const inp = document.getElementById(`input-${prov}`);
+            const btn = document.getElementById(`btnTest-${prov}`);
+            const msgEl = document.getElementById(`msg-${prov}`);
+            const badge = document.getElementById(`badge-${prov}`);
+            const keyVal = (inp?.value || '').trim();
+
+            if (!keyVal) {
+                if (!silentToast) notify('أدخل المفتاح في الخانة أولاً قبل الاختبار', 'warning');
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            }
+            if (msgEl) {
+                msgEl.style.color = '#1d4ed8';
+                msgEl.textContent = 'جاري فحص الاتصال والموديلات المتاحة...';
+            }
+
+            try {
+                const res = await fetch('/api/ai/keys/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider: prov, api_key: keyVal })
+                });
+                const data = await res.json();
+                const r = data.results ? data.results[prov] : null;
+
+                if (r && r.ok) {
+                    if (msgEl) {
+                        msgEl.style.color = '#15803d';
+                        msgEl.textContent = `✓ ${r.message}`;
+                    }
+                    if (badge) {
+                        badge.className = 'key-status-pill saved';
+                        badge.textContent = `متصل (${r.used_model}) ✓`;
+                    }
+                    if (!silentToast) notify(`نجح اتصال ${prov.toUpperCase()}: ${r.used_model}`, 'success');
+                } else {
+                    const errTxt = r?.message || data.message || 'فشل الاختبار';
+                    if (msgEl) {
+                        msgEl.style.color = '#dc2626';
+                        msgEl.textContent = `✕ ${errTxt}`;
+                    }
+                    if (badge) {
+                        badge.className = 'key-status-pill error';
+                        badge.textContent = 'خطأ في الاتصال';
+                    }
+                    if (!silentToast) notify(errTxt, 'error');
+                }
+            } catch (err) {
+                if (msgEl) {
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = '✕ تعذر الاتصال بالسيرفر';
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-bolt"></i> <span>اختبار</span>';
+                }
+            }
+        }
+
+        if (window.APP_CONFIG && APP_CONFIG.initBranding) {
+            APP_CONFIG.initBranding();
+        }
+        loadSavedKeys();
+    </script>
+</body>
+
+</html>
