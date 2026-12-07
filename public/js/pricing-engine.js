@@ -128,9 +128,92 @@
         };
     }
 
+    /**
+     * توحيد النص العربي لمطابقة أسماء الخدمات بدقة
+     */
+    function normalizeServiceText(str) {
+        if (!str) return '';
+        return String(str)
+            .trim()
+            .toLowerCase()
+            .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/ى/g, 'ي')
+            .replace(/ؤ/g, 'و')
+            .replace(/ئ/g, 'ي')
+            .replace(/دريكسون|درسكون/g, 'دركسون')
+            .replace(/جيربوكس|جيربكس|قير/g, 'جربكس')
+            .replace(/مكينه|ماكينه/g, 'محرك')
+            .replace(/\s+/g, ' ');
+    }
+
+    /**
+     * فحص قواعد الخدمات المجانية (من ضمن الفكة):
+     * 1. عند وجود فك جربكس (مثل فك جربكس + غيار صوفة):
+     *    يصبح مجانياً (من ضمن الفكة): مقصات أمامية، علبة الدركسون، مسامير التوازن، جلود التوازن، كرسي المحرك السفلي، كرسي الجربكس.
+     * 2. عند وجود غيار/إصلاح علبة دركسون:
+     *    يصبح مجانياً (من ضمن الفكة): مسامير التوازن، جلود التوازن، مقصات أمامية.
+     * @param {Array} items - مصفوفة البنود [{ service_description, category, price }]
+     * @returns {Array} مصفوفة بنفس الطول: لكل بند { included: boolean, reason: string }
+     */
+    function evaluateIncludedLaborRules(items) {
+        if (!Array.isArray(items) || items.length === 0) return [];
+
+        const normalized = items.map(item => {
+            const desc = normalizeServiceText(item.service_description || item.service || item.description || '');
+            const cat = normalizeServiceText(item.category || '');
+            const isExempt = isDiscountExemptCategory(item.category || '') || desc.includes('مخرطه') || desc.includes('قطع الاصلاح');
+            const isRear = desc.includes('خلفي') || desc.includes('خلفيه') || cat.includes('خلفي');
+            return { desc, cat, isExempt, isRear };
+        });
+
+        const isGearboxRemovalItem = (n) => {
+            if (n.isExempt || !n.desc) return false;
+            return /(?:فك|فكه|تنزيل|توضيب)\s*(?:ال)?جربكس/.test(n.desc);
+        };
+
+        const isSteeringRackItem = (n) => {
+            if (n.isExempt || !n.desc) return false;
+            return n.desc.includes('علبه') && n.desc.includes('دركسون');
+        };
+
+        const hasGearboxRemoval = normalized.some(isGearboxRemovalItem);
+        const hasSteeringRack = normalized.some(isSteeringRackItem);
+
+        return normalized.map(n => {
+            if (n.isExempt || n.isRear || !n.desc) {
+                return { included: false, reason: '' };
+            }
+
+            const isControlArm = n.desc.includes('مقص');
+            const isSwayBarLink = n.desc.includes('مسامير') && n.desc.includes('توازن');
+            const isSwayBarBushing = (n.desc.includes('جلود') || n.desc.includes('جلد')) && n.desc.includes('توازن');
+            const isLowerEngineMount = n.desc.includes('كرسي') && n.desc.includes('محرك') && n.desc.includes('سفلي');
+            const isGearboxMount = n.desc.includes('كرسي') && n.desc.includes('جربكس') && !n.desc.includes('طقم');
+            const isSteeringRack = isSteeringRackItem(n);
+
+            if (hasGearboxRemoval && !isGearboxRemovalItem(n)) {
+                if (isControlArm || isSteeringRack || isSwayBarLink || isSwayBarBushing || isLowerEngineMount || isGearboxMount) {
+                    return { included: true, reason: 'من ضمن فكة الجربكس' };
+                }
+            }
+
+            if (hasSteeringRack && !isSteeringRack && !isGearboxRemovalItem(n)) {
+                if (isControlArm || isSwayBarLink || isSwayBarBushing) {
+                    return { included: true, reason: 'من ضمن فكة علبة الدركسون' };
+                }
+            }
+
+            return { included: false, reason: '' };
+        });
+    }
+
     return {
         isDiscountExemptCategory: isDiscountExemptCategory,
         round2: round2,
-        calculateDocumentTotals: calculateDocumentTotals
+        calculateDocumentTotals: calculateDocumentTotals,
+        normalizeServiceText: normalizeServiceText,
+        evaluateIncludedLaborRules: evaluateIncludedLaborRules
     };
 }));

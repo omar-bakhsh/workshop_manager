@@ -17,7 +17,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
-    <script src="public/js/pricing-engine.js?v=1.0"></script>
+    <script src="public/js/pricing-engine.js?v=1.1"></script>
 
       <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
   <style>
@@ -3029,6 +3029,8 @@
 
         function handleServiceInput(input) {
             const tr = input.closest('tr');
+            delete tr.dataset.manualPriceOverride;
+            delete tr.dataset.originalPrice;
             const currentCat = tr.querySelector('.cat-select').value;
             const val = input.value.toLowerCase().trim();
             const container = input.nextElementSibling;
@@ -3069,6 +3071,8 @@
                 div.style.justifyContent = 'space-between';
                 div.innerHTML = `<span>${match.service}</span> <span style="font-size:10px; color:var(--text-muted);">(${match.category} - ${match.price} ﷼)</span>`;
                 div.onclick = () => {
+                    delete tr.dataset.manualPriceOverride;
+                    delete tr.dataset.originalPrice;
                     input.value = match.service;
                     tr.querySelector('.price-input').value = match.price;
                     tr.querySelector('.qty-input').value = 1;
@@ -3082,6 +3086,17 @@
 
         function calculateRow(el) {
             const tr = el.closest('tr');
+            if (el && el.classList && el.classList.contains('price-input')) {
+                const typedPrice = parseFloat(el.value) || 0;
+                if (tr.dataset.includedFree === 'true' && typedPrice > 0) {
+                    tr.dataset.manualPriceOverride = 'true';
+                    delete tr.dataset.includedFree;
+                    const badge = tr.querySelector('.included-labor-badge');
+                    if (badge) badge.remove();
+                } else if (typedPrice > 0) {
+                    tr.dataset.originalPrice = String(typedPrice);
+                }
+            }
             const qty = parseFloat(tr.querySelector('.qty-input').value) || 0;
             const price = parseFloat(tr.querySelector('.price-input').value) || 0;
             const total = qty * price;
@@ -3089,7 +3104,68 @@
             calculateTotals();
         }
 
+        function applyIncludedLaborRules() {
+            const engine = (typeof WorkshopPricing !== 'undefined' && typeof WorkshopPricing.evaluateIncludedLaborRules === 'function')
+                ? WorkshopPricing : null;
+            if (!engine) return;
+
+            const rows = Array.from(document.querySelectorAll('#tableBody tr'));
+            const itemsForRules = rows.map(tr => ({
+                service_description: tr.querySelector('.service-input')?.value?.trim() || '',
+                category: tr.querySelector('.cat-select')?.value || '',
+                price: parseFloat(tr.querySelector('.price-input')?.value) || 0
+            }));
+
+            const results = engine.evaluateIncludedLaborRules(itemsForRules);
+
+            rows.forEach((tr, idx) => {
+                const res = results[idx] || { included: false, reason: '' };
+                const priceEl = tr.querySelector('.price-input');
+                const qtyEl = tr.querySelector('.qty-input');
+                const totalEl = tr.querySelector('.row-total');
+                const serviceContainer = tr.querySelector('.service-container');
+                let badge = tr.querySelector('.included-labor-badge');
+
+                if (res.included) {
+                    if (tr.dataset.manualPriceOverride === 'true') {
+                        if (badge) badge.remove();
+                        return;
+                    }
+                    if (tr.dataset.includedFree !== 'true') {
+                        const currentPrice = parseFloat(priceEl?.value) || 0;
+                        if (currentPrice > 0) {
+                            tr.dataset.originalPrice = String(currentPrice);
+                        }
+                        if (priceEl) priceEl.value = '0';
+                        if (totalEl) totalEl.textContent = '0.00';
+                        tr.dataset.includedFree = 'true';
+                    }
+                    if (serviceContainer) {
+                        if (!badge) {
+                            badge = document.createElement('span');
+                            badge.className = 'included-labor-badge';
+                            badge.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(16,185,129,0.14); color:#059669; border:1px solid rgba(16,185,129,0.35);';
+                            serviceContainer.appendChild(badge);
+                        }
+                        badge.textContent = `مجاني (${res.reason})`;
+                    }
+                } else {
+                    if (tr.dataset.includedFree === 'true') {
+                        if (tr.dataset.manualPriceOverride !== 'true' && tr.dataset.originalPrice) {
+                            const restoredPrice = parseFloat(tr.dataset.originalPrice) || 0;
+                            const qty = parseFloat(qtyEl?.value) || 1;
+                            if (priceEl) priceEl.value = String(restoredPrice);
+                            if (totalEl) totalEl.textContent = (qty * restoredPrice).toFixed(2);
+                        }
+                        delete tr.dataset.includedFree;
+                    }
+                    if (badge) badge.remove();
+                }
+            });
+        }
+
         function calculateTotals() {
+            applyIncludedLaborRules();
             const rawItems = [];
             document.querySelectorAll('#tableBody tr').forEach(tr => {
                 const service = tr.querySelector('.service-input')?.value?.trim();
@@ -4906,6 +4982,7 @@
                 }
 
                 let matchedCount = 0;
+                let bundleCount = 0;
                 let newCatalogCount = 0;
 
                 items.forEach(item => {
@@ -4944,8 +5021,15 @@
                     const oldTag = targetRow.querySelector('.ai-row-tag');
                     if (oldTag) oldTag.remove();
                     const tag = document.createElement('div');
-                    tag.className = 'ai-row-tag no-print ' + (item.match_status === 'existing' ? 'matched' : 'new-added');
-                    if (item.match_status === 'existing') {
+                    const isMatchedOrBundle = item.match_status === 'existing' || item.from_bundle;
+                    tag.className = 'ai-row-tag no-print ' + (isMatchedOrBundle ? 'matched' : 'new-added');
+                    if (item.from_bundle) {
+                        bundleCount++;
+                        if (item.match_status === 'existing') matchedCount++;
+                        tag.textContent = item.price > 0
+                            ? `⚡ باقة سريعة: ${item.bundle_name || ''} (${item.price} ﷼)`
+                            : `⚡ باقة سريعة: ${item.bundle_name || ''}`;
+                    } else if (item.match_status === 'existing') {
                         matchedCount++;
                         tag.textContent = `✓ مطابق لبنود النظام (${item.price || 0} ﷼)`;
                     } else {
@@ -4983,7 +5067,7 @@
                     }
 
                     if (svcInput) calculateRow(svcInput);
-                    targetRow.style.backgroundColor = item.match_status === 'existing' ? '#fef08a' : '#dbeafe';
+                    targetRow.style.backgroundColor = (item.match_status === 'existing' || item.from_bundle) ? '#fef08a' : '#dbeafe';
                     setTimeout(() => { targetRow.style.backgroundColor = ''; }, 2200);
                 });
 
@@ -5006,6 +5090,7 @@
                 }
                 if (chips) {
                     chips.innerHTML = `
+                        ${bundleCount > 0 ? `<span class="ai-chip">⚡ من الباقات السريعة (${bundleCount} بند)</span>` : ''}
                         <span class="ai-chip">${matchedCount} بنود مطابقة للنظام</span>
                         ${newCatalogCount > 0 ? `<span class="ai-chip new-item">+${newCatalogCount} صيغ جديدة أُضيفت للنظام</span>` : ''}
                     `;
