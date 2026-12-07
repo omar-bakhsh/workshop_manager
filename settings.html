@@ -497,6 +497,9 @@
             <button type="button" class="nav-pill" onclick="filterSettingsSection('branding', this)">
                 <i class="fa-solid fa-paintbrush"></i> الهوية والأختام
             </button>
+            <button type="button" class="nav-pill" onclick="filterSettingsSection('ai', this)">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> الذكاء الاصطناعي المجاني
+            </button>
             <button type="button" class="nav-pill" onclick="filterSettingsSection('android', this)">
                 <i class="fa-solid fa-mobile-screen-button"></i> تطبيق الأندرويد والـ API
             </button>
@@ -518,6 +521,52 @@
         </div>
 
         <!-- 1. App Identity & Branding Settings -->
+        <div id="secAiAssistant" class="section-box settings-sec-item" data-category="ai" style="border: 1.5px solid #bfdbfe;">
+            <div class="section-title">
+                <div class="section-title-start">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color: #1d4ed8; font-size: 19px;"></i>
+                    <span>الذكاء الاصطناعي المجاني لقراءة الاستمارة والكشوفات اليدوية (AI OCR)</span>
+                </div>
+                <span id="settingsAiStatusBadge" class="section-title-badge" style="background: #fef3c7; color: #92400e;">غير مربوط بعد</span>
+            </div>
+
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 12.5px; color: #1e3a8a; line-height: 1.7;">
+                <div style="font-weight: 700; margin-bottom: 4px;"><i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> خطوات الربط المجاني (Google Gemini - مجاني 100% بدون بطاقة ائتمانية):</div>
+                <div>1. افتح رابط Google AI Studio الرسمي: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#1d4ed8; font-weight:700; text-decoration:underline;">https://aistudio.google.com/apikey</a></div>
+                <div>2. سجل الدخول بحساب قوقل واضغط <b>Create API Key</b> ثم انسخ المفتاح.</div>
+                <div>3. الصق المفتاح في الحقل أدناه واضغط <b>اختبار وحفظ مفتاح الذكاء الاصطناعي</b> — سيعمل فوراً في صفحة التسعيرات وأوامر العمل عبر <code>Ctrl+V</code> أو السحب والإفلات!</div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-robot"></i> مزود الذكاء الاصطناعي المجاني</label>
+                    <select id="settingsAiProvider">
+                        <option value="gemini" selected>Google Gemini Flash (مجاني - موصى به للاستمارة وخط اليد العربي)</option>
+                        <option value="groq">Groq Llama 4 Vision (مجاني - console.groq.com)</option>
+                        <option value="openrouter">OpenRouter Free Vision (مجاني - openrouter.ai)</option>
+                    </select>
+                    <small class="form-hint">يدعم التبديل التلقائي بين الموديلات المجانية لضمان أعلى سرعة ودقة في قراءة خط اليد.</small>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fa-solid fa-key"></i> مفتاح الـ API المجاني (API Key)</label>
+                    <input type="password" id="settingsAiApiKey" dir="ltr" placeholder="AIzaSy...">
+                    <small id="settingsAiKeyHint" class="form-hint">يُحفظ المفتاح مشفراً/مخفياً في السيرفر لجميع موظفي الاستقبال والكشف.</small>
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:4px;">
+                <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#1e293b; cursor:pointer;">
+                    <input type="checkbox" id="settingsAiAutoAdd" checked style="width:17px; height:17px; accent-color:#1d4ed8;">
+                    <span>إضافة الصيغ والبنود الجديدة (غير المسجلة في النظام) تلقائياً إلى دليل الخدمات والأسعار</span>
+                </label>
+
+                <button type="button" id="btnTestSaveAiSettings" class="btn-modern btn-primary-m" onclick="testAndSaveAiSettings()">
+                    <i class="fa-solid fa-plug-circle-check"></i> اختبار وحفظ مفتاح الذكاء الاصطناعي
+                </button>
+            </div>
+        </div>
+
         <div id="secGeneral" class="section-box settings-sec-item" data-category="branding">
             <div class="section-title">
                 <div class="section-title-start">
@@ -1895,6 +1944,24 @@ export const AtenzaApi = {
                 updateBrandingPreview('quoteStampPreviewImg', 'quoteStampPlaceholder', 'deleteQuoteStampBtn', settings.quotation_stamp);
                 updateBrandingPreview('invoiceStampPreviewImg', 'invoiceStampPlaceholder', 'deleteInvoiceStampBtn', settings.invoice_stamp);
 
+                // Free AI OCR Settings
+                const aiProvEl = document.getElementById('settingsAiProvider');
+                const aiKeyEl = document.getElementById('settingsAiApiKey');
+                const aiAutoEl = document.getElementById('settingsAiAutoAdd');
+                const aiBadgeEl = document.getElementById('settingsAiStatusBadge');
+                const aiHintEl = document.getElementById('settingsAiKeyHint');
+                if (aiProvEl && settings.ai_provider) aiProvEl.value = settings.ai_provider;
+                if (aiAutoEl) aiAutoEl.checked = settings.ai_auto_add_services !== 'false';
+                if (settings.ai_api_key_configured === 'true') {
+                    if (aiBadgeEl) {
+                        aiBadgeEl.textContent = `متصل (${(settings.ai_provider || 'gemini').toUpperCase()}) ✓`;
+                        aiBadgeEl.style.background = '#dcfce7';
+                        aiBadgeEl.style.color = '#166534';
+                    }
+                    if (aiKeyEl) aiKeyEl.placeholder = `محفوظ حالياً (${settings.ai_api_key_masked}) - الصق مفتاحاً جديداً للتغيير`;
+                    if (aiHintEl) aiHintEl.textContent = `المفتاح الحالي مفعل (${settings.ai_api_key_masked}). اترك الحقل فارغاً للاحتفاظ به.`;
+                }
+
                 const res2 = await fetch('/api/terms');
                 const terms = await res2.json();
                 renderTerms(terms.map(t => t.term));
@@ -2160,6 +2227,54 @@ export const AtenzaApi = {
             renderTerms(currentTerms);
         }
 
+        async function testAndSaveAiSettings() {
+            const prov = document.getElementById('settingsAiProvider')?.value || 'gemini';
+            const keyInput = document.getElementById('settingsAiApiKey');
+            const autoAdd = document.getElementById('settingsAiAutoAdd')?.checked !== false;
+            const btn = document.getElementById('btnTestSaveAiSettings');
+            const badge = document.getElementById('settingsAiStatusBadge');
+
+            const rawKey = (keyInput?.value || '').trim() || '__KEEP__';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الاختبار والحفظ...';
+            }
+
+            try {
+                const res = await fetch('/api/ai/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        provider: prov,
+                        api_key: rawKey,
+                        auto_add_services: autoAdd
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showToast(data.message, 'success');
+                    if (keyInput) {
+                        keyInput.value = '';
+                        keyInput.placeholder = `محفوظ حالياً (${data.masked_key}) - الصق مفتاحاً جديداً للتغيير`;
+                    }
+                    if (badge) {
+                        badge.textContent = `متصل (${(data.provider || prov).toUpperCase()}) ✓`;
+                        badge.style.background = '#dcfce7';
+                        badge.style.color = '#166534';
+                    }
+                } else {
+                    showToast(data.message || 'فشل اختبار مفتاح الذكاء الاصطناعي', 'error');
+                }
+            } catch (e) {
+                showToast('تعذر الاتصال بالسيرفر: ' + e.message, 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-plug-circle-check"></i> اختبار وحفظ مفتاح الذكاء الاصطناعي';
+                }
+            }
+        }
+
         // ==========================
         // Save All Settings
         // ==========================
@@ -2176,7 +2291,10 @@ export const AtenzaApi = {
                 geofence_radius_meters: document.getElementById('geofenceRadius').value.trim() || '500',
                 geofence_enabled: document.getElementById('geofenceEnabled').checked ? 'true' : 'false',
                 mobile_api_enabled: document.getElementById('mobileApiEnabled') ? (document.getElementById('mobileApiEnabled').checked ? 'true' : 'false') : 'true',
-                mobile_api_key: document.getElementById('mobileApiKey') ? document.getElementById('mobileApiKey').value.trim() : ''
+                mobile_api_key: document.getElementById('mobileApiKey') ? document.getElementById('mobileApiKey').value.trim() : '',
+                ai_provider: document.getElementById('settingsAiProvider') ? document.getElementById('settingsAiProvider').value : 'gemini',
+                ai_auto_add_services: document.getElementById('settingsAiAutoAdd') ? (document.getElementById('settingsAiAutoAdd').checked ? 'true' : 'false') : 'true',
+                ai_api_key: (document.getElementById('settingsAiApiKey') && document.getElementById('settingsAiApiKey').value.trim()) ? document.getElementById('settingsAiApiKey').value.trim() : '__KEEP__'
             };
 
             try {

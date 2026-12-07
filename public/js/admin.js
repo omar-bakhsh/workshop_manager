@@ -535,7 +535,7 @@ function openEditModal(empId) {
     document.getElementById('editEmpTarget').value = emp.target || emp.target_amount || 0;
     document.getElementById('editEmpBaseSalary').value = emp.base_salary || 0;
     document.getElementById('editEmpUsername').value = emp.username || '';
-    document.getElementById('editEmpPassword').value = emp.password || '1234';
+    document.getElementById('editEmpPassword').value = '';
     
     if(document.getElementById('editEmpBank')) {
         document.getElementById('editEmpBank').value = emp.bank_name || (banks[0]?.name || 'كاش');
@@ -577,15 +577,18 @@ async function handleAddEmployee(e) {
 async function handleEditEmployee(e) {
     e.preventDefault();
     const id = document.getElementById('editEmpId').value;
+    const rawPassword = document.getElementById('editEmpPassword').value.trim();
     const payload = {
         name: document.getElementById('editEmpName').value.trim(),
         section_id: document.getElementById('editEmpSection').value,
         base_salary: parseFloat(document.getElementById('editEmpBaseSalary').value) || 0,
         target: parseFloat(document.getElementById('editEmpTarget').value) || 0,
         bank_name: document.getElementById('editEmpBank').value,
-        username: document.getElementById('editEmpUsername').value.trim() || undefined,
-        password: document.getElementById('editEmpPassword').value || undefined
+        username: document.getElementById('editEmpUsername').value.trim() || undefined
     };
+    if (rawPassword) {
+        payload.password = rawPassword;
+    }
 
     try {
         const res = await fetch(`/api/employees/${id}`, { 
@@ -788,7 +791,7 @@ async function loadAttendanceReport(type = 'range') {
             const hourlyRate = salary > 0 ? (salary / 240) : 0;
             
             const delayDeduction = (delayMin / 60) * hourlyRate;
-            const overtimeBonus = (overtimeMin / 60) * hourlyRate;
+            const overtimeBonus = (overtimeMin / 60) * hourlyRate * 1.5;
             const netFinancial = overtimeBonus - delayDeduction;
 
             totalDelayDeduction += delayDeduction;
@@ -918,7 +921,7 @@ function exportAttendanceToExcel() {
         const salary = parseFloat(row.base_salary) || 0;
         const hourlyRate = salary > 0 ? (salary / 240) : 0;
         const delayDeduction = (delayMin / 60) * hourlyRate;
-        const overtimeBonus = (overtimeMin / 60) * hourlyRate;
+        const overtimeBonus = (overtimeMin / 60) * hourlyRate * 1.5;
         const netImpact = overtimeBonus - delayDeduction;
 
         return {
@@ -981,7 +984,7 @@ function printAttendanceReport() {
         const salary = parseFloat(row.base_salary) || 0;
         const hourlyRate = salary > 0 ? (salary / 240) : 0;
         const delayDeduction = (delayMin / 60) * hourlyRate;
-        const overtimeBonus = (overtimeMin / 60) * hourlyRate;
+        const overtimeBonus = (overtimeMin / 60) * hourlyRate * 1.5;
         const netImpact = overtimeBonus - delayDeduction;
 
         totalDelayMin += delayMin;

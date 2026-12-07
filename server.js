@@ -100,7 +100,8 @@ app.use((req, res, next) => {
 // 🧩 الإعدادات العامة
 // ==========================
 app.use(cors());
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: '25mb' }));
+app.use(bodyParser.urlencoded({ limit: '25mb', extended: true }));
 app.use(express.static(path.join(__dirname, '.')));
 app.use('/public', express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -176,6 +177,10 @@ app.post(['/api/admin/sync-seed-data', '/api/backup/sync-seed'], async (req, res
 // ==========================
 // 🔐 مصادقة المستخدمين
 // ==========================
+function isBcryptHash(val) {
+    return typeof val === 'string' && /^\$2[aby]\$\d{2}\$.{53}$/.test(val.trim());
+}
+
 app.post('/api/login', async (req, res) => {
     const { username, password } = req.body;
     if (!username || !password) {
@@ -198,7 +203,7 @@ app.post('/api/login', async (req, res) => {
         if (user) {
             let passwordMatch = false;
             // التحقق إما عبر bcrypt أو النص الصريح (للتوافق الرجعي التلقائي الفوري)
-            if (user.password && (user.password.startsWith('$2a$') || user.password.startsWith('$2b$'))) {
+            if (isBcryptHash(user.password)) {
                 passwordMatch = bcrypt.compareSync(String(password).trim(), user.password);
             } else if (user.password === String(password).trim()) {
                 passwordMatch = true;
@@ -363,10 +368,11 @@ app.put('/api/employees/:id', async (req, res) => {
                 cleanUsername = userCheck.username;
             }
 
-            // كلمة المرور: إذا تم إدخال كلمة مرور جديدة يتم تشفيرها، وإلا يتم الحفاظ على السابقة
+            // كلمة المرور: إذا تم إدخال كلمة مرور جديدة صالحة (وليست هاش bcrypt سابقاً) يتم تشفيرها، وإلا يتم الحفاظ على السابقة
             let finalPassword = userCheck.password || bcrypt.hashSync('1234', 10);
-            if (password && String(password).trim()) {
-                finalPassword = bcrypt.hashSync(String(password).trim(), 10);
+            const rawNewPass = (password !== undefined && password !== null) ? String(password).trim() : '';
+            if (rawNewPass && !isBcryptHash(rawNewPass)) {
+                finalPassword = bcrypt.hashSync(rawNewPass, 10);
             }
 
             await dbRun(`UPDATE users SET username = ?, password = ? WHERE id = ?`, [cleanUsername, finalPassword, userCheck.id]);
@@ -384,7 +390,8 @@ app.put('/api/employees/:id', async (req, res) => {
                 counter++;
             }
 
-            const rawPassword = (password && String(password).trim()) ? String(password).trim() : '1234';
+            const rawPasswordInput = (password !== undefined && password !== null) ? String(password).trim() : '';
+            const rawPassword = (rawPasswordInput && !isBcryptHash(rawPasswordInput)) ? rawPasswordInput : '1234';
             const finalPassword = bcrypt.hashSync(rawPassword, 10);
 
             await dbRun(
@@ -641,13 +648,14 @@ app.get('/api/employees', async (req, res) => {
                 e.is_active,
                 s.name AS section_name,
                 u.username,
-                u.password,
+                COALESCE(u.has_password, 0) AS has_password,
                 (SELECT COALESCE(SUM(income), 0) FROM entries WHERE employee_id = e.id) AS total_income,
                 (SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE employee_id = e.id AND status = 'approved') AS total_withdrawal
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
             LEFT JOIN (
-                SELECT employee_id, MIN(username) AS username, MIN(password) AS password 
+                SELECT employee_id, MIN(username) AS username,
+                       MAX(CASE WHEN password IS NOT NULL AND password != '' THEN 1 ELSE 0 END) AS has_password
                 FROM users 
                 WHERE employee_id IS NOT NULL 
                 GROUP BY employee_id
@@ -794,8 +802,9 @@ async function handleSmartEmployeeImport(filePath) {
                      WHERE id = ?`,
                     [section_id, base_salary, base_salary, target, target, bank_name, existingEmp.id]
                 );
-                if (password) {
-                    await dbRun("UPDATE users SET password = ? WHERE employee_id = ?", [password, existingEmp.id]);
+                if (password && !isBcryptHash(password)) {
+                    const hashedPass = bcrypt.hashSync(password, 10);
+                    await dbRun("UPDATE users SET password = ? WHERE employee_id = ?", [hashedPass, existingEmp.id]);
                 }
                 updatedCount++;
             } else {
@@ -811,6 +820,7 @@ async function handleSmartEmployeeImport(filePath) {
                 }
                 existingUsernames.add(username.toLowerCase());
                 if (!password) password = '1234';
+                const hashedPass = isBcryptHash(password) ? password : bcrypt.hashSync(password, 10);
 
                 const empResult = await dbRun(
                     `INSERT INTO employees (name, section_id, target, base_salary, target_amount, hide_income, bank_name, is_active, last_sync_at)
@@ -821,7 +831,7 @@ async function handleSmartEmployeeImport(filePath) {
                 if (empId) {
                     await dbRun(
                         `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`,
-                        [empId, username, password]
+                        [empId, username, hashedPass]
                     );
                     const newEmp = { id: empId, name };
                     existingNamesMap.set(cleanName, newEmp);
@@ -930,9 +940,10 @@ async function handleSmartEmployeeImport(filePath) {
                 );
                 const empId = empResult.insertId || empResult.lastID;
                 if (empId) {
+                    const defaultHashed = bcrypt.hashSync('1234', 10);
                     await dbRun(
-                        `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, '1234', 'employee')`,
-                        [empId, username]
+                        `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`,
+                        [empId, username, defaultHashed]
                     );
                     const newEmp = { id: empId, name: rawName };
                     existingNamesMap.set(cleanName, newEmp);
@@ -2184,6 +2195,15 @@ app.get('/api/settings', async (req, res) => {
         const settings = await dbAll(`SELECT * FROM settings`);
         const settingsObj = {};
         settings.forEach(s => settingsObj[s.key] = s.value);
+        if (settingsObj.ai_api_key) {
+            const rawK = String(settingsObj.ai_api_key).trim();
+            settingsObj.ai_api_key_configured = 'true';
+            settingsObj.ai_api_key_masked = rawK.length > 8 ? (rawK.slice(0, 6) + '••••••••' + rawK.slice(-4)) : '****';
+            delete settingsObj.ai_api_key;
+        } else {
+            settingsObj.ai_api_key_configured = 'false';
+            settingsObj.ai_api_key_masked = '';
+        }
         res.json(settingsObj);
     } catch (error) {
         res.status(500).json({ message: 'Error fetching settings' });
@@ -2193,9 +2213,14 @@ app.get('/api/settings', async (req, res) => {
 app.post('/api/settings', async (req, res) => {
     try {
         if (req.body.key && req.body.value !== undefined) {
+            if (req.body.key === 'ai_api_key' && req.body.value === '__KEEP__') {
+                return res.json({ message: 'Settings updated successfully' });
+            }
             await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [req.body.key, String(req.body.value)]);
         } else if (typeof req.body === 'object' && req.body !== null) {
             for (const [key, value] of Object.entries(req.body)) {
+                if (key === 'ai_api_key' && (value === '__KEEP__' || value === '')) continue;
+                if (key === 'ai_api_key_configured' || key === 'ai_api_key_masked') continue;
                 if (value !== undefined && value !== null) {
                     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [key, String(value)]);
                 }
@@ -3893,6 +3918,12 @@ app.get('/api/clients/export', async (req, res) => {
 // ==========================
 const { router: hrRouter } = require('./server_parts/hr');
 app.use('/api', hrRouter);
+
+// ==========================
+// 🤖 مساعد الذكاء الاصطناعي المجاني (قراءة الاستمارة + تحليل الكشوفات اليدوية)
+// ==========================
+const aiAssistantRouter = require('./server_parts/ai_assistant');
+app.use('/api/ai', aiAssistantRouter);
 
 // ==========================
 // 🧩 تشغيل السيرفر

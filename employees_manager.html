@@ -1131,16 +1131,17 @@
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label><i class="fa-solid fa-at"></i> اسم المستخدم (الدخول)</label>
-                        <input type="text" id="empFormUsername" placeholder="mohammed">
+                        <input type="text" id="empFormUsername" placeholder="mohammed" autocomplete="off">
                     </div>
                     <div class="form-group">
                         <label><i class="fa-solid fa-lock"></i> رمز الدخول / كلمة المرور</label>
                         <div style="position:relative; display:flex; align-items:center;">
-                            <input type="text" id="empFormPassword" placeholder="مثال: 1234" style="padding-left:36px;">
+                            <input type="text" id="empFormPassword" placeholder="مثال: 1234" autocomplete="new-password" style="padding-left:36px;">
                             <button type="button" onclick="const p=document.getElementById('empFormPassword'); p.type = p.type==='password'?'text':'password';" style="position:absolute; left:8px; background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:6px; font-size:14px;" title="إظهار / إخفاء">
                                 <i class="fa-solid fa-eye"></i>
                             </button>
                         </div>
+                        <small id="empFormPasswordHint" style="display:none; color:var(--text-muted); font-size:11.5px; margin-top:4px;">اتركه فارغاً للإبقاء على رمز الدخول الحالي بدون تغيير (الرمز محفوظ ومشفّر بأمان).</small>
                     </div>
                 </div>
 
@@ -1484,8 +1485,8 @@
                                     <div class="emp-name-text">${emp.name}</div>
                                     <div class="emp-user-text" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
                                         <span>@${emp.username || 'بدون حساب'}</span>
-                                        <span class="badge-pill" style="background:#eef2ff; color:#4f46e5; font-size:11px; font-weight:700; padding:1px 6px; border:1px solid #c7d2fe;" title="رمز الدخول">
-                                            <i class="fa-solid fa-key" style="font-size:9px;"></i> ${emp.password || '1234'}
+                                        <span class="badge-pill" style="background:#eef2ff; color:#4f46e5; font-size:11px; font-weight:700; padding:1px 6px; border:1px solid #c7d2fe;" title="رمز الدخول محفوظ ومشفّر — يمكنك تغييره من زر التعديل">
+                                            <i class="fa-solid fa-lock" style="font-size:9px;"></i> ${emp.has_password ? '••••••' : 'غير معيّن'}
                                         </span>
                                     </div>
                                 </div>
@@ -1566,7 +1567,11 @@
             document.getElementById('employeeForm').reset();
             document.getElementById('empFormSalary').value = 0;
             document.getElementById('empFormTarget').value = 0;
-            document.getElementById('empFormPassword').value = '1234';
+            const passInput = document.getElementById('empFormPassword');
+            passInput.value = '1234';
+            passInput.placeholder = 'مثال: 1234';
+            const passHint = document.getElementById('empFormPasswordHint');
+            if (passHint) passHint.style.display = 'none';
             openModal('employeeModal');
         }
 
@@ -1581,7 +1586,11 @@
             document.getElementById('empFormSalary').value = emp.base_salary || 0;
             document.getElementById('empFormTarget').value = emp.target || 0;
             document.getElementById('empFormUsername').value = emp.username || '';
-            document.getElementById('empFormPassword').value = emp.password || '1234';
+            const passInput = document.getElementById('empFormPassword');
+            passInput.value = '';
+            passInput.placeholder = 'اتركه فارغاً للإبقاء على الرمز الحالي';
+            const passHint = document.getElementById('empFormPasswordHint');
+            if (passHint) passHint.style.display = 'block';
             document.getElementById('empFormBank').value = emp.bank_name || (allBanks[0]?.name || 'كاش');
             
             openModal('employeeModal');
@@ -1590,18 +1599,23 @@
         async function handleEmployeeSubmit(e) {
             e.preventDefault();
             const id = document.getElementById('empFormId').value;
+            const isEdit = !!id;
+            const rawPassword = document.getElementById('empFormPassword').value.trim();
             const payload = {
                 name: document.getElementById('empFormName').value.trim(),
                 section_id: document.getElementById('empFormSection').value,
                 base_salary: Number(document.getElementById('empFormSalary').value) || 0,
                 target: Number(document.getElementById('empFormTarget').value) || 0,
                 username: document.getElementById('empFormUsername').value.trim(),
-                password: document.getElementById('empFormPassword').value.trim(),
                 bank_name: document.getElementById('empFormBank').value,
                 is_active: 1
             };
+            if (rawPassword) {
+                payload.password = rawPassword;
+            } else if (!isEdit) {
+                payload.password = '1234';
+            }
 
-            const isEdit = !!id;
             const url = isEdit ? `/api/employees/${id}` : '/api/employees';
             const method = isEdit ? 'PUT' : 'POST';
 

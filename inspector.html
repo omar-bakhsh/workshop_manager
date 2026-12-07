@@ -1170,6 +1170,315 @@
             border: 1px solid #dbeafe;
         }
 
+        /* --- Smart AI Istimara & Inspection Intake Panel --- */
+        .ai-intake-card {
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .ai-intake-card.collapsed .ai-intake-body {
+            display: none;
+        }
+
+        .ai-intake-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ai-intake-card:not(.collapsed) .ai-intake-header {
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .ai-intake-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0f172a;
+            flex-wrap: wrap;
+        }
+
+        .ai-kbd-hint {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-family: 'IBM Plex Mono', monospace, sans-serif;
+        }
+
+        .ai-status-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+
+        .ai-status-btn.connected {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #065f46;
+        }
+
+        .ai-status-btn.needs-key {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+
+        .ai-intake-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 820px) {
+            .ai-intake-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .ai-dropzone {
+            border: 1.5px dashed #94a3b8;
+            border-radius: 10px;
+            background: #f8fafc;
+            padding: 12px;
+            transition: background-color 150ms ease, border-color 150ms ease;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .ai-dropzone:hover,
+        .ai-dropzone:focus-within {
+            border-color: #1d4ed8;
+            background: #f0f7ff;
+        }
+
+        .ai-dropzone.drag-active {
+            border-color: #16a34a;
+            border-style: solid;
+            background: #ecfdf5;
+        }
+
+        .ai-dropzone.is-loading {
+            pointer-events: none;
+            opacity: 0.85;
+            border-color: #1d4ed8;
+            background: #eff6ff;
+        }
+
+        .ai-zone-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .ai-zone-label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .ai-zone-sub {
+            font-size: 11.5px;
+            color: #475569;
+            line-height: 1.45;
+        }
+
+        .ai-upload-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-ai-small {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #1e293b;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+
+        .btn-ai-small:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .btn-ai-primary {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #ffffff;
+        }
+
+        .btn-ai-primary:hover {
+            background: #1e40af;
+            border-color: #1e40af;
+        }
+
+        .ai-paste-textarea {
+            width: 100%;
+            min-height: 62px;
+            max-height: 140px;
+            resize: vertical;
+            padding: 8px 10px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #0f172a;
+            background: #ffffff;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .ai-paste-textarea:focus {
+            border-color: #1d4ed8;
+        }
+
+        .ai-preview-strip {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 11.5px;
+            color: #334155;
+        }
+
+        .ai-preview-strip.visible {
+            display: flex;
+        }
+
+        .ai-preview-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 6px;
+            object-fit: cover;
+            border: 1px solid #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .ai-result-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .ai-chip {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .ai-chip.new-item {
+            background: #eff6ff;
+            color: #1e40af;
+            border-color: #bfdbfe;
+        }
+
+        .ai-row-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-top: 2px;
+        }
+
+        .ai-row-tag.matched {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .ai-row-tag.new-added {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* Full-page drag overlay */
+        .ai-global-drop-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99990;
+            background: rgba(15, 23, 42, 0.72);
+            padding: 24px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ai-global-drop-overlay.active {
+            display: flex;
+        }
+
+        .ai-global-drop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            max-width: 860px;
+            width: 100%;
+        }
+
+        .ai-global-drop-target {
+            background: #ffffff;
+            border: 2.5px dashed #1d4ed8;
+            border-radius: 16px;
+            padding: 28px 20px;
+            text-align: center;
+            color: #0f172a;
+            transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease;
+        }
+
+        .ai-global-drop-target.hover {
+            background: #ecfdf5;
+            border-color: #16a34a;
+            border-style: solid;
+            transform: scale(1.02);
+        }
+
     </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -1252,6 +1561,110 @@
                 <div class="search-box-top">
                     <input type="text" id="searchInput" placeholder="🔍 بحث برقم الكشف، الجوال، اللوحة..." onkeypress="if(event.key==='Enter') searchInspections()">
                     <button class="btn-action-top btn-primary-top" onclick="searchInspections()">بحث</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Smart AI Istimara & Handwritten Inspection Intake Card -->
+        <div class="ai-intake-card no-print" id="aiSmartIntakeCard">
+            <div class="ai-intake-header">
+                <div class="ai-intake-title">
+                    <span style="width:28px; height:28px; border-radius:7px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; display:inline-flex; align-items:center; justify-content:center;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </span>
+                    <span>المساعد الذكي: قراءة الاستمارة وتحليل الكشف اليدوي تلقائياً</span>
+                    <span class="ai-kbd-hint" title="اضغط Ctrl+V في أي مكان بالصفحة للصق صورة استمارة أو كشف يدوي مباشرة">Ctrl + V أو سحب وإفلات</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="aiConnectionBadgeBtn" class="ai-status-btn" onclick="openAiConfigModal()" title="إعداد مفتاح الذكاء الاصطناعي المجاني">
+                        <i class="fa-solid fa-plug"></i>
+                        <span id="aiConnectionBadgeText">فحص حالة الذكاء الاصطناعي...</span>
+                    </button>
+                    <button type="button" class="btn-toggle-shortcuts" onclick="toggleAiIntakeSection()" style="border-color:#cbd5e1; color:#334155;">
+                        <i id="toggleAiIntakeIcon" class="fa-solid fa-chevron-up" style="font-size:11px;"></i>
+                        <span id="toggleAiIntakeText">طي المساعد</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="ai-intake-body">
+                <div class="ai-intake-grid">
+                    <!-- 1. Vehicle Registration (Istimara) Drop/Paste Zone -->
+                    <div class="ai-dropzone" id="istimaraDropZone" tabindex="0" data-ai-zone="istimara" title="اضغط هنا ثم Ctrl+V للصق صورة الاستمارة، أو اسحب الصورة وأفلتها هنا">
+                        <div>
+                            <div class="ai-zone-head">
+                                <div class="ai-zone-label">
+                                    <i class="fa-solid fa-id-card" style="color:#1d4ed8;"></i>
+                                    <span>1. صورة رخصة السير (الاستمارة)</span>
+                                </div>
+                                <div class="ai-upload-actions">
+                                    <input type="file" id="istimaraFileInput" accept="image/*" style="display:none;" data-ignore-dirty="1" onchange="handleAiFileInput(this, 'istimara')">
+                                    <button type="button" class="btn-ai-small btn-ai-primary" onclick="document.getElementById('istimaraFileInput').click()">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <span>رفع / تصوير الاستمارة</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="ai-zone-sub" style="margin:6px 0 0;">
+                                اسحب صورة الاستمارة (البطاقة أو أبشر) وأفلتها هنا أو اضغط <b>Ctrl+V</b> لملء اسم المالك، رقم الهيكل (VIN)، اللوحة، نوع السيارة، الموديل، واللون تلقائياً.
+                            </p>
+                        </div>
+
+                        <div class="ai-preview-strip" id="istimaraPreviewStrip">
+                            <img id="istimaraPreviewImg" class="ai-preview-thumb" src="" alt="الاستمارة">
+                            <div style="flex:1; min-width:0;">
+                                <div id="istimaraStatusMsg" style="font-weight:700; color:#0f172a; margin-bottom:3px;">تم استلام صورة الاستمارة</div>
+                                <div id="istimaraChipsWrap" class="ai-result-chips"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Handwritten / Text Inspection Sheet Drop/Paste Zone -->
+                    <div class="ai-dropzone" id="inspectionPasteZone" data-ai-zone="inspection">
+                        <div>
+                            <div class="ai-zone-head" style="margin-bottom:6px;">
+                                <div class="ai-zone-label">
+                                    <i class="fa-solid fa-file-signature" style="color:#059669;"></i>
+                                    <span>2. صورة الكشف اليدوي أو لصق نص الكشف</span>
+                                </div>
+                                <div class="ai-upload-actions">
+                                    <input type="file" id="inspectionSheetFileInput" accept="image/*" style="display:none;" data-ignore-dirty="1" onchange="handleAiFileInput(this, 'inspection')">
+                                    <button type="button" class="btn-ai-small" onclick="document.getElementById('inspectionSheetFileInput').click()" style="border-color:#86efac; background:#f0fdf4; color:#166534;">
+                                        <i class="fa-solid fa-camera"></i>
+                                        <span>رفع صورة الكشف اليدوي</span>
+                                    </button>
+                                    <button type="button" id="btnAnalyzeInspectionText" class="btn-ai-small btn-ai-primary" onclick="analyzePastedInspectionText()">
+                                        <i class="fa-solid fa-bolt"></i>
+                                        <span>تحليل النص وإدراج البنود</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <textarea id="inspectionRawTextInput" class="ai-paste-textarea" data-ignore-dirty="1" placeholder="الصق هنا نص الكشف أو اضغط Ctrl+V للصق صورة ورقة الكشف اليدوي مباشرة...&#10;مثال: تصفية كامل، مسامير توازن + جلد، جلدة عكس داخلي يسار، أقمشة كامل"></textarea>
+                        </div>
+
+                        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:11.5px; color:#334155;">
+                            <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+                                <input type="checkbox" id="aiAutoCatalogCheckbox" checked data-ignore-dirty="1" style="accent-color:#1d4ed8; width:15px; height:15px;">
+                                <span>إضافة الصيغ غير المسجلة تلقائياً لنظام الكشف والبنود</span>
+                            </label>
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:600;">
+                                <span>طريقة الإدراج:</span>
+                                <select id="aiInsertModeSelect" data-ignore-dirty="1" style="padding:2px 6px; border:1px solid #cbd5e1; border-radius:5px; font-size:11.5px; font-weight:600; background:#fff;">
+                                    <option value="append" selected>إضافة للبنود الحالية</option>
+                                    <option value="replace">مسح واستبدال الجدول</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="ai-preview-strip" id="inspectionPreviewStrip">
+                            <img id="inspectionPreviewImg" class="ai-preview-thumb" src="" alt="الكشف" style="display:none;">
+                            <div style="flex:1; min-width:0;">
+                                <div id="inspectionStatusMsg" style="font-weight:700; color:#0f172a; margin-bottom:3px;"></div>
+                                <div id="inspectionChipsWrap" class="ai-result-chips"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1480,6 +1893,74 @@
         </div>
     </div>
 
+    <!-- Global Drag & Drop Overlay (عند سحب صورة لأي مكان بالصفحة) -->
+    <div id="aiGlobalDropOverlay" class="ai-global-drop-overlay no-print">
+        <div class="ai-global-drop-grid">
+            <div class="ai-global-drop-target" data-drop-mode="istimara">
+                <div style="font-size:34px; color:#1d4ed8; margin-bottom:10px;"><i class="fa-solid fa-id-card"></i></div>
+                <div style="font-size:16px; font-weight:700; margin-bottom:4px;">إفلات كصورة استمارة (رخصة سير)</div>
+                <div style="font-size:12.5px; color:#475569;">تعبئة اسم العميل، الشاصي، اللوحة، نوع السيارة، الموديل واللون</div>
+            </div>
+            <div class="ai-global-drop-target" data-drop-mode="inspection">
+                <div style="font-size:34px; color:#059669; margin-bottom:10px;"><i class="fa-solid fa-file-signature"></i></div>
+                <div style="font-size:16px; font-weight:700; margin-bottom:4px;">إفلات كصورة كشف فني يدوي</div>
+                <div style="font-size:12.5px; color:#475569;">تحليل خط اليد ومطابقة البنود والأسعار وإضافة الصيغ الجديدة</div>
+            </div>
+            <div class="ai-global-drop-target" data-drop-mode="auto">
+                <div style="font-size:34px; color:#d97706; margin-bottom:10px;"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div style="font-size:16px; font-weight:700; margin-bottom:4px;">تعرف تلقائي ذكي</div>
+                <div style="font-size:12.5px; color:#475569;">يكتشف نوع الصورة تلقائياً ويملأ البيانات أو البنود المناسبة</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Free AI Provider Quick Setup Modal -->
+    <div id="aiConfigModal" class="no-print" style="display:none; position:fixed; inset:0; z-index:99995; background:rgba(15,23,42,0.7); align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#ffffff; border-radius:16px; max-width:540px; width:100%; border:1.5px solid #e2e8f0; box-shadow:0 20px 40px rgba(0,0,0,0.25); padding:22px; direction:rtl;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid #e2e8f0;">
+                <h3 style="margin:0; font-size:17px; font-weight:700; color:#0f172a; display:flex; align-items:center; gap:8px;">
+                    <i class="fa-solid fa-robot" style="color:#1d4ed8;"></i>
+                    <span>ربط الذكاء الاصطناعي المجاني (استمارة + كشف يدوي)</span>
+                </h3>
+                <button type="button" onclick="closeAiConfigModal()" style="background:none; border:none; font-size:18px; color:#64748b; cursor:pointer;">✕</button>
+            </div>
+
+            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:11px 13px; margin-bottom:14px; font-size:12.5px; color:#1e3a8a; line-height:1.65;">
+                <div style="font-weight:700; margin-bottom:4px;"><i class="fa-solid fa-star" style="color:#d97706;"></i> الاقتراح الموصى به (مجاني 100% ويدعم خط اليد العربي بامتياز):</div>
+                <div>1. افتح منصة قوقل المجانية: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#1d4ed8; font-weight:700; text-decoration:underline;">Google AI Studio (الحصول على مفتاح Gemini مجاناً)</a></div>
+                <div>2. اضغط <b>Create API Key</b> وانسخ المفتاح (مجاني بدون بطاقة بنكية ويكفي لمئات الكشوفات يومياً).</div>
+                <div>3. الصق المفتاح بالأسفل واضغط <b>اختبار وحفظ المفتاح</b>.</div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                    <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:5px;">مزود الذكاء الاصطناعي المجاني:</label>
+                    <select id="aiProviderModalSelect" data-ignore-dirty="1" onchange="updateAiModalProviderHint()" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:600; font-family:inherit;">
+                        <option value="gemini" selected>Google Gemini Flash (مجاني - الأفضل للاستمارة وخط اليد العربي)</option>
+                        <option value="groq">Groq Llama 4 Vision (مجاني وسريع جداً - console.groq.com)</option>
+                        <option value="openrouter">OpenRouter Free Vision Models (مجاني - openrouter.ai)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:5px;">مفتاح الـ API المجاني (API Key):</label>
+                    <input type="password" id="aiApiKeyModalInput" data-ignore-dirty="1" dir="ltr" placeholder="AIzaSy..." style="width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:13.5px; font-family:monospace; box-sizing:border-box;">
+                    <small id="aiModalKeyHint" style="display:block; margin-top:4px; font-size:11.5px; color:#64748b;">يُحفظ المفتاح بأمان في قاعدة بيانات السيرفر ليعمل لدى جميع أجهزة الاستقبال والكشف.</small>
+                </div>
+
+                <div id="aiModalFeedbackBox" style="display:none; padding:9px 12px; border-radius:8px; font-size:12.5px; font-weight:600;"></div>
+
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                    <button type="button" onclick="closeAiConfigModal()" class="btn-ai-small" style="padding:9px 16px;">إغلاق</button>
+                    <button type="button" id="btnSaveAiModalKey" onclick="saveAndTestAiConfigFromModal()" class="btn-ai-small btn-ai-primary" style="padding:9px 18px;">
+                        <i class="fa-solid fa-plug-circle-check"></i>
+                        <span>اختبار وحفظ المفتاح</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Unsaved Changes Warning Modal (تنبيه التعديلات غير المحفوظة) -->
     <div id="unsavedChangesModal" class="no-print" style="display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, 0.72);  align-items: center; justify-content: center; padding: 18px;">
         <div class="unsaved-modal-card" style="background: #ffffff; border-radius: 20px; max-width: 480px; width: 100%; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border: 1.5px solid #e2e8f0; overflow: hidden; text-align: center; direction: rtl; padding: 26px 22px;">
@@ -1599,7 +2080,7 @@
 
         function initUnsavedChangesTracker() {
             const markDirty = (e) => {
-                if (e && e.target && e.target.id === 'searchInput') return;
+                if (e && e.target && (e.target.id === 'searchInput' || e.target.getAttribute('data-ignore-dirty') === '1')) return;
                 isFormDirty = true;
             };
 
@@ -1931,6 +2412,7 @@
             generateRows(30); // Default to 30 clean rows
             setupEnterNavigation();
             await loadBundles();
+            initAiSmartAssistant();
 
             const urlParams = new URLSearchParams(window.location.search);
             const id = urlParams.get('id');
@@ -3738,6 +4220,720 @@
             if (typeof showSuccess === 'function') {
                 showSuccess(`تم اختيار العميل "${client.name}" وملء بياناته بنجاح`);
             }
+        }
+
+        // ==========================================
+        // 🤖 نظام الذكاء الاصطناعي المجاني (قراءة الاستمارة + تحليل الكشف اليدوي)
+        // ==========================================
+        let aiStatusState = { configured: false, provider: 'gemini', masked_key: '' };
+        let activeAiHoverZone = null;
+        let pendingAiRetryPayload = null;
+
+        async function refreshAiStatusBadge() {
+            const btn = document.getElementById('aiConnectionBadgeBtn');
+            const txt = document.getElementById('aiConnectionBadgeText');
+            const autoCb = document.getElementById('aiAutoCatalogCheckbox');
+            if (!btn || !txt) return;
+
+            try {
+                const res = await fetch('/api/ai/status');
+                if (!res.ok) throw new Error('status error');
+                aiStatusState = await res.json();
+
+                if (autoCb && aiStatusState.auto_add_services !== undefined) {
+                    autoCb.checked = Boolean(aiStatusState.auto_add_services);
+                }
+
+                if (aiStatusState.configured) {
+                    const pName = (aiStatusState.provider || 'gemini').toUpperCase();
+                    btn.className = 'ai-status-btn connected';
+                    txt.textContent = `متصل (${pName}) ✓`;
+                } else {
+                    btn.className = 'ai-status-btn needs-key';
+                    txt.textContent = 'ربط الذكاء الاصطناعي المجاني (إعداد سريع)';
+                }
+            } catch (e) {
+                btn.className = 'ai-status-btn needs-key';
+                txt.textContent = 'إعداد الذكاء الاصطناعي المجاني';
+            }
+        }
+
+        function toggleAiIntakeSection() {
+            const card = document.getElementById('aiSmartIntakeCard');
+            const icon = document.getElementById('toggleAiIntakeIcon');
+            const text = document.getElementById('toggleAiIntakeText');
+            if (!card) return;
+
+            const isCollapsed = card.classList.toggle('collapsed');
+            if (icon) icon.className = isCollapsed ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
+            if (text) text.textContent = isCollapsed ? 'عرض المساعد' : 'طي المساعد';
+            try { localStorage.setItem('ai_intake_collapsed', isCollapsed ? '1' : '0'); } catch (_) {}
+        }
+
+        function openAiConfigModal() {
+            const modal = document.getElementById('aiConfigModal');
+            if (!modal) return;
+            const sel = document.getElementById('aiProviderModalSelect');
+            const inp = document.getElementById('aiApiKeyModalInput');
+            const fb = document.getElementById('aiModalFeedbackBox');
+            if (sel && aiStatusState.provider) sel.value = aiStatusState.provider;
+            if (inp) {
+                inp.value = '';
+                inp.placeholder = aiStatusState.masked_key
+                    ? `محفوظ حالياً (${aiStatusState.masked_key}) - الصق مفتاحاً جديداً للتغيير`
+                    : 'AIzaSy...';
+            }
+            if (fb) fb.style.display = 'none';
+            updateAiModalProviderHint();
+            modal.style.display = 'flex';
+        }
+
+        function closeAiConfigModal() {
+            const modal = document.getElementById('aiConfigModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function updateAiModalProviderHint() {
+            const sel = document.getElementById('aiProviderModalSelect');
+            const inp = document.getElementById('aiApiKeyModalInput');
+            const hint = document.getElementById('aiModalKeyHint');
+            if (!sel || !inp || !hint) return;
+
+            if (sel.value === 'gemini') {
+                if (!aiStatusState.masked_key) inp.placeholder = 'AIzaSy...';
+                hint.innerHTML = 'احصل على المفتاح المجاني من <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#1d4ed8; font-weight:700;">aistudio.google.com/apikey</a> (يبدأ بـ AIza).';
+            } else if (sel.value === 'groq') {
+                if (!aiStatusState.masked_key) inp.placeholder = 'gsk_...';
+                hint.innerHTML = 'احصل على المفتاح المجاني من <a href="https://console.groq.com/keys" target="_blank" style="color:#1d4ed8; font-weight:700;">console.groq.com/keys</a> (يبدأ بـ gsk_).';
+            } else {
+                if (!aiStatusState.masked_key) inp.placeholder = 'sk-or-v1-...';
+                hint.innerHTML = 'احصل على المفتاح المجاني من <a href="https://openrouter.ai/keys" target="_blank" style="color:#1d4ed8; font-weight:700;">openrouter.ai/keys</a> (يبدأ بـ sk-or-).';
+            }
+        }
+
+        async function saveAndTestAiConfigFromModal() {
+            const sel = document.getElementById('aiProviderModalSelect');
+            const inp = document.getElementById('aiApiKeyModalInput');
+            const btn = document.getElementById('btnSaveAiModalKey');
+            const fb = document.getElementById('aiModalFeedbackBox');
+            const autoCb = document.getElementById('aiAutoCatalogCheckbox');
+
+            const keyVal = (inp?.value || '').trim() || (aiStatusState.configured ? '__KEEP__' : '');
+            if (!keyVal) {
+                if (fb) {
+                    fb.style.display = 'block';
+                    fb.style.background = '#fee2e2';
+                    fb.style.color = '#b91c1c';
+                    fb.textContent = 'يرجى لصق مفتاح الـ API المجاني أولاً.';
+                }
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري الاختبار والحفظ...</span>';
+            }
+
+            try {
+                const res = await fetch('/api/ai/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        provider: sel?.value || 'gemini',
+                        api_key: keyVal,
+                        auto_add_services: autoCb ? autoCb.checked : true
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    if (fb) {
+                        fb.style.display = 'block';
+                        fb.style.background = '#dcfce7';
+                        fb.style.color = '#166534';
+                        fb.textContent = data.message;
+                    }
+                    await refreshAiStatusBadge();
+                    if (typeof showSuccess === 'function') showSuccess(data.message);
+
+                    setTimeout(async () => {
+                        closeAiConfigModal();
+                        if (pendingAiRetryPayload) {
+                            const retry = pendingAiRetryPayload;
+                            pendingAiRetryPayload = null;
+                            await executeAiAnalysis(retry);
+                        }
+                    }, 600);
+                } else {
+                    if (fb) {
+                        fb.style.display = 'block';
+                        fb.style.background = '#fee2e2';
+                        fb.style.color = '#b91c1c';
+                        fb.textContent = data.message || 'فشل الاتصال بالمفتاح المدخل';
+                    }
+                }
+            } catch (e) {
+                if (fb) {
+                    fb.style.display = 'block';
+                    fb.style.background = '#fee2e2';
+                    fb.style.color = '#b91c1c';
+                    fb.textContent = 'تعذر الاتصال بالسيرفر: ' + e.message;
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-plug-circle-check"></i> <span>اختبار وحفظ المفتاح</span>';
+                }
+            }
+        }
+
+        // ضغط الصورة في المتصفح لتسريع الرفع والتحليل (حد أقصى 1650px بجودة عالية)
+        function compressImageFileToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة'));
+                reader.onload = (ev) => {
+                    const dataUrl = ev.target.result;
+                    const img = new Image();
+                    img.onerror = () => resolve(dataUrl);
+                    img.onload = () => {
+                        try {
+                            const maxDim = 1650;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w <= maxDim && h <= maxDim && file.size <= 700 * 1024) {
+                                resolve(dataUrl);
+                                return;
+                            }
+                            if (w > h && w > maxDim) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else if (h >= w && h > maxDim) {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+                            resolve(canvas.toDataURL('image/jpeg', 0.86));
+                        } catch (_) {
+                            resolve(dataUrl);
+                        }
+                    };
+                    img.src = dataUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleAiFileInput(inputEl, mode) {
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            inputEl.value = '';
+            await processAiImageFile(file, mode);
+        }
+
+        async function processAiImageFile(file, mode = 'auto') {
+            if (!file || !file.type || !file.type.startsWith('image/')) {
+                if (typeof showWarning === 'function') showWarning('يرجى اختيار أو لصق ملف صورة صالح (JPG / PNG / WEBP)');
+                return;
+            }
+
+            // فتح قسم المساعد إذا كان مطوياً ليرى المستخدم المعاينة والحالة
+            const card = document.getElementById('aiSmartIntakeCard');
+            if (card && card.classList.contains('collapsed')) {
+                toggleAiIntakeSection();
+            }
+
+            const dataUrl = await compressImageFileToDataUrl(file);
+            await executeAiAnalysis({ mode, image_base64: dataUrl });
+        }
+
+        async function analyzePastedInspectionText() {
+            const ta = document.getElementById('inspectionRawTextInput');
+            const text = (ta?.value || '').trim();
+            if (!text) {
+                if (typeof showWarning === 'function') showWarning('يرجى لصق أو كتابة نص الكشف أولاً، أو الصق صورة الكشف بـ Ctrl+V');
+                if (ta) ta.focus();
+                return;
+            }
+            await executeAiAnalysis({ mode: 'inspection', text });
+        }
+
+        function setAiZoneLoadingState(mode, isLoading, previewDataUrl) {
+            const isIstimara = mode === 'istimara';
+            const zoneEl = document.getElementById(isIstimara ? 'istimaraDropZone' : 'inspectionPasteZone');
+            const stripEl = document.getElementById(isIstimara ? 'istimaraPreviewStrip' : 'inspectionPreviewStrip');
+            const imgEl = document.getElementById(isIstimara ? 'istimaraPreviewImg' : 'inspectionPreviewImg');
+            const msgEl = document.getElementById(isIstimara ? 'istimaraStatusMsg' : 'inspectionStatusMsg');
+            const chipsEl = document.getElementById(isIstimara ? 'istimaraChipsWrap' : 'inspectionChipsWrap');
+            const analyzeBtn = document.getElementById('btnAnalyzeInspectionText');
+
+            if (zoneEl) zoneEl.classList.toggle('is-loading', isLoading);
+            if (!isIstimara && analyzeBtn) {
+                analyzeBtn.disabled = isLoading;
+                analyzeBtn.innerHTML = isLoading
+                    ? '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري التحليل...</span>'
+                    : '<i class="fa-solid fa-bolt"></i> <span>تحليل النص وإدراج البنود</span>';
+            }
+
+            if (isLoading && stripEl && msgEl) {
+                stripEl.classList.add('visible');
+                if (imgEl) {
+                    if (previewDataUrl) {
+                        imgEl.src = previewDataUrl;
+                        imgEl.style.display = 'block';
+                    } else if (!isIstimara) {
+                        imgEl.style.display = 'none';
+                    }
+                }
+                msgEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color:#1d4ed8;"></i> جاري القراءة والتحليل بالذكاء الاصطناعي...';
+                if (chipsEl) chipsEl.innerHTML = '';
+            }
+        }
+
+        async function executeAiAnalysis({ mode = 'auto', image_base64 = '', text = '' }) {
+            const autoCb = document.getElementById('aiAutoCatalogCheckbox');
+            const auto_add_services = autoCb ? autoCb.checked : true;
+            const uiTargetMode = mode === 'istimara' ? 'istimara' : 'inspection';
+
+            setAiZoneLoadingState(uiTargetMode, true, image_base64);
+
+            try {
+                const res = await fetch('/api/ai/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mode,
+                        image_base64,
+                        text,
+                        auto_add_services
+                    })
+                });
+
+                const result = await res.json();
+
+                if (res.status === 402 || result.needs_api_key) {
+                    pendingAiRetryPayload = { mode, image_base64, text };
+                    const stripEl = document.getElementById(uiTargetMode === 'istimara' ? 'istimaraPreviewStrip' : 'inspectionPreviewStrip');
+                    const msgEl = document.getElementById(uiTargetMode === 'istimara' ? 'istimaraStatusMsg' : 'inspectionStatusMsg');
+                    if (stripEl) stripEl.classList.add('visible');
+                    if (msgEl) msgEl.textContent = 'بانتظار إدخال مفتاح الذكاء الاصطناعي المجاني للمتابعة تلقائياً...';
+                    if (typeof showInfo === 'function') showInfo(result.message || 'يرجى إعداد مفتاح Gemini المجاني أولاً');
+                    openAiConfigModal();
+                    return;
+                }
+
+                if (!res.ok || !result.success) {
+                    throw new Error(result.message || 'فشل تحليل البيانات');
+                }
+
+                await applyAiAnalysisToForm(result, image_base64);
+            } catch (err) {
+                console.error('AI Analysis Error:', err);
+                const msgEl = document.getElementById(uiTargetMode === 'istimara' ? 'istimaraStatusMsg' : 'inspectionStatusMsg');
+                if (msgEl) {
+                    msgEl.innerHTML = `<span style="color:#dc2626;"><i class="fa-solid fa-circle-exclamation"></i> ${escapeHtml(err.message)}</span>`;
+                }
+                if (typeof showError === 'function') showError(err.message);
+            } finally {
+                const z1 = document.getElementById('istimaraDropZone');
+                const z2 = document.getElementById('inspectionPasteZone');
+                if (z1) z1.classList.remove('is-loading');
+                if (z2) z2.classList.remove('is-loading');
+                const analyzeBtn = document.getElementById('btnAnalyzeInspectionText');
+                if (analyzeBtn) {
+                    analyzeBtn.disabled = false;
+                    analyzeBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> <span>تحليل النص وإدراج البنود</span>';
+                }
+            }
+        }
+
+        function flashFilledInput(el) {
+            if (!el) return;
+            const prevBg = el.style.backgroundColor;
+            const prevBorder = el.style.borderColor;
+            el.style.backgroundColor = '#ecfdf5';
+            el.style.borderColor = '#10b981';
+            setTimeout(() => {
+                el.style.backgroundColor = prevBg || '';
+                el.style.borderColor = prevBorder || '';
+            }, 1800);
+        }
+
+        async function applyAiAnalysisToForm(result, previewDataUrl) {
+            const v = result.vehicle || {};
+            const items = Array.isArray(result.items) ? result.items : [];
+            const detected = result.detected_type || 'auto';
+            const filledVehicleChips = [];
+
+            // 1. تعبئة حقول السيارة والعميل (من الاستمارة أو ترويسة ورقة الكشف)
+            const setFieldIfPresent = (id, val, label, overwrite = true) => {
+                if (!val) return;
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (!overwrite && el.value.trim()) return;
+                el.value = val;
+                flashFilledInput(el);
+                filledVehicleChips.push(label);
+            };
+
+            const isPrimaryIstimara = (detected === 'istimara' || detected === 'both');
+            setFieldIfPresent('custName', v.customer_name, `المالك: ${v.customer_name}`, isPrimaryIstimara);
+            setFieldIfPresent('custPhone', v.customer_phone, `الجوال: ${v.customer_phone}`, !document.getElementById('custPhone')?.value?.trim() || Boolean(v.customer_phone));
+            setFieldIfPresent('carType', v.car_type, `السيارة: ${v.car_type}`, isPrimaryIstimara);
+            setFieldIfPresent('carModel', v.car_model, `الموديل: ${v.car_model}`, isPrimaryIstimara);
+            setFieldIfPresent('carColor', v.car_color, `اللون: ${v.car_color}`, isPrimaryIstimara);
+            setFieldIfPresent('vin', v.vin, `الشاصي ✓`, isPrimaryIstimara);
+            setFieldIfPresent('odometer', v.odometer, `العداد: ${v.odometer}`, false);
+
+            if ((Array.isArray(v.plate_letters) && v.plate_letters.length > 0) || (Array.isArray(v.plate_numbers) && v.plate_numbers.length > 0)) {
+                const hasExistingPlate = Boolean(document.getElementById('pN1')?.value?.trim());
+                if (isPrimaryIstimara || !hasExistingPlate) {
+                    const pLIds = ['pL1', 'pL2', 'pL3'];
+                    const pNIds = ['pN1', 'pN2', 'pN3', 'pN4'];
+                    pLIds.forEach((id, idx) => {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.value = (v.plate_letters && v.plate_letters[idx]) ? v.plate_letters[idx] : '';
+                            if (el.value) flashFilledInput(el);
+                        }
+                    });
+                    pNIds.forEach((id, idx) => {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.value = (v.plate_numbers && v.plate_numbers[idx]) ? v.plate_numbers[idx] : '';
+                            if (el.value) flashFilledInput(el);
+                        }
+                    });
+                    filledVehicleChips.push(`اللوحة: ${v.plate_number}`);
+                }
+            }
+
+            if (filledVehicleChips.length > 0) {
+                isFormDirty = true;
+                const strip = document.getElementById('istimaraPreviewStrip');
+                const img = document.getElementById('istimaraPreviewImg');
+                const msg = document.getElementById('istimaraStatusMsg');
+                const chips = document.getElementById('istimaraChipsWrap');
+                if (strip) strip.classList.add('visible');
+                if (img) {
+                    if (previewDataUrl && isPrimaryIstimara) {
+                        img.src = previewDataUrl;
+                        img.style.display = 'block';
+                    } else if (!img.getAttribute('src')) {
+                        img.style.display = 'none';
+                    }
+                }
+                if (msg) {
+                    msg.innerHTML = `<span style="color:#15803d;"><i class="fa-solid fa-circle-check"></i> تم ملء بيانات المركبة والعميل (${filledVehicleChips.length} حقول)</span>`;
+                }
+                if (chips) {
+                    chips.innerHTML = filledVehicleChips.map(c => `<span class="ai-chip">${escapeHtml(c)}</span>`).join('');
+                }
+            }
+
+            // 2. إذا تمت إضافة صيغ بنود جديدة في قاعدة البيانات، نحدث دليل الخدمات المحلي فوراً
+            if (result.stats && result.stats.newly_added_to_catalog > 0) {
+                await fetchServices();
+                updateQuickServices();
+            }
+
+            // 3. إدراج بنود الكشف الفني في جدول التسعيرة / أمر العمل
+            if (items.length > 0) {
+                isFormDirty = true;
+                const insertMode = document.getElementById('aiInsertModeSelect')?.value || 'append';
+                if (insertMode === 'replace') {
+                    generateRows(Math.max(30, items.length + 5));
+                }
+
+                let matchedCount = 0;
+                let newCatalogCount = 0;
+
+                items.forEach(item => {
+                    let targetRow = null;
+                    const rows = document.querySelectorAll('#tableBody tr');
+                    for (const tr of rows) {
+                        const inp = tr.querySelector('.service-input');
+                        if (inp && !inp.value.trim()) {
+                            targetRow = tr;
+                            break;
+                        }
+                    }
+                    if (!targetRow) targetRow = addNewRow();
+
+                    const catSelect = targetRow.querySelector('.cat-select');
+                    const svcInput = targetRow.querySelector('.service-input');
+                    const qtyInput = targetRow.querySelector('.qty-input');
+                    const priceInput = targetRow.querySelector('.price-input');
+
+                    if (catSelect && item.category) {
+                        const hasOpt = Array.from(catSelect.options).some(o => o.value === item.category);
+                        if (!hasOpt) {
+                            const newOpt = document.createElement('option');
+                            newOpt.value = item.category;
+                            newOpt.textContent = item.category;
+                            catSelect.appendChild(newOpt);
+                        }
+                        catSelect.value = item.category;
+                    }
+
+                    if (svcInput) svcInput.value = item.service_description || '';
+                    if (qtyInput) qtyInput.value = item.quantity || 1;
+                    if (priceInput) priceInput.value = item.price !== undefined ? item.price : 0;
+
+                    // وسم بصري خفيف (لا يظهر في الطباعة) يوضح هل البند مطابق للنظام أم صيغة جديدة أُضيفت للنظام
+                    const oldTag = targetRow.querySelector('.ai-row-tag');
+                    if (oldTag) oldTag.remove();
+                    const tag = document.createElement('div');
+                    tag.className = 'ai-row-tag no-print ' + (item.match_status === 'existing' ? 'matched' : 'new-added');
+                    if (item.match_status === 'existing') {
+                        matchedCount++;
+                        tag.textContent = `✓ مطابق لبنود النظام (${item.price || 0} ﷼)`;
+                    } else {
+                        if (item.added_to_catalog) newCatalogCount++;
+                        tag.textContent = item.added_to_catalog
+                            ? '★ صيغة جديدة أُضيفت لدليل النظام (حدد السعر ليُحفظ تلقائياً)'
+                            : '★ صيغة مخصصة جديدة';
+                    }
+                    const svcCell = targetRow.querySelector('.service-container');
+                    if (svcCell) svcCell.appendChild(tag);
+
+                    // إذا كان البند جديداً وأُضيف لدليل الخدمات بسعر 0، فعند كتابة السعر لأول مرة نحفظه تلقائياً في دليل الخدمات!
+                    if (item.added_to_catalog && item.service_id && priceInput && (!item.price || Number(item.price) === 0)) {
+                        const syncNewPriceHandler = async () => {
+                            const enteredPrice = parseFloat(priceInput.value) || 0;
+                            if (enteredPrice > 0) {
+                                priceInput.removeEventListener('change', syncNewPriceHandler);
+                                try {
+                                    await fetch(`/api/services/${item.service_id}`, {
+                                        method: 'PUT',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            category: catSelect ? catSelect.value : item.category,
+                                            service_name: svcInput ? svcInput.value.trim() : item.service_description,
+                                            price: enteredPrice
+                                        })
+                                    });
+                                    tag.textContent = `✓ تم اعتماد السعر (${enteredPrice} ﷼) في دليل النظام`;
+                                    tag.className = 'ai-row-tag no-print matched';
+                                    fetchServices();
+                                } catch (_) {}
+                            }
+                        };
+                        priceInput.addEventListener('change', syncNewPriceHandler);
+                    }
+
+                    if (svcInput) calculateRow(svcInput);
+                    targetRow.style.backgroundColor = item.match_status === 'existing' ? '#dcfce7' : '#dbeafe';
+                    setTimeout(() => { targetRow.style.backgroundColor = ''; }, 2200);
+                });
+
+                const strip = document.getElementById('inspectionPreviewStrip');
+                const img = document.getElementById('inspectionPreviewImg');
+                const msg = document.getElementById('inspectionStatusMsg');
+                const chips = document.getElementById('inspectionChipsWrap');
+
+                if (strip) strip.classList.add('visible');
+                if (img) {
+                    if (previewDataUrl && detected !== 'istimara') {
+                        img.src = previewDataUrl;
+                        img.style.display = 'block';
+                    } else {
+                        img.style.display = 'none';
+                    }
+                }
+                if (msg) {
+                    msg.innerHTML = `<span style="color:#15803d;"><i class="fa-solid fa-circle-check"></i> تم إدراج ${items.length} بنود في الجدول بنجاح</span>`;
+                }
+                if (chips) {
+                    chips.innerHTML = `
+                        <span class="ai-chip">${matchedCount} بنود مطابقة للنظام</span>
+                        ${newCatalogCount > 0 ? `<span class="ai-chip new-item">+${newCatalogCount} صيغ جديدة أُضيفت للنظام</span>` : ''}
+                    `;
+                }
+            }
+
+            calculateTotals();
+            prepareOfficialQuotationSheet();
+            prepareJobOrderSheet();
+
+            if (filledVehicleChips.length > 0 && items.length > 0) {
+                if (typeof showSuccess === 'function') showSuccess(`تم ملء بيانات المركبة وإدراج ${items.length} بنود كشف بنجاح!`);
+            } else if (filledVehicleChips.length > 0) {
+                if (typeof showSuccess === 'function') showSuccess('تمت قراءة الاستمارة وتعبئة بيانات المركبة والعميل بنجاح!');
+            } else if (items.length > 0) {
+                const newNote = (result.stats?.newly_added_to_catalog > 0)
+                    ? ` (وإضافة ${result.stats.newly_added_to_catalog} صيغ جديدة للنظام)`
+                    : '';
+                if (typeof showSuccess === 'function') showSuccess(`تم تحليل الكشف وإدراج ${items.length} بنود بصيغة النظام${newNote}!`);
+            } else {
+                if (typeof showWarning === 'function') showWarning('لم يتم العثور على بيانات واضحة في الصورة/النص المرفق');
+            }
+        }
+
+        function initAiSmartAssistant() {
+            // استعادة حالة طي المساعد
+            try {
+                if (localStorage.getItem('ai_intake_collapsed') === '1') {
+                    const card = document.getElementById('aiSmartIntakeCard');
+                    const icon = document.getElementById('toggleAiIntakeIcon');
+                    const text = document.getElementById('toggleAiIntakeText');
+                    if (card) card.classList.add('collapsed');
+                    if (icon) icon.className = 'fa-solid fa-chevron-down';
+                    if (text) text.textContent = 'عرض المساعد';
+                }
+            } catch (_) {}
+
+            refreshAiStatusBadge();
+
+            // تتبع المنطقة النشطة لمعرفة نية المستخدم عند ضغط Ctrl+V
+            const istimaraZone = document.getElementById('istimaraDropZone');
+            const inspectionZone = document.getElementById('inspectionPasteZone');
+            const rawTextInput = document.getElementById('inspectionRawTextInput');
+
+            [
+                { el: istimaraZone, mode: 'istimara' },
+                { el: inspectionZone, mode: 'inspection' }
+            ].forEach(({ el, mode }) => {
+                if (!el) return;
+                el.addEventListener('mouseenter', () => { activeAiHoverZone = mode; });
+                el.addEventListener('mouseleave', () => { if (activeAiHoverZone === mode) activeAiHoverZone = null; });
+                el.addEventListener('focusin', () => { activeAiHoverZone = mode; });
+
+                // سحب وإفلات مباشر على الصندوق
+                el.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    el.classList.add('drag-active');
+                });
+                el.addEventListener('dragleave', (e) => {
+                    if (!el.contains(e.relatedTarget)) el.classList.remove('drag-active');
+                });
+                el.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    el.classList.remove('drag-active');
+                    hideGlobalDropOverlay();
+
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file && file.type.startsWith('image/')) {
+                        await processAiImageFile(file, mode);
+                    } else {
+                        const droppedText = e.dataTransfer?.getData('text/plain');
+                        if (droppedText && mode === 'inspection' && rawTextInput) {
+                            rawTextInput.value = droppedText;
+                            await analyzePastedInspectionText();
+                        }
+                    }
+                });
+            });
+
+            // دعم Ctrl+Enter داخل مربع نص الكشف للتحليل السريع
+            if (rawTextInput) {
+                rawTextInput.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                        e.preventDefault();
+                        analyzePastedInspectionText();
+                    }
+                });
+            }
+
+            // دعم اللصق الشامل (Ctrl + V) في أي مكان بصفحة التسعيرات أو أوامر العمل!
+            document.addEventListener('paste', async (e) => {
+                // إذا كانت نافذة إعداد المفتاح مفتوحة نترك اللصق لحقل المفتاح بشكل طبيعي
+                const cfgModal = document.getElementById('aiConfigModal');
+                if (cfgModal && cfgModal.style.display === 'flex') return;
+
+                const clipboardItems = Array.from(e.clipboardData?.items || []);
+                const imageItem = clipboardItems.find(it => it.type && it.type.startsWith('image/'));
+
+                if (imageItem) {
+                    e.preventDefault();
+                    const file = imageItem.getAsFile();
+                    if (!file) return;
+
+                    let targetMode = 'auto';
+                    if (activeAiHoverZone === 'istimara') targetMode = 'istimara';
+                    else if (activeAiHoverZone === 'inspection' || document.activeElement === rawTextInput) targetMode = 'inspection';
+                    else if (document.activeElement && document.activeElement.closest('.form-grid')) targetMode = 'istimara';
+                    else if (document.activeElement && document.activeElement.closest('.table-wrapper')) targetMode = 'inspection';
+
+                    await processAiImageFile(file, targetMode);
+                    return;
+                }
+
+                // إذا لصق المستخدم نص كشف متعدد الأسطر وهو غير واقف داخل حقل إدخال آخر
+                const pastedText = e.clipboardData?.getData('text/plain') || '';
+                const activeTag = document.activeElement?.tagName;
+                const isTypingInInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable;
+
+                if (!isTypingInInput && pastedText.trim().length >= 4) {
+                    e.preventDefault();
+                    if (rawTextInput) {
+                        const card = document.getElementById('aiSmartIntakeCard');
+                        if (card && card.classList.contains('collapsed')) toggleAiIntakeSection();
+                        rawTextInput.value = pastedText.trim();
+                        await analyzePastedInspectionText();
+                    }
+                }
+            });
+
+            // سحب وإفلات شامل من أي مكان خارج الصناديق (يظهر شاشة اختيار سريعة: استمارة / كشف يدوي / تلقائي)
+            const overlay = document.getElementById('aiGlobalDropOverlay');
+            let dragDepth = 0;
+
+            function hasImageFilesInDrag(e) {
+                const types = Array.from(e.dataTransfer?.types || []);
+                return types.includes('Files');
+            }
+
+            function hideGlobalDropOverlay() {
+                dragDepth = 0;
+                if (overlay) overlay.classList.remove('active');
+                document.querySelectorAll('.ai-global-drop-target').forEach(t => t.classList.remove('hover'));
+            }
+
+            window.addEventListener('dragenter', (e) => {
+                if (!hasImageFilesInDrag(e)) return;
+                if (e.target && e.target.closest && e.target.closest('.ai-dropzone')) return;
+                dragDepth++;
+                if (overlay) overlay.classList.add('active');
+            });
+
+            window.addEventListener('dragover', (e) => {
+                if (!hasImageFilesInDrag(e)) return;
+                e.preventDefault();
+            });
+
+            window.addEventListener('dragleave', (e) => {
+                if (!overlay || !overlay.classList.contains('active')) return;
+                dragDepth--;
+                if (dragDepth <= 0 || e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight) {
+                    hideGlobalDropOverlay();
+                }
+            });
+
+            window.addEventListener('drop', async (e) => {
+                if (!overlay || !overlay.classList.contains('active')) return;
+                e.preventDefault();
+                const targetCard = e.target.closest('.ai-global-drop-target');
+                const dropMode = targetCard?.getAttribute('data-drop-mode') || 'auto';
+                hideGlobalDropOverlay();
+
+                const file = e.dataTransfer?.files?.[0];
+                if (file && file.type.startsWith('image/')) {
+                    await processAiImageFile(file, dropMode);
+                }
+            });
+
+            document.querySelectorAll('.ai-global-drop-target').forEach(targetEl => {
+                targetEl.addEventListener('dragenter', () => targetEl.classList.add('hover'));
+                targetEl.addEventListener('dragleave', (e) => {
+                    if (!targetEl.contains(e.relatedTarget)) targetEl.classList.remove('hover');
+                });
+            });
         }
 
         init();

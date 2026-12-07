@@ -429,12 +429,12 @@
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                         <div class="form-group">
                             <label><i class="fa-solid fa-at"></i> اسم المستخدم (اختياري)</label>
-                            <input type="text" id="addEmpUsername" placeholder="مثال: ahmed">
+                            <input type="text" id="addEmpUsername" placeholder="مثال: ahmed" autocomplete="off">
                         </div>
                         <div class="form-group">
                             <label><i class="fa-solid fa-lock"></i> رمز الدخول / كلمة المرور</label>
                             <div style="position:relative; display:flex; align-items:center;">
-                                <input type="text" id="addEmpPassword" placeholder="مثال: 1234" value="1234" style="padding-left:36px;">
+                                <input type="text" id="addEmpPassword" placeholder="مثال: 1234" value="1234" autocomplete="new-password" style="padding-left:36px;">
                                 <button type="button" onclick="const p=document.getElementById('addEmpPassword'); p.type = p.type==='password'?'text':'password';" style="position:absolute; left:8px; background:transparent; border:none; color:var(--text-gray); cursor:pointer; padding:6px;" title="إظهار / إخفاء">
                                     <i class="fa-solid fa-eye"></i>
                                 </button>
@@ -487,16 +487,17 @@
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                         <div class="form-group">
                             <label><i class="fa-solid fa-at"></i> اسم المستخدم</label>
-                            <input type="text" id="editEmpUsername">
+                            <input type="text" id="editEmpUsername" autocomplete="off">
                         </div>
                         <div class="form-group">
                             <label><i class="fa-solid fa-lock"></i> رمز الدخول / كلمة المرور</label>
                             <div style="position:relative; display:flex; align-items:center;">
-                                <input type="text" id="editEmpPassword" placeholder="مثال: 1234" style="padding-left:36px;">
+                                <input type="text" id="editEmpPassword" placeholder="اتركه فارغاً للإبقاء على الرمز الحالي" autocomplete="new-password" style="padding-left:36px;">
                                 <button type="button" onclick="const p=document.getElementById('editEmpPassword'); p.type = p.type==='password'?'text':'password';" style="position:absolute; left:8px; background:transparent; border:none; color:var(--text-gray); cursor:pointer; padding:6px;" title="إظهار / إخفاء">
                                     <i class="fa-solid fa-eye"></i>
                                 </button>
                             </div>
+                            <small style="display:block; color:var(--text-gray); font-size:11px; margin-top:4px;">اتركه فارغاً للإبقاء على الرمز الحالي (الرمز محفوظ ومشفّر بأمان).</small>
                         </div>
                     </div>
                 </div>
@@ -707,7 +708,7 @@
                     <div style="background:#faf5ff; border:1px solid #e9d5ff; padding:10px 12px; border-radius:12px;">
                         <div style="font-size:11.5px; font-weight: 600; color:#6b21a8;"><i class="fa-solid fa-coins"></i> صافي الأثر المالي</div>
                         <div id="attStatNetImpact" style="font-size:16px; font-weight: 600; color:var(--u-text-primary); margin-top:2px;">0 ﷼</div>
-                        <div id="attStatSalaryBasis" style="font-size:10.5px; color:#9333ea; font-weight:600;">محسوب من الراتب</div>
+                        <div id="attStatSalaryBasis" style="font-size:10.5px; color:#9333ea; font-weight:600;">محسوب من الراتب (إضافي ×1.5)</div>
                     </div>
                 </div>
 
@@ -972,6 +973,6 @@
             if (modal) modal.style.display = 'flex';
         }
     </script>
-    <script src="public/js/admin.js?v=7.8"></script>
+    <script src="public/js/admin.js?v=8.0"></script>
 </body>
 </html>

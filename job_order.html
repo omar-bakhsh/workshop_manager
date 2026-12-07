@@ -446,6 +446,36 @@
             </div>
         </div>
 
+        <!-- Smart AI Bar for Job Order Card (No Print) -->
+        <div id="joAiSmartBar" class="no-print" style="background:#f8fafc; border:1.5px dashed #94a3b8; border-radius:10px; padding:14px; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; color:#0f172a;">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color:#1d4ed8;"></i>
+                    <span>المساعد الذكي لأمر العمل: اسحب أو الصق (Ctrl+V) صورة الاستمارة أو الكشف اليدوي أو نص الكشف</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <input type="file" id="joIstimaraInput" accept="image/*" style="display:none;" onchange="joHandleAiFile(this, 'istimara')">
+                    <input type="file" id="joInspectionInput" accept="image/*" style="display:none;" onchange="joHandleAiFile(this, 'inspection')">
+                    <button type="button" onclick="document.getElementById('joIstimaraInput').click()" style="background:#1d4ed8; color:#fff; border:none; padding:7px 12px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
+                        <i class="fa-solid fa-id-card"></i> رفع الاستمارة
+                    </button>
+                    <button type="button" onclick="document.getElementById('joInspectionInput').click()" style="background:#059669; color:#fff; border:none; padding:7px 12px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
+                        <i class="fa-solid fa-file-signature"></i> رفع كشف يدوي
+                    </button>
+                    <button type="button" onclick="if(orderId) window.location.href='inspector.html?id='+orderId+'&mode=job_order'" style="background:#ffffff; color:#1e293b; border:1px solid #cbd5e1; padding:7px 12px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">
+                        <i class="fa-solid fa-pen-to-square"></i> محرر أمر العمل الكامل
+                    </button>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;">
+                <textarea id="joInspectionTextInput" placeholder="أو الصق نص الكشف هنا (أو اضغط Ctrl+V للصق صورة استمارة / كشف يدوي مباشرة لتحديث أمر العمل)..." style="flex:1; min-width:240px; min-height:48px; height:48px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:7px; font-size:12.5px; font-family:inherit;"></textarea>
+                <button type="button" id="joAnalyzeTextBtn" onclick="joAnalyzeText()" style="background:#0f172a; color:#fff; border:none; padding:0 16px; border-radius:7px; font-size:12.5px; font-weight:600; cursor:pointer; font-family:inherit;">
+                    <i class="fa-solid fa-bolt"></i> تحليل وتحديث الأمر
+                </button>
+            </div>
+            <div id="joAiStatusText" style="display:none; margin-top:8px; font-size:12.5px; font-weight:600;"></div>
+        </div>
+
         <div class="info-grid">
             <div class="info-item"><label>العميل</label><span id="custName">-</span></div>
             <div class="info-item"><label>رقم الجوال</label><span id="custPhone">-</span></div>
@@ -504,9 +534,10 @@
         </div>
     </div>
 
-    <div class="print-actions no-print">
+    <div class="print-actions no-print" style="flex-wrap:wrap;">
         <button class="btn btn-secondary" onclick="APP_NAV.goBack('job_orders_list.html')"><i class="fa-solid fa-arrow-right"></i> رجوع</button>
-        <button class="btn btn-primary" onclick="saveOrder()"><i class="fa-solid fa-floppy-disk"></i> حفظ التغييرات</button>
+        <button class="btn btn-primary" style="background:#0284c7; color:#ffffff;" onclick="if(orderId) window.location.href='inspector.html?id='+orderId+'&mode=job_order'"><i class="fa-solid fa-pen-to-square"></i> تعديل البنود والبيانات</button>
+        <button class="btn btn-primary" onclick="saveOrder()"><i class="fa-solid fa-floppy-disk"></i> حفظ الملاحظات</button>
         <button class="btn btn-primary" style="background:#1d4ed8; color:#ffffff;" onclick="doPrint()"><i class="fa-solid fa-print"></i> طباعة كرت العمل</button>
         <button class="btn btn-primary" style="background:#16a34a; color:#ffffff;" onclick="convertToTaxInvoice()"><i class="fa-solid fa-file-invoice-dollar"></i> تحويل إلى فاتورة ضريبية</button>
         <button class="btn btn-primary" style="background:#171717; color:#ffffff;" onclick="printTaxInvoice()"><i class="fa-solid fa-receipt"></i> طباعة الفاتورة</button>
@@ -876,6 +907,8 @@
         if (!canEditOrder) {
             const saveBtn = document.querySelector("button[onclick='saveOrder()']");
             if (saveBtn) saveBtn.style.display = 'none';
+            const aiBar = document.getElementById('joAiSmartBar');
+            if (aiBar) aiBar.style.display = 'none';
             const notesEl = document.getElementById('jobNotes');
             if (notesEl) notesEl.disabled = true;
         }
@@ -1707,6 +1740,171 @@
                 setTimeout(() => { clearInterval(checkInterval); }, 4000);
             }
         })();
+
+        // ==========================================
+        // 🤖 دعم رفع ولصق الاستمارة والكشف اليدوي في صفحة أمر العمل
+        // ==========================================
+        function joSetStatus(html, color = '#1e40af') {
+            const el = document.getElementById('joAiStatusText');
+            if (!el) return;
+            el.style.display = 'block';
+            el.style.color = color;
+            el.innerHTML = html;
+        }
+
+        function joCompressImage(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const dataUrl = ev.target.result;
+                    const img = new Image();
+                    img.onerror = () => resolve(dataUrl);
+                    img.onload = () => {
+                        const maxDim = 1650;
+                        let w = img.width, h = img.height;
+                        if (w <= maxDim && h <= maxDim && file.size <= 700 * 1024) return resolve(dataUrl);
+                        if (w > h && w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else if (h >= w && h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
+                        const c = document.createElement('canvas');
+                        c.width = w; c.height = h;
+                        c.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(c.toDataURL('image/jpeg', 0.86));
+                    };
+                    img.src = dataUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function joHandleAiFile(input, mode) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            input.value = '';
+            await joRunAi({ mode, file });
+        }
+
+        async function joAnalyzeText() {
+            const ta = document.getElementById('joInspectionTextInput');
+            const text = (ta?.value || '').trim();
+            if (!text) {
+                if (typeof showWarning === 'function') showWarning('يرجى لصق نص الكشف أو صورة أولاً');
+                return;
+            }
+            await joRunAi({ mode: 'inspection', text });
+        }
+
+        async function joRunAi({ mode = 'auto', file = null, text = '' }) {
+            if (!canEditOrder || !currentInspection) return;
+            joSetStatus('<i class="fa-solid fa-spinner fa-spin"></i> جاري القراءة والتحليل بالذكاء الاصطناعي وتحديث أمر العمل...', '#1d4ed8');
+
+            try {
+                let image_base64 = '';
+                if (file) image_base64 = await joCompressImage(file);
+
+                const res = await fetch('/api/ai/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode, image_base64, text, auto_add_services: true })
+                });
+                const result = await res.json();
+
+                if (res.status === 402 || result.needs_api_key) {
+                    joSetStatus(`⚠️ ${result.message} — <a href="settings.html#secAiAssistant" style="color:#1d4ed8; text-decoration:underline;">اضغط هنا لإعداد المفتاح المجاني</a>`, '#b45309');
+                    if (typeof showWarning === 'function') showWarning(result.message);
+                    return;
+                }
+                if (!res.ok || !result.success) throw new Error(result.message || 'فشل التحليل');
+
+                const v = result.vehicle || {};
+                const newItems = Array.isArray(result.items) ? result.items : [];
+                const mergedItems = Array.isArray(currentInspection.items) ? [...currentInspection.items] : [];
+
+                newItems.forEach(it => {
+                    const q = parseFloat(it.quantity) || 1;
+                    const p = parseFloat(it.price) || 0;
+                    mergedItems.push({
+                        category: it.category || 'عام',
+                        service_description: it.service_description,
+                        quantity: q,
+                        price: p,
+                        total: +(q * p).toFixed(2)
+                    });
+                });
+
+                const paid = parseFloat(currentInspection.paid_amount) || 0;
+                const promo = currentInspection.discount_code ? {
+                    code: currentInspection.discount_code,
+                    discount_type: currentInspection.discount_type,
+                    discount_value: currentInspection.discount_value,
+                    discount_amount: currentInspection.discount_amount
+                } : null;
+                const calc = (typeof WorkshopPricing !== 'undefined')
+                    ? WorkshopPricing.calculateDocumentTotals(mergedItems, promo, paid)
+                    : null;
+
+                const updatePayload = {
+                    customer_name: v.customer_name || currentInspection.customer_name || '',
+                    customer_phone: v.customer_phone || currentInspection.customer_phone || '',
+                    car_type: v.car_type || currentInspection.car_type || '',
+                    car_model: v.car_model || currentInspection.car_model || '',
+                    car_color: v.car_color || currentInspection.car_color || '',
+                    plate_number: v.plate_number || currentInspection.plate_number || '',
+                    odometer: v.odometer || currentInspection.odometer || '',
+                    vin: v.vin || currentInspection.vin || '',
+                    total_amount: calc ? calc.net_taxable : (currentInspection.total_amount || 0),
+                    vat_amount: calc ? calc.vat_amount : (currentInspection.vat_amount || 0),
+                    final_amount: calc ? calc.grand_total : (currentInspection.final_amount || 0),
+                    paid_amount: paid,
+                    remaining_amount: calc ? calc.remaining_amount : (currentInspection.remaining_amount || 0),
+                    discount_code: currentInspection.discount_code || null,
+                    discount_amount: calc ? calc.discount_amount : (currentInspection.discount_amount || 0),
+                    discount_type: currentInspection.discount_type || null,
+                    discount_value: currentInspection.discount_value || 0,
+                    status: currentInspection.status || 'job_order',
+                    car_status: currentInspection.car_status || 'in_progress',
+                    job_order_notes: document.getElementById('jobNotes')?.value || currentInspection.job_order_notes || '',
+                    items: mergedItems
+                };
+
+                const saveRes = await fetch(`/api/inspections/${orderId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updatePayload)
+                });
+                if (!saveRes.ok) throw new Error('تعذر حفظ التحديثات في أمر العمل');
+
+                await loadOrder();
+                joSetStatus(`<i class="fa-solid fa-circle-check"></i> تم تحديث أمر العمل بنجاح! (${newItems.length > 0 ? `أُضيف ${newItems.length} بنود` : 'تم تحديث بيانات المركبة'})`, '#15803d');
+                if (typeof showSuccess === 'function') showSuccess('تم تحديث أمر العمل بالذكاء الاصطناعي بنجاح!');
+            } catch (err) {
+                joSetStatus('<i class="fa-solid fa-circle-exclamation"></i> ' + escapeHtml(err.message), '#dc2626');
+                if (typeof showError === 'function') showError(err.message);
+            }
+        }
+
+        if (canEditOrder) {
+            const joBar = document.getElementById('joAiSmartBar');
+            if (joBar) {
+                joBar.addEventListener('dragover', (e) => { e.preventDefault(); joBar.style.borderColor = '#16a34a'; joBar.style.background = '#ecfdf5'; });
+                joBar.addEventListener('dragleave', () => { joBar.style.borderColor = '#94a3b8'; joBar.style.background = '#f8fafc'; });
+                joBar.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    joBar.style.borderColor = '#94a3b8';
+                    joBar.style.background = '#f8fafc';
+                    const f = e.dataTransfer?.files?.[0];
+                    if (f && f.type.startsWith('image/')) await joRunAi({ mode: 'auto', file: f });
+                });
+            }
+            document.addEventListener('paste', async (e) => {
+                const items = Array.from(e.clipboardData?.items || []);
+                const imgIt = items.find(i => i.type && i.type.startsWith('image/'));
+                if (imgIt) {
+                    e.preventDefault();
+                    const f = imgIt.getAsFile();
+                    if (f) await joRunAi({ mode: 'auto', file: f });
+                }
+            });
+        }
 
         loadOrder();
     </script>

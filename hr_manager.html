@@ -749,6 +749,10 @@
             <input type="number" id="repGraceMin" value="5" min="0" max="60" onchange="loadAttendanceSummaryReport()">
           </div>
           <div class="hr-field">
+            <label>معامل الأوفرتايم (الافتراضي 1.5×)</label>
+            <input type="number" id="repOvertimeMultiplier" value="1.5" step="0.25" min="0.5" max="5" onchange="loadAttendanceSummaryReport()">
+          </div>
+          <div class="hr-field">
             <label>اتجاه ورقة A4</label>
             <select id="repOrientation" onchange="renderAttendanceA4Preview()">
               <option value="portrait" selected>A4 عمودي (Portrait)</option>
@@ -2041,6 +2045,8 @@
         if (df) params.set('start_date', df);
         if (dt) params.set('end_date', dt);
         params.set('shift_mode', shiftMode);
+        const otMult = document.getElementById('repOvertimeMultiplier')?.value || '1.5';
+        params.set('overtime_multiplier', otMult);
         if (shiftMode === 'custom') {
           params.set('shift_start', document.getElementById('repShiftStart').value || '08:30');
           params.set('shift_end', document.getElementById('repShiftEnd').value || '17:30');
@@ -2279,6 +2285,7 @@
           <div style="text-align:left; font-size:12px; color:#334155; line-height:1.65;">
             <div><strong>الفترة:</strong> <span style="font-family:'IBM Plex Mono', monospace;">${escapeHtml(data.period?.start_date || '')} → ${escapeHtml(data.period?.end_date || '')}</span></div>
             <div><strong>وقت الاحتساب:</strong> ${shiftLabel}</div>
+            ${opts.showFinancial && opts.showOvertime ? `<div><strong>معامل الأوفرتايم:</strong> <span style="font-family:'IBM Plex Mono', monospace;">${Number(data.shift_settings?.overtime_multiplier || 1.5)}×</span></div>` : ''}
             <div><strong>تاريخ الطباعة:</strong> <span style="font-family:'IBM Plex Mono', monospace;">${new Date().toISOString().slice(0, 10)}</span></div>
           </div>
         </div>

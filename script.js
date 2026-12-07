@@ -20,8 +20,8 @@ function loadEmployees() {
           <td><input type="number" value="${emp.target}" id="target_${emp.id}"></td>
           <td>${emp.total_income}</td>
           <td>${remaining > 0 ? remaining : "🎯 تم الهدف"}</td>
-          <td><input value="${emp.username || ''}" id="user_${emp.id}"></td>
-          <td><input value="${emp.password || ''}" id="pass_${emp.id}" type="password"></td>
+          <td><input value="${emp.username || ''}" id="user_${emp.id}" autocomplete="off"></td>
+          <td><input value="" id="pass_${emp.id}" type="password" placeholder="اتركه فارغاً للإبقاء على الحالي" autocomplete="new-password"></td>
           <td><button onclick="updateEmployee(${emp.id})">💾 حفظ</button></td>
         `;
         tbody.appendChild(tr);
@@ -101,12 +101,14 @@ function updateEmployee(id) {
   const name = document.getElementById(`name_${id}`).value;
   const target = parseFloat(document.getElementById(`target_${id}`).value);
   const username = document.getElementById(`user_${id}`).value;
-  const password = document.getElementById(`pass_${id}`).value;
+  const password = document.getElementById(`pass_${id}`).value.trim();
+  const payload = { name, target, username };
+  if (password) payload.password = password;
 
   fetch(`/api/employees/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, target, username, password }),
+    body: JSON.stringify(payload),
   }).then(() => {
     alert("تم تحديث بيانات الموظف");
     loadEmployees();

@@ -684,8 +684,12 @@ router.get('/hr/attendance/summary-report', async (req, res) => {
             shift_mode = 'section',
             shift_start,
             shift_end,
-            grace_minutes = '5'
+            grace_minutes = '5',
+            overtime_multiplier = '1.5'
         } = req.query;
+
+        const parsedOtMult = parseFloat(overtime_multiplier);
+        const otMultiplier = (!isNaN(parsedOtMult) && parsedOtMult >= 0.5 && parsedOtMult <= 5) ? parsedOtMult : 1.5;
 
         // Detect available date range in attendance table for smart defaults
         const rangeRow = await dbGet(`SELECT MIN(date) AS min_date, MAX(date) AS max_date FROM attendance`);
@@ -927,7 +931,7 @@ router.get('/hr/attendance/summary-report', async (req, res) => {
             const baseSalary = Number(emp.base_salary || 0);
             const hourlyRate = baseSalary > 0 ? baseSalary / 240 : 0;
             const delayDeduction = Math.round(((totalDelayMin / 60) * hourlyRate) * 100) / 100;
-            const overtimeBonus = Math.round(((overtimeMinSum / 60) * hourlyRate) * 100) / 100;
+            const overtimeBonus = Math.round(((overtimeMinSum / 60) * hourlyRate * otMultiplier) * 100) / 100;
             const netImpact = Math.round((overtimeBonus - delayDeduction) * 100) / 100;
 
             employeeSummaries.push({
@@ -986,7 +990,8 @@ router.get('/hr/attendance/summary-report', async (req, res) => {
                 shift_mode: isCustomShift ? 'custom' : 'section',
                 shift_start: customStartStr || '08:30',
                 shift_end: customEndStr || '17:30',
-                grace_minutes: grace
+                grace_minutes: grace,
+                overtime_multiplier: otMultiplier
             },
             single_employee_id: singleEmpId,
             totals,
@@ -1225,10 +1230,12 @@ router.get('/hr/employee/:id/profile', async (req, res) => {
             }
         });
 
+        const parsedProfOtMult = parseFloat(req.query.overtime_multiplier);
+        const profOtMult = (!isNaN(parsedProfOtMult) && parsedProfOtMult >= 0.5 && parsedProfOtMult <= 5) ? parsedProfOtMult : 1.5;
         const baseSalary = Number(employee.base_salary || 0);
         const hourlyRate = baseSalary > 0 ? baseSalary / 240 : 0;
         const delayDeduction = Math.round(((totalDelayMin / 60) * hourlyRate) * 100) / 100;
-        const overtimeBonus = Math.round(((totalOvertimeMin / 60) * hourlyRate) * 100) / 100;
+        const overtimeBonus = Math.round(((totalOvertimeMin / 60) * hourlyRate * profOtMult) * 100) / 100;
 
         res.json({
             employee,
@@ -1238,6 +1245,7 @@ router.get('/hr/employee/:id/profile', async (req, res) => {
             has_attendance_records: (attendance || []).length > 0 || (absences || []).length > 0,
             attendance_summary: {
                 month: activeMonth,
+                overtime_multiplier: profOtMult,
                 present_days: presentDays,
                 absent_days: absentDays,
                 leave_days: leaveDays,
