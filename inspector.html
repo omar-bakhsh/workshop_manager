@@ -349,7 +349,7 @@
 
         .bundle-quick-pill:active {
             transform: scale(0.97);
-            background: #dcfce7;
+            background: #fef08a;
         }
 
         .bundle-pill-icon {
@@ -673,12 +673,12 @@
             transition: background-color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        /* تمييز الحقل النشط ذاته بلون أخضر فاتح نقي مع إطار خفيف */
+        /* تمييز الحقل النشط ذاته بلون أصفر مع إطار خفيف */
         input.table-input:focus,
         select.table-input:focus {
-            background: #bbf7d0 !important;
+            background: #fef08a !important;
             border-radius: 4px;
-            box-shadow: 0 0 0 2px #16a34a !important;
+            box-shadow: 0 0 0 2px #ca8a04 !important;
         }
 
         /* إزالة أسهم الزيادة/النقصان من حقول الأرقام */
@@ -1032,7 +1032,7 @@
             .ops-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
             .ops-totals-table th { border: 1.2px solid #000 !important; background: #f1f5f9 !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 3px !important; line-height: 1.15 !important; color: #000 !important; }
             .ops-totals-table td { border: 1.2px solid #000 !important; font-size: 12.5px !important; font-weight: 800 !important; padding: 3px 3px !important; height: 21px !important; color: #000 !important; }
-            .ops-grand-total-cell { background: #bbf7d0 !important; font-size: 14.5px !important; font-weight: 900 !important; }
+            .ops-grand-total-cell { background: #fef08a !important; font-size: 14.5px !important; font-weight: 900 !important; }
 
             .ops-footer { margin-top: 4px !important; font-size: 11px !important; page-break-inside: avoid !important; break-inside: avoid !important; }
             .ops-notes-row { text-align: center !important; font-size: 11px !important; font-weight: 800 !important; color: #1e293b !important; margin-bottom: 2px !important; }
@@ -1278,9 +1278,9 @@
         }
 
         .ai-dropzone.drag-active {
-            border-color: #16a34a;
+            border-color: #ca8a04;
             border-style: solid;
-            background: #ecfdf5;
+            background: #fef9c3;
         }
 
         .ai-dropzone.is-loading {
@@ -1429,8 +1429,8 @@
         }
 
         .ai-row-tag.matched {
-            background: #dcfce7;
-            color: #166534;
+            background: #fef08a;
+            color: #854d0e;
         }
 
         .ai-row-tag.new-added {
@@ -1473,13 +1473,263 @@
         }
 
         .ai-global-drop-target.hover {
-            background: #ecfdf5;
-            border-color: #16a34a;
+            background: #fef9c3;
+            border-color: #ca8a04;
             border-style: solid;
             transform: scale(1.02);
         }
 
-    </style>
+
+        /* ===== Mobile-friendly quotation page ===== */
+        @media (max-width: 768px) {
+            .container {
+                padding: 8px 10px;
+            }
+            .inspector-top-card {
+                padding: 10px 12px;
+                gap: 10px;
+            }
+            .top-main-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .doc-title-group {
+                justify-content: space-between;
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            .doc-title-group h1 {
+                font-size: 15.5px;
+            }
+            .top-nav-actions {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+                width: 100%;
+            }
+            .top-nav-actions .btn-action-top {
+                justify-content: center;
+                padding: 8px 6px;
+                font-size: 11.5px;
+                min-height: 40px;
+                white-space: nowrap;
+            }
+            .doc-type-box {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .doc-type-box select {
+                min-width: 0;
+                width: 100%;
+            }
+            #jobStatusGroup {
+                width: 100%;
+            }
+            #jobStatusGroup select {
+                width: 100%;
+            }
+            .search-box-top {
+                width: 100%;
+            }
+            .search-box-top input {
+                min-width: 0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding-bottom: calc(112px + var(--safe-bottom));
+            }
+            .top-nav-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .ai-intake-card {
+                padding: 10px;
+            }
+            .ai-intake-header {
+                gap: 6px;
+            }
+            .ai-kbd-hint {
+                display: none;
+            }
+            .ai-zone-head {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .ai-dropzone {
+                padding: 10px;
+            }
+            .ai-upload-actions {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .ai-upload-actions .btn-ai-small {
+                flex: 1 1 calc(50% - 6px);
+                justify-content: center;
+                padding: 10px 8px;
+                font-size: 13px;
+                min-height: 44px;
+            }
+            .ai-upload-actions .btn-ai-camera {
+                flex: 1 1 calc(50% - 6px);
+                font-weight: 700;
+            }
+            .ai-upload-actions #btnAnalyzeInspectionText {
+                flex: 1 1 100%;
+            }
+            .ai-paste-textarea {
+                min-height: 88px;
+            }
+            .shortcuts-card {
+                padding: 10px;
+            }
+            .shortcuts-title {
+                font-size: 12.5px;
+                gap: 6px;
+            }
+            .quick-add-bar {
+                padding: 8px 10px;
+                gap: 6px;
+            }
+            .card {
+                padding: 10px;
+            }
+            .workshop-header {
+                flex-direction: column;
+                gap: 8px;
+                align-items: stretch;
+            }
+            .workshop-header > div:last-child {
+                text-align: right !important;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                padding: 10px;
+            }
+            .form-group {
+                min-width: 0;
+            }
+            .form-group input,
+            .form-group select {
+                width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+            }
+            .form-group.plate-form-group {
+                grid-column: 1 / -1;
+            }
+            .plate-container {
+                width: 100%;
+                max-width: 100%;
+                justify-content: center;
+                gap: 4px;
+                padding: 5px 6px;
+            }
+            .plate-input {
+                width: 34px;
+                height: 38px;
+                line-height: 36px;
+                flex: 0 1 36px;
+            }
+            .table-wrapper {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .table-wrapper table {
+                min-width: 620px;
+            }
+            .col-cat { min-width: 110px; }
+            .col-qty { min-width: 56px; }
+            .col-price { min-width: 82px; }
+            .col-total { min-width: 82px; }
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+            .promo-coupon-section {
+                padding: 10px !important;
+                gap: 8px !important;
+            }
+            .promo-coupon-section > div:first-child {
+                min-width: 0 !important;
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            #promoCodeInput {
+                flex: 1 1 130px;
+                width: auto !important;
+                min-width: 0;
+            }
+            .totals-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 8px;
+                padding: 8px;
+            }
+            .total-box {
+                width: 100%;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 6px;
+                padding: 6px 4px;
+            }
+            .doc-sign-footer {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .doc-sign-footer #printStampContainer {
+                position: static !important;
+                transform: none !important;
+                order: 3;
+                width: 100%;
+                margin-top: 6px;
+            }
+            .doc-sign-footer #printStampImg {
+                max-height: 70px !important;
+                max-width: 130px !important;
+            }
+            .mobile-bottom-bar {
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 8px 10px calc(8px + var(--safe-bottom));
+            }
+            .bottom-total-summary {
+                flex-direction: row;
+                align-items: baseline;
+                justify-content: space-between;
+                width: 100%;
+                border-bottom: 1px solid #e2e8f0;
+                padding-bottom: 4px;
+            }
+            .bottom-actions-group {
+                width: 100%;
+                justify-content: space-between;
+                gap: 5px;
+            }
+            .btn-bottom {
+                flex: 1;
+                justify-content: center;
+                padding: 9px 6px;
+                font-size: 12px;
+                min-height: 42px;
+            }
+            .btn-action-top {
+                min-height: 40px;
+            }
+            #aiConfigModal > div {
+                padding: 16px;
+            }
+            .ai-modal-actions {
+                flex-wrap: wrap;
+            }
+        }    </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
@@ -1534,7 +1784,7 @@
                     <button type="button" class="btn-action-top" onclick="safeNavigate('back')">
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 19 12 12 5"/></svg></span>
                     </button>
-                </div></div>
+                </div>
             </div>
 
             <!-- Controls Row: Document Type & Search -->
@@ -1629,6 +1879,11 @@
                                 </div>
                                 <div class="ai-upload-actions">
                                     <input type="file" id="inspectionSheetFileInput" accept="image/*" style="display:none;" data-ignore-dirty="1" onchange="handleAiFileInput(this, 'inspection')">
+                                    <input type="file" id="inspectionCameraInput" accept="image/*" capture="environment" style="display:none;" data-ignore-dirty="1" onchange="handleAiFileInput(this, 'inspection')">
+                                    <button type="button" class="btn-ai-small btn-ai-camera" onclick="document.getElementById('inspectionCameraInput').click()" style="border-color:#93c5fd; background:#eff6ff; color:#1e40af;">
+                                        <i class="fa-solid fa-camera-retro"></i>
+                                        <span>تصوير بالكاميرا</span>
+                                    </button>
                                     <button type="button" class="btn-ai-small" onclick="document.getElementById('inspectionSheetFileInput').click()" style="border-color:#86efac; background:#f0fdf4; color:#166534;">
                                         <i class="fa-solid fa-camera"></i>
                                         <span>رفع صورة الكشف اليدوي</span>
@@ -1760,7 +2015,7 @@
                     <label> رقم الهيكل (VIN)</label>
                     <input type="text" id="vin" placeholder="اختياري">
                 </div>
-                <div class="form-group">
+                <div class="form-group plate-form-group">
                     <label> رقم اللوحة</label>
                     <div class="plate-container">
                         <input type="text" class="plate-input letter" maxlength="1" id="pL1" placeholder="أ">
@@ -1846,7 +2101,7 @@
                 </div>
             </div>
 
-            <div style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; font-size:11.5px; display:flex; justify-content:space-between; align-items:flex-end; color:#334155; font-weight:700; position:relative; min-height:85px;">
+            <div class="doc-sign-footer" style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; font-size:11.5px; display:flex; justify-content:space-between; align-items:flex-end; color:#334155; font-weight:700; position:relative; min-height:85px;">
                 <div style="display:flex; flex-direction:column; gap:4px;">
                     <span>الكشيف / المسؤول: <b id="inspectorNameDisplay">...</b></span>
                     <span style="font-size:10.5px; color:#64748b;">التوقيع: ...........................</span>
@@ -1950,7 +2205,7 @@
 
                 <div id="aiModalFeedbackBox" style="display:none; padding:9px 12px; border-radius:8px; font-size:12.5px; font-weight:600;"></div>
 
-                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                <div class="ai-modal-actions" style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
                     <a href="ai_keys.html" class="btn-ai-small" style="text-decoration:none; padding:9px 16px; margin-left:auto;"><i class="fa-solid fa-key"></i> إدارة كل المفاتيح (4 مزودين)</a>
                     <button type="button" onclick="closeAiConfigModal()" class="btn-ai-small" style="padding:9px 16px;">إغلاق</button>
                     <button type="button" id="btnSaveAiModalKey" onclick="saveAndTestAiConfigFromModal()" class="btn-ai-small btn-ai-primary" style="padding:9px 18px;">
@@ -2132,14 +2387,14 @@
                 if (titleEl) titleEl.textContent = 'أمر عمل / كرت تشغيل (Job Card)';
                 if (badgeEl) {
                     badgeEl.textContent = 'أمر عمل (Job Card)';
-                    badgeEl.style.background = '#dcfce7';
-                    badgeEl.style.color = '#166534';
+                    badgeEl.style.background = '#fef08a';
+                    badgeEl.style.color = '#854d0e';
                 }
                 if (statusGroup) statusGroup.style.display = 'flex';
                 if (convertTopBtn) {
                     convertTopBtn.innerHTML = '<i class="fa-solid fa-receipt"></i> <span>فاتورة</span>';
-                    convertTopBtn.style.background = '#dcfce7';
-                    convertTopBtn.style.color = '#166534';
+                    convertTopBtn.style.background = '#fef08a';
+                    convertTopBtn.style.color = '#854d0e';
                 }
             } else if (type === 'tax_invoice' || type === 'invoiced') {
                 if (titleEl) titleEl.textContent = 'فاتورة ضريبية مبسطة (Tax Invoice)';
@@ -2498,7 +2753,7 @@
                     tr.querySelector('.price-input').value = price;
                     tr.querySelector('.qty-input').value = 1;
                     calculateRow(input);
-                    tr.style.backgroundColor = '#dcfce7';
+                    tr.style.backgroundColor = '#fef08a';
                     setTimeout(() => tr.style.backgroundColor = '', 1200);
                     if (typeof showSuccess === 'function') showSuccess('تمت إضافة: ' + service);
                     return;
@@ -2511,7 +2766,7 @@
             newTr.querySelector('.price-input').value = price;
             newTr.querySelector('.qty-input').value = 1;
             calculateRow(newTr.querySelector('.service-input'));
-            newTr.style.backgroundColor = '#dcfce7';
+            newTr.style.backgroundColor = '#fef08a';
             setTimeout(() => newTr.style.backgroundColor = '', 1200);
             if (typeof showSuccess === 'function') showSuccess('تمت إضافة: ' + service);
         }
@@ -2644,7 +2899,7 @@
 
                     if (input) calculateRow(input);
 
-                    targetRow.style.backgroundColor = '#dcfce7';
+                    targetRow.style.backgroundColor = '#fef08a';
                     setTimeout(() => targetRow.style.backgroundColor = '', 1500);
                     addedCount++;
                 }
@@ -2953,8 +3208,8 @@
                     const msgBadge = document.getElementById('promoMessageBadge');
                     if (msgBadge) {
                         msgBadge.style.display = 'inline-block';
-                        msgBadge.style.background = '#dcfce7';
-                        msgBadge.style.color = '#15803d';
+                        msgBadge.style.background = '#fef08a';
+                        msgBadge.style.color = '#854d0e';
                         msgBadge.textContent = `تم تطبيق الكود: ${result.code} (خصم ${result.discount_amount} ﷼)`;
                     }
                     const removeBtn = document.getElementById('removePromoBtn');
@@ -3218,8 +3473,8 @@
                     const msgBadge = document.getElementById('promoMessageBadge');
                     if (msgBadge) {
                         msgBadge.style.display = 'inline-block';
-                        msgBadge.style.background = '#dcfce7';
-                        msgBadge.style.color = '#15803d';
+                        msgBadge.style.background = '#fef08a';
+                        msgBadge.style.color = '#854d0e';
                         msgBadge.textContent = `كود الخصم: ${data.discount_code} (خصم ${appliedPromo.discount_amount} ﷼)`;
                     }
                 } else {
@@ -4436,7 +4691,8 @@
         }
 
         async function processAiImageFile(file, mode = 'auto') {
-            if (!file || !file.type || !file.type.startsWith('image/')) {
+            const isImageFile = file && ((file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(file.name || ''));
+            if (!isImageFile) {
                 if (typeof showWarning === 'function') showWarning('يرجى اختيار أو لصق ملف صورة صالح (JPG / PNG / WEBP)');
                 return;
             }
@@ -4555,8 +4811,8 @@
             if (!el) return;
             const prevBg = el.style.backgroundColor;
             const prevBorder = el.style.borderColor;
-            el.style.backgroundColor = '#ecfdf5';
-            el.style.borderColor = '#10b981';
+            el.style.backgroundColor = '#fef08a';
+            el.style.borderColor = '#ca8a04';
             setTimeout(() => {
                 el.style.backgroundColor = prevBg || '';
                 el.style.borderColor = prevBorder || '';
@@ -4727,7 +4983,7 @@
                     }
 
                     if (svcInput) calculateRow(svcInput);
-                    targetRow.style.backgroundColor = item.match_status === 'existing' ? '#dcfce7' : '#dbeafe';
+                    targetRow.style.backgroundColor = item.match_status === 'existing' ? '#fef08a' : '#dbeafe';
                     setTimeout(() => { targetRow.style.backgroundColor = ''; }, 2200);
                 });
 
@@ -5353,7 +5609,7 @@
                     </tr>
                     <tr>
                         <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight: 600; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
-                        <td colspan="2" id="invGrandTotalCell" style="background:#bbf7d0; font-size:16px; font-weight: 600; color:#065f46;">0.00 ﷼</td>
+                        <td colspan="2" id="invGrandTotalCell" style="background:#fef08a; font-size:16px; font-weight: 600; color:#713f12;">0.00 ﷼</td>
                     </tr>
                 </tbody>
             </table>

@@ -167,6 +167,10 @@
             border: 1px solid #e5e7eb;
         }
 
+        .job-order-page table tbody tr:hover {
+            background-color: #fef08a !important;
+        }
+
         
         
         /* --- Complete Print Engine Styles (Single Page / Multi-Page A4) --- */
@@ -361,7 +365,7 @@
             .ops-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
             .ops-totals-table th { border: 1.2px solid #000 !important; background: #f1f5f9 !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 3px !important; line-height: 1.15 !important; color: #000 !important; }
             .ops-totals-table td { border: 1.2px solid #000 !important; font-size: 12.5px !important; font-weight: 800 !important; padding: 3px 3px !important; height: 21px !important; color: #000 !important; }
-            .ops-grand-total-cell { background: #bbf7d0 !important; font-size: 14.5px !important; font-weight: 900 !important; }
+            .ops-grand-total-cell { background: #fef08a !important; font-size: 14.5px !important; font-weight: 900 !important; }
 
             .ops-footer { margin-top: 4px !important; font-size: 11px !important; page-break-inside: avoid !important; break-inside: avoid !important; }
             .ops-notes-row { text-align: center !important; font-size: 11px !important; font-weight: 800 !important; color: #1e293b !important; margin-bottom: 2px !important; }
@@ -840,7 +844,7 @@
                     </tr>
                     <tr>
                         <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight: 600; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
-                        <td colspan="2" id="invGrandTotalCell" style="background:#bbf7d0; font-size:16px; font-weight: 600; color:#065f46;">0.00 ﷼</td>
+                        <td colspan="2" id="invGrandTotalCell" style="background:#fef08a; font-size:16px; font-weight: 600; color:#713f12;">0.00 ﷼</td>
                     </tr>
                 </tbody>
             </table>
@@ -1885,7 +1889,7 @@
         if (canEditOrder) {
             const joBar = document.getElementById('joAiSmartBar');
             if (joBar) {
-                joBar.addEventListener('dragover', (e) => { e.preventDefault(); joBar.style.borderColor = '#16a34a'; joBar.style.background = '#ecfdf5'; });
+                joBar.addEventListener('dragover', (e) => { e.preventDefault(); joBar.style.borderColor = '#ca8a04'; joBar.style.background = '#fef9c3'; });
                 joBar.addEventListener('dragleave', () => { joBar.style.borderColor = '#94a3b8'; joBar.style.background = '#f8fafc'; });
                 joBar.addEventListener('drop', async (e) => {
                     e.preventDefault();
