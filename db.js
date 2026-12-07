@@ -70,6 +70,9 @@ function normalizeQuery(sql) {
         // تأمين الكلمة المحجوزة key في جدول settings
         normalized = normalized.replace(/\bsettings\s*\(\s*key\s*,\s*value\s*\)/gi, 'settings (`key`, `value`)');
         normalized = normalized.replace(/\bWHERE\s+key\s*=/gi, 'WHERE `key` =');
+        normalized = normalized.replace(/\bWHERE\s+key\s+IN\b/gi, 'WHERE `key` IN');
+        normalized = normalized.replace(/\bAND\s+key\s*=/gi, 'AND `key` =');
+        normalized = normalized.replace(/\bAND\s+key\s+IN\b/gi, 'AND `key` IN');
         normalized = normalized.replace(/\bSET\s+key\s*=/gi, 'SET `key` =');
 
         // استبدال دوال التواريخ الخاصة بـ SQLite

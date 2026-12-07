@@ -301,7 +301,7 @@ async function enrichVehicleFromExistingRecords(vehicle) {
 // ⚙️ جلب وحفظ إعدادات الذكاء الاصطناعي المجاني
 // ==========================================
 async function getAiSettings() {
-    const rows = await dbAll(`SELECT * FROM settings WHERE key IN ('ai_provider', 'ai_api_key', 'ai_model', 'ai_auto_add_services')`);
+    const rows = await dbAll(`SELECT * FROM settings`);
     const map = {};
     (rows || []).forEach(r => { map[r.key] = r.value; });
 
@@ -352,8 +352,8 @@ function extractJsonFromText(rawText) {
 
 async function callGeminiApi({ apiKey, model, systemPrompt, userPrompt, imageBase64, imageMimeType }) {
     const candidateModels = model
-        ? [model, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
-        : ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
+        ? [model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-flash-latest']
+        : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest'];
     const uniqueModels = [...new Set(candidateModels)];
 
     const parts = [];
@@ -383,7 +383,9 @@ async function callGeminiApi({ apiKey, model, systemPrompt, userPrompt, imageBas
                 { timeout: 45000 }
             );
 
-            const text = resp.data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+            const rawParts = resp.data?.candidates?.[0]?.content?.parts || [];
+            const nonThoughtParts = rawParts.filter(p => !p.thought);
+            const text = (nonThoughtParts.length > 0 ? nonThoughtParts : rawParts).map(p => p.text || '').join('') || '';
             if (!text) throw new Error(`لم يُرجع النموذج ${mdl} نصاً`);
             return { parsed: extractJsonFromText(text), usedModel: mdl, provider: 'gemini' };
         } catch (err) {
@@ -1009,11 +1011,11 @@ router.post('/config', async (req, res) => {
         });
 
         if (!test_only) {
-            await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, ['ai_provider', targetProvider]);
-            await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, ['ai_api_key', targetKey]);
-            await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, ['ai_model', targetModel]);
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_provider', targetProvider]);
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_api_key', targetKey]);
+            await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_model', targetModel]);
             if (auto_add_services !== undefined) {
-                await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, ['ai_auto_add_services', auto_add_services ? 'true' : 'false']);
+                await dbRun('INSERT OR REPLACE INTO settings (`key`, `value`) VALUES (?, ?)', ['ai_auto_add_services', auto_add_services ? 'true' : 'false']);
             }
         }
 
