@@ -18,6 +18,7 @@
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
     <script src="public/js/pricing-engine.js?v=1.1"></script>
+    <script src="public/js/mazda-maintenance-schedule.js?v=1.0"></script>
 
       <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
   <style>
@@ -1943,6 +1944,7 @@
                     </a>
                 </div>
             </div>
+            <div id="bundlesCarProfileBar" style="display:none; margin: 8px 0 4px 0; padding: 8px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 12px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;"></div>
             <div class="shortcuts-grid-wrap" id="bundlesShortcutsContainer">
                 <div style="color: #166534; font-size: 12px; font-weight: 600; padding: 10px;"> جاري تحميل الباقات...</div>
             </div>
@@ -1988,11 +1990,16 @@
                 </div>
                 <div class="form-group">
                     <label> نوع السيارة</label>
-                    <input type="text" id="carType" list="carTypes" placeholder="مثال: مازدا 6">
+                    <input type="text" id="carType" list="carTypes" placeholder="مثال: مازدا 6 أو CX-60" oninput="renderBundleShortcuts()" onchange="renderBundleShortcuts()">
                     <datalist id="carTypes">
                         <option value="M-6">
+                        <option value="M-6 توربو">
                         <option value="CX-9">
+                        <option value="CX-90">
+                        <option value="CX-60">
+                        <option value="CX-60 (2.5 هجين)">
                         <option value="CX-5">
+                        <option value="CX-5 توربو">
                         <option value="M-3">
                         <option value="CX-3">
                         <option value="CX-30">
@@ -2804,6 +2811,28 @@
             const container = document.getElementById('bundlesShortcutsContainer');
             if (!container) return;
             const countBadge = document.getElementById('bundlesCountBadge');
+            const profileBar = document.getElementById('bundlesCarProfileBar');
+            const carTypeVal = (document.getElementById('carType')?.value || '').trim();
+            const mz = window.MAZDA_MAINTENANCE;
+            const detectedProfile = (mz && carTypeVal) ? mz.detectMazdaProfile(carTypeVal) : null;
+
+            if (profileBar) {
+                if (detectedProfile) {
+                    const sparkText = `البواجي كل ${detectedProfile.sparkPlugInterval / 1000} ألف كم`;
+                    const diffText = detectedProfile.isAWD ? ' • زيت الدفرنس وعلبة التحويل AWD كل 40 ألف كم' : '';
+                    const hybridText = detectedProfile.isHybrid48V ? ' • نظام تهجين 48V' : '';
+                    profileBar.style.display = 'flex';
+                    profileBar.innerHTML = `
+                        <span style="background:#1d4ed8; color:#fff; padding:2px 8px; border-radius:6px;">${escapeHtml(detectedProfile.label)}</span>
+                        <span>${escapeHtml(detectedProfile.engine)}</span>
+                        <span style="color:#0369a1;">• الزيت: ${escapeHtml(detectedProfile.oilInfo)}</span>
+                        <span style="color:#047857;">• ${sparkText}${diffText}${hybridText}</span>
+                    `;
+                } else {
+                    profileBar.style.display = 'flex';
+                    profileBar.innerHTML = `<span style="color:#475569;">اختر نوع السيارة (مثل CX-60، CX-90، CX-9، M-3، M-6، CX-5) لتخصيص بنود جدول الصيانة الدورية تلقائياً (البواجي، الدفرنس، التهجين).</span>`;
+                }
+            }
 
             if (!allBundles || allBundles.length === 0) {
                 if (countBadge) countBadge.style.display = 'none';
@@ -2817,14 +2846,28 @@
             }
 
             container.innerHTML = allBundles.map(b => {
-                const count = b.items ? b.items.length : 0;
+                const adjusted = (mz && carTypeVal) ? mz.adjustBundleItemsForCar(b, carTypeVal) : { items: b.items || [], profile: null, km: null, notes: [] };
+                const count = adjusted.items ? adjusted.items.length : 0;
                 const safeName = escapeHtml(b.name || 'باقة صيانة');
                 const safeIcon = b.icon || '';
+                let tagHtml = '';
+                if (adjusted.km && adjusted.profile) {
+                    const tags = [];
+                    if (adjusted.km % adjusted.profile.sparkPlugInterval === 0) {
+                        tags.push('<span style="background:#fef3c7; color:#92400e; padding:1px 5px; border-radius:4px; font-size:10px; font-weight:700;">+ بواجي</span>');
+                    }
+                    if (adjusted.profile.isAWD && adjusted.profile.diffOilInterval && adjusted.km % adjusted.profile.diffOilInterval === 0) {
+                        tags.push('<span style="background:#dbeafe; color:#1e40af; padding:1px 5px; border-radius:4px; font-size:10px; font-weight:700;">+ دفرنس AWD</span>');
+                    }
+                    if (tags.length > 0) {
+                        tagHtml = `<span style="display:inline-flex; gap:4px; margin-right:4px;">${tags.join('')}</span>`;
+                    }
+                }
                 return `
                 <button type="button" class="bundle-quick-pill" onclick="applyBundle(${b.id})" title="إضافة باقة: ${safeName} (${count} بنود صيانة)">
                     <div class="bundle-pill-icon">${safeIcon && !/[\uD800-\uDFFF]/.test(safeIcon) ? safeIcon : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>'}</div>
                     <div class="bundle-pill-body">
-                        <span class="bundle-pill-name">${safeName}</span>
+                        <span class="bundle-pill-name">${safeName} ${tagHtml}</span>
                         <span class="bundle-pill-count">
                             <span>${count} بنود صيانة</span>
                             <span style="color:#059669; font-weight:800; margin-right:auto; display:inline-flex; align-items:center; gap:3px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> إضافة</span>
@@ -2857,7 +2900,13 @@
                 return;
             }
 
-            const items = bundle.items;
+            const carTypeVal = (document.getElementById('carType')?.value || '').trim();
+            const mz = window.MAZDA_MAINTENANCE;
+            const adjusted = (mz && carTypeVal)
+                ? mz.adjustBundleItemsForCar(bundle, carTypeVal)
+                : { items: bundle.items, profile: null, km: null, notes: [] };
+
+            const items = adjusted.items;
             let addedCount = 0;
 
             items.forEach(item => {
@@ -2906,7 +2955,9 @@
             });
 
             if (typeof showSuccess === 'function') {
-                showSuccess(`تمت إضافة ${addedCount} بنود من ${bundle.name} بنجاح`);
+                const profileSuffix = adjusted.profile ? ` (${adjusted.profile.label})` : '';
+                const notesSuffix = (adjusted.notes && adjusted.notes.length > 0) ? ` — ${adjusted.notes.join(' | ')}` : '';
+                showSuccess(`تمت إضافة ${addedCount} بنود من ${bundle.name}${profileSuffix}${notesSuffix}`);
             }
         }
 
@@ -3476,6 +3527,7 @@
                 document.getElementById('custName').value = data.customer_name || '';
                 document.getElementById('custPhone').value = data.customer_phone || '';
                 document.getElementById('carType').value = data.car_type || '';
+                if (typeof renderBundleShortcuts === 'function') renderBundleShortcuts();
                 document.getElementById('carModel').value = data.car_model || '';
                 document.getElementById('carColor').value = data.car_color || '';
                 document.getElementById('odometer').value = data.odometer || '';
@@ -4523,7 +4575,10 @@
                 const vinEl = document.getElementById('vin');
                 const odometerEl = document.getElementById('odometer');
 
-                if (carTypeEl && !carTypeEl.value && car.car_type) carTypeEl.value = car.car_type;
+                if (carTypeEl && !carTypeEl.value && car.car_type) {
+                    carTypeEl.value = car.car_type;
+                    if (typeof renderBundleShortcuts === 'function') renderBundleShortcuts();
+                }
                 if (carModelEl && !carModelEl.value && car.car_model) carModelEl.value = car.car_model;
                 if (carColorEl && !carColorEl.value && car.car_color) carColorEl.value = car.car_color;
                 if (vinEl && !vinEl.value && car.vin) vinEl.value = car.vin;
