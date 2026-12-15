@@ -2213,6 +2213,7 @@ export const AtenzaApi = {
 
             const xhr = new XMLHttpRequest();
             xhr.open('POST', '/api/backup/restore-file', true);
+            xhr.setRequestHeader('Authorization', 'Bearer ' + (localStorage.getItem('token') || ''));
 
             let secondsElapsed = 0;
 

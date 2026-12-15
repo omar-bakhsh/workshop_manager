@@ -883,6 +883,7 @@ async function initDatabase() {
     await safeAddColumn('inspection_items', 'completed_by', "VARCHAR(191) NULL");
     await safeAddColumn('leave_requests', 'attachment_path', "VARCHAR(255) NULL");
     await safeAddColumn('leave_requests', 'attachment_name', "VARCHAR(255) NULL");
+    await safeAddColumn('users', 'must_change_password', "TINYINT DEFAULT 0");
 
     // تحقق من الهجرة التلقائية الأولى إذا كانت قاعدة MySQL فارغة تماماً
     if (isMySQL) {
@@ -1014,7 +1015,7 @@ async function seedInitialData() {
         await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('max_withdrawal_limit', '500')`);
 
         // المستخدم المدير الافتراضي
-        await dbRun(`INSERT IGNORE INTO users (username, password, role) VALUES (?, ?, ?)`,
+        await dbRun(`INSERT IGNORE INTO users (username, password, role, must_change_password) VALUES (?, ?, ?, 1)`,
             ['admin', 'admin123', 'admin']
         );
 

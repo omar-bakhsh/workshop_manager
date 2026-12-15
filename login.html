@@ -347,9 +347,38 @@
           throw new Error(data.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');
         }
 
-        // Save auth data
-        localStorage.setItem('token', 'authenticated');
+        // Save auth data (real session token issued by the server)
+        if (!data.token) {
+          throw new Error('لم يصدر الخادم رمز جلسة، حدّث الصفحة وحاول مجددًا');
+        }
+        localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data));
+
+        // إجبار تغيير كلمة المرور الافتراضية عند أول دخول
+        if (data.must_change_password) {
+          const newPassword = window.prompt('لأمان النظام، عيّن كلمة مرور جديدة (8 أحرف على الأقل):');
+          const confirmPassword = newPassword ? window.prompt('أعد إدخال كلمة المرور الجديدة للتأكيد:') : null;
+          if (!newPassword || newPassword.trim().length < 8 || newPassword !== confirmPassword) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            throw new Error('يجب تعيين كلمة مرور جديدة مطابقة (8 أحرف على الأقل) قبل الدخول');
+          }
+          const changeRes = await fetch('/api/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + data.token },
+            body: JSON.stringify({ current_password: password, new_password: newPassword.trim() })
+          });
+          const changeData = await changeRes.json();
+          if (!changeRes.ok || !changeData.token) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            throw new Error(changeData.message || 'تعذر تغيير كلمة المرور');
+          }
+          data.token = changeData.token;
+          data.must_change_password = 0;
+          localStorage.setItem('token', changeData.token);
+          localStorage.setItem('user', JSON.stringify(data));
+        }
 
         // Redirect based on role
         if (data.role === 'admin') {

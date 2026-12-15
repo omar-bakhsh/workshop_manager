@@ -157,6 +157,111 @@ initDatabase().catch(err => {
     console.error('❌ خطأ في تهيئة قاعدة البيانات:', err);
 });
 
+// ==========================
+// 🔐 مصادقة API (Session Token موقّع بـ HMAC)
+// ==========================
+// كل مسارات /api/* تتطلب Token صالحًا يصدر من POST /api/login،
+// عدا المسارات العامة الموثقة في isPublicApiRoute أدناه.
+// عيّن AUTH_SECRET في بيئة الإنتاج حتى لا تنتهي الجلسات عند إعادة
+// تشغيل الخادم وحتى تعمل الجلسات عبر أكثر من نسخة خادم.
+const authCrypto = require('crypto');
+const AUTH_SECRET = process.env.AUTH_SECRET || authCrypto.randomBytes(32).toString('hex');
+if (!process.env.AUTH_SECRET) {
+    console.warn('⚠️ AUTH_SECRET غير معيّن: سيتم توليد سر مؤقت، وستنتهي كل الجلسات عند إعادة تشغيل الخادم.');
+}
+const AUTH_TOKEN_TTL_MS = (parseFloat(process.env.AUTH_TOKEN_TTL_HOURS) || 12) * 60 * 60 * 1000;
+
+function base64UrlEncode(buffer) {
+    return Buffer.from(buffer).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function signAuthToken(user) {
+    const payload = {
+        sub: user.id,
+        username: user.username,
+        role: user.role,
+        employee_id: user.employee_id || null,
+        mcp: user.must_change_password ? 1 : 0,
+        exp: Date.now() + AUTH_TOKEN_TTL_MS
+    };
+    const body = base64UrlEncode(JSON.stringify(payload));
+    const signature = base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update(body).digest());
+    return body + '.' + signature;
+}
+
+function verifyAuthToken(token) {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const expected = base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update(parts[0]).digest());
+    const givenBuf = Buffer.from(parts[1]);
+    const expectedBuf = Buffer.from(expected);
+    if (givenBuf.length !== expectedBuf.length || !authCrypto.timingSafeEqual(givenBuf, expectedBuf)) return null;
+    try {
+        const payload = JSON.parse(Buffer.from(parts[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+        if (!payload.exp || payload.exp < Date.now()) return null;
+        return payload;
+    } catch (e) {
+        return null;
+    }
+}
+
+// المسارات العامة الوحيدة دون تسجيل دخول:
+// - POST /api/login: إصدار التوكن نفسه.
+// - GET /api/track/:id: بوابة تتبع العميل العامة بالرابط.
+// - GET /api/settings: هوية/تواصل عام فقط (تُصفّى في المعالج نفسه
+//   لغير المسجلين، ولا تشمل أي مفاتيح حساسة).
+function isPublicApiRoute(req) {
+    if (req.method === 'POST' && req.path === '/login') return true;
+    if (req.method === 'GET' && /^\/track\/[^/]+$/.test(req.path)) return true;
+    if (req.method === 'GET' && req.path === '/settings') return true;
+    return false;
+}
+
+// مسارات تطبيق الجوال تقبل مفتاح API الخاص بها بديلًا عن جلسة الويب،
+// بشرط أن يكون المفتاح معيّنًا فعلًا في الإعدادات (Fail-Closed).
+async function hasValidMobileApiKey(req) {
+    try {
+        const enabledSetting = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_enabled'`);
+        if (enabledSetting && enabledSetting.value === 'false') return false;
+        const apiKeySetting = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_key'`);
+        const requiredKey = apiKeySetting && apiKeySetting.value ? String(apiKeySetting.value).trim() : '';
+        if (!requiredKey) return false;
+        const clientKey = req.headers['x-api-key'] ||
+            (req.headers['authorization'] ? req.headers['authorization'].replace(/^Bearer\s+/i, '').trim() : '') ||
+            req.query.api_key;
+        if (!clientKey) return false;
+        const givenBuf = Buffer.from(String(clientKey));
+        const requiredBuf = Buffer.from(requiredKey);
+        return givenBuf.length === requiredBuf.length && authCrypto.timingSafeEqual(givenBuf, requiredBuf);
+    } catch (e) {
+        return false;
+    }
+}
+
+app.use('/api', async (req, res, next) => {
+    const authHeader = req.headers['authorization'] || '';
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const payload = verifyAuthToken(bearerToken);
+    if (payload) {
+        req.authUser = payload;
+        // حساب مطالب بتغيير كلمة المرور: لا شيء يعمل قبل تغييرها
+        if (payload.mcp && !(req.method === 'POST' && req.path === '/change-password')) {
+            return res.status(403).json({
+                success: false,
+                code: 'MUST_CHANGE_PASSWORD',
+                message: 'يجب تغيير كلمة المرور الافتراضية أولًا'
+            });
+        }
+        return next();
+    }
+    if (isPublicApiRoute(req)) return next();
+    if ((req.path.startsWith('/v1/') || req.path.startsWith('/android/')) && await hasValidMobileApiKey(req)) {
+        return next();
+    }
+    return res.status(401).json({ success: false, message: 'غير مصرح: يلزم تسجيل الدخول' });
+});
+
 // مسار مزامنة واسترجاع البيانات الأولية (الموظفين والعملاء والخدمات) من ملف SQLite
 app.post(['/api/admin/sync-seed-data', '/api/backup/sync-seed'], async (req, res) => {
     try {
@@ -215,7 +320,9 @@ app.post('/api/login', async (req, res) => {
                 delete user.password;
                 return res.json({
                     message: "تم تسجيل الدخول بنجاح",
-                    ...user
+                    ...user,
+                    must_change_password: user.must_change_password ? 1 : 0,
+                    token: signAuthToken(user)
                 });
             }
         }
@@ -223,6 +330,48 @@ app.post('/api/login', async (req, res) => {
     } catch (error) {
         console.error("Login Error:", error);
         res.status(500).json({ message: "خطأ في الخادم" });
+    }
+});
+
+// تغيير كلمة مرور المستخدم الحالي (إلزامي عند أول دخول للمدير الافتراضي)
+app.post('/api/change-password', async (req, res) => {
+    const { current_password, new_password } = req.body || {};
+    if (!current_password || !new_password) {
+        return res.status(400).json({ success: false, message: "كلمة المرور الحالية والجديدة مطلوبتان" });
+    }
+    if (String(new_password).trim().length < 8) {
+        return res.status(400).json({ success: false, message: "كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل" });
+    }
+    if (String(new_password).trim() === String(current_password).trim()) {
+        return res.status(400).json({ success: false, message: "كلمة المرور الجديدة يجب أن تختلف عن الحالية" });
+    }
+    try {
+        const user = await dbGet('SELECT * FROM users WHERE id = ?', [req.authUser.sub]);
+        if (!user) {
+            return res.status(401).json({ success: false, message: "غير مصرح: يلزم تسجيل الدخول" });
+        }
+        let currentMatch = false;
+        if (user.password && (user.password.startsWith('$2a$') || user.password.startsWith('$2b$'))) {
+            currentMatch = bcrypt.compareSync(String(current_password).trim(), user.password);
+        } else {
+            currentMatch = user.password === String(current_password).trim();
+        }
+        if (!currentMatch) {
+            return res.status(401).json({ success: false, message: "كلمة المرور الحالية غير صحيحة" });
+        }
+        const hashed = bcrypt.hashSync(String(new_password).trim(), 10);
+        await dbRun('UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?', [hashed, user.id]);
+        user.must_change_password = 0;
+        delete user.password;
+        return res.json({
+            success: true,
+            message: "تم تغيير كلمة المرور بنجاح",
+            must_change_password: 0,
+            token: signAuthToken(user)
+        });
+    } catch (error) {
+        console.error("Change Password Error:", error);
+        res.status(500).json({ success: false, message: "خطأ في الخادم" });
     }
 });
 
@@ -2132,7 +2281,15 @@ app.get('/api/settings', async (req, res) => {
     try {
         const settings = await dbAll(`SELECT * FROM settings`);
         const settingsObj = {};
-        settings.forEach(s => settingsObj[s.key] = s.value);
+        // دون تسجيل دخول: مفاتيح الهوية والتواصل العامة فقط (صفحة الدخول
+        // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
+        const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
+        const isAdmin = req.authUser && req.authUser.role === 'admin';
+        settings.forEach(s => {
+            if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
+            if (s.key === 'mobile_api_key' && !isAdmin) return;
+            settingsObj[s.key] = s.value;
+        });
         res.json(settingsObj);
     } catch (error) {
         res.status(500).json({ message: 'Error fetching settings' });

@@ -14,6 +14,43 @@
 (function (global) {
     'use strict';
 
+    // 🔐 إرفاق Token الجلسة تلقائيًا بكل نداءات API من أي صفحة تحمّل هذا الملف،
+    // وتحويل المستخدم لصفحة الدخول عند انتهاء الجلسة (401).
+    (function installAuthFetch() {
+        if (typeof window === 'undefined' || !window.fetch || window.__authFetchInstalled) return;
+        window.__authFetchInstalled = true;
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = async function (input, init) {
+            let url = '';
+            try { url = typeof input === 'string' ? input : (input && input.url) || ''; } catch (e) { }
+            let pathname = url;
+            try { pathname = new URL(url, window.location.href).pathname; } catch (e) { }
+            const isApi = pathname.startsWith('/api/');
+            const isLogin = pathname === '/api/login';
+            if (isApi && !isLogin) {
+                const token = localStorage.getItem('token');
+                if (token && token !== 'authenticated') {
+                    const headers = new Headers((init && init.headers) || (typeof input !== 'string' && input.headers) || {});
+                    if (!headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + token);
+                    if (typeof input !== 'string' && typeof Request !== 'undefined' && input instanceof Request) {
+                        input = new Request(input, { headers });
+                    } else {
+                        init = Object.assign({}, init, { headers });
+                    }
+                }
+            }
+            const response = await originalFetch(input, init);
+            if (response.status === 401 && isApi && !isLogin &&
+                pathname !== '/api/settings' && !pathname.startsWith('/api/track/') &&
+                !/login\.html$/.test(window.location.pathname)) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = 'login.html';
+            }
+            return response;
+        };
+    })();
+
     const APP_CONFIG = {
         // 🌟 Default System Branding (Single source of truth)
         DEFAULT_APP_NAME: 'Atenza App',
