@@ -213,6 +213,11 @@ function isAdminOnlyRoute(req) {
     const p = req.path;
     if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
     if (p === '/cash-box/opening' || p === '/cash-box/audit') return true; // افتتاحي وتدقيق: admin فقط
+    // المرحلة 5: اعتماد الإجراءات ورفضها وقفل مسيرة الرواتب للمدير فقط
+    // (لا أثر مالي قبل اعتماد المدير، كما في حاتم)؛ الاستقبال/المحاسب
+    // ينشئ ويدير ويصرف، والمدير يعتمد ويقفل.
+    if (/^\/employee-actions\/\d+\/(approve|reject)$/.test(p)) return true;
+    if (/^\/payroll-runs\/[^/]+\/lock$/.test(p)) return true;
     if (p.startsWith('/v1/') || p.startsWith('/android/')) return true; // مزامنة قاعدة كاملة
     if (p.startsWith('/settings')) return req.method !== 'GET';
     if (p === '/clients/import-default') return true;
@@ -227,7 +232,8 @@ const RECEPTION_PREFIXES = [
     '/employees', '/employee-stats', '/employee/', '/entries', '/withdrawals',
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
-    '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes'
+    '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
+    '/employee-actions', '/payroll-runs'
 ];
 
 function authorizeRole(req) {
@@ -256,6 +262,14 @@ function authorizeRole(req) {
     if (req.method === 'GET' && selfPath(/^\/messages\/unread\/employee\/(\d+)$/)) return true;
     if (req.method === 'GET' && selfPath(/^\/messages\/(\d+)$/)) return true;
     if (req.method === 'POST' && p === '/withdrawals') return bodySelf();
+    // المرحلة 5: الفني إجراءاته وكشف راتبه هو فقط، ويطلب سحبية لنفسه
+    if (req.method === 'GET' && p === '/employee-actions') {
+        return String(req.query.employee_id) === selfId;
+    }
+    if (req.method === 'POST' && p === '/employee-actions') {
+        return bodySelf() && req.body.type === 'advance';
+    }
+    if (req.method === 'GET' && selfPath(/^\/payroll-runs\/[^/]+\/items\/(\d+)$/)) return true;
     if (req.method === 'POST' && p === '/messages') return bodySelf();
     if (req.method === 'PUT' && p === '/messages/mark-read') return bodySelf();
     if (req.method === 'POST' && (p === '/attendance/check-in' || p === '/attendance/check-out')) return bodySelf();
@@ -487,7 +501,7 @@ app.post('/api/change-password', async (req, res) => {
 
 // إضافة موظف جديد
 app.post('/api/employees', async (req, res) => {
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty, commission_rate } = req.body;
     const cleanSpecialty = ['mechanic','inspection','electrical','other'].includes(specialty) ? specialty : null;
     // الدور يُعيَّن عند إنشاء الحساب الشخصي؛ منح admin للمدير فقط منعًا للتصعيد
     const newRole = ['reception', 'technician'].includes(role) ? role : (role === 'admin' ? 'admin' : 'technician');
@@ -518,8 +532,9 @@ app.post('/api/employees', async (req, res) => {
 
         // 1. إضافة الموظف
         const empResult = await dbRun(
-            `INSERT INTO employees (name, section_id, target, base_salary, hide_income, bank_name, specialty, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)`, 
-            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty]
+            `INSERT INTO employees (name, section_id, target, base_salary, hide_income, bank_name, specialty, commission_rate, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty,
+             normalizeRole(req.authUser && req.authUser.role) === 'admin' ? (parseFloat(commission_rate) || 0) : 0]
         );
         const employee_id = empResult.insertId || empResult.lastID;
 
@@ -548,11 +563,18 @@ app.post('/api/employees', async (req, res) => {
 // تحديث بيانات موظف
 app.put('/api/employees/:id', async (req, res) => {
     const { id } = req.params;
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty, commission_rate } = req.body;
     const cleanSpecialty = ['mechanic','inspection','electrical','other'].includes(specialty) ? specialty : null;
     const requesterIsAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
     if (role === 'admin' && !requesterIsAdmin) {
         return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'منح دور المدير للمدير فقط' });
+    }
+    // نسبة العمولة يضبطها المدير فقط؛ محاولة تغييرها من غيره تُرفض صراحة
+    if (commission_rate !== undefined && !requesterIsAdmin) {
+        const cur = await dbGet('SELECT commission_rate FROM employees WHERE id = ?', [id]).catch(() => null);
+        if (!cur || Math.abs((parseFloat(cur.commission_rate) || 0) - (parseFloat(commission_rate) || 0)) > 0.0001) {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'نسبة عمولة الفني يضبطها المدير فقط' });
+        }
     }
     const targetUser = await dbGet('SELECT id, role FROM users WHERE employee_id = ? LIMIT 1', [id]).catch(() => null);
     if (targetUser && normalizeRole(targetUser.role) === 'admin' && !requesterIsAdmin) {
@@ -564,8 +586,9 @@ app.put('/api/employees/:id', async (req, res) => {
 
         // 1. تحديث بيانات الموظف
         await dbRun(
-            `UPDATE employees SET name = ?, section_id = ?, target = ?, base_salary = ?, hide_income = ?, bank_name = ?, specialty = COALESCE(?, specialty) WHERE id = ?`, 
-            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty, id]
+            `UPDATE employees SET name = ?, section_id = ?, target = ?, base_salary = ?, hide_income = ?, bank_name = ?, specialty = COALESCE(?, specialty), commission_rate = COALESCE(?, commission_rate) WHERE id = ?`,
+            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty,
+             commission_rate !== undefined ? (parseFloat(commission_rate) || 0) : null, id]
         );
 
         // 2. تحديث أو إنشاء حساب المستخدم
@@ -4879,6 +4902,358 @@ app.post('/api/promo-codes/validate', async (req, res) => {
     } catch (error) {
         console.error('Validate Promo Code Error:', error);
         res.status(500).json({ valid: false, message: 'خطأ في فحص كود الخصم: ' + error.message });
+    }
+});
+
+// ==========================================
+// إجراءات الموظف ومسيرة الرواتب (المرحلة 5)
+// إجراء واحد بجدول واحد على نمط حاتم مبسطًا: سحبية/حسمية/غياب/
+// خارج دوام/حوافز، بأقساط واعتماد مدير. لا أثر مالي قبل الاعتماد:
+// السحبية المعتمدة حركة صندوق وذمة تستقطع أقساطًا، والحسمية
+// والغياب خصم راتب، والإضافي والحوافز إضافة راتب. مسيرة شهرية
+// واحدة: أساسي + إضافي + حوافز + عمولة - غياب - حسميات - أقساط.
+// العمولة نسبة يضبطها المدير لكل فني وافتراضيها صفر، على صافي
+// دخل الفني التشغيلي في الشهر (بنود أجور مقفلة ناقص مرتجعاتها).
+// افتراضات موثقة: الغياب = الأساسي/30 × أيام، والإضافي بساعات
+// = الأساسي/240 × 1.5 ساعة ما لم يُدخل مبلغ صريح؛ اعتماد
+// الإجراءات وقفل المسيرة للمدير، والإنشاء والصرف للاستقبال/المحاسب.
+// ==========================================
+const ACTION_TYPES = ['advance', 'deduction', 'absence', 'overtime', 'incentive'];
+const payrollRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const validPeriod = p => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p || ''));
+function periodIndex(p) {
+    const [y, m] = String(p).split('-').map(Number);
+    return y * 12 + (m - 1);
+}
+function installmentDue(action, period) {
+    const count = Math.max(1, parseInt(action.installments) || 1);
+    const first = action.first_period || action.period;
+    const idx = periodIndex(period) - periodIndex(first);
+    if (idx < 0 || idx >= count) return 0;
+    const each = payrollRound(action.amount / count);
+    return idx === count - 1 ? payrollRound(action.amount - each * (count - 1)) : each;
+}
+async function technicianNetIncome(employeeId, period) {
+    const gross = await dbGet(
+        `SELECT COALESCE(SUM(ii.technician_net_income), 0) AS total
+         FROM inspection_items ii JOIN inspections i ON i.id = ii.inspection_id
+         WHERE ii.technician_id = ? AND ii.item_type = 'labor'
+           AND i.locked_at IS NOT NULL AND SUBSTR(i.locked_at, 1, 7) = ?`,
+        [employeeId, period]);
+    const reversed = await dbGet(
+        `SELECT COALESCE(SUM(cni.technician_income_reversal), 0) AS total
+         FROM credit_note_items cni JOIN credit_notes cn ON cn.id = cni.credit_note_id
+         WHERE cni.technician_id = ? AND SUBSTR(cn.created_at, 1, 7) = ?`,
+        [employeeId, period]);
+    return payrollRound((gross.total || 0) - (reversed.total || 0));
+}
+
+app.post('/api/employee-actions', async (req, res) => {
+    try {
+        const { employee_id, type, amount, quantity, period, installments, first_period, note } = req.body || {};
+        if (!ACTION_TYPES.includes(type)) {
+            return res.status(400).json({ success: false, message: 'نوع الإجراء غير صالح' });
+        }
+        if (!employee_id || !validPeriod(period)) {
+            return res.status(400).json({ success: false, message: 'الموظف وشهر الاستحقاق (YYYY-MM) مطلوبان' });
+        }
+        const emp = await dbGet('SELECT * FROM employees WHERE id = ?', [employee_id]);
+        if (!emp) return res.status(404).json({ success: false, message: 'الموظف غير موجود' });
+        let finalAmount = payrollRound(amount);
+        const qty = quantity !== undefined && quantity !== null ? parseFloat(quantity) : null;
+        if (!(finalAmount > 0) && qty > 0 && type === 'absence') {
+            finalAmount = payrollRound((parseFloat(emp.base_salary) || 0) / 30 * qty);
+        }
+        if (!(finalAmount > 0) && qty > 0 && type === 'overtime') {
+            finalAmount = payrollRound((parseFloat(emp.base_salary) || 0) / 240 * 1.5 * qty);
+        }
+        if (!(finalAmount > 0)) {
+            return res.status(400).json({ success: false, message: 'المبلغ أو الكمية مطلوب' });
+        }
+        const count = type === 'advance' ? Math.max(1, parseInt(installments) || 1) : 1;
+        const first = type === 'advance' ? (validPeriod(first_period) ? first_period : period) : period;
+        const result = await dbRun(
+            `INSERT INTO employee_actions
+             (employee_id, action_type, amount, quantity, period, installments, first_period, note, status, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)`,
+            [employee_id, type, finalAmount, qty, period, count, first, note || null,
+             (req.authUser && req.authUser.username) || null]);
+        const action = await dbGet('SELECT * FROM employee_actions WHERE id = ?',
+            [result.insertId || result.lastID]);
+        res.status(201).json({ success: true, action });
+    } catch (e) {
+        console.error('Create Employee Action Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.get('/api/employee-actions', async (req, res) => {
+    try {
+        const clauses = [], params = [];
+        if (req.query.employee_id) { clauses.push('a.employee_id = ?'); params.push(req.query.employee_id); }
+        if (req.query.period) { clauses.push('a.period = ?'); params.push(req.query.period); }
+        if (req.query.status) { clauses.push('a.status = ?'); params.push(req.query.status); }
+        const actions = await dbAll(
+            `SELECT a.*, e.name AS employee_name FROM employee_actions a
+             JOIN employees e ON e.id = a.employee_id
+             ${clauses.length ? 'WHERE ' + clauses.join(' AND ') : ''}
+             ORDER BY a.id DESC`, params);
+        res.json({ success: true, actions });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/employee-actions/:id/approve', async (req, res) => {
+    try {
+        const action = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [req.params.id]);
+        if (!action) return res.status(404).json({ success: false, message: 'الإجراء غير موجود' });
+        if (action.status !== 'draft') {
+            return res.status(409).json({ success: false, message: 'الإجراء ليس مسودة' });
+        }
+        const actor = (req.authUser && req.authUser.username) || 'admin';
+        let cashEntryId = null, paidAccount = null;
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            if (action.action_type === 'advance') {
+                paidAccount = ['cash', 'bank'].includes(req.body && req.body.account)
+                    ? req.body.account : 'cash';
+                await ensureCashBoxInitialized();
+                cashEntryId = await insertCashEntry({
+                    entry_type: 'advance', payment_method: paidAccount,
+                    signed_amount: -payrollRound(action.amount), account: paidAccount,
+                    category: 'سحبية موظف',
+                    description: `سحبية موظف #${action.employee_id} على ${action.installments} قسط`,
+                    created_by: actor, reference_type: 'employee_action',
+                    reference_id: String(action.id),
+                });
+            }
+            await dbRun(
+                `UPDATE employee_actions SET status = 'approved', approved_by = ?,
+                 approved_at = CURRENT_TIMESTAMP, cash_entry_id = ?, paid_account = ?
+                 WHERE id = ?`,
+                [actor, cashEntryId, paidAccount, action.id]);
+            await cashAudit('employee_action_approve', cashEntryId, paidAccount,
+                action.amount, action.note, `action=${action.id} type=${action.action_type}`, actor);
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            await dbRun('ROLLBACK').catch(() => {});
+            throw txErr;
+        }
+        const updated = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [action.id]);
+        res.json({ success: true, action: updated });
+    } catch (e) {
+        console.error('Approve Employee Action Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/employee-actions/:id/reject', async (req, res) => {
+    try {
+        const action = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [req.params.id]);
+        if (!action) return res.status(404).json({ success: false, message: 'الإجراء غير موجود' });
+        if (action.status !== 'draft') {
+            return res.status(409).json({ success: false, message: 'الإجراء ليس مسودة' });
+        }
+        await dbRun(`UPDATE employee_actions SET status = 'rejected', approved_by = ? WHERE id = ?`,
+            [(req.authUser && req.authUser.username) || 'admin', action.id]);
+        const updated = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [action.id]);
+        res.json({ success: true, action: updated });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+async function computePayrollItems(run) {
+    const employees = await dbAll(
+        'SELECT * FROM employees WHERE is_active = 1 OR is_active IS NULL ORDER BY id');
+    const items = [];
+    for (const emp of employees) {
+        const actions = await dbAll(
+            `SELECT * FROM employee_actions WHERE employee_id = ?
+             AND status IN ('approved', 'posted')`, [emp.id]);
+        let overtime = 0, incentive = 0, absence = 0, deductions = 0, advanceDue = 0;
+        for (const a of actions) {
+            if (a.action_type === 'advance') {
+                advanceDue = payrollRound(advanceDue + installmentDue(a, run.period));
+            } else if (a.period === run.period && !(a.posted_run_id && a.posted_run_id !== run.id)) {
+                if (a.action_type === 'overtime') overtime = payrollRound(overtime + a.amount);
+                if (a.action_type === 'incentive') incentive = payrollRound(incentive + a.amount);
+                if (a.action_type === 'absence') absence = payrollRound(absence + a.amount);
+                if (a.action_type === 'deduction') deductions = payrollRound(deductions + a.amount);
+            }
+        }
+        const techIncome = await technicianNetIncome(emp.id, run.period);
+        const rate = parseFloat(emp.commission_rate) || 0;
+        const commission = payrollRound(techIncome * rate / 100);
+        const base = payrollRound(emp.base_salary);
+        const net = payrollRound(base + overtime + incentive + commission
+            - absence - deductions - advanceDue);
+        items.push({
+            run_id: run.id, employee_id: emp.id, employee_name: emp.name,
+            base_salary: base, overtime, incentive,
+            technician_net_income: techIncome, commission_rate: rate, commission,
+            absence_deduction: absence, deductions,
+            advance_installments: advanceDue, net_salary: net,
+        });
+    }
+    return items;
+}
+
+app.post('/api/payroll-runs', async (req, res) => {
+    try {
+        const period = req.body && req.body.period;
+        if (!validPeriod(period)) {
+            return res.status(400).json({ success: false, message: 'شهر المسيرة (YYYY-MM) مطلوب' });
+        }
+        let run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [period]);
+        if (run && run.status === 'locked') {
+            return res.status(409).json({ success: false, message: 'المسيرة مقفلة' });
+        }
+        if (run) {
+            const paid = await dbGet(
+                'SELECT COUNT(*) AS c FROM payroll_items WHERE run_id = ? AND paid_at IS NOT NULL',
+                [run.id]);
+            if (paid.c > 0) {
+                return res.status(409).json({ success: false, message: 'بدأ صرف المسيرة، لا إعادة حساب' });
+            }
+        } else {
+            const result = await dbRun(
+                `INSERT INTO payroll_runs (period, status, created_by) VALUES (?, 'draft', ?)`,
+                [period, (req.authUser && req.authUser.username) || null]);
+            run = await dbGet('SELECT * FROM payroll_runs WHERE id = ?',
+                [result.insertId || result.lastID]);
+        }
+        const items = await computePayrollItems(run);
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            await dbRun('DELETE FROM payroll_items WHERE run_id = ?', [run.id]);
+            for (const it of items) {
+                await dbRun(
+                    `INSERT INTO payroll_items
+                     (run_id, employee_id, base_salary, overtime, incentive,
+                      technician_net_income, commission_rate, commission,
+                      absence_deduction, deductions, advance_installments, net_salary)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [it.run_id, it.employee_id, it.base_salary, it.overtime, it.incentive,
+                     it.technician_net_income, it.commission_rate, it.commission,
+                     it.absence_deduction, it.deductions, it.advance_installments, it.net_salary]);
+            }
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            await dbRun('ROLLBACK').catch(() => {});
+            throw txErr;
+        }
+        const saved = await dbAll(
+            `SELECT pi.*, e.name AS employee_name FROM payroll_items pi
+             JOIN employees e ON e.id = pi.employee_id WHERE pi.run_id = ? ORDER BY pi.employee_id`,
+            [run.id]);
+        res.status(201).json({ success: true, run, items: saved });
+    } catch (e) {
+        console.error('Payroll Run Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.get('/api/payroll-runs/:period', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        const items = await dbAll(
+            `SELECT pi.*, e.name AS employee_name FROM payroll_items pi
+             JOIN employees e ON e.id = pi.employee_id WHERE pi.run_id = ? ORDER BY pi.employee_id`,
+            [run.id]);
+        res.json({ success: true, run, items });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.get('/api/payroll-runs/:period/items/:employeeId', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        const item = await dbGet(
+            `SELECT pi.*, e.name AS employee_name FROM payroll_items pi
+             JOIN employees e ON e.id = pi.employee_id
+             WHERE pi.run_id = ? AND pi.employee_id = ?`,
+            [run.id, req.params.employeeId]);
+        if (!item) return res.status(404).json({ success: false, message: 'كشف الراتب غير موجود' });
+        res.json({ success: true, run, item });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/payroll-runs/:period/pay', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        if (run.status === 'locked') {
+            return res.status(409).json({ success: false, message: 'المسيرة مقفلة' });
+        }
+        const employeeId = req.body && req.body.employee_id;
+        const item = await dbGet(
+            'SELECT * FROM payroll_items WHERE run_id = ? AND employee_id = ?',
+            [run.id, employeeId]);
+        if (!item) return res.status(404).json({ success: false, message: 'كشف الراتب غير موجود' });
+        if (item.paid_at) {
+            return res.status(409).json({ success: false, message: 'راتب هذا الشهر مصروف لهذا الموظف' });
+        }
+        const account = ['cash', 'bank'].includes(req.body && req.body.account)
+            ? req.body.account : 'cash';
+        const actor = (req.authUser && req.authUser.username) || 'admin';
+        let cashEntryId = null;
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            await ensureCashBoxInitialized();
+            cashEntryId = await insertCashEntry({
+                entry_type: 'salary', payment_method: account,
+                signed_amount: -payrollRound(item.net_salary), account,
+                category: 'رواتب',
+                description: `راتب ${run.period} موظف #${employeeId}`,
+                created_by: actor, reference_type: 'payroll_run',
+                reference_id: String(run.id),
+            });
+            await dbRun(
+                `UPDATE payroll_items SET paid_at = CURRENT_TIMESTAMP,
+                 paid_account = ?, cash_entry_id = ? WHERE id = ?`,
+                [account, cashEntryId, item.id]);
+            await dbRun(
+                `UPDATE employee_actions SET status = 'posted', posted_run_id = ?
+                 WHERE employee_id = ? AND period = ? AND status = 'approved'
+                   AND action_type != 'advance'`,
+                [run.id, employeeId, run.period]);
+            await cashAudit('payroll_pay', cashEntryId, account, item.net_salary,
+                null, `run=${run.id} period=${run.period} employee=${employeeId}`, actor);
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            await dbRun('ROLLBACK').catch(() => {});
+            throw txErr;
+        }
+        const updated = await dbGet('SELECT * FROM payroll_items WHERE id = ?', [item.id]);
+        res.json({ success: true, item: updated });
+    } catch (e) {
+        console.error('Payroll Pay Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/payroll-runs/:period/lock', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        if (run.status === 'locked') {
+            return res.status(409).json({ success: false, message: 'المسيرة مقفلة أصلًا' });
+        }
+        await dbRun(
+            `UPDATE payroll_runs SET status = 'locked', locked_by = ?,
+             locked_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [(req.authUser && req.authUser.username) || 'admin', run.id]);
+        const updated = await dbGet('SELECT * FROM payroll_runs WHERE id = ?', [run.id]);
+        res.json({ success: true, run: updated });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
     }
 });
 

@@ -574,6 +574,53 @@ async function initDatabase() {
             total_amount DOUBLE NOT NULL DEFAULT 0,
             technician_income_reversal DOUBLE NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS employee_actions (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            employee_id INT NOT NULL,
+            action_type VARCHAR(20) NOT NULL,
+            amount DOUBLE NOT NULL DEFAULT 0,
+            quantity DOUBLE NULL,
+            period VARCHAR(7) NOT NULL,
+            installments INT NOT NULL DEFAULT 1,
+            first_period VARCHAR(7) NULL,
+            note TEXT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'draft',
+            created_by VARCHAR(100) NULL,
+            approved_by VARCHAR(100) NULL,
+            approved_at DATETIME NULL,
+            cash_entry_id INT NULL,
+            paid_account VARCHAR(30) NULL,
+            posted_run_id INT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS payroll_runs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            period VARCHAR(7) NOT NULL UNIQUE,
+            status VARCHAR(20) NOT NULL DEFAULT 'draft',
+            created_by VARCHAR(100) NULL,
+            locked_by VARCHAR(100) NULL,
+            locked_at DATETIME NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS payroll_items (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            run_id INT NOT NULL,
+            employee_id INT NOT NULL,
+            base_salary DOUBLE NOT NULL DEFAULT 0,
+            overtime DOUBLE NOT NULL DEFAULT 0,
+            incentive DOUBLE NOT NULL DEFAULT 0,
+            technician_net_income DOUBLE NOT NULL DEFAULT 0,
+            commission_rate DOUBLE NOT NULL DEFAULT 0,
+            commission DOUBLE NOT NULL DEFAULT 0,
+            absence_deduction DOUBLE NOT NULL DEFAULT 0,
+            deductions DOUBLE NOT NULL DEFAULT 0,
+            advance_installments DOUBLE NOT NULL DEFAULT 0,
+            net_salary DOUBLE NOT NULL DEFAULT 0,
+            paid_at DATETIME NULL,
+            paid_account VARCHAR(30) NULL,
+            cash_entry_id INT NULL,
+            UNIQUE KEY uniq_run_employee (run_id, employee_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
     ];
 
@@ -928,6 +975,53 @@ async function initDatabase() {
             total_amount REAL NOT NULL DEFAULT 0,
             technician_income_reversal REAL NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS employee_actions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employee_id INTEGER NOT NULL,
+            action_type TEXT NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            quantity REAL,
+            period TEXT NOT NULL,
+            installments INTEGER NOT NULL DEFAULT 1,
+            first_period TEXT,
+            note TEXT,
+            status TEXT NOT NULL DEFAULT 'draft',
+            created_by TEXT,
+            approved_by TEXT,
+            approved_at DATETIME,
+            cash_entry_id INTEGER,
+            paid_account TEXT,
+            posted_run_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS payroll_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            period TEXT NOT NULL UNIQUE,
+            status TEXT NOT NULL DEFAULT 'draft',
+            created_by TEXT,
+            locked_by TEXT,
+            locked_at DATETIME,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS payroll_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id INTEGER NOT NULL,
+            employee_id INTEGER NOT NULL,
+            base_salary REAL NOT NULL DEFAULT 0,
+            overtime REAL NOT NULL DEFAULT 0,
+            incentive REAL NOT NULL DEFAULT 0,
+            technician_net_income REAL NOT NULL DEFAULT 0,
+            commission_rate REAL NOT NULL DEFAULT 0,
+            commission REAL NOT NULL DEFAULT 0,
+            absence_deduction REAL NOT NULL DEFAULT 0,
+            deductions REAL NOT NULL DEFAULT 0,
+            advance_installments REAL NOT NULL DEFAULT 0,
+            net_salary REAL NOT NULL DEFAULT 0,
+            paid_at DATETIME,
+            paid_account TEXT,
+            cash_entry_id INTEGER,
+            UNIQUE(run_id, employee_id)
         )`
     ];
 
@@ -1037,6 +1131,8 @@ async function initDatabase() {
 
     // المرحلة 3: تصنيف البنود والفني المصنف وقفل الفاتورة
     await safeAddColumn('employees', 'specialty', "VARCHAR(30) NULL");
+    // المرحلة 5: نسبة عمولة الفني، افتراضيها صفر ولا تُخترع نسبة
+    await safeAddColumn('employees', 'commission_rate', "DOUBLE DEFAULT 0");
     await safeAddColumn('inspection_items', 'item_type', "VARCHAR(20) DEFAULT 'labor'");
     await safeAddColumn('inspection_items', 'work_type', "VARCHAR(30) NULL");
     await safeAddColumn('inspection_items', 'technician_id', "INT NULL");
@@ -1423,6 +1519,9 @@ async function exportDatabaseJson() {
         'invoice_payments',
         'credit_notes',
         'credit_note_items',
+        'employee_actions',
+        'payroll_runs',
+        'payroll_items',
         'leave_requests',
         'employee_documents'
     ];
