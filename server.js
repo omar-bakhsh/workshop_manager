@@ -175,11 +175,107 @@ function base64UrlEncode(buffer) {
     return Buffer.from(buffer).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// ==========================
+// 👥 الأدوار ومصفوفة الصلاحيات (المرحلة 1)
+// ==========================
+// ثلاثة أدوار فقط: admin / reception / technician.
+// تعديل عمر: الاستقبال = المحاسب (يغلق الفواتير، يصل للصندوق
+// والرواتب والتقارير)، ولا دور أمين صندوق منفصل في النسخة الأولى.
+// افتراض صريح بانتظار تأكيد عمر: admin فوق الاستقبال للإعدادات
+// والمستخدمين والتدقيق والنسخ الاحتياطي فقط.
+// توافق رجعي: الحسابات القديمة role='employee' تُطبَّع عند الدخول:
+// قسم استقبال/خدمة عملاء = reception، وغير ذلك = technician (الأكثر تقييدًا).
+function normalizeRole(role, sectionName) {
+    const r = String(role || '').toLowerCase();
+    if (r === 'admin') return 'admin';
+    if (r === 'reception' || r === 'customer_service') return 'reception';
+    if (r === 'technician') return 'technician';
+    if (r === 'management' || r === 'manager' || r === 'supervisor') return 'reception';
+    const sec = String(sectionName || '').toLowerCase();
+    if (sec.includes('استقبال') || sec.includes('reception') || sec.includes('خدمة العملاء')) return 'reception';
+    return 'technician';
+}
+
+// الفني لا يتصرف إلا لنفسه في المسارات ذات الجسم Multipart
+function technicianActsForOther(req, employeeId) {
+    return normalizeRole(req.authUser && req.authUser.role) === 'technician'
+        && String(employeeId) !== String(req.authUser.employee_id);
+}
+
+// مصفوفة الصلاحيات على API (الفرض في الخادم؛ إخفاء الواجهة تجميل فقط):
+// - admin: كل شيء.
+// - reception: التشغيل اليومي كاملًا (عملاء، كروت، تحويل/إغلاق فاتورة،
+//   صندوق، تقارير، رواتب/موظفون) عدا قائمة admin-only أدناه.
+// - technician: بياناته هو فقط (كروته المسندة، دخله، طلباته) ولا شيء غيرها.
+// - أي مسار غير مصنف هنا: admin فقط (قرار آمن موثق) حتى لا ينفتح مسار
+//   مستقبلي بصمت؛ يظهر للاستقبال/الفني كـ 403 صريح لا كسر صامت.
+function isAdminOnlyRoute(req) {
+    const p = req.path;
+    if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
+    if (p.startsWith('/v1/') || p.startsWith('/android/')) return true; // مزامنة قاعدة كاملة
+    if (p.startsWith('/settings')) return req.method !== 'GET';
+    if (p === '/clients/import-default') return true;
+    if (/^\/(sections|branch-shifts|work-schedule|terms|banks)(\/|$)/.test(p)) return req.method !== 'GET';
+    if (p.startsWith('/promo-codes')) return !(req.method === 'GET' || p === '/promo-codes/validate');
+    return false;
+}
+
+const RECEPTION_PREFIXES = [
+    '/clients', '/inspections', '/job-orders', '/technicians', '/lifts',
+    '/services', '/inspection-bundles', '/cash-box', '/banks', '/reports',
+    '/employees', '/employee-stats', '/employee/', '/entries', '/withdrawals',
+    '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
+    '/attendance', '/messages', '/notifications', '/sys_notifications',
+    '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes'
+];
+
+function authorizeRole(req) {
+    const user = req.authUser;
+    if (!user) return false;
+    const role = normalizeRole(user.role);
+    if (role === 'admin') return true;
+    const p = req.path;
+    if (req.method === 'POST' && p === '/change-password') return true;
+    if (req.method === 'GET' && p === '/settings') return true; // تُصفّى المفاتيح في المعالج
+    if (isAdminOnlyRoute(req)) return false;
+    if (role === 'reception') {
+        return RECEPTION_PREFIXES.some(prefix => p === prefix || p.startsWith(prefix + '/') || p.startsWith(prefix));
+    }
+    // technician: نفسه فقط
+    const selfId = user.employee_id != null ? String(user.employee_id) : null;
+    if (!selfId) return false;
+    const selfPath = (re) => { const m = p.match(re); return !!m && String(m[1]) === selfId; };
+    const bodySelf = () => req.body && String(req.body.employee_id) === selfId;
+    if (req.method === 'GET' && selfPath(/^\/employee-stats\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/employee\/(\d+)\/(assigned-jobs|requests|documents)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/leave-requests\/employee\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/leave-balance\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/attendance\/status\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/messages\/unread\/employee\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/messages\/(\d+)$/)) return true;
+    if (req.method === 'POST' && p === '/withdrawals') return bodySelf();
+    if (req.method === 'POST' && p === '/messages') return bodySelf();
+    if (req.method === 'PUT' && p === '/messages/mark-read') return bodySelf();
+    if (req.method === 'POST' && (p === '/attendance/check-in' || p === '/attendance/check-out')) return bodySelf();
+    // Multipart: الجسم لا يُقرأ قبل Multer، فيتحقق المعالج نفسه من الملكية
+    if (req.method === 'POST' && p === '/leave-requests') return true;
+    if (req.method === 'POST' && p === '/employee/documents') return true;
+    if (req.method === 'DELETE' && /^\/employee\/documents\/\d+$/.test(p)) return true;
+    if (req.method === 'GET' && p === '/sys_notifications') {
+        return req.query.recipient_type === 'employee' && String(req.query.recipient_id) === selfId;
+    }
+    if (req.method === 'PUT' && p === '/sys_notifications/read_all') {
+        return req.body && req.body.recipient_type === 'employee' && String(req.body.recipient_id) === selfId;
+    }
+    if (req.method === 'PUT' && /^\/sys_notifications\/\d+\/read$/.test(p)) return true;
+    return false;
+}
+
 function signAuthToken(user) {
     const payload = {
         sub: user.id,
         username: user.username,
-        role: user.role,
+        role: normalizeRole(user.role, user.section_name),
         employee_id: user.employee_id || null,
         mcp: user.must_change_password ? 1 : 0,
         exp: Date.now() + AUTH_TOKEN_TTL_MS
@@ -253,6 +349,13 @@ app.use('/api', async (req, res, next) => {
                 message: 'يجب تغيير كلمة المرور الافتراضية أولًا'
             });
         }
+        if (!authorizeRole(req)) {
+            return res.status(403).json({
+                success: false,
+                code: 'FORBIDDEN',
+                message: 'صلاحية غير كافية: دورك لا يسمح بهذه العملية'
+            });
+        }
         return next();
     }
     if (isPublicApiRoute(req)) return next();
@@ -318,6 +421,7 @@ app.post('/api/login', async (req, res) => {
             if (passwordMatch) {
                 // حذف كلمة المرور قبل الإرسال للواجهة
                 delete user.password;
+                user.role = normalizeRole(user.role, user.section_name);
                 return res.json({
                     message: "تم تسجيل الدخول بنجاح",
                     ...user,
@@ -346,7 +450,7 @@ app.post('/api/change-password', async (req, res) => {
         return res.status(400).json({ success: false, message: "كلمة المرور الجديدة يجب أن تختلف عن الحالية" });
     }
     try {
-        const user = await dbGet('SELECT * FROM users WHERE id = ?', [req.authUser.sub]);
+        const user = await dbGet(`SELECT u.*, s.name AS section_name FROM users u LEFT JOIN employees e ON u.employee_id = e.id LEFT JOIN sections s ON e.section_id = s.id WHERE u.id = ?`, [req.authUser.sub]);
         if (!user) {
             return res.status(401).json({ success: false, message: "غير مصرح: يلزم تسجيل الدخول" });
         }
@@ -381,7 +485,12 @@ app.post('/api/change-password', async (req, res) => {
 
 // إضافة موظف جديد
 app.post('/api/employees', async (req, res) => {
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role } = req.body;
+    // الدور يُعيَّن عند إنشاء الحساب الشخصي؛ منح admin للمدير فقط منعًا للتصعيد
+    const newRole = ['reception', 'technician'].includes(role) ? role : (role === 'admin' ? 'admin' : 'technician');
+    if (newRole === 'admin' && normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'منح دور المدير للمدير فقط' });
+    }
     if (!name || !name.trim()) {
         return res.status(400).json({ message: "اسم الموظف مطلوب." });
     }
@@ -413,15 +522,16 @@ app.post('/api/employees', async (req, res) => {
 
         // 2. إنشاء حساب المستخدم
         await dbRun(
-            `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`, 
-            [employee_id, finalUsername, hashedPassword]
+            `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, ?)`, 
+            [employee_id, finalUsername, hashedPassword, newRole]
         );
 
         res.status(201).json({ 
             success: true,
             message: "تمت إضافة الموظف وإنشاء حسابه بنجاح", 
             id: employee_id,
-            username: finalUsername 
+            username: finalUsername,
+            role: newRole 
         });
     } catch (error) {
         if (error.code === 'SQLITE_CONSTRAINT' || error.code === 'ER_DUP_ENTRY' || error.errno === 1062) {
@@ -435,7 +545,15 @@ app.post('/api/employees', async (req, res) => {
 // تحديث بيانات موظف
 app.put('/api/employees/:id', async (req, res) => {
     const { id } = req.params;
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role } = req.body;
+    const requesterIsAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
+    if (role === 'admin' && !requesterIsAdmin) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'منح دور المدير للمدير فقط' });
+    }
+    const targetUser = await dbGet('SELECT id, role FROM users WHERE employee_id = ? LIMIT 1', [id]).catch(() => null);
+    if (targetUser && normalizeRole(targetUser.role) === 'admin' && !requesterIsAdmin) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'حساب المدير لا يعدّله إلا المدير' });
+    }
 
     try {
         const cleanName = name ? name.trim() : '';
@@ -448,7 +566,7 @@ app.put('/api/employees/:id', async (req, res) => {
 
         // 2. تحديث أو إنشاء حساب المستخدم
         let cleanUsername = (username && String(username).trim()) ? String(username).trim().toLowerCase() : '';
-        const userCheck = await dbGet('SELECT id, username, password FROM users WHERE employee_id = ? LIMIT 1', [id]);
+        const userCheck = await dbGet('SELECT id, username, password, role FROM users WHERE employee_id = ? LIMIT 1', [id]);
 
         if (userCheck) {
             // التحقق من تكرار اسم المستخدم إذا تم تغييره
@@ -467,7 +585,8 @@ app.put('/api/employees/:id', async (req, res) => {
                 finalPassword = bcrypt.hashSync(String(password).trim(), 10);
             }
 
-            await dbRun(`UPDATE users SET username = ?, password = ? WHERE id = ?`, [cleanUsername, finalPassword, userCheck.id]);
+            const updatedRole = ['reception', 'technician', 'admin'].includes(role) ? role : userCheck.role;
+            await dbRun(`UPDATE users SET username = ?, password = ?, role = ? WHERE id = ?`, [cleanUsername, finalPassword, updatedRole, userCheck.id]);
         } else {
             // لم يكن للموظف حساب سابق -> إنشاء حساب فوري له
             if (!cleanUsername) {
@@ -486,8 +605,8 @@ app.put('/api/employees/:id', async (req, res) => {
             const finalPassword = bcrypt.hashSync(rawPassword, 10);
 
             await dbRun(
-                `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`, 
-                [id, finalUsername, finalPassword]
+                `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, ?)`, 
+                [id, finalUsername, finalPassword, ['reception', 'technician', 'admin'].includes(role) ? role : 'technician']
             );
         }
 
@@ -505,6 +624,10 @@ app.put('/api/employees/:id', async (req, res) => {
 app.delete('/api/employees/:id', async (req, res) => {
     const { id } = req.params;
     try {
+        const targetUser = await dbGet('SELECT role FROM users WHERE employee_id = ? LIMIT 1', [id]);
+        if (targetUser && normalizeRole(targetUser.role) === 'admin' && normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'حساب المدير لا يحذفه إلا المدير' });
+        }
         // حذف جميع البيانات المرتبطة بالموظف أولاً (Hard Delete)
         await dbRun(`DELETE FROM entries WHERE employee_id = ?`, [id]);
         await dbRun(`DELETE FROM withdrawals WHERE employee_id = ?`, [id]);
@@ -739,13 +862,13 @@ app.get('/api/employees', async (req, res) => {
                 e.is_active,
                 s.name AS section_name,
                 u.username,
-                u.password,
+                u.role,
                 (SELECT COALESCE(SUM(income), 0) FROM entries WHERE employee_id = e.id) AS total_income,
                 (SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE employee_id = e.id AND status = 'approved') AS total_withdrawal
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
             LEFT JOIN (
-                SELECT employee_id, MIN(username) AS username, MIN(password) AS password 
+                SELECT employee_id, MIN(username) AS username, MIN(role) AS role 
                 FROM users 
                 WHERE employee_id IS NOT NULL 
                 GROUP BY employee_id
@@ -1297,7 +1420,7 @@ app.post('/api/withdrawals', async (req, res) => {
         return res.status(400).json({ message: "الرجاء التأكد من إدخال المبلغ بشكل صحيح." });
     }
 
-    const withdrawalStatus = status || 'pending'; // Default to pending for employee requests
+    const withdrawalStatus = normalizeRole(req.authUser && req.authUser.role) === 'technician' ? 'pending' : (status || 'pending');
     const withdrawalDate = date || new Date().toISOString().split('T')[0];
 
     try {
@@ -1486,7 +1609,9 @@ async function getLeaveBalance(employee_id) {
 // إنشاء طلب إجازة جديد (Employee) مع دعم إرفاق السكليف / التقرير الطبي
 app.post('/api/leave-requests', uploadDocument.single('attachment'), async (req, res) => {
     const { employee_id, leave_type, start_date, end_date, reason } = req.body;
-
+    if (technicianActsForOther(req, employee_id)) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يطلب الإجازة لنفسه فقط' });
+    }
     if (!employee_id || !start_date || !end_date) {
         return res.status(400).json({ message: 'جميع الحقول مطلوبة' });
     }
@@ -1625,6 +1750,9 @@ app.put('/api/leave-requests/:id', async (req, res) => {
 app.post('/api/employee/documents', uploadDocument.single('file'), async (req, res) => {
     try {
         const { employee_id, document_type, title, notes } = req.body;
+        if (technicianActsForOther(req, employee_id)) {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يرفع مستنداته هو فقط' });
+        }
         if (!employee_id || !title) {
             return res.status(400).json({ message: 'معرف الموظف وعنوان المستند مطلوبان' });
         }
@@ -1741,6 +1869,9 @@ app.put('/api/admin/documents/:id/status', async (req, res) => {
 app.delete('/api/employee/documents/:id', async (req, res) => {
     try {
         const doc = await dbGet('SELECT * FROM employee_documents WHERE id = ?', [req.params.id]);
+        if (doc && technicianActsForOther(req, doc.employee_id)) {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يحذف مستنداته هو فقط' });
+        }
         if (doc) {
             const fullPath = path.join(__dirname, doc.file_path);
             if (fs.existsSync(fullPath)) {
@@ -2274,9 +2405,12 @@ app.get('/api/settings', async (req, res) => {
         // دون تسجيل دخول: مفاتيح الهوية والتواصل العامة فقط (صفحة الدخول
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
         const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
-        const isAdmin = req.authUser && req.authUser.role === 'admin';
+        // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'invoice_stamp', 'quotation_stamp', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
+        const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
+            if (req.authUser && !isAdmin && !STAFF_SETTING_KEYS.includes(s.key)) return;
             if (s.key === 'mobile_api_key' && !isAdmin) return;
             settingsObj[s.key] = s.value;
         });

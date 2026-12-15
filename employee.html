@@ -3405,7 +3405,7 @@
 
     /* --- Auth & Initialization --- */
     function checkAuth() {
-      if (!localStorage.getItem('token') || currentUser.role !== 'employee') {
+      if (!localStorage.getItem('token') || !['technician', 'employee'].includes(currentUser.role)) {
         window.location.href = 'login.html';
         return;
       }

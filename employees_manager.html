@@ -1120,6 +1120,15 @@
                     </div>
                 </div>
 
+                <div class="form-group">
+                    <label><i class="fa-solid fa-user-shield"></i> دور الدخول (صلاحيات النظام)</label>
+                    <select id="empFormRole">
+                        <option value="technician">فني — كروته ودخله فقط</option>
+                        <option value="reception">استقبال/محاسب — تشغيل يومي وصندوق ورواتب</option>
+                        <option value="admin">مدير — كل شيء (يمنحه المدير فقط)</option>
+                    </select>
+                </div>
+
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label><i class="fa-solid fa-money-bill-wave"></i> الراتب الأساسي (﷼)</label>
@@ -1567,6 +1576,7 @@
             document.getElementById('empFormSalary').value = 0;
             document.getElementById('empFormTarget').value = 0;
             document.getElementById('empFormPassword').value = '1234';
+            document.getElementById('empFormRole').value = 'technician';
             openModal('employeeModal');
         }
 
@@ -1581,7 +1591,8 @@
             document.getElementById('empFormSalary').value = emp.base_salary || 0;
             document.getElementById('empFormTarget').value = emp.target || 0;
             document.getElementById('empFormUsername').value = emp.username || '';
-            document.getElementById('empFormPassword').value = emp.password || '1234';
+            document.getElementById('empFormPassword').value = '';
+            document.getElementById('empFormRole').value = ['reception','technician','admin'].includes(emp.role) ? emp.role : 'technician';
             document.getElementById('empFormBank').value = emp.bank_name || (allBanks[0]?.name || 'كاش');
             
             openModal('employeeModal');
@@ -1598,6 +1609,7 @@
                 username: document.getElementById('empFormUsername').value.trim(),
                 password: document.getElementById('empFormPassword').value.trim(),
                 bank_name: document.getElementById('empFormBank').value,
+                role: document.getElementById('empFormRole').value,
                 is_active: 1
             };
 

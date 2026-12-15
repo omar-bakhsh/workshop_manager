@@ -383,7 +383,9 @@
         // Redirect based on role
         if (data.role === 'admin') {
           window.location.href = 'admin.html';
-        } else if (data.role === 'employee') {
+        } else if (data.role === 'reception') {
+          window.location.href = 'reception.html';
+        } else if (data.role === 'technician' || data.role === 'employee') {
           window.location.href = `employee.html?id=${data.employee_id || data.id}`;
         } else {
           throw new Error('نوع المستخدم غير معروف');
