@@ -622,6 +622,43 @@ async function initDatabase() {
             cash_entry_id INT NULL,
             UNIQUE KEY uniq_run_employee (run_id, employee_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
+,
+        `CREATE TABLE IF NOT EXISTS parts (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            sku VARCHAR(100) UNIQUE NOT NULL,
+            name VARCHAR(191) NOT NULL,
+            oem_number VARCHAR(100) NULL,
+            category VARCHAR(100) NULL,
+            unit VARCHAR(50) DEFAULT 'حبة',
+            purchase_price DOUBLE NOT NULL DEFAULT 0,
+            sale_price DOUBLE NOT NULL DEFAULT 0,
+            min_stock DOUBLE NOT NULL DEFAULT 0,
+            supplier_name VARCHAR(191) NULL,
+            is_active TINYINT DEFAULT 1,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS stock_movements (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            part_id INT NOT NULL,
+            movement_type VARCHAR(30) NOT NULL,
+            quantity DOUBLE NOT NULL,
+            signed_quantity DOUBLE NOT NULL DEFAULT 0,
+            unit_cost DOUBLE NOT NULL DEFAULT 0,
+            unit_price DOUBLE NOT NULL DEFAULT 0,
+            status VARCHAR(20) NOT NULL DEFAULT 'approved',
+            inspection_id INT NULL,
+            inspection_item_id INT NULL,
+            credit_note_id INT NULL,
+            counted_quantity DOUBLE NULL,
+            book_quantity DOUBLE NULL,
+            reference VARCHAR(191) NULL,
+            reason TEXT NULL,
+            created_by VARCHAR(100) NULL,
+            approved_by VARCHAR(100) NULL,
+            approved_at DATETIME NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
     ];
 
     const sqliteTables = [
@@ -1022,7 +1059,44 @@ async function initDatabase() {
             paid_account TEXT,
             cash_entry_id INTEGER,
             UNIQUE(run_id, employee_id)
+        )`,
+        `CREATE TABLE IF NOT EXISTS parts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sku TEXT UNIQUE NOT NULL,
+            name TEXT NOT NULL,
+            oem_number TEXT,
+            category TEXT,
+            unit TEXT DEFAULT 'حبة',
+            purchase_price REAL NOT NULL DEFAULT 0,
+            sale_price REAL NOT NULL DEFAULT 0,
+            min_stock REAL NOT NULL DEFAULT 0,
+            supplier_name TEXT,
+            is_active INTEGER DEFAULT 1,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS stock_movements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            part_id INTEGER NOT NULL,
+            movement_type TEXT NOT NULL,
+            quantity REAL NOT NULL,
+            signed_quantity REAL NOT NULL DEFAULT 0,
+            unit_cost REAL NOT NULL DEFAULT 0,
+            unit_price REAL NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'approved',
+            inspection_id INTEGER,
+            inspection_item_id INTEGER,
+            credit_note_id INTEGER,
+            counted_quantity REAL,
+            book_quantity REAL,
+            reference TEXT,
+            reason TEXT,
+            created_by TEXT,
+            approved_by TEXT,
+            approved_at DATETIME,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`
+
     ];
 
     const tablesToRun = isMySQL ? mysqlTables : sqliteTables;
@@ -1143,6 +1217,12 @@ async function initDatabase() {
     await safeAddColumn('inspections', 'received_amount', "DOUBLE NULL");
     await safeAddColumn('inspections', 'change_amount', "DOUBLE DEFAULT 0");
     await safeAddColumn('inspections', 'credit_amount', "DOUBLE DEFAULT 0");
+    // المرحلة 6: ربط بند القطع بصنف المخزون وفاتورة POS المبسطة
+    await safeAddColumn('inspection_items', 'part_id', "INT NULL");
+    await safeAddColumn('inspections', 'invoice_kind', "VARCHAR(20) DEFAULT 'job'");
+    await safeAddColumn('credit_note_items', 'quantity', "DOUBLE NULL");
+    await safeAddColumn('credit_note_items', 'part_id', "INT NULL");
+    await safeAddColumn('credit_note_items', 'restocked', "TINYINT DEFAULT 0");
 
     // تحقق من الهجرة التلقائية الأولى إذا كانت قاعدة MySQL فارغة تماماً
     if (isMySQL) {
@@ -1522,6 +1602,8 @@ async function exportDatabaseJson() {
         'employee_actions',
         'payroll_runs',
         'payroll_items',
+        'parts',
+        'stock_movements',
         'leave_requests',
         'employee_documents'
     ];

@@ -218,6 +218,8 @@ function isAdminOnlyRoute(req) {
     // ينشئ ويدير ويصرف، والمدير يعتمد ويقفل.
     if (/^\/employee-actions\/\d+\/(approve|reject)$/.test(p)) return true;
     if (/^\/payroll-runs\/[^/]+\/lock$/.test(p)) return true;
+    // المرحلة 6: اعتماد صرف بلا كرت وتسوية الجرد للمدير فقط
+    if (/^\/stock-movements\/\d+\/(approve|reject)$/.test(p)) return true;
     if (p.startsWith('/v1/') || p.startsWith('/android/')) return true; // مزامنة قاعدة كاملة
     if (p.startsWith('/settings')) return req.method !== 'GET';
     if (p === '/clients/import-default') return true;
@@ -233,7 +235,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs'
+    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos'
 ];
 
 function authorizeRole(req) {
@@ -2826,11 +2828,12 @@ const lockedResponse = res => res.status(409).json({ success: false, code: 'INVO
 async function insertInspectionItem(inspectionId, item) {
     await dbRun(`
         INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total,
-            item_type, work_type, technician_id, line_discount)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            item_type, work_type, technician_id, line_discount, part_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [inspectionId, item.category || 'عام', item.service_description, item.quantity || 1,
         item.price || 0, item.total || 0, cleanItemType(item.item_type), cleanWorkType(item.work_type),
-        item.technician_id || null, parseFloat(item.line_discount) || 0]);
+        item.technician_id || null, parseFloat(item.line_discount) || 0,
+        cleanItemType(item.item_type) === 'parts' && item.part_id ? Number(item.part_id) : null]);
     await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
 }
 
@@ -3291,9 +3294,38 @@ async function closeInvoiceHandler(req, res) {
         const groupId = 'invoice-' + id;
         const incomeByTech = {};
 
+        // المرحلة 6: بند قطع مرتبط بصنف ولم يُصرف بعد يُصرف عند الإغلاق،
+        // ولا إغلاق برصيد لا يكفي (لا رصيد سالب)
+        for (const item of items) {
+            if (cleanItemType(item.item_type) !== 'parts' || !item.part_id) continue;
+            const issuedRow = await dbGet(
+                `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                 WHERE inspection_item_id = ? AND movement_type = 'job_issue' AND status = 'approved'`,
+                [item.id]);
+            item._stock_to_issue = stockQty((Number(item.quantity) || 0)
+                - stockQty(issuedRow && issuedRow.total));
+            if (item._stock_to_issue > 0) {
+                const bal = await partBalance(item.part_id);
+                if (item._stock_to_issue > bal + 0.0005) {
+                    return res.status(409).json({ success: false, message: `رصيد صنف بند «${item.service_description}» ${bal} لا يكفي إغلاق الفاتورة بصرف ${item._stock_to_issue}: لا رصيد سالب` });
+                }
+            }
+        }
+
         await dbRun('BEGIN TRANSACTION');
         try {
             for (const item of items) {
+                if (item._stock_to_issue > 0) {
+                    const partRow = await dbGet(`SELECT * FROM parts WHERE id = ?`, [item.part_id]);
+                    await insertStockMovement({
+                        part_id: item.part_id, movement_type: 'job_issue',
+                        quantity: item._stock_to_issue, signed_quantity: -item._stock_to_issue,
+                        unit_cost: partRow ? partRow.purchase_price : 0, unit_price: item.price,
+                        inspection_id: Number(id), inspection_item_id: item.id,
+                        reference: invNum, reason: 'صرف تلقائي عند إغلاق الفاتورة',
+                        created_by: actor, approved_by: actor, approved_at: nowIso,
+                    });
+                }
                 const isLabor = cleanItemType(item.item_type) === 'labor';
                 const netIncome = isLabor ? round2(item._net * (1 - discountRatio)) : 0;
                 await dbRun(`UPDATE inspection_items SET item_type = ?, technician_id = ?, work_type = ?, technician_net_income = ? WHERE id = ?`,
@@ -3464,11 +3496,42 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
                     ? noteRound(amount * (Number(item.technician_net_income) || 0) / item._ex_vat)
                     : amount)
                 : 0;
+            // المرحلة 6: مرتجع قطعة مرتبطة بصنف يعيدها للمخزن افتراضيًا
+            // (قابلة للإرجاع) ما لم يُعلَّم restock=false كتالفة؛ الكمية
+            // صريحة أو مشتقة من المبلغ، ولا تتجاوز المصروف غير المرتجع
+            let restockQty = 0;
+            const wantRestock = noteType === 'credit'
+                && cleanItemType(item.item_type) === 'parts' && item.part_id
+                && reqLine.restock !== false;
+            if (wantRestock) {
+                if (reqLine.quantity !== undefined && reqLine.quantity !== null && reqLine.quantity !== '') {
+                    restockQty = stockQty(reqLine.quantity);
+                } else if (Number(item.price) > 0) {
+                    restockQty = stockQty(amount / Number(item.price));
+                }
+                if (!(restockQty > 0)) {
+                    return res.status(400).json({ success: false, message: `كمية مرتجع بند «${item.service_description}» إلزامية لإعادته للمخزن` });
+                }
+                const issuedRow = await dbGet(
+                    `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                     WHERE inspection_item_id = ? AND status = 'approved'
+                       AND movement_type IN ('job_issue', 'pos_sale')`, [item.id]);
+                const returnedRow = await dbGet(
+                    `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                     WHERE inspection_item_id = ? AND status = 'approved'
+                       AND movement_type = 'credit_return'`, [item.id]);
+                const returnable = stockQty(stockQty(issuedRow && issuedRow.total)
+                    - stockQty(returnedRow && returnedRow.total));
+                if (restockQty > returnable + 0.0005) {
+                    return res.status(409).json({ success: false, message: `كمية مرتجع بند «${item.service_description}» (${restockQty}) تتجاوز المصروف غير المرتجع (${returnable})` });
+                }
+            }
             lines.push({
                 item, amount_ex_vat: amount,
                 vat_amount: noteRound(amount * 0.15),
                 total_amount: noteRound(amount * 1.15),
                 technician_income_reversal: noteType === 'credit' ? incomeShare : -incomeShare,
+                restock_quantity: restockQty,
             });
         }
         const subtotal = noteRound(lines.reduce((s, l) => s + l.amount_ex_vat, 0));
@@ -3538,11 +3601,27 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
                 await dbRun(
                     `INSERT INTO credit_note_items
                      (credit_note_id, inspection_item_id, item_type, work_type, technician_id,
-                      amount_ex_vat, vat_amount, total_amount, technician_income_reversal)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                      amount_ex_vat, vat_amount, total_amount, technician_income_reversal,
+                      quantity, part_id, restocked)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                     [noteId, l.item.id, cleanItemType(l.item.item_type),
                      cleanWorkType(l.item.work_type), l.item.technician_id || null,
-                     l.amount_ex_vat, l.vat_amount, l.total_amount, l.technician_income_reversal]);
+                     l.amount_ex_vat, l.vat_amount, l.total_amount, l.technician_income_reversal,
+                     l.restock_quantity || null, l.item.part_id || null,
+                     l.restock_quantity > 0 ? 1 : 0]);
+                if (l.restock_quantity > 0) {
+                    const partRow = await dbGet(`SELECT * FROM parts WHERE id = ?`, [l.item.part_id]);
+                    await insertStockMovement({
+                        part_id: l.item.part_id, movement_type: 'credit_return',
+                        quantity: l.restock_quantity, signed_quantity: l.restock_quantity,
+                        unit_cost: partRow ? partRow.purchase_price : 0,
+                        unit_price: l.item.price,
+                        inspection_id: Number(id), inspection_item_id: l.item.id,
+                        credit_note_id: noteId, reference: noteNumber, reason,
+                        created_by: actor, approved_by: actor,
+                        approved_at: new Date().toISOString(),
+                    });
+                }
             }
             const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
             for (const method of METHODS) {
@@ -5256,6 +5335,530 @@ app.post('/api/payroll-runs/:period/lock', async (req, res) => {
         res.status(500).json({ success: false, message: e.message });
     }
 });
+
+// ==========================
+// المرحلة 6: مخزون قطع الغيار وبيع POS.
+// الرصيد محسوب من الحركات المعتمدة فقط، لا تعديل مباشر للرصيد،
+// ولا رصيد سالب: الصرف فوق المتاح يُرفض في الخادم. صرف بلا كرت
+// وتسوية الجرد ينتظران اعتماد المدير (إنشاء المدير نفسه معتمد).
+// بيع POS فاتورة مبسطة مقفلة بنودها parts: تدخل الصندوق وتنقص
+// المخزون ولا تدخل دخل أي فني، وهامشها تقرير منفصل عن الأجور.
+// ==========================
+const stockRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const stockQty = n => Math.round((Number(n) || 0) * 1000) / 1000;
+
+async function partBalance(partId) {
+    const row = await dbGet(
+        `SELECT COALESCE(SUM(signed_quantity), 0) AS total FROM stock_movements
+         WHERE part_id = ? AND status = 'approved'`, [partId]);
+    return stockQty(row && row.total);
+}
+
+async function insertStockMovement(f) {
+    const result = await dbRun(
+        `INSERT INTO stock_movements
+         (part_id, movement_type, quantity, signed_quantity, unit_cost, unit_price, status,
+          inspection_id, inspection_item_id, credit_note_id, counted_quantity, book_quantity,
+          reference, reason, created_by, approved_by, approved_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [f.part_id, f.movement_type, stockQty(Math.abs(f.quantity)), stockQty(f.signed_quantity),
+         stockRound(f.unit_cost), stockRound(f.unit_price), f.status || 'approved',
+         f.inspection_id || null, f.inspection_item_id || null, f.credit_note_id || null,
+         f.counted_quantity != null ? stockQty(f.counted_quantity) : null,
+         f.book_quantity != null ? stockQty(f.book_quantity) : null,
+         f.reference || null, f.reason || null, f.created_by,
+         f.approved_by || null, f.approved_at || null]);
+    return result.lastID || result.insertId;
+}
+
+function partWithBalance(part, balance) {
+    return { ...part, balance, low_stock: balance <= (Number(part.min_stock) || 0) ? 1 : 0 };
+}
+
+app.get('/api/parts', async (req, res) => {
+    try {
+        const search = String(req.query.search || '').trim();
+        const parts = await dbAll(
+            `SELECT p.*, COALESCE(SUM(CASE WHEN sm.status = 'approved' THEN sm.signed_quantity ELSE 0 END), 0) AS balance
+             FROM parts p LEFT JOIN stock_movements sm ON sm.part_id = p.id
+             WHERE p.is_active = 1 ${search ? 'AND (p.sku LIKE ? OR p.name LIKE ? OR p.oem_number LIKE ?)' : ''}
+             GROUP BY p.id ORDER BY p.name`,
+            search ? [`%${search}%`, `%${search}%`, `%${search}%`] : []);
+        res.json(parts.map(p => partWithBalance(p, stockQty(p.balance))));
+    } catch (error) {
+        console.error('List Parts Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب الأصناف: ' + error.message });
+    }
+});
+
+app.post('/api/parts', async (req, res) => {
+    const b = req.body || {};
+    try {
+        const sku = String(b.sku || '').trim();
+        const name = String(b.name || '').trim();
+        if (!sku || !name) return res.status(400).json({ success: false, message: 'رمز الصنف واسمه إلزاميان' });
+        if (parseFloat(b.sale_price) < 0 || parseFloat(b.purchase_price) < 0 || parseFloat(b.min_stock) < 0) {
+            return res.status(400).json({ success: false, message: 'الأسعار والحد الأدنى لا تكون سالبة' });
+        }
+        const dup = await dbGet(`SELECT id FROM parts WHERE sku = ?`, [sku]);
+        if (dup) return res.status(409).json({ success: false, message: `رمز الصنف ${sku} مستخدم أصلًا` });
+        const ins = await dbRun(
+            `INSERT INTO parts (sku, name, oem_number, category, unit, purchase_price, sale_price,
+                                min_stock, supplier_name, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [sku, name, b.oem_number || null, b.category || null, b.unit || 'حبة',
+             stockRound(b.purchase_price), stockRound(b.sale_price), stockQty(b.min_stock),
+             b.supplier_name || null, cashActor(req)]);
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ?`, [ins.lastID || ins.insertId]);
+        await cashAudit('part_create', part.id, null, null, null,
+            `صنف ${sku} ${name} شراء ${part.purchase_price} بيع ${part.sale_price}`, cashActor(req));
+        res.status(201).json({ success: true, part: partWithBalance(part, 0) });
+    } catch (error) {
+        console.error('Create Part Error:', error);
+        res.status(500).json({ message: 'خطأ في إنشاء الصنف: ' + error.message });
+    }
+});
+
+app.put('/api/parts/:id', async (req, res) => {
+    const b = req.body || {};
+    try {
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ?`, [req.params.id]);
+        if (!part) return res.status(404).json({ message: 'الصنف غير موجود' });
+        await dbRun(
+            `UPDATE parts SET name = ?, oem_number = ?, category = ?, unit = ?,
+                    purchase_price = ?, sale_price = ?, min_stock = ?, supplier_name = ?
+             WHERE id = ?`,
+            [String(b.name || part.name).trim(), b.oem_number !== undefined ? b.oem_number : part.oem_number,
+             b.category !== undefined ? b.category : part.category, b.unit || part.unit,
+             b.purchase_price !== undefined ? stockRound(b.purchase_price) : part.purchase_price,
+             b.sale_price !== undefined ? stockRound(b.sale_price) : part.sale_price,
+             b.min_stock !== undefined ? stockQty(b.min_stock) : part.min_stock,
+             b.supplier_name !== undefined ? b.supplier_name : part.supplier_name, part.id]);
+        const updated = await dbGet(`SELECT * FROM parts WHERE id = ?`, [part.id]);
+        res.json({ success: true, part: partWithBalance(updated, await partBalance(part.id)) });
+    } catch (error) {
+        console.error('Update Part Error:', error);
+        res.status(500).json({ message: 'خطأ في تعديل الصنف: ' + error.message });
+    }
+});
+
+app.get('/api/parts/:id/movements', async (req, res) => {
+    try {
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ?`, [req.params.id]);
+        if (!part) return res.status(404).json({ message: 'الصنف غير موجود' });
+        const movements = await dbAll(
+            `SELECT * FROM stock_movements WHERE part_id = ? ORDER BY id`, [part.id]);
+        res.json({ part: partWithBalance(part, await partBalance(part.id)), movements });
+    } catch (error) {
+        console.error('Part Movements Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب الحركات: ' + error.message });
+    }
+});
+
+app.get('/api/stock-movements', async (req, res) => {
+    try {
+        const status = req.query.status;
+        const movements = await dbAll(
+            `SELECT sm.*, p.sku, p.name AS part_name FROM stock_movements sm
+             JOIN parts p ON p.id = sm.part_id
+             ${status ? 'WHERE sm.status = ?' : ''} ORDER BY sm.id DESC LIMIT 300`,
+            status ? [status] : []);
+        res.json(movements);
+    } catch (error) {
+        console.error('Stock Movements Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب حركات المخزون: ' + error.message });
+    }
+});
+
+// حركات يدوية: توريد، صرف لكرت، صرف بلا كرت، إرجاع، جرد.
+// بيع POS ومرتجع الإشعار الدائن حركتان داخليتان من مساريهما فقط.
+app.post('/api/parts/:id/movements', async (req, res) => {
+    const b = req.body || {};
+    const type = String(b.type || '');
+    const actor = cashActor(req);
+    const isAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
+    try {
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ? AND is_active = 1`, [req.params.id]);
+        if (!part) return res.status(404).json({ message: 'الصنف غير موجود' });
+        const balance = await partBalance(part.id);
+        let movement = null;
+
+        if (type === 'purchase') {
+            const qty = stockQty(b.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية التوريد يجب أن تكون أكبر من صفر' });
+            const unitCost = b.unit_cost !== undefined ? stockRound(b.unit_cost) : Number(part.purchase_price) || 0;
+            if (unitCost < 0) return res.status(400).json({ success: false, message: 'تكلفة الشراء لا تكون سالبة' });
+            await dbRun('BEGIN TRANSACTION');
+            try {
+                const id = await insertStockMovement({
+                    part_id: part.id, movement_type: type, quantity: qty, signed_quantity: qty,
+                    unit_cost: unitCost, unit_price: part.sale_price,
+                    reference: b.reference || null, reason: b.reason || null, created_by: actor,
+                    approved_by: actor, approved_at: new Date().toISOString(),
+                });
+                // آخر تكلفة شراء تحدّث بطاقة الصنف (موثقة بالحركة نفسها)
+                await dbRun(`UPDATE parts SET purchase_price = ? WHERE id = ?`, [unitCost, part.id]);
+                await cashAudit('stock_purchase', id, null, stockRound(qty * unitCost), b.reason || null,
+                    `توريد ${qty} × ${part.sku} بتكلفة ${unitCost}`, actor);
+                await dbRun('COMMIT');
+                movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+            } catch (e) { try { await dbRun('ROLLBACK'); } catch (ignored) {} throw e; }
+        } else if (type === 'job_issue') {
+            const qty = stockQty(b.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية الصرف يجب أن تكون أكبر من صفر' });
+            if (!b.inspection_id || !b.inspection_item_id) {
+                return res.status(400).json({ success: false, message: 'صرف الكرت يرتبط بكرت عمل وبند قطع فيه' });
+            }
+            const item = await dbGet(
+                `SELECT * FROM inspection_items WHERE id = ? AND inspection_id = ?`,
+                [b.inspection_item_id, b.inspection_id]);
+            if (!item) return res.status(404).json({ message: 'بند الكرت غير موجود' });
+            if (cleanItemType(item.item_type) !== 'parts') {
+                return res.status(400).json({ success: false, message: 'الصرف لكرت يرتبط ببند قطع فقط' });
+            }
+            if (item.part_id && Number(item.part_id) !== Number(part.id)) {
+                return res.status(400).json({ success: false, message: 'بند الكرت مرتبط بصنف آخر' });
+            }
+            const issuedRow = await dbGet(
+                `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                 WHERE inspection_item_id = ? AND movement_type = 'job_issue' AND status = 'approved'`,
+                [item.id]);
+            const already = stockQty(issuedRow && issuedRow.total);
+            if (qty > stockQty((Number(item.quantity) || 0) - already) + 0.0005) {
+                return res.status(409).json({ success: false, message: `الصرف (${qty}) يتجاوز كمية بند الكرت المتبقية (${stockQty((Number(item.quantity) || 0) - already)})` });
+            }
+            if (qty > balance + 0.0005) {
+                return res.status(409).json({ success: false, message: `الرصيد المتاح ${balance} لا يكفي صرف ${qty}: لا رصيد سالب` });
+            }
+            await dbRun('BEGIN TRANSACTION');
+            try {
+                if (!item.part_id) {
+                    await dbRun(`UPDATE inspection_items SET part_id = ? WHERE id = ?`, [part.id, item.id]);
+                }
+                const id = await insertStockMovement({
+                    part_id: part.id, movement_type: type, quantity: qty, signed_quantity: -qty,
+                    unit_cost: part.purchase_price, unit_price: item.price,
+                    inspection_id: Number(b.inspection_id), inspection_item_id: Number(item.id),
+                    reference: b.reference || `كرت ${b.inspection_id}`, reason: b.reason || null,
+                    created_by: actor, approved_by: actor, approved_at: new Date().toISOString(),
+                });
+                await cashAudit('stock_job_issue', id, null, null, b.reason || null,
+                    `صرف ${qty} × ${part.sku} لكرت ${b.inspection_id}`, actor);
+                await dbRun('COMMIT');
+                movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+            } catch (e) { try { await dbRun('ROLLBACK'); } catch (ignored) {} throw e; }
+        } else if (type === 'issue_no_job' || type === 'count_adjustment') {
+            const reason = String(b.reason || '').trim();
+            if (!reason) return res.status(400).json({ success: false, message: 'السبب إلزامي للصرف بلا كرت وللجرد' });
+            let qty, signed, counted = null;
+            if (type === 'issue_no_job') {
+                qty = stockQty(b.quantity);
+                if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية الصرف يجب أن تكون أكبر من صفر' });
+                signed = -qty;
+            } else {
+                counted = stockQty(b.counted_quantity);
+                if (b.counted_quantity === undefined || counted < 0) {
+                    return res.status(400).json({ success: false, message: 'الكمية المعدودة إلزامية ولا تكون سالبة' });
+                }
+                signed = stockQty(counted - balance);
+                qty = Math.abs(signed);
+                if (qty === 0) return res.status(400).json({ success: false, message: 'لا فرق جرد: المعدود يساوي الدفتري' });
+            }
+            // لا أثر على الرصيد قبل اعتماد المدير؛ إنشاء المدير نفسه معتمد
+            const id = await insertStockMovement({
+                part_id: part.id, movement_type: type, quantity: qty, signed_quantity: signed,
+                unit_cost: part.purchase_price, unit_price: part.sale_price,
+                counted_quantity: counted, book_quantity: balance,
+                reference: b.reference || null, reason,
+                status: isAdmin ? 'approved' : 'pending',
+                created_by: actor,
+                approved_by: isAdmin ? actor : null,
+                approved_at: isAdmin ? new Date().toISOString() : null,
+            });
+            if (isAdmin && balance + signed < -0.0005) {
+                await dbRun(`DELETE FROM stock_movements WHERE id = ?`, [id]);
+                return res.status(409).json({ success: false, message: `الرصيد المتاح ${balance} لا يكفي: لا رصيد سالب` });
+            }
+            await cashAudit('stock_' + type, id, null, null, reason,
+                `${type === 'count_adjustment' ? `جرد دفتري ${balance} معدود ${counted}` : `صرف بلا كرت ${qty}`} × ${part.sku} (${isAdmin ? 'معتمد' : 'بانتظار اعتماد المدير'})`, actor);
+            movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+        } else if (type === 'return_to_stock') {
+            const qty = stockQty(b.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية الإرجاع يجب أن تكون أكبر من صفر' });
+            if (!String(b.reason || '').trim() && !b.reference) {
+                return res.status(400).json({ success: false, message: 'سبب أو مرجع الإرجاع إلزامي' });
+            }
+            const id = await insertStockMovement({
+                part_id: part.id, movement_type: type, quantity: qty, signed_quantity: qty,
+                unit_cost: part.purchase_price, unit_price: part.sale_price,
+                inspection_id: b.inspection_id || null, inspection_item_id: b.inspection_item_id || null,
+                reference: b.reference || null, reason: b.reason || null, created_by: actor,
+                approved_by: actor, approved_at: new Date().toISOString(),
+            });
+            await cashAudit('stock_return', id, null, null, b.reason || null,
+                `إرجاع ${qty} × ${part.sku} للمخزن`, actor);
+            movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+        } else {
+            return res.status(400).json({ success: false, message: `نوع حركة غير صالح: ${type}` });
+        }
+        res.status(201).json({ success: true, movement, balance: await partBalance(part.id) });
+    } catch (error) {
+        console.error('Stock Movement Error:', error);
+        res.status(500).json({ message: 'خطأ في حركة المخزون: ' + error.message });
+    }
+});
+
+app.post('/api/stock-movements/:id/approve', async (req, res) => {
+    try {
+        const movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [req.params.id]);
+        if (!movement) return res.status(404).json({ message: 'الحركة غير موجودة' });
+        if (movement.status !== 'pending') {
+            return res.status(409).json({ success: false, message: 'الحركة ليست بانتظار الاعتماد' });
+        }
+        const balance = await partBalance(movement.part_id);
+        if (balance + Number(movement.signed_quantity) < -0.0005) {
+            return res.status(409).json({ success: false, message: `الرصيد المتاح ${balance} لا يكفي اعتماد الحركة: لا رصيد سالب` });
+        }
+        const actor = cashActor(req);
+        await dbRun(
+            `UPDATE stock_movements SET status = 'approved', approved_by = ?, approved_at = ?
+             WHERE id = ?`, [actor, new Date().toISOString(), movement.id]);
+        await cashAudit('stock_approve', movement.id, null, null, movement.reason,
+            `اعتماد حركة ${movement.movement_type} للصنف ${movement.part_id}: رصيد ${balance} ← ${stockQty(balance + Number(movement.signed_quantity))}`, actor);
+        const updated = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [movement.id]);
+        res.json({ success: true, movement: updated, balance: await partBalance(movement.part_id) });
+    } catch (error) {
+        console.error('Approve Stock Movement Error:', error);
+        res.status(500).json({ message: 'خطأ في اعتماد الحركة: ' + error.message });
+    }
+});
+
+app.post('/api/stock-movements/:id/reject', async (req, res) => {
+    try {
+        const movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [req.params.id]);
+        if (!movement) return res.status(404).json({ message: 'الحركة غير موجودة' });
+        if (movement.status !== 'pending') {
+            return res.status(409).json({ success: false, message: 'الحركة ليست بانتظار الاعتماد' });
+        }
+        const actor = cashActor(req);
+        await dbRun(
+            `UPDATE stock_movements SET status = 'rejected', approved_by = ?, approved_at = ?
+             WHERE id = ?`, [actor, new Date().toISOString(), movement.id]);
+        await cashAudit('stock_reject', movement.id, null, null,
+            String((req.body || {}).reason || movement.reason || ''),
+            `رفض حركة ${movement.movement_type} للصنف ${movement.part_id} دون أثر على الرصيد`, actor);
+        const updated = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [movement.id]);
+        res.json({ success: true, movement: updated, balance: await partBalance(movement.part_id) });
+    } catch (error) {
+        console.error('Reject Stock Movement Error:', error);
+        res.status(500).json({ message: 'خطأ في رفض الحركة: ' + error.message });
+    }
+});
+
+// بيع قطع POS: فاتورة مبسطة مقفلة بلا كرت عمل، بنودها parts فقط،
+// تنقص المخزون وتدخل الصندوق Transaction واحدة ولا دخل فني فيها.
+app.post('/api/pos/sales', async (req, res) => {
+    const b = req.body || {};
+    try {
+        if (!Array.isArray(b.items) || !b.items.length) {
+            return res.status(400).json({ success: false, message: 'اختر صنفًا واحدًا على الأقل للبيع' });
+        }
+        if (b.received_amount === undefined || b.received_amount === null || b.received_amount === ''
+            || isNaN(parseFloat(b.received_amount)) || parseFloat(b.received_amount) < 0) {
+            return res.status(400).json({ success: false, message: 'المبلغ المستلم إلزامي قبل البيع' });
+        }
+        const received = stockRound(b.received_amount);
+        const payments = b.payments || {};
+        const METHODS = ['cash', 'card', 'transfer', 'tabby', 'credit'];
+        for (const k of Object.keys(payments)) {
+            if (!METHODS.includes(k)) return res.status(400).json({ success: false, message: `طريقة دفع غير صالحة: ${k}` });
+            if (isNaN(parseFloat(payments[k])) || parseFloat(payments[k]) < 0) {
+                return res.status(400).json({ success: false, message: `مبلغ طريقة الدفع ${k} غير صالح` });
+            }
+        }
+        const paidNow = stockRound(['cash', 'card', 'transfer', 'tabby']
+            .reduce((sum, k) => sum + (parseFloat(payments[k]) || 0), 0));
+        if (Math.abs(paidNow - received) > 0.005) {
+            return res.status(400).json({ success: false, message: `توزيع طرق الدفع (${paidNow}) لا يساوي المبلغ المستلم (${received})` });
+        }
+        const lines = [];
+        const seen = new Set();
+        for (const reqLine of b.items) {
+            const part = await dbGet(`SELECT * FROM parts WHERE id = ? AND is_active = 1`,
+                [reqLine && reqLine.part_id]);
+            if (!part) return res.status(400).json({ success: false, message: 'صنف غير موجود في بيع POS' });
+            if (seen.has(part.id)) return res.status(400).json({ success: false, message: 'صنف مكرر في بيع POS' });
+            seen.add(part.id);
+            const qty = stockQty(reqLine.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: `كمية «${part.name}» يجب أن تكون أكبر من صفر` });
+            const balance = await partBalance(part.id);
+            if (qty > balance + 0.0005) {
+                return res.status(409).json({ success: false, message: `الرصيد المتاح من «${part.name}» ${balance} لا يكفي بيع ${qty}: لا رصيد سالب` });
+            }
+            const unitPrice = reqLine.unit_price !== undefined
+                ? stockRound(reqLine.unit_price) : Number(part.sale_price) || 0;
+            if (unitPrice < 0) return res.status(400).json({ success: false, message: 'سعر البيع لا يكون سالبًا' });
+            lines.push({ part, qty, unitPrice, total: stockRound(qty * unitPrice) });
+        }
+        const subtotal = stockRound(lines.reduce((s, l) => s + l.total, 0));
+        const vat = stockRound(subtotal * 0.15);
+        const finalAmount = stockRound(subtotal + vat);
+        const applied = Math.min(received, finalAmount);
+        const change = stockRound(received - applied);
+        const credit = stockRound(finalAmount - applied);
+        if (change > 0 && (parseFloat(payments.cash) || 0) < change) {
+            return res.status(400).json({ success: false, message: 'الدفع الزائد عن الإجمالي يكون كاشًا فقط ليُرد الباقي' });
+        }
+        if (credit > 0 && !String(b.credit_reason || '').trim()) {
+            return res.status(400).json({ success: false, message: 'يوجد آجل على العميل: سبب الآجل إلزامي' });
+        }
+        const inspector = await dbGet(
+            `SELECT id FROM employees WHERE is_active = 1 ORDER BY id LIMIT 1`);
+        if (!inspector) return res.status(400).json({ success: false, message: 'لا يوجد موظفون في النظام' });
+
+        await ensureCashBoxInitialized();
+        const actor = cashActor(req);
+        const nowIso = new Date().toISOString();
+        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+        let saleId = null, invNum = null;
+        const margin = stockRound(lines.reduce(
+            (s, l) => s + l.qty * (l.unitPrice - (Number(l.part.purchase_price) || 0)), 0));
+
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            const ins = await dbRun(
+                `INSERT INTO inspections
+                 (inspector_id, customer_name, customer_phone, status, car_status, invoice_kind,
+                  total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
+                  zatca_uuid, zatca_status, invoiced_at, locked_at, closed_by,
+                  received_amount, change_amount, credit_amount, payment_method)
+                 VALUES (?, ?, ?, 'invoiced', 'completed', 'pos', ?, ?, ?, ?, ?, ?, 'not_sent', ?, ?, ?, ?, ?, ?, ?)`,
+                [inspector.id, b.customer_name || 'عميل POS', b.customer_phone || '',
+                 subtotal, vat, finalAmount, applied, credit, zatcaUuid, nowIso, nowIso, actor,
+                 received, change, credit,
+                 METHODS.filter(m => (m === 'credit' ? credit : parseFloat(payments[m]) || 0) > 0).join('+') || 'credit']);
+            saleId = ins.lastID || ins.insertId;
+            invNum = `POS-${String(saleId).padStart(5, '0')}`;
+            await dbRun(`UPDATE inspections SET invoice_number = ? WHERE id = ?`, [invNum, saleId]);
+            for (const l of lines) {
+                const itemIns = await dbRun(
+                    `INSERT INTO inspection_items
+                     (inspection_id, category, service_description, quantity, price, total,
+                      item_type, technician_net_income, part_id)
+                     VALUES (?, ?, ?, ?, ?, ?, 'parts', 0, ?)`,
+                    [saleId, l.part.category || 'قطع غيار', l.part.name, l.qty, l.unitPrice, l.total, l.part.id]);
+                await insertStockMovement({
+                    part_id: l.part.id, movement_type: 'pos_sale', quantity: l.qty,
+                    signed_quantity: -l.qty, unit_cost: l.part.purchase_price, unit_price: l.unitPrice,
+                    inspection_id: saleId, inspection_item_id: itemIns.lastID || itemIns.insertId,
+                    reference: invNum, created_by: actor,
+                    approved_by: actor, approved_at: nowIso,
+                });
+            }
+            const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
+            const appliedPayments = {
+                cash: stockRound((parseFloat(payments.cash) || 0) - change),
+                card: stockRound(payments.card), transfer: stockRound(payments.transfer),
+                tabby: stockRound(payments.tabby), credit,
+            };
+            for (const method of METHODS) {
+                const amount = appliedPayments[method];
+                if (!amount) continue;
+                const cashEntryId = await insertCashEntry({
+                    entry_type: 'receipt', payment_method: method, signed_amount: amount,
+                    account: methodAccount[method], category: 'بيع قطع POS',
+                    description: `فاتورة POS ${invNum} — ${b.customer_name || 'عميل POS'}`,
+                    job_order_id: saleId, created_by: actor,
+                    reference_type: 'pos_invoice', reference_id: invNum,
+                    customer_name: b.customer_name || null, group_id: 'invoice-' + saleId,
+                    settlement_status: (method === 'card' || method === 'tabby') ? 'pending' : null,
+                    note: method === 'credit' ? String(b.credit_reason).trim() : null,
+                });
+                await dbRun(
+                    `INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by)
+                     VALUES (?, ?, ?, ?, ?)`, [saleId, method, amount, cashEntryId, actor]);
+            }
+            await cashAudit('pos_sale', saleId, null, finalAmount,
+                credit > 0 ? String(b.credit_reason).trim() : null,
+                `فاتورة POS ${invNum} مستلم ${received} آجل ${credit} هامش قطع ${margin}`, actor);
+            await dbRun('COMMIT');
+        } catch (e) {
+            try { await dbRun('ROLLBACK'); } catch (ignored) {}
+            throw e;
+        }
+        res.status(201).json({
+            success: true, message: 'تم بيع القطع وإقفال فاتورة POS',
+            id: saleId, invoice_number: invNum, invoice_kind: 'pos', status: 'invoiced',
+            subtotal, vat_amount: vat, final_amount: finalAmount,
+            received_amount: received, change_amount: change, credit_amount: credit,
+            parts_margin: margin,
+            items: lines.map(l => ({ part_id: l.part.id, sku: l.part.sku, name: l.part.name,
+                quantity: l.qty, unit_price: l.unitPrice, total: l.total })),
+        });
+    } catch (error) {
+        console.error('POS Sale Error:', error);
+        res.status(500).json({ message: 'خطأ في بيع POS: ' + error.message });
+    }
+});
+
+// هامش القطع منفصل عن أجور العمل: بيع POS وصرف كرت مفوتر،
+// مطروحًا منه مرتجعات الإشعارات الدائنة المعادة للمخزن.
+app.get('/api/reports/parts-margin', async (req, res) => {
+    try {
+        const from = req.query.from || '1970-01-01';
+        const to = req.query.to || '2999-12-31';
+        const rows = await dbAll(
+            `SELECT sm.*, p.sku, p.name AS part_name FROM stock_movements sm
+             JOIN parts p ON p.id = sm.part_id
+             LEFT JOIN inspections i ON i.id = sm.inspection_id
+             WHERE sm.status = 'approved'
+               AND (sm.movement_type != 'job_issue' OR i.locked_at IS NOT NULL OR i.status = 'invoiced')
+               AND sm.movement_type IN ('pos_sale', 'job_issue', 'credit_return')
+             ORDER BY sm.id`);
+        const summary = { pos_sales: 0, pos_cost: 0, pos_margin: 0,
+            job_sales: 0, job_cost: 0, job_margin: 0,
+            returns_sales: 0, returns_cost: 0, returns_margin: 0, total_margin: 0 };
+        const byPart = {};
+        for (const r of rows) {
+            const day = String(r.created_at || '').slice(0, 10);
+            if (day < from || day > to) continue;
+            const qty = Number(r.quantity) || 0;
+            const sales = stockRound(qty * (Number(r.unit_price) || 0));
+            const cost = stockRound(qty * (Number(r.unit_cost) || 0));
+            const sign = r.movement_type === 'credit_return' ? -1 : 1;
+            if (r.movement_type === 'pos_sale') {
+                summary.pos_sales = stockRound(summary.pos_sales + sales);
+                summary.pos_cost = stockRound(summary.pos_cost + cost);
+            } else if (r.movement_type === 'job_issue') {
+                summary.job_sales = stockRound(summary.job_sales + sales);
+                summary.job_cost = stockRound(summary.job_cost + cost);
+            } else {
+                summary.returns_sales = stockRound(summary.returns_sales + sales);
+                summary.returns_cost = stockRound(summary.returns_cost + cost);
+            }
+            if (!byPart[r.part_id]) {
+                byPart[r.part_id] = { part_id: r.part_id, sku: r.sku, name: r.part_name,
+                    quantity_sold: 0, sales: 0, cost: 0, margin: 0 };
+            }
+            const bp = byPart[r.part_id];
+            bp.quantity_sold = stockQty(bp.quantity_sold + sign * qty);
+            bp.sales = stockRound(bp.sales + sign * sales);
+            bp.cost = stockRound(bp.cost + sign * cost);
+            bp.margin = stockRound(bp.sales - bp.cost);
+        }
+        summary.pos_margin = stockRound(summary.pos_sales - summary.pos_cost);
+        summary.job_margin = stockRound(summary.job_sales - summary.job_cost);
+        summary.returns_margin = stockRound(summary.returns_sales - summary.returns_cost);
+        summary.total_margin = stockRound(
+            summary.pos_margin + summary.job_margin - summary.returns_margin);
+        res.json({ from, to, summary, parts: Object.values(byPart) });
+    } catch (error) {
+        console.error('Parts Margin Error:', error);
+        res.status(500).json({ message: 'خطأ في تقرير هامش القطع: ' + error.message });
+    }
+});
+
 
 // ==========================================
 // 💰 صندوق المصاريف والإيرادات اليومية (CASH BOX & TREASURY API)
