@@ -248,6 +248,7 @@ function authorizeRole(req) {
     const selfPath = (re) => { const m = p.match(re); return !!m && String(m[1]) === selfId; };
     const bodySelf = () => req.body && String(req.body.employee_id) === selfId;
     if (req.method === 'GET' && selfPath(/^\/employee-stats\/(\d+)$/)) return true;
+    if (req.method === 'GET' && p === '/reports/technician-income') return true; // يفرض المعالج نفسه فقط
     if (req.method === 'GET' && selfPath(/^\/employee\/(\d+)\/(assigned-jobs|requests|documents)$/)) return true;
     if (req.method === 'GET' && selfPath(/^\/leave-requests\/employee\/(\d+)$/)) return true;
     if (req.method === 'GET' && selfPath(/^\/leave-balance\/(\d+)$/)) return true;
@@ -3341,6 +3342,352 @@ async function closeInvoiceHandler(req, res) {
 app.post('/api/inspections/:id/close-invoice', closeInvoiceHandler);
 app.post('/api/inspections/:id/convert-to-invoice', closeInvoiceHandler);
 
+// ==========================
+// المرحلة 4: إشعار دائن/مدين مرتبط بفاتورة مقفلة + تقرير دخل الفني.
+// الفاتورة الأصلية لا تُعدَّل إطلاقًا؛ التصحيح مستند مستقل برقم
+// وUUID وحالة ZATCA ‏not_sent (لا ربط فعلي)، وعكس محاسبي كامل
+// Transaction واحدة: صندوق/ذمة بحسب طريقة الدفع، VAT، ودخل فني.
+// ==========================
+const noteRound = n => Math.round((Number(n) || 0) * 100) / 100;
+
+async function noteItemRemaining(insp, items) {
+    // قيمة كل بند دون VAT بعد خصم البند والخصم العام النسبي (كما في الإغلاق)
+    let subtotal = 0;
+    for (const item of items) {
+        const gross = Number(item.total) || (Number(item.quantity) || 1) * (Number(item.price) || 0);
+        item._net = noteRound(Math.max(0, gross - (parseFloat(item.line_discount) || 0)));
+        subtotal = noteRound(subtotal + item._net);
+    }
+    const generalDiscount = noteRound(Math.min(subtotal, Math.max(0, parseFloat(insp.discount_amount) || 0)));
+    const ratio = subtotal > 0 ? generalDiscount / subtotal : 0;
+    const prior = await dbAll(
+        `SELECT cni.inspection_item_id, cn.note_type, COALESCE(SUM(cni.amount_ex_vat), 0) AS total
+         FROM credit_note_items cni JOIN credit_notes cn ON cn.id = cni.credit_note_id
+         WHERE cn.inspection_id = ? GROUP BY cni.inspection_item_id, cn.note_type`, [insp.id]);
+    for (const item of items) {
+        item._ex_vat = noteRound(item._net * (1 - ratio));
+        let credited = 0, debited = 0;
+        for (const p of prior) {
+            if (Number(p.inspection_item_id) !== Number(item.id)) continue;
+            if (p.note_type === 'debit') debited += Number(p.total) || 0;
+            else credited += Number(p.total) || 0;
+        }
+        item._remaining = noteRound(item._ex_vat + debited - credited);
+    }
+    return items;
+}
+
+app.get('/api/inspections/:id/credit-notes', async (req, res) => {
+    try {
+        const notes = await dbAll(
+            `SELECT * FROM credit_notes WHERE inspection_id = ? ORDER BY id`, [req.params.id]);
+        for (const n of notes) {
+            n.items = await dbAll(
+                `SELECT * FROM credit_note_items WHERE credit_note_id = ? ORDER BY id`, [n.id]);
+        }
+        res.json(notes);
+    } catch (error) {
+        console.error('List Credit Notes Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب الإشعارات: ' + error.message });
+    }
+});
+
+app.post('/api/inspections/:id/credit-notes', async (req, res) => {
+    const { id } = req.params;
+    const body = req.body || {};
+    const noteType = body.note_type === 'debit' ? 'debit' : 'credit';
+    try {
+        const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [id]);
+        if (!insp) return res.status(404).json({ message: 'أمر العمل غير موجود' });
+        if (!isInvoiceLocked(insp)) {
+            return res.status(409).json({ success: false, message: 'الإشعار الدائن/المدين لفاتورة مقفلة فقط؛ الفاتورة غير مقفلة بعد' });
+        }
+        const reason = String(body.reason || '').trim();
+        if (!reason) return res.status(400).json({ success: false, message: 'سبب الإشعار إلزامي' });
+        if (!Array.isArray(body.items) || !body.items.length) {
+            return res.status(400).json({ success: false, message: 'اختر بندًا واحدًا على الأقل للإشعار' });
+        }
+        const items = await noteItemRemaining(insp,
+            await dbAll(`SELECT * FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [id]));
+        const byId = {};
+        for (const i of items) byId[i.id] = i;
+
+        const lines = [];
+        const seen = new Set();
+        for (const reqLine of body.items) {
+            const item = byId[reqLine && reqLine.item_id];
+            if (!item) return res.status(400).json({ success: false, message: 'بند غير موجود في هذه الفاتورة' });
+            if (seen.has(item.id)) return res.status(400).json({ success: false, message: 'بند مكرر في الإشعار' });
+            seen.add(item.id);
+            let amount;
+            if (reqLine.amount === undefined || reqLine.amount === null || reqLine.amount === '') {
+                if (noteType === 'debit') {
+                    return res.status(400).json({ success: false, message: `مبلغ الزيادة إلزامي لبند «${item.service_description}» في الإشعار المدين` });
+                }
+                amount = item._remaining;
+            } else {
+                amount = noteRound(reqLine.amount);
+            }
+            if (!(amount > 0)) {
+                return res.status(400).json({ success: false, message: `مبلغ بند «${item.service_description}» يجب أن يكون أكبر من صفر` });
+            }
+            if (noteType === 'credit' && amount > item._remaining + 0.005) {
+                return res.status(409).json({ success: false, message: `مرتجع بند «${item.service_description}» (${amount}) يتجاوز المتبقي من أصله (${item._remaining})` });
+            }
+            const isLabor = cleanItemType(item.item_type) === 'labor';
+            // عكس دخل الفني بنسبة المرتجع من أصل البند؛ المدين يعكس بالسالب (إضافة)
+            const incomeShare = isLabor
+                ? (item._ex_vat > 0
+                    ? noteRound(amount * (Number(item.technician_net_income) || 0) / item._ex_vat)
+                    : amount)
+                : 0;
+            lines.push({
+                item, amount_ex_vat: amount,
+                vat_amount: noteRound(amount * 0.15),
+                total_amount: noteRound(amount * 1.15),
+                technician_income_reversal: noteType === 'credit' ? incomeShare : -incomeShare,
+            });
+        }
+        const subtotal = noteRound(lines.reduce((s, l) => s + l.amount_ex_vat, 0));
+        const vatAmount = noteRound(lines.reduce((s, l) => s + l.vat_amount, 0));
+        const totalAmount = noteRound(subtotal + vatAmount);
+
+        // توزيع الرد/القبض: صريح من الاستقبال أو افتراضيًا بحسب طرق دفع الأصل
+        const METHODS = ['cash', 'card', 'transfer', 'tabby', 'credit'];
+        const splitRaw = noteType === 'credit' ? body.refund : body.payments;
+        let split = {};
+        if (splitRaw && typeof splitRaw === 'object' && Object.keys(splitRaw).length) {
+            for (const k of Object.keys(splitRaw)) {
+                if (!METHODS.includes(k)) return res.status(400).json({ success: false, message: `طريقة دفع غير صالحة: ${k}` });
+                if (isNaN(parseFloat(splitRaw[k])) || parseFloat(splitRaw[k]) < 0) {
+                    return res.status(400).json({ success: false, message: `مبلغ طريقة الدفع ${k} غير صالح` });
+                }
+                split[k] = noteRound(splitRaw[k]);
+            }
+            const splitSum = noteRound(Object.values(split).reduce((s, v) => s + v, 0));
+            if (Math.abs(splitSum - totalAmount) > 0.005) {
+                return res.status(400).json({ success: false, message: `توزيع الرد/القبض (${splitSum}) لا يساوي إجمالي الإشعار (${totalAmount})` });
+            }
+        } else if (noteType === 'debit') {
+            split = { credit: totalAmount }; // زيادة على ذمة العميل افتراضيًا
+        } else {
+            const pays = await dbAll(
+                `SELECT method, COALESCE(SUM(amount), 0) AS total FROM invoice_payments
+                 WHERE inspection_id = ? GROUP BY method`, [id]);
+            const positive = pays.filter(p => Number(p.total) > 0 && METHODS.includes(p.method));
+            const paidTotal = positive.reduce((s, p) => s + Number(p.total), 0);
+            if (!positive.length || paidTotal <= 0) {
+                split = { cash: totalAmount };
+            } else {
+                let allocated = 0;
+                positive.forEach((p, idx) => {
+                    const share = idx === positive.length - 1
+                        ? noteRound(totalAmount - allocated)
+                        : noteRound(totalAmount * Number(p.total) / paidTotal);
+                    split[p.method] = share;
+                    allocated = noteRound(allocated + share);
+                });
+            }
+        }
+
+        await ensureCashBoxInitialized();
+        const actor = cashActor(req);
+        const countRow = await dbGet(
+            `SELECT COUNT(*) AS cnt FROM credit_notes WHERE note_type = ?`, [noteType]);
+        const noteNumber = (noteType === 'credit' ? 'CN-' : 'DN-')
+            + String((Number(countRow && countRow.cnt) || 0) + 1).padStart(5, '0');
+        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+        const sign = noteType === 'credit' ? -1 : 1;
+        let noteId = null;
+
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            const ins = await dbRun(
+                `INSERT INTO credit_notes
+                 (note_number, note_type, inspection_id, original_invoice_number, reason,
+                  subtotal, vat_amount, total_amount, zatca_uuid, zatca_status, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_sent', ?)`,
+                [noteNumber, noteType, id, insp.invoice_number || null, reason,
+                 subtotal, vatAmount, totalAmount, zatcaUuid, actor]);
+            noteId = ins.lastID || ins.insertId;
+            for (const l of lines) {
+                await dbRun(
+                    `INSERT INTO credit_note_items
+                     (credit_note_id, inspection_item_id, item_type, work_type, technician_id,
+                      amount_ex_vat, vat_amount, total_amount, technician_income_reversal)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [noteId, l.item.id, cleanItemType(l.item.item_type),
+                     cleanWorkType(l.item.work_type), l.item.technician_id || null,
+                     l.amount_ex_vat, l.vat_amount, l.total_amount, l.technician_income_reversal]);
+            }
+            const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
+            for (const method of METHODS) {
+                const amount = split[method];
+                if (!amount) continue;
+                let account = methodAccount[method];
+                // شبكة/تابي سُوّيت أصلًا: الرد من البنك لا من ذمة أُطفئت
+                if (noteType === 'credit' && (method === 'card' || method === 'tabby')) {
+                    const pending = await dbGet(
+                        `SELECT COALESCE(SUM(signed_amount), 0) AS total FROM cash_box_entries
+                         WHERE account = ? AND job_order_id = ? AND settlement_status = 'pending'`,
+                        [account, id]);
+                    if (!pending || Number(pending.total) <= 0) account = 'bank';
+                }
+                const cashEntryId = await insertCashEntry({
+                    entry_type: noteType === 'credit' ? 'credit_note_refund' : 'debit_note_receipt',
+                    payment_method: method, signed_amount: sign * amount, account,
+                    category: noteType === 'credit' ? 'إشعار دائن' : 'إشعار مدين',
+                    description: `${noteType === 'credit' ? 'إشعار دائن' : 'إشعار مدين'} ${noteNumber} على فاتورة ${insp.invoice_number || id} — ${insp.customer_name || 'عميل'}`,
+                    job_order_id: Number(id), created_by: actor,
+                    reference_type: noteType === 'credit' ? 'credit_note' : 'debit_note',
+                    reference_id: noteNumber, customer_name: insp.customer_name || null,
+                    group_id: noteNumber, reason,
+                    settlement_status: (noteType === 'debit' && (method === 'card' || method === 'tabby')) ? 'pending' : null,
+                });
+                await dbRun(
+                    `INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by)
+                     VALUES (?, ?, ?, ?, ?)`,
+                    [id, method, sign * amount, cashEntryId, actor]);
+            }
+            await cashAudit(noteType === 'credit' ? 'credit_note' : 'debit_note',
+                Number(id), null, sign * totalAmount, reason,
+                `${noteNumber} على فاتورة ${insp.invoice_number || id}: دون ضريبة ${subtotal} VAT ${vatAmount} إجمالي ${totalAmount}`,
+                actor);
+            await dbRun('COMMIT');
+        } catch (e) {
+            try { await dbRun('ROLLBACK'); } catch (ignored) {}
+            throw e;
+        }
+
+        const note = await dbGet(`SELECT * FROM credit_notes WHERE id = ?`, [noteId]);
+        note.items = await dbAll(
+            `SELECT * FROM credit_note_items WHERE credit_note_id = ? ORDER BY id`, [noteId]);
+        res.status(201).json({
+            success: true,
+            message: noteType === 'credit' ? 'تم إصدار الإشعار الدائن' : 'تم إصدار الإشعار المدين',
+            note, refund_split: split,
+        });
+    } catch (error) {
+        console.error('Credit Note Error:', error);
+        res.status(500).json({ message: 'خطأ في إصدار الإشعار: ' + error.message });
+    }
+});
+
+// تقرير دخل الفني والقسم: مستحق عند الإغلاق مطروحًا منه الإشعارات،
+// ومحصّل بنسبة تحصيل كل فاتورة (صافي المقبوض / صافي الإجمالي بعد الإشعارات).
+// القطع والمخارط خارج الدخل دائمًا؛ لا جدول دخل منفصل حتى لا تتباعد الحقيقة.
+app.get('/api/reports/technician-income', async (req, res) => {
+    try {
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        const selfId = req.authUser && req.authUser.employee_id != null
+            ? Number(req.authUser.employee_id) : null;
+        let filterTech = req.query.technician_id ? Number(req.query.technician_id) : null;
+        if (role === 'technician') {
+            if (filterTech && filterTech !== selfId) {
+                return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يرى تقرير دخله هو فقط' });
+            }
+            filterTech = selfId;
+        }
+        const from = req.query.from || '1970-01-01';
+        const to = req.query.to || '2999-12-31';
+        const inPeriod = d => {
+            const day = String(d || '').slice(0, 10);
+            return day >= from && day <= to;
+        };
+
+        // نسبة تحصيل كل فاتورة مقفلة: صافي مقبوض (دون ذمة الآجل) على صافي إجماليها
+        const invoices = await dbAll(
+            `SELECT id, final_amount FROM inspections
+             WHERE locked_at IS NOT NULL OR status = 'invoiced'`);
+        const ratioByInvoice = {};
+        for (const inv of invoices) {
+            const notes = await dbAll(
+                `SELECT note_type, COALESCE(SUM(total_amount), 0) AS total FROM credit_notes
+                 WHERE inspection_id = ? GROUP BY note_type`, [inv.id]);
+            let netTotal = Number(inv.final_amount) || 0;
+            for (const n of notes) {
+                netTotal += (n.note_type === 'debit' ? 1 : -1) * (Number(n.total) || 0);
+            }
+            const pays = await dbGet(
+                `SELECT COALESCE(SUM(amount), 0) AS total FROM invoice_payments
+                 WHERE inspection_id = ? AND method != 'credit'`, [inv.id]);
+            const netCollected = Number(pays && pays.total) || 0;
+            ratioByInvoice[inv.id] = netTotal > 0
+                ? Math.min(1, Math.max(0, netCollected / netTotal)) : 0;
+        }
+
+        const techRows = await dbAll(
+            `SELECT DISTINCT e.id, e.name, e.specialty FROM employees e
+             LEFT JOIN users u ON u.employee_id = e.id
+             WHERE e.is_active = 1 AND (u.role = 'technician' OR e.specialty IN ('mechanic','inspection','electrical'))`);
+        const byTech = {};
+        const ensureTech = (tid, name, specialty) => {
+            if (!byTech[tid]) {
+                byTech[tid] = { technician_id: Number(tid), technician_name: name || null,
+                    specialty: specialty || null, accrued: 0, collected: 0, by_work_type: {} };
+            }
+            return byTech[tid];
+        };
+        for (const t of techRows) ensureTech(t.id, t.name, t.specialty);
+        const sections = {};
+        for (const wt of ['mechanic', 'inspection', 'electrical']) {
+            sections[wt] = { work_type: wt, accrued: 0, collected: 0 };
+        }
+        const addLine = (tid, name, workType, accrued, invoiceId) => {
+            if (!tid) return;
+            if (filterTech && Number(tid) !== filterTech) return;
+            const collected = noteRound(accrued * (ratioByInvoice[invoiceId] || 0));
+            const t = ensureTech(tid, name, null);
+            t.accrued = noteRound(t.accrued + accrued);
+            t.collected = noteRound(t.collected + collected);
+            const wt = cleanWorkType(workType);
+            if (wt) {
+                if (!t.by_work_type[wt]) t.by_work_type[wt] = { accrued: 0, collected: 0 };
+                t.by_work_type[wt].accrued = noteRound(t.by_work_type[wt].accrued + accrued);
+                t.by_work_type[wt].collected = noteRound(t.by_work_type[wt].collected + collected);
+                sections[wt].accrued = noteRound(sections[wt].accrued + accrued);
+                sections[wt].collected = noteRound(sections[wt].collected + collected);
+            }
+        };
+
+        const laborLines = await dbAll(
+            `SELECT ii.technician_id, ii.work_type, ii.technician_net_income,
+                    ii.inspection_id, i.invoiced_at, i.locked_at, e.name AS technician_name
+             FROM inspection_items ii
+             JOIN inspections i ON i.id = ii.inspection_id
+             LEFT JOIN employees e ON e.id = ii.technician_id
+             WHERE ii.item_type = 'labor' AND ii.technician_id IS NOT NULL
+               AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')`);
+        for (const l of laborLines) {
+            if (!inPeriod(l.invoiced_at || l.locked_at)) continue;
+            addLine(l.technician_id, l.technician_name, l.work_type,
+                Number(l.technician_net_income) || 0, l.inspection_id);
+        }
+        const noteLines = await dbAll(
+            `SELECT cni.technician_id, cni.work_type, cni.technician_income_reversal,
+                    cn.inspection_id, cn.created_at, e.name AS technician_name
+             FROM credit_note_items cni
+             JOIN credit_notes cn ON cn.id = cni.credit_note_id
+             LEFT JOIN employees e ON e.id = cni.technician_id
+             WHERE cni.technician_id IS NOT NULL AND cni.item_type = 'labor'`);
+        for (const l of noteLines) {
+            if (!inPeriod(l.created_at)) continue;
+            addLine(l.technician_id, l.technician_name, l.work_type,
+                -(Number(l.technician_income_reversal) || 0), l.inspection_id);
+        }
+
+        let technicians = Object.values(byTech);
+        if (filterTech) technicians = technicians.filter(t => t.technician_id === filterTech);
+        technicians.sort((a, b) => b.accrued - a.accrued);
+        res.json({ success: true, period: { from, to }, technicians,
+            sections: Object.values(sections) });
+    } catch (error) {
+        console.error('Technician Income Report Error:', error);
+        res.status(500).json({ message: 'خطأ في تقرير دخل الفني: ' + error.message });
+    }
+});
+
 
 // ==========================
 // 📱 مسار تتبع العميل المباشر (Public Customer Tracking)
@@ -5387,6 +5734,8 @@ const ALLOWED_API_TABLES = [
     'banks',
     'services',
     'cash_box_entries',
+    'credit_notes',
+    'credit_note_items',
     'entries',
     'withdrawals',
     'absences',

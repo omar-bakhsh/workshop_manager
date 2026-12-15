@@ -546,6 +546,34 @@ async function initDatabase() {
             cash_entry_id INT NULL,
             created_by VARCHAR(100) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS credit_notes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            note_number VARCHAR(50) UNIQUE NOT NULL,
+            note_type VARCHAR(10) NOT NULL DEFAULT 'credit',
+            inspection_id INT NOT NULL,
+            original_invoice_number VARCHAR(100) NULL,
+            reason TEXT NOT NULL,
+            subtotal DOUBLE NOT NULL DEFAULT 0,
+            vat_amount DOUBLE NOT NULL DEFAULT 0,
+            total_amount DOUBLE NOT NULL DEFAULT 0,
+            zatca_uuid VARCHAR(100) NULL,
+            zatca_status VARCHAR(50) DEFAULT 'not_sent',
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS credit_note_items (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            credit_note_id INT NOT NULL,
+            inspection_item_id INT NOT NULL,
+            item_type VARCHAR(20) NULL,
+            work_type VARCHAR(30) NULL,
+            technician_id INT NULL,
+            amount_ex_vat DOUBLE NOT NULL DEFAULT 0,
+            vat_amount DOUBLE NOT NULL DEFAULT 0,
+            total_amount DOUBLE NOT NULL DEFAULT 0,
+            technician_income_reversal DOUBLE NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
     ];
 
@@ -871,6 +899,34 @@ async function initDatabase() {
             amount REAL NOT NULL,
             cash_entry_id INTEGER,
             created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS credit_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            note_number TEXT UNIQUE NOT NULL,
+            note_type TEXT NOT NULL DEFAULT 'credit',
+            inspection_id INTEGER NOT NULL,
+            original_invoice_number TEXT,
+            reason TEXT NOT NULL,
+            subtotal REAL NOT NULL DEFAULT 0,
+            vat_amount REAL NOT NULL DEFAULT 0,
+            total_amount REAL NOT NULL DEFAULT 0,
+            zatca_uuid TEXT,
+            zatca_status TEXT DEFAULT 'not_sent',
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS credit_note_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            credit_note_id INTEGER NOT NULL,
+            inspection_item_id INTEGER NOT NULL,
+            item_type TEXT,
+            work_type TEXT,
+            technician_id INTEGER,
+            amount_ex_vat REAL NOT NULL DEFAULT 0,
+            vat_amount REAL NOT NULL DEFAULT 0,
+            total_amount REAL NOT NULL DEFAULT 0,
+            technician_income_reversal REAL NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`
     ];
@@ -1365,6 +1421,8 @@ async function exportDatabaseJson() {
         'audit_log',
         'cash_day_closes',
         'invoice_payments',
+        'credit_notes',
+        'credit_note_items',
         'leave_requests',
         'employee_documents'
     ];

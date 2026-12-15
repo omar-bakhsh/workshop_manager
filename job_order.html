@@ -523,6 +523,19 @@
         <button class="btn btn-primary" style="background:#059669" onclick="submitCloseInvoice()">تأكيد الإغلاق والقفل</button>
         <button class="btn btn-secondary" onclick="document.getElementById('closeInvoicePanel').style.display='none'">إلغاء</button>
     </div>
+    <div id="creditNotePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:2px solid #b45309; border-radius:12px; padding:18px;">
+        <h3 style="margin:0 0 6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> إشعار دائن / مدين على الفاتورة المقفلة</h3>
+        <p style="margin:0 0 14px; color:#555; font-size:13px;">الفاتورة الأصلية لا تُعدَّل. اختر البنود ومبلغ كل بند دون ضريبة (الفارغ = كامل المتبقي في الدائن)، وسببًا إلزاميًا، وطريقة الرد. يعكس النظام الصندوق والضريبة ودخل الفني تلقائيًا.</p>
+        <div id="creditNoteRows"></div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:12px;">
+            <label>نوع الإشعار<select id="creditNoteType" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"><option value="credit">دائن (مرتجع)</option><option value="debit">مدين (زيادة)</option></select></label>
+            <label>طريقة الرد / القبض<select id="creditNoteMethod" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"><option value="">بحسب طريقة الدفع الأصلية</option><option value="cash">كاش</option><option value="card">شبكة</option><option value="transfer">تحويل بنكي</option><option value="tabby">تابي</option><option value="credit">خصم من ذمة العميل</option></select></label>
+            <label>السبب (إلزامي)<input id="creditNoteReason" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+        </div>
+        <div id="creditNoteSummary" style="margin:12px 0; font-weight:700;"></div>
+        <button class="btn btn-primary" style="background:#b45309" onclick="submitCreditNote()">إصدار الإشعار</button>
+        <div id="creditNoteList" style="margin-top:14px; font-size:13px;"></div>
+    </div>
     <div id="lockedInvoiceNote" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fef3c7; border:1px solid #f59e0b; border-radius:12px; padding:14px; font-weight:700;">الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن.</div>
 
     <div class="print-actions no-print">
@@ -988,6 +1001,7 @@
 
                 const data = await res.json();
                 currentInspection = data;
+                if (data.locked_at || data.status === 'invoiced') { document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel(); }
 
                 document.getElementById('orderId').textContent = data.id;
                 document.getElementById('orderDate').textContent = new Date(data.created_at).toLocaleDateString('en-GB');
@@ -1008,7 +1022,7 @@
                         tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid #eee;">' + (item.service_description || '') + '</td>' +
                                        '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.category || 'قسم الميكانيكا') + '</td>' +
                                        '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.quantity || 1) + '</td>' +
-                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.status === 'completed' ? 'منجز' : '⏳ قيد العمل') + '</td>';
+                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.status === 'completed' ? 'منجز' : 'قيد العمل') + '</td>';
                         sList.appendChild(tr);
                     });
                 }
@@ -1648,7 +1662,7 @@
         async function convertToTaxInvoice() {
             if (!orderId) { alert('رقم أمر العمل غير موجود'); return; }
             if (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced')) {
-                document.getElementById('lockedInvoiceNote').style.display = 'block';
+                document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel();
                 printTaxInvoice();
                 return;
             }
@@ -1709,8 +1723,57 @@
             document.getElementById('closeSummary').textContent =
                 `أُغلقت الفاتورة ${data.invoice_number}: الإجمالي ${data.final_amount.toFixed(2)}، الآجل ${data.credit_amount.toFixed(2)}، الباقي للعميل ${data.change_amount.toFixed(2)}`;
             if (currentInspection) { currentInspection.status = 'invoiced'; currentInspection.invoice_number = data.invoice_number; currentInspection.locked_at = data.invoiced_at; }
-            document.getElementById('lockedInvoiceNote').style.display = 'block';
+            document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel();
             printTaxInvoice();
+        }
+
+
+        async function openCreditNotePanel() {
+            const panel = document.getElementById('creditNotePanel');
+            if (!currentInspection || !(currentInspection.locked_at || currentInspection.status === 'invoiced')) {
+                panel.style.display = 'none'; return;
+            }
+            const items = currentInspection.items || [];
+            document.getElementById('creditNoteRows').innerHTML = items.map(i => `
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+                    <label style="flex:1; min-width:200px; font-weight:700;">
+                        <input type="checkbox" class="cn-item" data-item="${i.id}">
+                        ${escapeHtml(i.service_description || '')} — ${(parseFloat(i.total) || 0).toFixed(2)}
+                    </label>
+                    <input type="number" min="0" step="0.01" placeholder="المبلغ دون ضريبة" class="cn-amount" data-item="${i.id}" style="width:180px;padding:8px;border:1px solid #ccc;border-radius:8px;">
+                </div>`).join('');
+            panel.style.display = 'block';
+            const res = await fetch(`/api/inspections/${orderId}/credit-notes`);
+            const notes = res.ok ? await res.json() : [];
+            document.getElementById('creditNoteList').innerHTML = notes.length
+                ? '<strong>إشعارات سابقة:</strong><br>' + notes.map(n =>
+                    `${escapeHtml(n.note_number)} (${n.note_type === 'debit' ? 'مدين' : 'دائن'}) — إجمالي ${Number(n.total_amount).toFixed(2)}، ضريبة ${Number(n.vat_amount).toFixed(2)}، السبب: ${escapeHtml(n.reason || '')}`).join('<br>')
+                : 'لا إشعارات سابقة على هذه الفاتورة.';
+        }
+        async function submitCreditNote() {
+            const items = [...document.querySelectorAll('.cn-item:checked')].map(cb => {
+                const amt = document.querySelector(`.cn-amount[data-item="${cb.dataset.item}"]`)?.value;
+                return { item_id: Number(cb.dataset.item), amount: amt === '' ? null : parseFloat(amt) };
+            });
+            if (!items.length) { alert('اختر بندًا واحدًا على الأقل'); return; }
+            const noteType = document.getElementById('creditNoteType').value;
+            const method = document.getElementById('creditNoteMethod').value;
+            const body = { note_type: noteType, reason: document.getElementById('creditNoteReason').value, items };
+            if (method) {
+                const total = items.reduce((s, i) => s + (i.amount || 0), 0) * 1.15;
+                if (items.some(i => i.amount === null)) {
+                    alert('عند اختيار طريقة رد محددة أدخل مبلغ كل بند دون ضريبة'); return;
+                }
+                body[noteType === 'credit' ? 'refund' : 'payments'] = { [method]: Math.round(total * 100) / 100 };
+            }
+            const res = await fetch(`/api/inspections/${orderId}/credit-notes`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { alert(data.message || 'فشل إصدار الإشعار'); return; }
+            document.getElementById('creditNoteSummary').textContent =
+                `صدر ${data.note.note_number}: دون ضريبة ${Number(data.note.subtotal).toFixed(2)}، ضريبة ${Number(data.note.vat_amount).toFixed(2)}، إجمالي ${Number(data.note.total_amount).toFixed(2)}`;
+            openCreditNotePanel();
         }
 
         function printTaxInvoice() {
