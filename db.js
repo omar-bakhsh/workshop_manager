@@ -616,11 +616,10 @@ async function initDatabase() {
             FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
         )`,
         `CREATE TABLE IF NOT EXISTS branch_shifts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            start_time TEXT NOT NULL,
-            end_time TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            day_of_week INTEGER PRIMARY KEY,
+            shift_start TEXT DEFAULT '08:00',
+            shift_end TEXT DEFAULT '18:00',
+            is_closed INTEGER DEFAULT 0
         )`,
         `CREATE TABLE IF NOT EXISTS attendance (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -712,6 +711,7 @@ async function initDatabase() {
         `CREATE TABLE IF NOT EXISTS inspection_bundles (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
+            icon TEXT,
             category TEXT,
             description TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -835,6 +835,24 @@ async function initDatabase() {
         await pool.query('SET FOREIGN_KEY_CHECKS = 1');
     }
 
+    // إصلاح جدول branch_shifts في قواعد SQLite القديمة: تعريفه السابق
+    // (name/start_time/end_time) لا يطابق أي استعلام أو بذر في الكود،
+    // فكان البذر يفشل قبل إنشاء الرافعات الافتراضية.
+    if (!isMySQL) {
+        const shiftCols = await dbAll(`PRAGMA table_info(branch_shifts)`);
+        const colNames = shiftCols.map(c => c.name);
+        if (colNames.includes('name') && !colNames.includes('day_of_week')) {
+            await dbRun(`DROP TABLE branch_shifts`);
+            await dbRun(`CREATE TABLE branch_shifts (
+                day_of_week INTEGER PRIMARY KEY,
+                shift_start TEXT DEFAULT '08:00',
+                shift_end TEXT DEFAULT '18:00',
+                is_closed INTEGER DEFAULT 0
+            )`);
+            console.log('🔧 تم إصلاح جدول branch_shifts إلى تعريف day_of_week الموحد.');
+        }
+    }
+
     // migrations للأعمدة الإضافية
     await safeAddColumn('sections', 'shift_start', "VARCHAR(20) DEFAULT '08:00'");
     await safeAddColumn('sections', 'shift_end', "VARCHAR(20) DEFAULT '18:00'");
@@ -884,6 +902,7 @@ async function initDatabase() {
     await safeAddColumn('leave_requests', 'attachment_path', "VARCHAR(255) NULL");
     await safeAddColumn('leave_requests', 'attachment_name', "VARCHAR(255) NULL");
     await safeAddColumn('users', 'must_change_password', "TINYINT DEFAULT 0");
+    await safeAddColumn('inspection_bundles', 'icon', "VARCHAR(50) NULL");
 
     // تحقق من الهجرة التلقائية الأولى إذا كانت قاعدة MySQL فارغة تماماً
     if (isMySQL) {
@@ -1217,7 +1236,11 @@ async function seedInitialData() {
             console.warn('⚠️ تنبيه أثناء تنظيف تكرار الموظفين:', dupErr.message);
         }
     } catch (seedErr) {
+        // لا نبتلع الخطأ: يجب ألا تعلن التهيئة نجاحها وبذرها فاشل.
+        // الخادم يواصل الإقلاع (initDatabase().catch في server.js يسجل الخطأ)
+        // لكن رسالة النجاح لا تُطبع، فيظهر العطل بدل أن يصمت.
         console.error('❌ خطأ في بذر البيانات الافتراضية:', seedErr.message);
+        throw seedErr;
     }
 }
 

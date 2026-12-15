@@ -1070,16 +1070,6 @@ app.post(['/api/employees/import-excel', '/api/employees/import-from-salary-shee
     }
 });
 
-// جلب جميع الأقسام
-app.get('/api/sections', async (req, res) => {
-    try {
-        const sections = await dbAll(`SELECT * FROM sections ORDER BY id`);
-        res.json(sections);
-    } catch (error) {
-        console.error("Fetch Sections Error:", error);
-        res.status(500).json({ message: "خطأ في جلب الأقسام" });
-    }
-});
 
 // جلب ملخص الأقسام
 app.get('/api/sections-summary', async (req, res) => {
@@ -2867,7 +2857,20 @@ app.put('/api/inspections/:id', async (req, res) => {
 app.patch('/api/inspections/:id/status', async (req, res) => {
     const { id } = req.params;
     const { status, car_status, job_order_notes } = req.body;
+    // قيم الحالة المعتمدة في الكود الحالي فقط؛ غيرها يُرفض ولا يُخزَّن
+    const VALID_STATUSES = ['new', 'quotation', 'job_order', 'invoiced'];
+    const VALID_CAR_STATUSES = ['pending', 'in_progress', 'waiting_parts', 'ready', 'completed'];
+    if (status && !VALID_STATUSES.includes(status)) {
+        return res.status(400).json({ message: `قيمة status غير صالحة: ${status}` });
+    }
+    if (car_status && !VALID_CAR_STATUSES.includes(car_status)) {
+        return res.status(400).json({ message: `قيمة car_status غير صالحة: ${car_status}` });
+    }
     try {
+        const existing = await dbGet(`SELECT id FROM inspections WHERE id = ?`, [id]);
+        if (!existing) {
+            return res.status(404).json({ message: "لم يتم العثور على السجل" });
+        }
         await dbRun(`
             UPDATE inspections
             SET status = COALESCE(?, status),
@@ -2912,6 +2915,10 @@ app.patch('/api/inspections/:id/notes', async (req, res) => {
 app.post('/api/inspections/:id/convert-to-job', async (req, res) => {
     const { id } = req.params;
     try {
+        const existing = await dbGet(`SELECT id FROM inspections WHERE id = ?`, [id]);
+        if (!existing) {
+            return res.status(404).json({ message: "لم يتم العثور على السجل" });
+        }
         await dbRun(`
             UPDATE inspections
             SET status = 'job_order',
@@ -3055,35 +3062,6 @@ app.post('/api/inspections/:id/convert-to-invoice', async (req, res) => {
     }
 });
 
-// تحويل المستند إلى أمر عمل
-app.post('/api/inspections/:id/convert-to-job', async (req, res) => {
-    const { id } = req.params;
-    try {
-        await dbRun(`UPDATE inspections SET status = 'job_order' WHERE id = ?`, [id]);
-        res.json({ message: "تم تحويل المستند إلى أمر عمل", id: Number(id), status: 'job_order' });
-    } catch (error) {
-        console.error("Convert to Job Error:", error);
-        res.status(500).json({ message: "خطأ في التحويل: " + error.message });
-    }
-});
-
-// تحديث حالة المستند العامة (تسعيرة / أمر عمل / فاتورة)
-app.patch('/api/inspections/:id/status', async (req, res) => {
-    const { id } = req.params;
-    const { status, car_status } = req.body;
-    try {
-        await dbRun(`
-            UPDATE inspections 
-            SET status = COALESCE(?, status),
-                car_status = COALESCE(?, car_status)
-            WHERE id = ?
-        `, [status || null, car_status || null, id]);
-        res.json({ message: "تم تحديث الحالة بنجاح", id: Number(id), status, car_status });
-    } catch (error) {
-        console.error("Update Inspection Status Error:", error);
-        res.status(500).json({ message: "خطأ في تحديث الحالة: " + error.message });
-    }
-});
 
 // ==========================
 // 📱 مسار تتبع العميل المباشر (Public Customer Tracking)
