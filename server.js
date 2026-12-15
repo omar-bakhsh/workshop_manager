@@ -212,6 +212,7 @@ function technicianActsForOther(req, employeeId) {
 function isAdminOnlyRoute(req) {
     const p = req.path;
     if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
+    if (p === '/cash-box/opening' || p === '/cash-box/audit') return true; // افتتاحي وتدقيق: admin فقط
     if (p.startsWith('/v1/') || p.startsWith('/android/')) return true; // مزامنة قاعدة كاملة
     if (p.startsWith('/settings')) return req.method !== 'GET';
     if (p === '/clients/import-default') return true;
@@ -4389,175 +4390,154 @@ app.post('/api/promo-codes/validate', async (req, res) => {
 // 💰 صندوق المصاريف والإيرادات اليومية (CASH BOX & TREASURY API)
 // ==========================================
 
-// Helper: Ensure cash_box_entries table exists and seed from recent paid job orders if empty
-async function ensureCashBoxInitialized() {
-    try {
-        await dbRun(`CREATE TABLE IF NOT EXISTS cash_box_entries (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            entry_type VARCHAR(20) NOT NULL,
-            payment_method VARCHAR(20) DEFAULT 'cash',
-            amount DOUBLE NOT NULL,
-            category VARCHAR(100) NULL,
-            description TEXT NOT NULL,
-            job_order_id INT NULL,
-            created_by VARCHAR(100) DEFAULT 'admin',
-            balance_before DOUBLE DEFAULT 0,
-            entry_date DATE NULL,
-            entry_time VARCHAR(20) NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`);
-    } catch (e) {
-        try {
-            await dbRun(`CREATE TABLE IF NOT EXISTS cash_box_entries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                entry_type TEXT NOT NULL,
-                payment_method TEXT DEFAULT 'cash',
-                amount REAL NOT NULL,
-                category TEXT,
-                description TEXT NOT NULL,
-                job_order_id INTEGER,
-                created_by TEXT DEFAULT 'admin',
-                balance_before REAL DEFAULT 0,
-                entry_date DATE,
-                entry_time TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );`);
-        } catch (err) {}
-    }
+// المرحلة 2: صندوق بحسابات لا رصيد واحد مختلط.
+// الحسابات: cash (درج) / card_pending (شبكة قيد التسوية) /
+// bank (محصّل) / tabby_receivable + customer_receivable (ذمم).
+// كل حركة سطر واحد بحساب ومبلغ موقّع signed_amount، والرصيد
+// يُعاد حسابه من الحركات وحدها. لا حذف صامت: التصحيح بعكس
+// مرتبط بالأصل وسبب، والافتتاحي يدخله admin ويُعدَّل بقيد موثق.
+const CASH_ACCOUNTS = ['cash', 'card_pending', 'bank', 'tabby_receivable', 'customer_receivable'];
+const CASH_METHOD_ACCOUNT = {
+    cash: 'cash', card: 'card_pending', bank: 'bank', transfer: 'bank',
+    tabby: 'tabby_receivable', credit: 'customer_receivable'
+};
+const cashRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const cashActor = req => (req.authUser && req.authUser.username) || 'admin';
+const cashToday = () => new Date().toISOString().slice(0, 10);
+let cashBoxReady = false;
 
-    try {
-        const countRow = await dbGet('SELECT COUNT(*) as cnt FROM cash_box_entries');
-        if (countRow && (countRow.cnt === 0 || countRow.cnt === '0')) {
-            // Seed recent paid inspections as initial receipts to give immediate realistic data
-            const recentPaid = await dbAll(`
-                SELECT id, customer_name, paid_amount, payment_method, created_at
-                FROM inspections 
-                WHERE paid_amount > 0
-                ORDER BY id DESC LIMIT 15
-            `);
-            let runningBal = 2678580.20; // Default opening base
-            for (const ins of recentPaid.reverse()) {
-                const dateStr = ins.created_at ? new Date(ins.created_at).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-                const timeStr = ins.created_at ? new Date(ins.created_at).toLocaleTimeString('en-US') : '10:00:00 AM';
-                const pMethod = (ins.payment_method && String(ins.payment_method).includes('شبكة')) ? 'card' : 'cash';
-                await dbRun(`
-                    INSERT INTO cash_box_entries (entry_type, payment_method, amount, category, description, job_order_id, created_by, balance_before, entry_date, entry_time)
-                    VALUES (?, ?, ?, 'فاتورة أمر عمل', ?, ?, 'admin', ?, ?, ?)
-                `, [
-                    'receipt',
-                    pMethod,
-                    ins.paid_amount,
-                    `تم إستلام مبلغ قيمة الفاتورة الخاصة بالعميل ${ins.customer_name || 'عميل نقدي'}`,
-                    ins.id,
-                    runningBal,
-                    dateStr,
-                    timeStr
-                ]);
-                runningBal += ins.paid_amount;
-            }
+async function ensureCashBoxInitialized() {
+    if (cashBoxReady) return;
+    // الجداول والأعمدة تُنشأ في db.js؛ هنا ترحيل بيانات قديمة فقط:
+    // اشتقاق الحساب والمبلغ الموقّع لحركات ما قبل المرحلة 2،
+    // وفكّ إيداع بنكي قديم (سطر واحد) إلى سطرَي تحويل كاش/بنك.
+    // الرصيد الافتتاحي الثابت القديم أُلغي: يدخله admin لكل حساب.
+    const legacy = await dbAll(
+        `SELECT * FROM cash_box_entries WHERE account IS NULL OR signed_amount IS NULL ORDER BY id ASC`);
+    for (const e of legacy) {
+        const amt = Math.abs(Number(e.amount) || 0);
+        if (e.entry_type === 'bank_deposit' && !e.group_id) {
+            const groupId = 'legacy-transfer-' + e.id;
+            await dbRun(`UPDATE cash_box_entries SET account = 'bank', signed_amount = ?,
+                entry_type = 'transfer', group_id = ?, entry_date = COALESCE(entry_date, DATE(created_at))
+                WHERE id = ?`, [amt, groupId, e.id]);
+            await dbRun(`INSERT INTO cash_box_entries
+                (entry_type, payment_method, amount, signed_amount, account, category, description,
+                 created_by, entry_date, entry_time, group_id, reference_type, reference_id)
+                VALUES ('transfer', 'cash', ?, ?, 'cash', 'إيداع بنكي', ?, ?, ?, ?, ?, 'legacy_entry', ?)`,
+                [amt, -amt, e.description, e.created_by || 'admin',
+                 e.entry_date || cashToday(), e.entry_time, groupId, String(e.id)]);
+            continue;
         }
-    } catch (seedErr) {
-        console.warn('Cashbox seed note:', seedErr.message);
+        const account = CASH_METHOD_ACCOUNT[e.payment_method] || 'cash';
+        const signed = (e.entry_type === 'expense' || e.entry_type === 'advance' || e.entry_type === 'salary')
+            ? -amt : amt;
+        await dbRun(`UPDATE cash_box_entries SET account = ?, signed_amount = ?,
+            entry_date = COALESCE(entry_date, DATE(created_at)) WHERE id = ?`,
+            [account, signed, e.id]);
     }
+    cashBoxReady = true;
 }
 
-// 1. Get Cash Box Transactions & Realtime Summary
+async function cashBalances() {
+    const rows = await dbAll(
+        `SELECT account, COALESCE(SUM(signed_amount), 0) AS total
+         FROM cash_box_entries GROUP BY account`);
+    const balances = { cash: 0, card_pending: 0, bank: 0, tabby_receivable: 0, customer_receivable: 0, expense: 0 };
+    for (const r of rows) if (r.account in balances) balances[r.account] = cashRound(r.total);
+    return balances;
+}
+
+async function cashAudit(action, entryId, account, amount, reason, details, actor) {
+    await dbRun(`INSERT INTO audit_log (action, entry_id, account, amount, reason, details, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [action, entryId || null, account || null, amount != null ? cashRound(amount) : null,
+         reason || null, details || null, actor]);
+}
+
+async function closedDayRow(dateStr) {
+    return dbGet(`SELECT * FROM cash_day_closes WHERE close_date = ?`, [dateStr]);
+}
+
+async function insertCashEntry(f) {
+    const balances = await cashBalances();
+    const result = await dbRun(`INSERT INTO cash_box_entries
+        (entry_type, payment_method, amount, signed_amount, account, category, description,
+         job_order_id, created_by, balance_before, entry_date, entry_time,
+         reference_type, reference_id, customer_name, note, group_id,
+         reverses_id, reason, settlement_status, expected_settlement_date)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [f.entry_type, f.payment_method || 'cash', Math.abs(cashRound(f.signed_amount)),
+         cashRound(f.signed_amount), f.account, f.category || null, f.description,
+         f.job_order_id || null, f.created_by, balances[f.account] || 0,
+         f.entry_date || cashToday(), f.entry_time || new Date().toLocaleTimeString('en-US'),
+         f.reference_type || null, f.reference_id != null ? String(f.reference_id) : null,
+         f.customer_name || null, f.note || null, f.group_id || null,
+         f.reverses_id || null, f.reason || null, f.settlement_status || null,
+         f.expected_settlement_date || null]);
+    return result.lastID || result.insertId;
+}
+
+// 1. أرصدة حية + حركات (مع فلاتر الفترة/الطريقة/النوع/الحساب)
 app.get('/api/cash-box', async (req, res) => {
     try {
         await ensureCashBoxInitialized();
-        const { start_date, end_date, payment_method, entry_type, search } = req.query;
-
+        const { start_date, end_date, payment_method, entry_type, account, search } = req.query;
         let whereClause = ' WHERE 1=1 ';
         const params = [];
-
-        if (start_date) {
-            whereClause += ' AND (entry_date >= ? OR (entry_date IS NULL AND DATE(created_at) >= ?)) ';
-            params.push(start_date, start_date);
-        }
-        if (end_date) {
-            whereClause += ' AND (entry_date <= ? OR (entry_date IS NULL AND DATE(created_at) <= ?)) ';
-            params.push(end_date, end_date);
-        }
-        if (payment_method && payment_method !== 'all') {
-            whereClause += ' AND payment_method = ? ';
-            params.push(payment_method);
-        }
-        if (entry_type && entry_type !== 'all') {
-            whereClause += ' AND entry_type = ? ';
-            params.push(entry_type);
-        }
+        if (start_date) { whereClause += ' AND entry_date >= ? '; params.push(start_date); }
+        if (end_date) { whereClause += ' AND entry_date <= ? '; params.push(end_date); }
+        if (payment_method && payment_method !== 'all') { whereClause += ' AND payment_method = ? '; params.push(payment_method); }
+        if (entry_type && entry_type !== 'all') { whereClause += ' AND entry_type = ? '; params.push(entry_type); }
+        if (account && account !== 'all') { whereClause += ' AND account = ? '; params.push(account); }
         if (search && search.trim()) {
-            whereClause += ' AND (description LIKE ? OR job_order_id LIKE ? OR created_by LIKE ?) ';
+            whereClause += ' AND (description LIKE ? OR reference_id LIKE ? OR customer_name LIKE ? OR created_by LIKE ?) ';
             const s = `%${search.trim()}%`;
-            params.push(s, s, s);
+            params.push(s, s, s, s);
         }
+        const entries = await dbAll(
+            `SELECT * FROM cash_box_entries ${whereClause} ORDER BY id DESC`, params);
+        const balances = await cashBalances();
+        const openingRows = await dbAll(
+            `SELECT account, COALESCE(SUM(signed_amount), 0) AS total FROM cash_box_entries
+             WHERE entry_type IN ('opening', 'opening_adjustment') GROUP BY account`);
+        const openingBalances = {};
+        let openingTotal = 0;
+        for (const r of openingRows) { openingBalances[r.account] = cashRound(r.total); openingTotal += Number(r.total) || 0; }
 
-        const entries = await dbAll(`
-            SELECT * FROM cash_box_entries 
-            ${whereClause}
-            ORDER BY id DESC
-        `, params);
-
-        // Compute overall and period totals
-        const allEntries = await dbAll(`SELECT * FROM cash_box_entries ORDER BY id ASC`);
-        let totalCashDrawer = 0;
-        let totalCardPos = 0;
-        let totalBankBalance = 0;
-        let periodReceipts = 0;
-        let periodExpenses = 0;
-        let periodBankDeposits = 0;
-
-        for (const e of allEntries) {
-            const amt = Number(e.amount) || 0;
-            if (e.entry_type === 'receipt') {
-                if (e.payment_method === 'card') {
-                    totalCardPos += amt;
-                } else if (e.payment_method === 'bank') {
-                    totalBankBalance += amt;
-                } else {
-                    totalCashDrawer += amt;
-                }
-            } else if (e.entry_type === 'expense') {
-                if (e.payment_method === 'card') {
-                    totalCardPos -= amt;
-                } else if (e.payment_method === 'bank') {
-                    totalBankBalance -= amt;
-                } else {
-                    totalCashDrawer -= amt;
-                }
-            } else if (e.entry_type === 'bank_deposit') {
-                totalCashDrawer -= amt;
-                totalBankBalance += amt;
-            }
-        }
-
+        let periodReceipts = 0, periodExpenses = 0, periodBankDeposits = 0;
         for (const e of entries) {
-            const amt = Number(e.amount) || 0;
-            if (e.entry_type === 'receipt') {
-                periodReceipts += amt;
-            } else if (e.entry_type === 'expense') {
-                periodExpenses += amt;
-            } else if (e.entry_type === 'bank_deposit') {
-                periodBankDeposits += amt;
-            }
+            const amt = Math.abs(Number(e.signed_amount) || 0);
+            if (e.entry_type === 'receipt') periodReceipts += amt;
+            else if (['expense', 'advance', 'salary', 'fee_expense'].includes(e.entry_type)) periodExpenses += amt;
+            else if (e.entry_type === 'transfer' && e.account === 'bank') periodBankDeposits += amt;
         }
-
-        const baseOpening = 2678580.20;
-        const totalCurrentBalance = baseOpening + totalCashDrawer + totalCardPos;
-
+        const dailyCloses = await dbAll(
+            `SELECT * FROM cash_day_closes ORDER BY close_date DESC LIMIT 31`);
         res.json({
             success: true,
             entries,
+            daily_closes: dailyCloses,
             summary: {
-                opening_balance: baseOpening,
-                total_current_balance: +totalCurrentBalance.toFixed(2),
-                total_cash_drawer: +totalCashDrawer.toFixed(2),
-                total_card_pos: +totalCardPos.toFixed(2),
-                total_bank_balance: +totalBankBalance.toFixed(2),
-                period_receipts: +periodReceipts.toFixed(2),
-                period_expenses: +periodExpenses.toFixed(2),
-                period_bank_deposits: +periodBankDeposits.toFixed(2),
-                net_balance: +(periodReceipts - periodExpenses).toFixed(2),
+                balances,
+                cash_balance: balances.cash,
+                card_pending_balance: balances.card_pending,
+                bank_balance: balances.bank,
+                tabby_receivable_balance: balances.tabby_receivable,
+                customer_receivable_balance: balances.customer_receivable,
+                receivables_balance: cashRound(balances.tabby_receivable + balances.customer_receivable),
+                fees_expense: cashRound(-balances.expense),
+                opening_balance: cashRound(openingTotal),
+                opening_balances: openingBalances,
+                // أسماء قديمة للواجهات/التقارير القائمة
+                total_current_balance: cashRound(balances.cash + balances.card_pending + balances.bank),
+                total_cash_drawer: balances.cash,
+                total_card_pos: balances.card_pending,
+                total_bank_balance: balances.bank,
+                period_receipts: cashRound(periodReceipts),
+                period_expenses: cashRound(periodExpenses),
+                period_bank_deposits: cashRound(periodBankDeposits),
+                net_balance: cashRound(periodReceipts - periodExpenses),
                 transactions_count: entries.length
             }
         });
@@ -4567,101 +4547,328 @@ app.get('/api/cash-box', async (req, res) => {
     }
 });
 
-// 2. Add New Cash Box Transaction (Receipt, Expense, Bank Deposit)
+// 2. حركة جديدة: قبض/مصروف/سحبية/راتب. المنشئ من الجلسة لا من الجسم.
 app.post('/api/cash-box', async (req, res) => {
     try {
         await ensureCashBoxInitialized();
-        const { entry_type, payment_method, amount, category, description, job_order_id, created_by, entry_date, entry_time } = req.body;
-
-        if (!entry_type || !amount || Number(amount) <= 0) {
-            return res.status(400).json({ success: false, message: 'نوع العملية والمبلغ مطلوبان وقيمتهما أكبر من الصفر' });
+        const b = req.body || {};
+        const entryType = b.entry_type;
+        if (!['receipt', 'expense', 'advance', 'salary'].includes(entryType)) {
+            return res.status(400).json({ success: false, message: 'نوع العملية يجب أن يكون receipt أو expense أو advance أو salary' });
         }
-        if (!description || !description.trim()) {
+        const amount = Number(b.amount);
+        if (!amount || amount <= 0) {
+            return res.status(400).json({ success: false, message: 'المبلغ مطلوب وأكبر من الصفر' });
+        }
+        if (!b.description || !String(b.description).trim()) {
             return res.status(400).json({ success: false, message: 'بيان العملية مطلوب' });
         }
-
-        const dateStr = entry_date || new Date().toISOString().slice(0, 10);
-        const timeStr = entry_time || new Date().toLocaleTimeString('en-US');
-        const numAmt = Number(amount);
-
-        // Get last balance
-        const lastEntry = await dbGet('SELECT balance_before, amount, entry_type FROM cash_box_entries ORDER BY id DESC LIMIT 1');
-        let currentBal = 2678580.20;
-        if (lastEntry) {
-            currentBal = Number(lastEntry.balance_before) || currentBal;
-            if (lastEntry.entry_type === 'receipt') currentBal += Number(lastEntry.amount);
-            else currentBal -= Number(lastEntry.amount);
+        const paymentMethod = b.payment_method || 'cash';
+        const account = b.account || CASH_METHOD_ACCOUNT[paymentMethod];
+        if (!CASH_ACCOUNTS.includes(account)) {
+            return res.status(400).json({ success: false, message: 'طريقة دفع/حساب غير معروف: ' + paymentMethod });
         }
-
-        const result = await dbRun(`
-            INSERT INTO cash_box_entries (entry_type, payment_method, amount, category, description, job_order_id, created_by, balance_before, entry_date, entry_time)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, [
-            entry_type,
-            payment_method || 'cash',
-            numAmt,
-            category || (entry_type === 'receipt' ? 'إيراد متنوع' : 'مصروف عام'),
-            description.trim(),
-            job_order_id || null,
-            created_by || 'admin',
-            currentBal,
-            dateStr,
-            timeStr
-        ]);
-
-        res.json({
-            success: true,
-            id: result.lastID || result.insertId,
-            message: 'تم تسجيل العملية في الصندوق بنجاح'
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED',
+                message: 'هذا اليوم مقفل؛ سجّل القيد بتاريخ اليوم مع مرجع لليوم المقفل' });
+        }
+        const signed = entryType === 'receipt' ? amount : -amount;
+        const id = await insertCashEntry({
+            entry_type: entryType, payment_method: paymentMethod, signed_amount: signed,
+            account, category: b.category || (entryType === 'receipt' ? 'إيراد متنوع' : 'مصروف عام'),
+            description: String(b.description).trim(), job_order_id: b.job_order_id || null,
+            created_by: cashActor(req), entry_date: dateStr, entry_time: b.entry_time,
+            reference_type: b.reference_type, reference_id: b.reference_id,
+            customer_name: b.customer_name, note: b.note,
+            settlement_status: entryType === 'receipt' && ['card_pending', 'tabby_receivable'].includes(account)
+                ? 'pending' : null,
+            expected_settlement_date: b.expected_settlement_date
         });
+        res.json({ success: true, id, message: 'تم تسجيل العملية في الصندوق بنجاح' });
     } catch (error) {
         console.error('Add Cash Box Entry Error:', error);
         res.status(500).json({ success: false, message: 'خطأ في حفظ قيد الصندوق: ' + error.message });
     }
 });
 
-// 3. Delete Cash Box Transaction
-app.delete('/api/cash-box/:id', async (req, res) => {
+// 3. رصيد افتتاحي لكل حساب (admin فقط عبر مصفوفة المرحلة 1).
+// أول إدخال = opening، وأي تعديل لاحق = قيد opening_adjustment
+// بالفرق مع سبب إلزامي، وكلاهما في Audit Trail.
+app.post('/api/cash-box/opening', async (req, res) => {
     try {
-        const { id } = req.params;
-        await dbRun('DELETE FROM cash_box_entries WHERE id = ?', [id]);
-        res.json({ success: true, message: 'تم حذف القيد من الصندوق' });
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        if (!CASH_ACCOUNTS.includes(b.account)) {
+            return res.status(400).json({ success: false, message: 'حساب غير معروف: ' + b.account });
+        }
+        const amount = Number(b.amount);
+        if (!Number.isFinite(amount)) {
+            return res.status(400).json({ success: false, message: 'مبلغ الرصيد الافتتاحي مطلوب' });
+        }
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل' });
+        }
+        const row = await dbGet(
+            `SELECT COALESCE(SUM(signed_amount), 0) AS total, COUNT(*) AS cnt FROM cash_box_entries
+             WHERE account = ? AND entry_type IN ('opening', 'opening_adjustment')`, [b.account]);
+        const isFirst = !row || Number(row.cnt) === 0;
+        const current = cashRound(row ? row.total : 0);
+        if (!isFirst && (!b.reason || !String(b.reason).trim())) {
+            return res.status(400).json({ success: false, message: 'تعديل الرصيد الافتتاحي يتطلب سببًا موثقًا' });
+        }
+        const delta = isFirst ? amount : cashRound(amount - current);
+        if (!isFirst && delta === 0) {
+            return res.status(400).json({ success: false, message: 'لا تغيير عن الرصيد الافتتاحي الحالي' });
+        }
+        const id = await insertCashEntry({
+            entry_type: isFirst ? 'opening' : 'opening_adjustment',
+            payment_method: b.account === 'cash' ? 'cash' : 'bank',
+            signed_amount: delta, account: b.account, category: 'رصيد افتتاحي',
+            description: isFirst ? `رصيد افتتاحي ${b.account}` : `تعديل رصيد افتتاحي ${b.account}: ${current} ← ${cashRound(amount)}`,
+            created_by: cashActor(req), entry_date: dateStr,
+            reason: b.reason ? String(b.reason).trim() : 'إدخال أولي'
+        });
+        await cashAudit(isFirst ? 'opening' : 'opening_adjustment', id, b.account, amount,
+            b.reason ? String(b.reason).trim() : 'إدخال أولي',
+            isFirst ? `افتتاحي ${cashRound(amount)}` : `${current} ← ${cashRound(amount)} (فرق ${delta})`,
+            cashActor(req));
+        res.json({ success: true, id, account: b.account, opening_balance: cashRound(amount),
+            message: isFirst ? 'تم إدخال الرصيد الافتتاحي' : 'تم تعديل الرصيد الافتتاحي بقيد موثق' });
     } catch (error) {
-        console.error('Delete Cash Box Entry Error:', error);
-        res.status(500).json({ success: false, message: 'خطأ في حذف القيد: ' + error.message });
+        console.error('Cash Opening Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في الرصيد الافتتاحي: ' + error.message });
     }
 });
 
-// 4. Bank Transfer from Cash Drawer
+// 4. لا حذف صامت إطلاقًا: يُرفض ويُوجَّه للعكس، والمحاولة تُوثق.
+app.delete('/api/cash-box/:id', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        await cashAudit('delete_refused', Number(req.params.id) || null, null, null,
+            'محاولة حذف حركة صندوق رُفضت', null, cashActor(req));
+    } catch (e) { /* الرفض نفسه هو الجواب */ }
+    res.status(405).json({ success: false, code: 'NO_DELETE',
+        message: 'حذف حركات الصندوق ممنوع؛ صحّح بقيد عكسي مرتبط بالأصل مع سبب' });
+});
+
+// 5. عكس حركة (أو مجموعة تحويل/تسوية كاملة) بقيد مرتبط وسبب.
+app.post('/api/cash-box/:id/reverse', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        if (!b.reason || !String(b.reason).trim()) {
+            return res.status(400).json({ success: false, message: 'سبب العكس مطلوب' });
+        }
+        const original = await dbGet(`SELECT * FROM cash_box_entries WHERE id = ?`, [req.params.id]);
+        if (!original) return res.status(404).json({ success: false, message: 'الحركة غير موجودة' });
+        if (original.reversed_by_id) {
+            return res.status(409).json({ success: false, message: 'هذه الحركة معكوسة أصلًا' });
+        }
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED',
+                message: 'تاريخ العكس في يوم مقفل؛ اعكس بتاريخ اليوم مع مرجع' });
+        }
+        const legs = original.group_id
+            ? await dbAll(`SELECT * FROM cash_box_entries WHERE group_id = ? AND reversed_by_id IS NULL ORDER BY id ASC`, [original.group_id])
+            : [original];
+        const groupId = 'reversal-' + Date.now() + '-' + original.id;
+        const reversalIds = [];
+        for (const leg of legs) {
+            const rid = await insertCashEntry({
+                entry_type: 'reversal', payment_method: leg.payment_method,
+                signed_amount: -Number(leg.signed_amount), account: leg.account,
+                category: leg.category, description: `عكس قيد #${leg.id}: ${leg.description}`,
+                job_order_id: leg.job_order_id, created_by: cashActor(req), entry_date: dateStr,
+                reference_type: leg.reference_type, reference_id: leg.reference_id,
+                customer_name: leg.customer_name, group_id: groupId,
+                reverses_id: leg.id, reason: String(b.reason).trim()
+            });
+            await dbRun(`UPDATE cash_box_entries SET reversed_by_id = ?,
+                settlement_status = CASE WHEN account = 'tabby_receivable' AND entry_type = 'receipt'
+                    THEN 'returned' ELSE settlement_status END WHERE id = ?`, [rid, leg.id]);
+            reversalIds.push(rid);
+        }
+        await cashAudit('reversal', original.id, original.account, original.amount,
+            String(b.reason).trim(), `قيود عكسية: ${reversalIds.join(', ')}`, cashActor(req));
+        res.json({ success: true, id: reversalIds[0], reversal_ids: reversalIds,
+            message: 'تم عكس الحركة بقيد مرتبط بالأصل' });
+    } catch (error) {
+        console.error('Cash Reverse Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في عكس الحركة: ' + error.message });
+    }
+});
+
+// 6. تسوية شبكة/تابي: إطفاء قيد التسوية/الذمة بالإجمالي،
+// بنك محصّل بالصافي، ورسوم مصروف منفصل ظاهر لا خصم خفي.
+app.post('/api/cash-box/settle', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        const source = { card: 'card_pending', card_pending: 'card_pending',
+            tabby: 'tabby_receivable', tabby_receivable: 'tabby_receivable' }[b.source];
+        if (!source) return res.status(400).json({ success: false, message: 'مصدر التسوية يجب أن يكون card_pending أو tabby_receivable' });
+        const gross = Number(b.gross_amount), net = Number(b.net_amount);
+        const fee = b.fee_amount != null ? Number(b.fee_amount) : cashRound(gross - net);
+        if (!(gross > 0) || !(net >= 0) || !(fee >= 0) || Math.abs(cashRound(net + fee) - cashRound(gross)) > 0.01) {
+            return res.status(400).json({ success: false, message: 'الصافي + الرسوم يجب أن يساوي الإجمالي' });
+        }
+        const balances = await cashBalances();
+        if (gross > balances[source] + 0.01) {
+            return res.status(400).json({ success: false,
+                message: `إجمالي التسوية ${cashRound(gross)} أكبر من رصيد ${source} الحالي ${balances[source]}` });
+        }
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل' });
+        }
+        const label = source === 'card_pending' ? 'تسوية شبكة' : 'تسوية تابي';
+        const groupId = 'settlement-' + Date.now();
+        const common = { category: label, created_by: cashActor(req), entry_date: dateStr,
+            reference_type: 'settlement', reference_id: b.reference_id || null, group_id: groupId };
+        const ids = [];
+        ids.push(await insertCashEntry({ ...common, entry_type: 'settlement',
+            payment_method: source === 'card_pending' ? 'card' : 'tabby',
+            signed_amount: -gross, account: source,
+            description: `${label}: إطفاء ${cashRound(gross)} قيد التسوية` }));
+        ids.push(await insertCashEntry({ ...common, entry_type: 'settlement', payment_method: 'bank',
+            signed_amount: net, account: 'bank',
+            description: `${label}: صافي محصّل في البنك ${cashRound(net)}` }));
+        if (fee > 0) {
+            ids.push(await insertCashEntry({ ...common, entry_type: 'fee_expense', payment_method: 'bank',
+                signed_amount: -fee, account: 'expense',
+                description: `رسوم ${source === 'card_pending' ? 'شبكة' : 'تابي'} ${cashRound(fee)}` }));
+        }
+        // تعليم مقبوضات المصدر المعلقة FIFO بقدر الإجمالي المسوّى
+        const pending = await dbAll(
+            `SELECT id, amount FROM cash_box_entries WHERE account = ? AND entry_type = 'receipt'
+             AND settlement_status = 'pending' AND reversed_by_id IS NULL ORDER BY id ASC`, [source]);
+        let remaining = cashRound(gross);
+        for (const p of pending) {
+            if (cashRound(p.amount) <= remaining + 0.01) {
+                await dbRun(`UPDATE cash_box_entries SET settlement_status = 'settled', settled_at = ? WHERE id = ?`,
+                    [dateStr, p.id]);
+                remaining = cashRound(remaining - Number(p.amount));
+            }
+        }
+        await cashAudit('settlement', ids[0], source, gross, b.reason || null,
+            `إجمالي ${cashRound(gross)} صافي ${cashRound(net)} رسوم ${cashRound(fee)}`, cashActor(req));
+        res.json({ success: true, ids, message: `تمت ${label}: بنك +${cashRound(net)} ورسوم ${cashRound(fee)}` });
+    } catch (error) {
+        console.error('Cash Settle Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في التسوية: ' + error.message });
+    }
+});
+
+// 7. تحويل كاش إلى بنك: سطرا تحويل، لا إيراد ولا مصروف.
 app.post('/api/cash-box/bank-transfer', async (req, res) => {
     try {
         await ensureCashBoxInitialized();
-        const { amount, bank_name, notes, created_by, entry_date } = req.body;
-        const numAmt = Number(amount);
-        if (!numAmt || numAmt <= 0) {
+        const b = req.body || {};
+        const amount = Number(b.amount);
+        if (!amount || amount <= 0) {
             return res.status(400).json({ success: false, message: 'مبلغ التحويل غير صحيح' });
         }
-
-        const dateStr = entry_date || new Date().toISOString().slice(0, 10);
-        const timeStr = new Date().toLocaleTimeString('en-US');
-        const bankTitle = bank_name || 'الحساب البنكي الرئيسي';
-
-        await dbRun(`
-            INSERT INTO cash_box_entries (entry_type, payment_method, amount, category, description, created_by, entry_date, entry_time)
-            VALUES (?, 'bank', ?, 'إيداع بنكي', ?, ?, ?, ?)
-        `, [
-            'bank_deposit',
-            numAmt,
-            `سحب نقدي من الدرج وإيداع في ${bankTitle} ${notes ? ' - ' + notes : ''}`,
-            created_by || 'admin',
-            dateStr,
-            timeStr
-        ]);
-
-        res.json({ success: true, message: `تم إيداع مبلغ ${numAmt} ﷼ في ${bankTitle} بنجاح` });
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل' });
+        }
+        const bankTitle = b.bank_name || 'الحساب البنكي الرئيسي';
+        const groupId = 'transfer-' + Date.now();
+        const common = { entry_type: 'transfer', category: 'إيداع بنكي',
+            description: `تحويل كاش إلى بنك (${bankTitle})${b.notes ? ' - ' + b.notes : ''}`,
+            created_by: cashActor(req), entry_date: dateStr, group_id: groupId,
+            reference_type: 'bank_transfer', reference_id: b.reference_id || null, note: b.notes || null };
+        const outId = await insertCashEntry({ ...common, payment_method: 'cash',
+            signed_amount: -amount, account: 'cash' });
+        const inId = await insertCashEntry({ ...common, payment_method: 'bank',
+            signed_amount: amount, account: 'bank' });
+        res.json({ success: true, ids: [outId, inId],
+            message: `تم تحويل ${cashRound(amount)} ﷼ من الكاش إلى ${bankTitle}` });
     } catch (error) {
         console.error('Bank Transfer Error:', error);
-        res.status(500).json({ success: false, message: 'خطأ في إجراء الإيداع: ' + error.message });
+        res.status(500).json({ success: false, message: 'خطأ في إجراء التحويل: ' + error.message });
+    }
+});
+
+// 8. إغلاق يومي: عدّ كاش فعلي مقابل الدفتري والفرق ظاهر.
+// ترحيل الفرق قيدًا باعتماد admin فقط (approve_difference).
+app.post('/api/cash-box/daily-close', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        const closeDate = b.close_date || cashToday();
+        const counted = Number(b.counted_cash);
+        if (!Number.isFinite(counted) || counted < 0) {
+            return res.status(400).json({ success: false, message: 'العدّ الفعلي للكاش مطلوب' });
+        }
+        if (await closedDayRow(closeDate)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل أصلًا' });
+        }
+        const row = await dbGet(
+            `SELECT COALESCE(SUM(signed_amount), 0) AS total FROM cash_box_entries
+             WHERE account = 'cash' AND entry_date <= ?`, [closeDate]);
+        const book = cashRound(row ? row.total : 0);
+        const difference = cashRound(counted - book);
+        let adjustmentId = null;
+        if (b.approve_difference && difference !== 0) {
+            if (normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
+                return res.status(403).json({ success: false, message: 'ترحيل فرق العدّ باعتماد admin فقط' });
+            }
+            adjustmentId = await insertCashEntry({
+                entry_type: 'cash_difference', payment_method: 'cash', signed_amount: difference,
+                account: 'cash', category: 'فرق عدّ كاش',
+                description: `فرق إغلاق يومي ${closeDate}: دفتري ${book} فعلي ${cashRound(counted)}`,
+                created_by: cashActor(req), entry_date: closeDate,
+                reason: b.note || 'اعتماد فرق عدّ' });
+        }
+        const result = await dbRun(
+            `INSERT INTO cash_day_closes (close_date, book_cash, counted_cash, difference, note, created_by)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [closeDate, book, cashRound(counted), difference, b.note || null, cashActor(req)]);
+        await cashAudit('daily_close', result.lastID || result.insertId, 'cash', difference,
+            b.note || null, `يوم ${closeDate}: دفتري ${book} فعلي ${cashRound(counted)} فرق ${difference}`,
+            cashActor(req));
+        res.json({ success: true, close_date: closeDate, book_cash: book,
+            counted_cash: cashRound(counted), difference, adjustment_id: adjustmentId,
+            message: difference === 0 ? 'أُقفل اليوم والعدّ مطابق' : `أُقفل اليوم بفرق ${difference} ﷼ ظاهر للمراجعة` });
+    } catch (error) {
+        console.error('Daily Close Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في الإغلاق اليومي: ' + error.message });
+    }
+});
+
+// 9. تقرير عملاء تابي: قيد التسوية / سُوّيت / مرتجعة بتواريخها.
+app.get('/api/cash-box/tabby-report', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const rows = await dbAll(
+            `SELECT * FROM cash_box_entries WHERE account = 'tabby_receivable'
+             AND entry_type = 'receipt' ORDER BY id DESC`);
+        const entries = rows.map(e => ({
+            ...e,
+            settlement_status: e.reversed_by_id ? 'returned' : (e.settlement_status || 'pending')
+        }));
+        const totals = { pending: 0, settled: 0, returned: 0 };
+        for (const e of entries) totals[e.settlement_status] = cashRound((totals[e.settlement_status] || 0) + Number(e.amount));
+        res.json({ success: true, entries, totals });
+    } catch (error) {
+        console.error('Tabby Report Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في تقرير تابي: ' + error.message });
+    }
+});
+
+// 10. Audit Trail للمدير فقط (مصفوفة المرحلة 1).
+app.get('/api/cash-box/audit', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const entries = await dbAll(`SELECT * FROM audit_log ORDER BY id DESC LIMIT 200`);
+        res.json({ success: true, entries });
+    } catch (error) {
+        console.error('Cash Audit Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في سجل التدقيق: ' + error.message });
     }
 });
 

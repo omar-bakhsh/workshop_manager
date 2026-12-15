@@ -618,6 +618,18 @@
                 <button class="cb-btn cb-btn-primary" onclick="openBankTransferModal()">
                     <i class="fa-solid fa-building-columns"></i> إيداع بنكي من الكاش
                 </button>
+                <button class="cb-btn cb-btn-secondary" onclick="openSettleModal()">
+                    <i class="fa-solid fa-handshake"></i> تسوية شبكة / تابي
+                </button>
+                <button class="cb-btn cb-btn-secondary" onclick="openDailyCloseModal()">
+                    <i class="fa-solid fa-lock"></i> إغلاق يومي
+                </button>
+                <button class="cb-btn cb-btn-secondary" onclick="showTabbyReport()">
+                    <i class="fa-solid fa-file-invoice"></i> تقرير عملاء تابي
+                </button>
+                <button class="cb-btn cb-btn-secondary" data-admin-only onclick="openOpeningModal()">
+                    <i class="fa-solid fa-scale-balanced"></i> رصيد افتتاحي
+                </button>
             </div>
         </div>
 
@@ -633,7 +645,7 @@
 
             <div class="cb-metric-card card-pos">
                 <div class="cb-metric-top">
-                    <span class="cb-metric-lbl">مقبوضات الشبكة (مدى/POS)</span>
+                    <span class="cb-metric-lbl">بنك — شبكة قيد التسوية</span>
                     <div class="cb-metric-icon"><i class="fa-solid fa-credit-card"></i></div>
                 </div>
                 <div class="cb-metric-val" id="dispCardPos" style="color:#8b5cf6;">0.00 <small>﷼</small></div>
@@ -641,7 +653,7 @@
 
             <div class="cb-metric-card bank">
                 <div class="cb-metric-top">
-                    <span class="cb-metric-lbl">رصيد الحساب البنكي</span>
+                    <span class="cb-metric-lbl">بنك — محصّل</span>
                     <div class="cb-metric-icon"><i class="fa-solid fa-building-columns"></i></div>
                 </div>
                 <div class="cb-metric-val" id="dispBankBalance" style="color:#0284c7;">0.00 <small>﷼</small></div>
@@ -649,10 +661,11 @@
 
             <div class="cb-metric-card total">
                 <div class="cb-metric-top">
-                    <span class="cb-metric-lbl">إجمالي الرصيد الحالي</span>
-                    <div class="cb-metric-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                    <span class="cb-metric-lbl">ذمم (تابي + آجل عملاء)</span>
+                    <div class="cb-metric-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
                 </div>
-                <div class="cb-metric-val" id="dispCurrentBalance" style="color:#d97706;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispReceivables" style="color:#d97706;">0.00 <small>﷼</small></div>
+                <div style="font-size:11px; font-weight:700; color:var(--cb-muted);">تابي قيد التسوية: <span id="dispTabby">0.00</span> ﷼</div>
             </div>
 
             <div class="cb-metric-card opening">
@@ -689,13 +702,19 @@
                         <option value="cash">نقدي / كاش (101)</option>
                         <option value="card">شبكة / مدى (102)</option>
                         <option value="bank">تحويل بنكي</option>
+                        <option value="tabby">تابي</option>
+                        <option value="credit">آجل عميل</option>
                     </select>
 
                     <select id="cbEntryType" class="cb-input">
                         <option value="all">كافة أنواع القيود</option>
                         <option value="receipt">مقبوضات (سند قبض +)</option>
                         <option value="expense">مصروفات (سند صرف -)</option>
-                        <option value="bank_deposit">إيداعات بنكية</option>
+                        <option value="advance">سحبيات موظفين</option>
+                        <option value="transfer">تحويلات كاش/بنك</option>
+                        <option value="settlement">تسويات شبكة/تابي</option>
+                        <option value="opening">أرصدة افتتاحية</option>
+                        <option value="reversal">قيود عكسية</option>
                     </select>
 
                     <button class="cb-btn cb-btn-primary" onclick="loadCashBoxData()">
@@ -722,7 +741,7 @@
                         <th style="width: 85px;">طريقة الدفع</th>
                         <th>البيان والتفاصيل</th>
                         <th style="width: 105px;">كرت العمل</th>
-                        <th style="width: 110px;">الرصيد قبل</th>
+                        <th style="width: 110px;">الحساب</th>
                         <th style="width: 105px;">المبلغ (+)</th>
                         <th style="width: 105px;">المبلغ (-)</th>
                         <th style="width: 85px;">الوقت</th>
@@ -785,6 +804,8 @@
                         <option value="cash">نقدي / كاش (101)</option>
                         <option value="card">شبكة / مدى (102)</option>
                         <option value="bank">تحويل بنكي</option>
+                        <option value="tabby">تابي (ذمة قيد التسوية)</option>
+                        <option value="credit">آجل على العميل (ذمة)</option>
                     </select>
                 </div>
 
@@ -880,7 +901,7 @@
                 <div>الكاش بالدرج: <b id="prCashDrawer">0.00 ﷼</b></div>
                 <div>الشبكة: <b id="prCardPos">0.00 ﷼</b></div>
                 <div>الحساب البنكي: <b id="prBankBalance">0.00 ﷼</b></div>
-                <div>إجمالي الرصيد: <b id="prCurrentBalance">0.00 ﷼</b></div>
+                <div>الذمم (تابي+آجل): <b id="prCurrentBalance">0.00 ﷼</b></div>
             </div>
 
             <table style="width:100%; border-collapse:collapse; text-align:center; font-size:11.5px; border:1px solid #000;">
@@ -917,6 +938,9 @@
         if (!currentUser || !currentUser.role) window.location.href = 'login.html';
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (currentUser.role !== 'admin') {
+                document.querySelectorAll('[data-admin-only]').forEach(el => el.remove());
+            }
             const today = new Date().toISOString().slice(0, 10);
             const firstDay = today.slice(0, 7) + '-01';
             document.getElementById('cbStartDate').value = firstDay;
@@ -971,7 +995,8 @@
         function renderSummary(s) {
             if (!s) return;
             document.getElementById('dispOpeningBalance').innerHTML = (s.opening_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
-            document.getElementById('dispCurrentBalance').innerHTML = (s.total_current_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispReceivables').innerHTML = (s.receivables_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispTabby').textContent = (s.tabby_receivable_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2});
             document.getElementById('dispCashDrawer').innerHTML = (s.total_cash_drawer || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
             document.getElementById('dispCardPos').innerHTML = (s.total_card_pos || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
             document.getElementById('dispBankBalance').innerHTML = (s.total_bank_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
@@ -991,21 +1016,17 @@
             }
 
             tbody.innerHTML = list.map(e => {
-                const isReceipt = e.entry_type === 'receipt';
-                const isExpense = e.entry_type === 'expense';
-                const isDeposit = e.entry_type === 'bank_deposit';
-
-                let typeBadge = '';
-                if (isReceipt) typeBadge = '<span class="badge-type badge-receipt"><i class="fa-solid fa-circle-plus"></i> قبض</span>';
-                else if (isExpense) typeBadge = '<span class="badge-type badge-expense"><i class="fa-solid fa-circle-minus"></i> صرف</span>';
-                else typeBadge = '<span class="badge-type badge-deposit"><i class="fa-solid fa-building-columns"></i> إيداع</span>';
-
-                let pmBadge = '<span class="badge-pm"><i class="fa-solid fa-money-bill-wave"></i> نقدي / كاش</span>';
-                if (e.payment_method === 'card') pmBadge = '<span class="badge-pm" style="background:#f5f3ff; color:#7c3aed;"><i class="fa-solid fa-credit-card"></i> شبكة / مدى</span>';
-                else if (e.payment_method === 'bank') pmBadge = '<span class="badge-pm" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-building-columns"></i> تحويل بنكي</span>';
-
-                const amtPlus = isReceipt ? Number(e.amount).toFixed(2) : '0.00';
-                const amtMinus = (isExpense || isDeposit) ? Number(e.amount).toFixed(2) : '0.00';
+                const typeLabels = { receipt: 'قبض', expense: 'صرف', advance: 'سحبية', salary: 'راتب',
+                    transfer: 'تحويل', settlement: 'تسوية', fee_expense: 'رسوم', opening: 'افتتاحي',
+                    opening_adjustment: 'تعديل افتتاحي', reversal: 'عكس', cash_difference: 'فرق عدّ' };
+                const isPlus = Number(e.signed_amount != null ? e.signed_amount : e.amount) >= 0;
+                const typeBadge = `<span class="badge-type ${isPlus ? 'badge-receipt' : 'badge-expense'}">${typeLabels[e.entry_type] || e.entry_type}</span>`;
+                const pmLabels = { cash: 'نقدي / كاش', card: 'شبكة / مدى', bank: 'تحويل بنكي', tabby: 'تابي', credit: 'آجل' };
+                const pmBadge = `<span class="badge-pm">${pmLabels[e.payment_method] || e.payment_method || ''}</span>`;
+                const accountLabels = { cash: 'كاش', card_pending: 'شبكة قيد التسوية', bank: 'بنك محصّل',
+                    tabby_receivable: 'ذمة تابي', customer_receivable: 'ذمة عميل', expense: 'مصروف رسوم' };
+                const amtPlus = isPlus ? Number(e.amount).toFixed(2) : '0.00';
+                const amtMinus = !isPlus ? Number(e.amount).toFixed(2) : '0.00';
 
                 const dateStr = e.entry_date || (e.created_at ? e.created_at.slice(0, 10) : '---');
                 const timeStr = e.entry_time || '---';
@@ -1017,16 +1038,17 @@
                         <td>${pmBadge}</td>
                         <td style="text-align:right; font-weight:800; color:var(--cb-dark);">${e.description}</td>
                         <td>${e.job_order_id ? `<span style="color:#0284c7; font-weight:900; background:#e0f2fe; padding:3px 8px; border-radius:6px;">#${e.job_order_id}</span>` : '<span style="color:#cbd5e1;">---</span>'}</td>
-                        <td style="color:#64748b; direction:ltr;">${Number(e.balance_before || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-                        <td class="${isReceipt ? 'val-plus' : ''}">${isReceipt ? '+' + amtPlus : '0.00'}</td>
-                        <td class="${(isExpense || isDeposit) ? 'val-minus' : ''}">${(isExpense || isDeposit) ? '-' + amtMinus : '0.00'}</td>
+                        <td style="color:#475569; font-weight:700;">${accountLabels[e.account] || e.account || '---'}${e.reference_id ? `<br><small style="color:#94a3b8;">${e.reference_id}</small>` : ''}</td>
+                        <td class="${isPlus ? 'val-plus' : ''}">${isPlus ? '+' + amtPlus : '0.00'}</td>
+                        <td class="${!isPlus ? 'val-minus' : ''}">${!isPlus ? '-' + amtMinus : '0.00'}</td>
                         <td style="font-size:11.5px; direction:ltr; color:#64748b;">${timeStr}</td>
                         <td style="font-size:12px; color:#475569;">${dateStr}</td>
                         <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700;">${e.created_by || 'admin'}</span></td>
                         <td>
-                            <button onclick="deleteEntry(${e.id})" class="cb-row-btn" title="حذف القيد">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
+                            ${e.reversed_by_id ? '<span style="font-size:11px; color:#94a3b8; font-weight:800;">معكوس</span>'
+                              : `<button onclick="reverseEntry(${e.id})" class="cb-row-btn" title="عكس القيد (لا حذف)">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>`}
                         </td>
                     </tr>
                 `;
@@ -1136,31 +1158,121 @@
             }
         }
 
-        async function deleteEntry(id) {
-            const confirm = await Swal.fire({
-                title: 'تأكيد الحذف',
-                text: `هل تريد بالتأكيد حذف القيد رقم #${id} من سجل الصندوق؟`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'نعم، احذف',
-                cancelButtonText: 'إلغاء',
-                confirmButtonColor: '#dc2626'
+        async function reverseEntry(id) {
+            const { value: reason } = await Swal.fire({
+                title: 'عكس القيد #' + id,
+                text: 'لا حذف في الصندوق؛ يُسجل قيد عكسي مرتبط بالأصل. اكتب سبب العكس:',
+                input: 'text', showCancelButton: true,
+                confirmButtonText: 'تأكيد العكس', cancelButtonText: 'إلغاء',
+                inputValidator: v => !v || !v.trim() ? 'السبب مطلوب' : undefined
             });
+            if (!reason) return;
+            try {
+                const res = await fetch(`/api/cash-box/${id}/reverse`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+                const resData = await res.json();
+                if (resData.success) {
+                    Swal.fire({ icon: 'success', title: 'تم العكس', text: resData.message, timer: 1500, showConfirmButton: false });
+                    loadCashBoxData();
+                } else Swal.fire('خطأ', resData.message, 'error');
+            } catch (err) { Swal.fire('خطأ', 'تعذر عكس القيد', 'error'); }
+        }
 
-            if (confirm.isConfirmed) {
-                try {
-                    const res = await fetch(`/api/cash-box/${id}`, { method: 'DELETE' });
-                    const resData = await res.json();
-                    if (resData.success) {
-                        Swal.fire({ icon: 'success', title: 'تم الحذف', text: resData.message, timer: 1200, showConfirmButton: false });
-                        loadCashBoxData();
-                    } else {
-                        Swal.fire('خطأ', resData.message, 'error');
-                    }
-                } catch (err) {
-                    Swal.fire('خطأ', 'تعذر حذف القيد', 'error');
-                }
-            }
+        async function openOpeningModal() {
+            const { value: form } = await Swal.fire({
+                title: 'رصيد افتتاحي لكل حساب (admin)',
+                html: `<select id="opAccount" class="swal2-input">
+                           <option value="cash">كاش</option><option value="bank">بنك محصّل</option>
+                           <option value="card_pending">شبكة قيد التسوية</option>
+                           <option value="tabby_receivable">ذمة تابي</option>
+                           <option value="customer_receivable">ذمم عملاء</option></select>
+                       <input id="opAmount" type="number" step="0.01" class="swal2-input" placeholder="المبلغ">
+                       <input id="opReason" type="text" class="swal2-input" placeholder="سبب التعديل (إلزامي عند التعديل)">`,
+                showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء',
+                preConfirm: () => ({
+                    account: document.getElementById('opAccount').value,
+                    amount: Number(document.getElementById('opAmount').value),
+                    reason: document.getElementById('opReason').value
+                })
+            });
+            if (!form) return;
+            const res = await fetch('/api/cash-box/opening', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
+            });
+            const d = await res.json();
+            Swal.fire(d.success ? 'تم' : 'خطأ', d.message, d.success ? 'success' : 'error');
+            if (d.success) loadCashBoxData();
+        }
+
+        async function openSettleModal() {
+            const { value: form } = await Swal.fire({
+                title: 'تسوية شبكة / تابي',
+                html: `<select id="stSource" class="swal2-input">
+                           <option value="card_pending">شبكة قيد التسوية</option>
+                           <option value="tabby_receivable">ذمة تابي</option></select>
+                       <input id="stGross" type="number" step="0.01" class="swal2-input" placeholder="الإجمالي">
+                       <input id="stNet" type="number" step="0.01" class="swal2-input" placeholder="الصافي النازل في البنك">
+                       <input id="stRef" type="text" class="swal2-input" placeholder="مرجع التسوية">`,
+                showCancelButton: true, confirmButtonText: 'تسوية', cancelButtonText: 'إلغاء',
+                preConfirm: () => ({
+                    source: document.getElementById('stSource').value,
+                    gross_amount: Number(document.getElementById('stGross').value),
+                    net_amount: Number(document.getElementById('stNet').value),
+                    reference_id: document.getElementById('stRef').value
+                })
+            });
+            if (!form) return;
+            const res = await fetch('/api/cash-box/settle', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
+            });
+            const d = await res.json();
+            Swal.fire(d.success ? 'تمت التسوية' : 'خطأ', d.message, d.success ? 'success' : 'error');
+            if (d.success) loadCashBoxData();
+        }
+
+        async function openDailyCloseModal() {
+            const today = new Date().toISOString().slice(0, 10);
+            const { value: form } = await Swal.fire({
+                title: 'إغلاق يومي — عدّ الكاش',
+                html: `<input id="dcDate" type="date" class="swal2-input" value="${today}">
+                       <input id="dcCounted" type="number" step="0.01" class="swal2-input" placeholder="العدّ الفعلي في الدرج">
+                       <input id="dcNote" type="text" class="swal2-input" placeholder="ملاحظة">`,
+                showCancelButton: true, confirmButtonText: 'إقفال اليوم', cancelButtonText: 'إلغاء',
+                preConfirm: () => ({
+                    close_date: document.getElementById('dcDate').value,
+                    counted_cash: Number(document.getElementById('dcCounted').value),
+                    note: document.getElementById('dcNote').value
+                })
+            });
+            if (!form) return;
+            const res = await fetch('/api/cash-box/daily-close', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
+            });
+            const d = await res.json();
+            Swal.fire(d.success ? 'أُقفل اليوم' : 'خطأ',
+                d.success ? `دفتري ${d.book_cash} — فعلي ${d.counted_cash} — فرق ${d.difference}` : d.message,
+                d.success ? (d.difference === 0 ? 'success' : 'warning') : 'error');
+            if (d.success) loadCashBoxData();
+        }
+
+        async function showTabbyReport() {
+            const res = await fetch('/api/cash-box/tabby-report');
+            const d = await res.json();
+            if (!d.success) return Swal.fire('خطأ', d.message, 'error');
+            const statusLabels = { pending: 'قيد التسوية', settled: 'سُوّيت', returned: 'مرتجعة' };
+            const rows = (d.entries || []).map(e =>
+                `<tr><td>${e.customer_name || '-'}</td><td>${e.reference_id || '-'}</td><td>${Number(e.amount).toFixed(2)}</td>
+                 <td>${statusLabels[e.settlement_status] || e.settlement_status}</td>
+                 <td>${(e.expected_settlement_date || '-').slice(0, 10)}</td><td>${(e.settled_at || '-').slice(0, 10)}</td></tr>`).join('');
+            Swal.fire({
+                title: 'عملاء تابي — ذمم قيد التسوية',
+                html: `<table style="width:100%; font-size:13px;"><thead><tr><th>العميل</th><th>الفاتورة</th><th>المبلغ</th><th>الحالة</th><th>متوقع</th><th>فعلي</th></tr></thead>
+                       <tbody>${rows || '<tr><td colspan="6">لا فواتير تابي</td></tr>'}</tbody></table>
+                       <p>قيد التسوية: ${d.totals.pending} ﷼ — سُوّيت: ${d.totals.settled} ﷼ — مرتجعة: ${d.totals.returned} ﷼</p>`,
+                width: 720
+            });
         }
 
         function exportToExcel() {
@@ -1199,7 +1311,7 @@
             document.getElementById('prCashDrawer').textContent = document.getElementById('dispCashDrawer').textContent;
             document.getElementById('prCardPos').textContent = document.getElementById('dispCardPos').textContent;
             document.getElementById('prBankBalance').textContent = document.getElementById('dispBankBalance').textContent;
-            document.getElementById('prCurrentBalance').textContent = document.getElementById('dispCurrentBalance').textContent;
+            document.getElementById('prCurrentBalance').textContent = document.getElementById('dispReceivables').textContent;
 
             const tbody = document.getElementById('prTableTbody');
             tbody.innerHTML = rawEntries.map(e => `

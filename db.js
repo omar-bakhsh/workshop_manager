@@ -516,6 +516,27 @@ async function initDatabase() {
             entry_date DATE NULL,
             entry_time VARCHAR(20) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS audit_log (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            action VARCHAR(50) NOT NULL,
+            entry_id INT NULL,
+            account VARCHAR(30) NULL,
+            amount DOUBLE NULL,
+            reason TEXT NULL,
+            details TEXT NULL,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS cash_day_closes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            close_date DATE NOT NULL UNIQUE,
+            book_cash DOUBLE NOT NULL,
+            counted_cash DOUBLE NOT NULL,
+            difference DOUBLE NOT NULL,
+            note TEXT NULL,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
     ];
 
@@ -812,7 +833,28 @@ async function initDatabase() {
         `CREATE INDEX IF NOT EXISTS idx_clients_name ON clients(name)`,
         `CREATE INDEX IF NOT EXISTS idx_promo_code ON promo_codes(code)`,
         `CREATE INDEX IF NOT EXISTS idx_doc_emp ON employee_documents(employee_id)`,
-        `CREATE INDEX IF NOT EXISTS idx_cash_box_date ON cash_box_entries(entry_date)`
+        `CREATE INDEX IF NOT EXISTS idx_cash_box_date ON cash_box_entries(entry_date)`,
+        `CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            action TEXT NOT NULL,
+            entry_id INTEGER,
+            account TEXT,
+            amount REAL,
+            reason TEXT,
+            details TEXT,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS cash_day_closes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            close_date DATE NOT NULL UNIQUE,
+            book_cash REAL NOT NULL,
+            counted_cash REAL NOT NULL,
+            difference REAL NOT NULL,
+            note TEXT,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`
     ];
 
     const tablesToRun = isMySQL ? mysqlTables : sqliteTables;
@@ -903,6 +945,21 @@ async function initDatabase() {
     await safeAddColumn('leave_requests', 'attachment_name', "VARCHAR(255) NULL");
     await safeAddColumn('users', 'must_change_password', "TINYINT DEFAULT 0");
     await safeAddColumn('inspection_bundles', 'icon', "VARCHAR(50) NULL");
+
+    // المرحلة 2: صندوق بحسابات (كاش/شبكة قيد تسوية/بنك/ذمم) دون حذف صامت
+    await safeAddColumn('cash_box_entries', 'account', "VARCHAR(30) NULL");
+    await safeAddColumn('cash_box_entries', 'signed_amount', "DOUBLE NULL");
+    await safeAddColumn('cash_box_entries', 'reference_type', "VARCHAR(50) NULL");
+    await safeAddColumn('cash_box_entries', 'reference_id', "VARCHAR(100) NULL");
+    await safeAddColumn('cash_box_entries', 'customer_name', "VARCHAR(191) NULL");
+    await safeAddColumn('cash_box_entries', 'note', "TEXT NULL");
+    await safeAddColumn('cash_box_entries', 'group_id', "VARCHAR(64) NULL");
+    await safeAddColumn('cash_box_entries', 'reverses_id', "INT NULL");
+    await safeAddColumn('cash_box_entries', 'reversed_by_id', "INT NULL");
+    await safeAddColumn('cash_box_entries', 'reason', "TEXT NULL");
+    await safeAddColumn('cash_box_entries', 'settlement_status', "VARCHAR(20) NULL");
+    await safeAddColumn('cash_box_entries', 'expected_settlement_date', "DATE NULL");
+    await safeAddColumn('cash_box_entries', 'settled_at', "DATE NULL");
 
     // تحقق من الهجرة التلقائية الأولى إذا كانت قاعدة MySQL فارغة تماماً
     if (isMySQL) {
@@ -1274,6 +1331,8 @@ async function exportDatabaseJson() {
         'work_schedule',
         'promo_codes',
         'cash_box_entries',
+        'audit_log',
+        'cash_day_closes',
         'leave_requests',
         'employee_documents'
     ];
