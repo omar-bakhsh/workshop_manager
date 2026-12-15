@@ -996,7 +996,7 @@
                     <i class="fa-solid fa-user-plus"></i> إضافة موظف
                 </button>
                 <button class="btn btn-secondary btn-icon" onclick="toggleDarkMode()" title="المظهر">
-                    <span id="darkModeIcon">🌙</span>
+                    <span id="darkModeIcon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg></span>
                 </button>
             </div>
         </header>
@@ -1118,6 +1118,17 @@
                         <label><i class="fa-solid fa-building-columns"></i> البنك / طريقة الصرف</label>
                         <select id="empFormBank"></select>
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fa-solid fa-screwdriver-wrench"></i> تخصص الفني (لترشيح بنود الفاتورة)</label>
+                    <select id="empFormSpecialty">
+                        <option value="">بدون تخصص</option>
+                        <option value="mechanic">ميكانيكا</option>
+                        <option value="inspection">كشف وتشخيص</option>
+                        <option value="electrical">كهرباء</option>
+                        <option value="other">أخرى</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
@@ -1473,7 +1484,7 @@
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="8" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
-                            <div style="font-size:36px; margin-bottom:10px; opacity:0.6;">🔍</div>
+                            <div style="font-size:36px; margin-bottom:10px; opacity:0.6;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg></div>
                             <div style="font-weight:700; font-size:14px; margin-bottom:4px;">لا توجد نتائج مطابقة</div>
                             <div style="font-size:12px; opacity:0.8;">جرّب تعديل معايير البحث أو تصفية الأقسام</div>
                         </td>
@@ -1577,6 +1588,7 @@
             document.getElementById('empFormTarget').value = 0;
             document.getElementById('empFormPassword').value = '1234';
             document.getElementById('empFormRole').value = 'technician';
+            document.getElementById('empFormSpecialty').value = '';
             openModal('employeeModal');
         }
 
@@ -1593,6 +1605,7 @@
             document.getElementById('empFormUsername').value = emp.username || '';
             document.getElementById('empFormPassword').value = '';
             document.getElementById('empFormRole').value = ['reception','technician','admin'].includes(emp.role) ? emp.role : 'technician';
+            document.getElementById('empFormSpecialty').value = emp.specialty || '';
             document.getElementById('empFormBank').value = emp.bank_name || (allBanks[0]?.name || 'كاش');
             
             openModal('employeeModal');
@@ -1610,6 +1623,7 @@
                 password: document.getElementById('empFormPassword').value.trim(),
                 bank_name: document.getElementById('empFormBank').value,
                 role: document.getElementById('empFormRole').value,
+                specialty: document.getElementById('empFormSpecialty').value || null,
                 is_active: 1
             };
 
@@ -1694,10 +1708,10 @@
                                 <span style="font-size:11px; color:var(--text-muted); font-weight:600;">(دوام: ${shift})</span>
                             </div>
                             <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px; display:flex; gap:10px;">
-                                <span>${sec.can_view_income !== 0 ? '🟢 رؤية الدخل' : '🔒 دخل مخفي'}</span>
-                                <span>${sec.can_withdraw !== 0 ? '🟢 سحب مالي' : '🔒 سحب مقفل'}</span>
-                                <span>${sec.can_inspect === 1 ? '🟢 كشف وتسعير' : '⚪ بدون كشف'}</span>
-                                <span>${sec.can_job_orders === 1 ? '🛠️ أوامر العمل' : '⚪ بدون أوامر عمل'}</span>
+                                <span>${sec.can_view_income !== 0 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> رؤية الدخل' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> دخل مخفي'}</span>
+                                <span>${sec.can_withdraw !== 0 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> سحب مالي' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> سحب مقفل'}</span>
+                                <span>${sec.can_inspect === 1 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> كشف وتسعير' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> بدون كشف'}</span>
+                                <span>${sec.can_job_orders === 1 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> أوامر العمل' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> بدون أوامر عمل'}</span>
                             </div>
                         </div>
                         <div style="display:flex; gap:6px;">
@@ -1983,14 +1997,14 @@
             document.body.classList.toggle('dark-mode');
             const isDark = document.body.classList.contains('dark-mode');
             localStorage.setItem('darkMode', isDark);
-            document.getElementById('darkModeIcon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('darkModeIcon').textContent = isDark ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg>';
         }
 
         // Init Dark Mode from storage
         if (localStorage.getItem('darkMode') === 'true') {
             document.body.classList.add('dark-mode');
             const icon = document.getElementById('darkModeIcon');
-            if (icon) icon.textContent = '☀️';
+            if (icon) icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg>';
         }
 
         // Initialize!

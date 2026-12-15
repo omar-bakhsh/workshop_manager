@@ -452,32 +452,32 @@
             <div class="info-item" id="promoInfoItem" style="display:none;"><label>كود الخصم المطبق</label><span id="promoCodeVal" style="color:#b45309; font-weight:800;">-</span></div>
         </div>
 
-        <div class="section-title">📋 قائمة الخدمات المطلوبة</div>
+        <div class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> قائمة الخدمات المطلوبة</div>
         <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
             <thead>
                 <tr style="background:#f1f5f9;">
                     <th style="padding:10px; text-align:right;">الخدمة المطلوبة</th>
                     <th style="padding:10px; text-align:center; width: 80px;">القسم</th>
                     <th style="padding:10px; text-align:center; width: 60px;">الكمية</th>
-                    <th style="padding:10px; text-align:center; width: 190px;">☑️ حالة الإنجاز</th>
+                    <th style="padding:10px; text-align:center; width: 190px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> حالة الإنجاز</th>
                 </tr>
             </thead>
             <tbody id="servicesList"></tbody>
         </table>
 
-        <div class="section-title">🚗 الفحص الظاهري (علم على الأضرار)</div>
+        <div class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M5 17h14M3 17v-4l2-5h14l2 5v4M7 17a2 2 0 1 0 0-.01M17 17a2 2 0 1 0 0-.01"/></svg> الفحص الظاهري (علم على الأضرار)</div>
         <p class="no-print" style="font-size:12px; color:gray; margin-bottom:10px;">اضغط على الصورة لتحديد أماكن الخدوش أو الصدمات.</p>
         <div class="diagram-container" id="diagramContainer">
             <img src="car_diagram.svg" alt="Car Diagram" onerror="this.src='car_diagram.png'">
         </div>
 
         <div class="notes-section">
-            <div class="section-title">📝 ملاحظات الفني / الورشة</div>
+            <div class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> ملاحظات الفني / الورشة</div>
             <textarea id="jobNotes" placeholder="اكتب أي ملاحظات إضافية هنا..."></textarea>
         </div>
 
         <div class="terms-section">
-            <div class="section-title">⚠️ الشروط والأحكام</div>
+            <div class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/></svg> الشروط والأحكام</div>
             <ul id="termsList" style="font-size:11px; color:#333; padding-right:20px; font-weight: 500;"></ul>
         </div>
 
@@ -488,10 +488,10 @@
         </div>
 
         <div class="signature-section">
-            <div class="section-title">✍️ توقيع العميل</div>
+            <div class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> توقيع العميل</div>
             <div class="signature-box" style="height: 60px;">
                 <canvas id="sigCanvas"></canvas>
-                <div class="clear-sig" onclick="clearSignature()">مسح التوقيع ❌</div>
+                <div class="clear-sig" onclick="clearSignature()">مسح التوقيع <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></div>
             </div>
         </div>
 
@@ -500,12 +500,37 @@
         </div>
     </div>
 
+    
+    <!-- إغلاق الفاتورة داخل كرت العمل: فني مصنف لكل بند أجور + مبلغ مستلم موزع -->
+    <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:2px solid #059669; border-radius:12px; padding:18px;">
+        <h3 style="margin:0 0 6px;">إغلاق الفاتورة</h3>
+        <p style="margin:0 0 14px; color:#555; font-size:13px;">اختر الفني مصنفًا لكل بند أجور (ميكانيكا / كشف / كهرباء)، ثم أدخل المبلغ المستلم ووزّعه. بعد الإغلاق تُقفل الفاتورة: معاينة وطباعة فقط.</p>
+        <div id="closeLaborRows"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
+            <button class="btn btn-secondary" type="button" onclick="applyOneTechToAll()">فني واحد لكل الأجور</button>
+            <select id="closeOneTech" style="padding:8px; border:1px solid #ccc; border-radius:8px;"></select>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
+            <label>المبلغ المستلم<input id="closeReceived" type="number" min="0" step="0.01" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>كاش<input id="payCash" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>شبكة<input id="payCard" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>تحويل بنكي<input id="payTransfer" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>تابي<input id="payTabby" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+        </div>
+        <label style="display:block; margin-top:10px;">سبب الآجل (إلزامي عند وجود متبقٍ)
+            <input id="closeCreditReason" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+        <div id="closeSummary" style="margin:12px 0; font-weight:700;"></div>
+        <button class="btn btn-primary" style="background:#059669" onclick="submitCloseInvoice()">تأكيد الإغلاق والقفل</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('closeInvoicePanel').style.display='none'">إلغاء</button>
+    </div>
+    <div id="lockedInvoiceNote" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fef3c7; border:1px solid #f59e0b; border-radius:12px; padding:14px; font-weight:700;">الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن.</div>
+
     <div class="print-actions no-print">
-        <button class="btn btn-secondary" onclick="APP_NAV.goBack('job_orders_list.html')">🔙 رجوع</button>
-        <button class="btn btn-primary" onclick="saveOrder()">💾 حفظ التغييرات</button>
-        <button class="btn btn-primary" style="background:#0284c7" onclick="doPrint()">🖨️ طباعة كرت العمل</button>
-        <button class="btn btn-primary" style="background:#059669" onclick="convertToTaxInvoice()">🧾 تحويل إلى فاتورة ضريبية</button>
-        <button class="btn btn-primary" style="background:#4f46e5" onclick="printTaxInvoice()">🖨️ طباعة الفاتورة</button>
+        <button class="btn btn-secondary" onclick="APP_NAV.goBack('job_orders_list.html')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> رجوع</button>
+        <button class="btn btn-primary" onclick="saveOrder()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2ZM17 21v-8H7v8M7 3v5h8"/></svg> حفظ التغييرات</button>
+        <button class="btn btn-primary" style="background:#0284c7" onclick="doPrint()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة كرت العمل</button>
+        <button class="btn btn-primary" style="background:#059669" onclick="convertToTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 7h8M8 11h8M8 15h5"/></svg> إغلاق الفاتورة</button>
+        <button class="btn btn-primary" style="background:#4f46e5" onclick="printTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة الفاتورة</button>
     </div>
 
     
@@ -691,9 +716,9 @@
 
                 <div class="jc-footer-bar">
                     <div class="jc-footer-contacts" id="jcFooterContacts">
-                        <span>📞 0556565135</span>
-                        <span>💬 0566522351</span>
-                        <span>✉️ info@mazda-spc.com</span>
+                        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.5 2.9.7a2 2 0 0 1 1.6 1.9Z"/></svg> 0556565135</span>
+                        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4c-1.5 0-3-.4-4.2-1.1L3 20l1.3-5.1A8.4 8.4 0 1 1 21 11.5Z"/></svg> 0566522351</span>
+                        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM22 6l-10 7L2 6"/></svg> info@mazda-spc.com</span>
                     </div>
                     <div><span>نسخه &nbsp; 1 &nbsp; copy</span></div>
                     <div><span>user name &nbsp;&nbsp; <b id="jcUserName">ADMIN</b> &nbsp;&nbsp; اسم المستخدم</span></div>
@@ -713,7 +738,7 @@
                     <div>
                         <h2 id="invShopName">مركز الصيانة المتخصص</h2>
                         <p id="invShopDesc">طريق مكة القديم - مجمع كيلو 14</p>
-                        <p id="invShopPhones">📞 0556565135 - 0566522351</p>
+                        <p id="invShopPhones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.5 2.9.7a2 2 0 0 1 1.6 1.9Z"/></svg> 0556565135 - 0566522351</p>
                         <p style="font-weight:900; color:#1e3a8a;">الرقم الضريبي: <span id="invVatNumber">300000000000003</span></p>
                     </div>
                 </div>
@@ -983,7 +1008,7 @@
                         tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid #eee;">' + (item.service_description || '') + '</td>' +
                                        '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.category || 'قسم الميكانيكا') + '</td>' +
                                        '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.quantity || 1) + '</td>' +
-                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.status === 'completed' ? '✅ منجز' : '⏳ قيد العمل') + '</td>';
+                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.status === 'completed' ? 'منجز' : '⏳ قيد العمل') + '</td>';
                         sList.appendChild(tr);
                     });
                 }
@@ -1013,8 +1038,8 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ notes: document.getElementById('jobNotes').value })
                 });
-                if (res.ok) alert('✅ تم الحفظ بنجاح');
-                else alert('❌ حدث خطأ أثناء الحفظ');
+                if (res.ok) alert('تم الحفظ بنجاح');
+                else alert('حدث خطأ أثناء الحفظ');
             } catch(e) {
                 alert('خطأ غير متوقع');
             }
@@ -1090,8 +1115,8 @@
             const shopDesc = appSettings?.workshop_desc || 
                              (typeof settings !== 'undefined' && settings?.workshop_desc) ||
                              (window.APP_CONFIG?.settings?.workshop_desc) ||
-                             document.getElementById('shopDesc')?.textContent?.replace(/^📍\s*/, '').trim() || 
-                             document.getElementById('inspectorShopDesc')?.textContent?.replace(/^📍\s*/, '').trim() || '';
+                             document.getElementById('shopDesc')?.textContent?.replace(/^\W+/, '').trim() || 
+                             document.getElementById('inspectorShopDesc')?.textContent?.replace(/^<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>\s*/, '').trim() || '';
 
             const shopPhone = appSettings?.workshop_phone || 
                               (typeof settings !== 'undefined' && settings?.workshop_phone) ||
@@ -1132,7 +1157,7 @@
             }
 
             const jcFooterContacts = document.getElementById('jcFooterContacts');
-            if (jcFooterContacts) jcFooterContacts.innerHTML = '<span>📞 ' + shopPhone + '</span>';
+            if (jcFooterContacts) jcFooterContacts.innerHTML = '<span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.5 2.9.7a2 2 0 0 1 1.6 1.9Z"/></svg> ' + shopPhone + '</span>';
 
             // 2. Job Order ID & Dates
             let docId = getSafeVal('orderId', 'id') || 
@@ -1475,7 +1500,7 @@
             const invShopDesc = document.getElementById('invShopDesc');
             if (invShopDesc) invShopDesc.textContent = shopDesc;
             const invShopPhones = document.getElementById('invShopPhones');
-            if (invShopPhones) invShopPhones.textContent = '📞 ' + shopPhone;
+            if (invShopPhones) invShopPhones.textContent = '' + shopPhone;
             const invVatNumber = document.getElementById('invVatNumber');
             if (invVatNumber) invVatNumber.textContent = vatNumber;
             const invVatNumberEn = document.getElementById('invVatNumberEn');
@@ -1611,49 +1636,81 @@
             }
         }
 
+
+        let closeTechnicians = [];
+        const WORK_TYPE_LABELS = { mechanic: 'ميكانيكا', inspection: 'كشف', electrical: 'كهرباء' };
+        function techOptions(selectedId, workType) {
+            const filtered = workType ? closeTechnicians.filter(t => t.specialty === workType) : closeTechnicians;
+            const list = filtered.length ? filtered : closeTechnicians;
+            return '<option value="">اختر الفني</option>' + list.map(t =>
+                `<option value="${t.id}" ${String(t.id) === String(selectedId || '') ? 'selected' : ''}>${escapeHtml(t.name)}${t.specialty ? ' (' + (WORK_TYPE_LABELS[t.specialty] || t.specialty) + ')' : ''}</option>`).join('');
+        }
         async function convertToTaxInvoice() {
-            if (!orderId) {
-                if (typeof showError === 'function') showError('رقم أمر العمل غير موجود');
+            if (!orderId) { alert('رقم أمر العمل غير موجود'); return; }
+            if (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced')) {
+                document.getElementById('lockedInvoiceNote').style.display = 'block';
+                printTaxInvoice();
                 return;
             }
-
-            const confirmMsg = 'هل ترغب في تحويل أمر العمل هذا إلى فاتورة ضريبية رسمية معتمدة؟';
-            const proceed = typeof showConfirm === 'function' 
-                ? await new Promise(resolve => showConfirm(confirmMsg, () => resolve(true), () => resolve(false)))
-                : confirm(confirmMsg);
-
-            if (!proceed) return;
-
-            try {
-                const res = await fetch(`/api/inspections/${orderId}/convert-to-invoice`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        invoice_number: currentInspection?.invoice_number || `INV-${String(orderId).padStart(5, '0')}`,
-                        payment_method: 'نقدي (Cash)'
-                    })
-                });
-
-                const data = await res.json();
-                if (data.success) {
-                    if (typeof showSuccess === 'function') {
-                        showSuccess(`تم تحويل أمر العمل إلى فاتورة بنجاح برقم: ${data.invoice_number || ''}`);
-                    } else {
-                        alert('تم التحويل إلى فاتورة بنجاح');
-                    }
-                    if (currentInspection) {
-                        currentInspection.doc_type = 'tax_invoice';
-                        currentInspection.invoice_number = data.invoice_number;
-                    }
-                    printTaxInvoice();
-                } else {
-                    if (typeof showError === 'function') showError(data.error || 'فشل تحويل أمر العمل إلى فاتورة');
-                    else alert(data.error || 'فشل التحويل');
-                }
-            } catch (err) {
-                console.error(err);
-                if (typeof showError === 'function') showError('حدث خطأ أثناء تحويل أمر العمل');
-            }
+            const res = await fetch('/api/technicians');
+            closeTechnicians = res.ok ? await res.json() : [];
+            const items = (currentInspection && currentInspection.items) || [];
+            const labor = items;
+            const TYPE_LABELS = { labor: 'أجور', parts: 'قطع غيار', external: 'خارجي/مخارط', other: 'أخرى' };
+            document.getElementById('closeLaborRows').innerHTML = labor.length ? labor.map(i => `
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+                    <span style="flex:1; min-width:160px; font-weight:700;">${escapeHtml(i.service_description || '')} — ${(parseFloat(i.total) || 0).toFixed(2)}</span>
+                    <select class="close-item-type" data-item="${i.id}" style="padding:8px;border:1px solid #ccc;border-radius:8px;">
+                        ${Object.entries(TYPE_LABELS).map(([v, l]) => `<option value="${v}" ${(i.item_type || 'labor') === v ? 'selected' : ''}>${l}</option>`).join('')}
+                    </select>
+                    <select class="close-work-type" data-item="${i.id}" style="padding:8px;border:1px solid #ccc;border-radius:8px;">
+                        ${Object.entries(WORK_TYPE_LABELS).map(([v, l]) => `<option value="${v}" ${i.work_type === v ? 'selected' : ''}>${l}</option>`).join('')}
+                    </select>
+                    <select class="close-tech" data-item="${i.id}" style="padding:8px;border:1px solid #ccc;border-radius:8px;">${techOptions(i.technician_id, i.work_type)}</select>
+                </div>`).join('') : '<p>لا بنود في هذا الكرت.</p>';
+            document.querySelectorAll('.close-work-type').forEach(sel => sel.addEventListener('change', () => {
+                const techSel = document.querySelector(`.close-tech[data-item="${sel.dataset.item}"]`);
+                if (techSel) techSel.innerHTML = techOptions(techSel.value, sel.value);
+            }));
+            document.getElementById('closeOneTech').innerHTML = techOptions('', null);
+            const panelEl = document.getElementById('closeInvoicePanel');
+            panelEl.style.display = 'block';
+            panelEl.scrollIntoView({ behavior: 'smooth' });
+        }
+        function applyOneTechToAll() {
+            const id = document.getElementById('closeOneTech').value;
+            if (!id) return;
+            document.querySelectorAll('.close-tech').forEach(sel => { sel.innerHTML = techOptions(id, null); sel.value = id; });
+        }
+        async function submitCloseInvoice() {
+            const assignments = [...document.querySelectorAll('.close-tech')].map(sel => ({
+                item_id: Number(sel.dataset.item),
+                technician_id: sel.value ? Number(sel.value) : null,
+                work_type: document.querySelector(`.close-work-type[data-item="${sel.dataset.item}"]`)?.value,
+            }));
+            const receivedRaw = document.getElementById('closeReceived').value;
+            const body = {
+                received_amount: receivedRaw === '' ? null : parseFloat(receivedRaw),
+                payments: {
+                    cash: parseFloat(document.getElementById('payCash').value) || 0,
+                    card: parseFloat(document.getElementById('payCard').value) || 0,
+                    transfer: parseFloat(document.getElementById('payTransfer').value) || 0,
+                    tabby: parseFloat(document.getElementById('payTabby').value) || 0,
+                },
+                credit_reason: document.getElementById('closeCreditReason').value,
+                item_types: Object.fromEntries([...document.querySelectorAll('.close-item-type')].map(sel => [sel.dataset.item, sel.value])),
+                assignments: assignments.filter(a => document.querySelector(`.close-item-type[data-item="${a.item_id}"]`)?.value === 'labor'),
+            };
+            const res = await fetch(`/api/inspections/${orderId}/close-invoice`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { alert(data.message || 'فشل إغلاق الفاتورة'); return; }
+            document.getElementById('closeSummary').textContent =
+                `أُغلقت الفاتورة ${data.invoice_number}: الإجمالي ${data.final_amount.toFixed(2)}، الآجل ${data.credit_amount.toFixed(2)}، الباقي للعميل ${data.change_amount.toFixed(2)}`;
+            if (currentInspection) { currentInspection.status = 'invoiced'; currentInspection.invoice_number = data.invoice_number; currentInspection.locked_at = data.invoiced_at; }
+            document.getElementById('lockedInvoiceNote').style.display = 'block';
+            printTaxInvoice();
         }
 
         function printTaxInvoice() {

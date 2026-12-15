@@ -2465,12 +2465,17 @@
             document.querySelectorAll('#tableBody tr').forEach(tr => {
                 const service = tr.querySelector('.service-input').value.trim();
                 if (service) {
+                    const catVal = tr.querySelector('.cat-select').value || '';
+                    const inferredType = /قطع/.test(catVal) ? 'parts' : /مخارط|خارجي/.test(catVal) ? 'external' : 'labor';
+                    const inferredWork = /كهرباء/.test(catVal) ? 'electrical' : /كشف|فحص/.test(catVal) ? 'inspection' : 'mechanic';
                     items.push({
-                        category: tr.querySelector('.cat-select').value,
+                        category: catVal,
                         service_description: service,
                         quantity: parseInt(tr.querySelector('.qty-input').value) || 1,
                         price: parseFloat(tr.querySelector('.price-input').value) || 0,
-                        total: parseFloat(tr.querySelector('.row-total').textContent) || 0
+                        total: parseFloat(tr.querySelector('.row-total').textContent) || 0,
+                        item_type: inferredType,
+                        work_type: inferredType === 'labor' ? inferredWork : null
                     });
                 }
             });

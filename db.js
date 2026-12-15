@@ -537,6 +537,15 @@ async function initDatabase() {
             note TEXT NULL,
             created_by VARCHAR(100) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS invoice_payments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            inspection_id INT NOT NULL,
+            method VARCHAR(30) NOT NULL,
+            amount DOUBLE NOT NULL,
+            cash_entry_id INT NULL,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
     ];
 
@@ -854,6 +863,15 @@ async function initDatabase() {
             note TEXT,
             created_by TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS invoice_payments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            inspection_id INTEGER NOT NULL,
+            method TEXT NOT NULL,
+            amount REAL NOT NULL,
+            cash_entry_id INTEGER,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`
     ];
 
@@ -960,6 +978,19 @@ async function initDatabase() {
     await safeAddColumn('cash_box_entries', 'settlement_status', "VARCHAR(20) NULL");
     await safeAddColumn('cash_box_entries', 'expected_settlement_date', "DATE NULL");
     await safeAddColumn('cash_box_entries', 'settled_at', "DATE NULL");
+
+    // المرحلة 3: تصنيف البنود والفني المصنف وقفل الفاتورة
+    await safeAddColumn('employees', 'specialty', "VARCHAR(30) NULL");
+    await safeAddColumn('inspection_items', 'item_type', "VARCHAR(20) DEFAULT 'labor'");
+    await safeAddColumn('inspection_items', 'work_type', "VARCHAR(30) NULL");
+    await safeAddColumn('inspection_items', 'technician_id', "INT NULL");
+    await safeAddColumn('inspection_items', 'technician_net_income', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspection_items', 'line_discount', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspections', 'locked_at', "DATETIME NULL");
+    await safeAddColumn('inspections', 'closed_by', "VARCHAR(100) NULL");
+    await safeAddColumn('inspections', 'received_amount', "DOUBLE NULL");
+    await safeAddColumn('inspections', 'change_amount', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspections', 'credit_amount', "DOUBLE DEFAULT 0");
 
     // تحقق من الهجرة التلقائية الأولى إذا كانت قاعدة MySQL فارغة تماماً
     if (isMySQL) {
@@ -1333,6 +1364,7 @@ async function exportDatabaseJson() {
         'cash_box_entries',
         'audit_log',
         'cash_day_closes',
+        'invoice_payments',
         'leave_requests',
         'employee_documents'
     ];

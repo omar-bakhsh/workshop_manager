@@ -486,7 +486,8 @@ app.post('/api/change-password', async (req, res) => {
 
 // إضافة موظف جديد
 app.post('/api/employees', async (req, res) => {
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty } = req.body;
+    const cleanSpecialty = ['mechanic','inspection','electrical','other'].includes(specialty) ? specialty : null;
     // الدور يُعيَّن عند إنشاء الحساب الشخصي؛ منح admin للمدير فقط منعًا للتصعيد
     const newRole = ['reception', 'technician'].includes(role) ? role : (role === 'admin' ? 'admin' : 'technician');
     if (newRole === 'admin' && normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
@@ -516,8 +517,8 @@ app.post('/api/employees', async (req, res) => {
 
         // 1. إضافة الموظف
         const empResult = await dbRun(
-            `INSERT INTO employees (name, section_id, target, base_salary, hide_income, bank_name, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)`, 
-            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش']
+            `INSERT INTO employees (name, section_id, target, base_salary, hide_income, bank_name, specialty, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)`, 
+            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty]
         );
         const employee_id = empResult.insertId || empResult.lastID;
 
@@ -546,7 +547,8 @@ app.post('/api/employees', async (req, res) => {
 // تحديث بيانات موظف
 app.put('/api/employees/:id', async (req, res) => {
     const { id } = req.params;
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty } = req.body;
+    const cleanSpecialty = ['mechanic','inspection','electrical','other'].includes(specialty) ? specialty : null;
     const requesterIsAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
     if (role === 'admin' && !requesterIsAdmin) {
         return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'منح دور المدير للمدير فقط' });
@@ -561,8 +563,8 @@ app.put('/api/employees/:id', async (req, res) => {
 
         // 1. تحديث بيانات الموظف
         await dbRun(
-            `UPDATE employees SET name = ?, section_id = ?, target = ?, base_salary = ?, hide_income = ?, bank_name = ? WHERE id = ?`, 
-            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', id]
+            `UPDATE employees SET name = ?, section_id = ?, target = ?, base_salary = ?, hide_income = ?, bank_name = ?, specialty = COALESCE(?, specialty) WHERE id = ?`, 
+            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty, id]
         );
 
         // 2. تحديث أو إنشاء حساب المستخدم
@@ -2789,6 +2791,25 @@ app.put('/api/sys_notifications/read_all', async (req, res) => {
 // ==========================
 
 // إضافة كشف أو أمر عمل جديد
+
+// المرحلة 3: تصنيف البنود وقفل الفاتورة المغلقة
+const ITEM_TYPES = ['labor', 'parts', 'external', 'other'];
+const WORK_TYPES = ['mechanic', 'inspection', 'electrical'];
+const cleanItemType = v => ITEM_TYPES.includes(v) ? v : 'labor';
+const cleanWorkType = v => WORK_TYPES.includes(v) ? v : null;
+const isInvoiceLocked = row => !!(row && (row.locked_at || row.status === 'invoiced'));
+const lockedResponse = res => res.status(409).json({ success: false, code: 'INVOICE_LOCKED', message: 'الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن' });
+async function insertInspectionItem(inspectionId, item) {
+    await dbRun(`
+        INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total,
+            item_type, work_type, technician_id, line_discount)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [inspectionId, item.category || 'عام', item.service_description, item.quantity || 1,
+        item.price || 0, item.total || 0, cleanItemType(item.item_type), cleanWorkType(item.work_type),
+        item.technician_id || null, parseFloat(item.line_discount) || 0]);
+    await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
+}
+
 app.post('/api/inspections', async (req, res) => {
     const {
         inspector_id, customer_name, customer_phone, car_type, car_color, car_model,
@@ -2854,12 +2875,7 @@ app.post('/api/inspections', async (req, res) => {
         if (items && Array.isArray(items)) {
             for (const item of items) {
                 if (item.service_description) {
-                    await dbRun(`
-                        INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                    `, [inspection_id, item.category || 'عام', item.service_description, item.quantity || 1, item.price || 0, item.total || 0]);
-
-                    await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
+                    await insertInspectionItem(inspection_id, item);
                 }
             }
         }
@@ -2904,6 +2920,9 @@ app.put('/api/inspections/:id', async (req, res) => {
     } = req.body;
 
     try {
+        const existingRow = await dbGet(`SELECT status, locked_at FROM inspections WHERE id = ?`, [id]);
+        if (!existingRow) return res.status(404).json({ message: 'السجل غير موجود' });
+        if (isInvoiceLocked(existingRow)) return lockedResponse(res);
         await dbRun('BEGIN TRANSACTION');
 
         await dbRun(`
@@ -2946,12 +2965,7 @@ app.put('/api/inspections/:id', async (req, res) => {
             await dbRun(`DELETE FROM inspection_items WHERE inspection_id = ?`, [id]);
             for (const item of items) {
                 if (item.service_description) {
-                    await dbRun(`
-                        INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                    `, [id, item.category || 'عام', item.service_description, item.quantity || 1, item.price || 0, item.total || 0]);
-
-                    await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
+                    await insertInspectionItem(id, item);
                 }
             }
         }
@@ -3002,10 +3016,11 @@ app.patch('/api/inspections/:id/status', async (req, res) => {
         return res.status(400).json({ message: `قيمة car_status غير صالحة: ${car_status}` });
     }
     try {
-        const existing = await dbGet(`SELECT id FROM inspections WHERE id = ?`, [id]);
+        const existing = await dbGet(`SELECT id, status, locked_at FROM inspections WHERE id = ?`, [id]);
         if (!existing) {
             return res.status(404).json({ message: "لم يتم العثور على السجل" });
         }
+        if (isInvoiceLocked(existing) && status && status !== existing.status) return lockedResponse(res);
         await dbRun(`
             UPDATE inspections
             SET status = COALESCE(?, status),
@@ -3050,10 +3065,11 @@ app.patch('/api/inspections/:id/notes', async (req, res) => {
 app.post('/api/inspections/:id/convert-to-job', async (req, res) => {
     const { id } = req.params;
     try {
-        const existing = await dbGet(`SELECT id FROM inspections WHERE id = ?`, [id]);
+        const existing = await dbGet(`SELECT id, status, locked_at FROM inspections WHERE id = ?`, [id]);
         if (!existing) {
             return res.status(404).json({ message: "لم يتم العثور على السجل" });
         }
+        if (isInvoiceLocked(existing)) return lockedResponse(res);
         await dbRun(`
             UPDATE inspections
             SET status = 'job_order',
@@ -3153,49 +3169,177 @@ app.delete('/api/inspections/photos/:photo_id', async (req, res) => {
 // 🧾 مسارات الفواتير الضريبية وتحويل المستندات (Tax Invoices & ZATCA Integration)
 // ==========================
 
-// تحويل أمر العمل إلى فاتورة ضريبية معتمدة
-app.post('/api/inspections/:id/convert-to-invoice', async (req, res) => {
+// إغلاق الفاتورة داخل كرت العمل (المرحلة 3): فني مصنف لكل بند labor،
+// مبلغ مستلم إلزامي موزع على طرق دفع، قفل، وقيود صندوق — Transaction واحدة.
+// convert-to-invoice اسم قديم لنفس الإغلاق حتى لا يوجد مسار التفاف.
+async function closeInvoiceHandler(req, res) {
     const { id } = req.params;
-    const { payment_method, invoice_number } = req.body || {};
+    const body = req.body || {};
+    const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
     try {
         const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [id]);
         if (!insp) return res.status(404).json({ message: "أمر العمل غير موجود" });
+        if (isInvoiceLocked(insp)) return lockedResponse(res);
 
-        const invNum = invoice_number || insp.invoice_number || `INV-${String(id).padStart(5, '0')}`;
+        if (body.received_amount === undefined || body.received_amount === null || body.received_amount === ''
+            || isNaN(parseFloat(body.received_amount)) || parseFloat(body.received_amount) < 0) {
+            return res.status(400).json({ success: false, message: 'المبلغ المستلم إلزامي قبل الإغلاق (الصفر صريح مع آجل كامل وسبب)' });
+        }
+        const received = round2(body.received_amount);
+        const payments = body.payments || {};
+        const METHODS = ['cash', 'card', 'transfer', 'tabby', 'credit'];
+        for (const k of Object.keys(payments)) {
+            if (!METHODS.includes(k)) return res.status(400).json({ success: false, message: `طريقة دفع غير صالحة: ${k}` });
+            if (isNaN(parseFloat(payments[k])) || parseFloat(payments[k]) < 0) {
+                return res.status(400).json({ success: false, message: `مبلغ طريقة الدفع ${k} غير صالح` });
+            }
+        }
+        const paidNow = round2(['cash', 'card', 'transfer', 'tabby']
+            .reduce((sum, k) => sum + (parseFloat(payments[k]) || 0), 0));
+        if (Math.abs(paidNow - received) > 0.005) {
+            return res.status(400).json({ success: false, message: `توزيع طرق الدفع (${paidNow}) لا يساوي المبلغ المستلم (${received})` });
+        }
+
+        const items = await dbAll(`SELECT * FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [id]);
+        if (!items.length) return res.status(400).json({ success: false, message: 'لا بنود في كرت العمل للإغلاق' });
+
+        // إسناد الفنيين: لكل بند، أو فني واحد للكل، أو بحسب نوع الشغل
+        const assignMap = {};
+        if (Array.isArray(body.assignments)) {
+            for (const a of body.assignments) if (a && a.item_id) assignMap[a.item_id] = a;
+        }
+        if (body.item_types && typeof body.item_types === 'object') {
+            for (const item of items) {
+                if (body.item_types[item.id]) item.item_type = cleanItemType(body.item_types[item.id]);
+            }
+        }
+        const laborItems = items.filter(i => cleanItemType(i.item_type) === 'labor');
+        for (const item of laborItems) {
+            const a = assignMap[item.id] || {};
+            item._technician_id = a.technician_id || item.technician_id
+                || (body.by_work_type && body.by_work_type[cleanWorkType(item.work_type) || a.work_type])
+                || body.technician_id || null;
+            item._work_type = cleanWorkType(a.work_type) || cleanWorkType(item.work_type);
+            if (!item._technician_id) {
+                return res.status(400).json({ success: false, message: `بند الأجور «${item.service_description}» بلا فني: اختيار الفني المصنف إلزامي قبل الإغلاق` });
+            }
+            const tech = await dbGet(`SELECT id, name, specialty FROM employees WHERE id = ? AND is_active = 1`, [item._technician_id]);
+            if (!tech) return res.status(400).json({ success: false, message: `الفني المسند لبند «${item.service_description}» غير موجود أو غير نشط` });
+            item._tech = tech;
+            if (!item._work_type) item._work_type = cleanWorkType(tech.specialty);
+            if (!item._work_type) {
+                return res.status(400).json({ success: false, message: `بند الأجور «${item.service_description}» بلا نوع شغل (ميكانيكا/كشف/كهرباء)` });
+            }
+        }
+
+        // المجاميع من البنود في الخادم، لا من الواجهة
+        let subtotal = 0;
+        for (const item of items) {
+            const gross = Number(item.total) || (Number(item.quantity) || 1) * (Number(item.price) || 0);
+            item._net = round2(Math.max(0, gross - (parseFloat(item.line_discount) || 0)));
+            subtotal = round2(subtotal + item._net);
+        }
+        const generalDiscount = round2(Math.min(subtotal, Math.max(0, parseFloat(insp.discount_amount) || 0)));
+        const taxable = round2(subtotal - generalDiscount);
+        const vat = round2(taxable * 0.15);
+        const finalAmount = round2(taxable + vat);
+        const discountRatio = subtotal > 0 ? generalDiscount / subtotal : 0;
+
+        const applied = Math.min(received, finalAmount);
+        const change = round2(received - applied);
+        const credit = round2(finalAmount - applied);
+        if (change > 0 && (parseFloat(payments.cash) || 0) < change) {
+            return res.status(400).json({ success: false, message: 'الدفع الزائد عن الإجمالي يكون كاشًا فقط ليُرد الباقي' });
+        }
+        if (payments.credit !== undefined && Math.abs(round2(payments.credit) - credit) > 0.005) {
+            return res.status(400).json({ success: false, message: `الآجل المعلن (${round2(payments.credit)}) لا يساوي المتبقي (${credit})` });
+        }
+        if (credit > 0 && !String(body.credit_reason || '').trim()) {
+            return res.status(400).json({ success: false, message: 'يوجد آجل على العميل: سبب/ملاحظة الآجل إلزامية' });
+        }
+
+        await ensureCashBoxInitialized();
+        const invNum = body.invoice_number || insp.invoice_number || `INV-${String(id).padStart(5, '0')}`;
         const nowIso = new Date().toISOString();
-        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random()*100000)}`;
+        const zatcaUuid = insp.zatca_uuid || ((typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`);
+        const actor = cashActor(req);
+        const groupId = 'invoice-' + id;
+        const incomeByTech = {};
 
-        await dbRun(`
-            UPDATE inspections 
-            SET status = 'invoiced', 
-                invoice_number = ?, 
-                invoiced_at = COALESCE(invoiced_at, ?), 
-                payment_method = ?, 
-                zatca_uuid = COALESCE(zatca_uuid, ?),
-                zatca_status = 'cleared'
-            WHERE id = ?
-        `, [invNum, nowIso, payment_method || 'cash', zatcaUuid, id]);
-
-        // Audit notification
+        await dbRun('BEGIN TRANSACTION');
         try {
+            for (const item of items) {
+                const isLabor = cleanItemType(item.item_type) === 'labor';
+                const netIncome = isLabor ? round2(item._net * (1 - discountRatio)) : 0;
+                await dbRun(`UPDATE inspection_items SET item_type = ?, technician_id = ?, work_type = ?, technician_net_income = ? WHERE id = ?`,
+                    [cleanItemType(item.item_type), isLabor ? item._technician_id : null, isLabor ? item._work_type : cleanWorkType(item.work_type), netIncome, item.id]);
+                if (isLabor) {
+                    const key = item._technician_id;
+                    if (!incomeByTech[key]) incomeByTech[key] = { technician_id: Number(key), technician_name: item._tech.name, work_type: item._work_type, net_income: 0 };
+                    incomeByTech[key].net_income = round2(incomeByTech[key].net_income + netIncome);
+                    await dbRun(`INSERT OR IGNORE INTO inspection_technicians (inspection_id, technician_id) VALUES (?, ?)`, [id, key]).catch(() => {});
+                }
+            }
+            const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
+            const appliedPayments = {
+                cash: round2((parseFloat(payments.cash) || 0) - change),
+                card: round2(payments.card), transfer: round2(payments.transfer),
+                tabby: round2(payments.tabby), credit,
+            };
+            for (const method of METHODS) {
+                const amount = appliedPayments[method];
+                if (!amount) continue;
+                const cashEntryId = await insertCashEntry({
+                    entry_type: 'receipt', payment_method: method, signed_amount: amount,
+                    account: methodAccount[method], category: 'إيراد فاتورة',
+                    description: `فاتورة ${invNum} — ${insp.customer_name || 'عميل'}`,
+                    job_order_id: Number(id), created_by: actor,
+                    reference_type: 'invoice', reference_id: invNum,
+                    customer_name: insp.customer_name || null, group_id: groupId,
+                    settlement_status: (method === 'card' || method === 'tabby') ? 'pending' : null,
+                    note: method === 'credit' ? String(body.credit_reason).trim() : null,
+                });
+                await dbRun(`INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by) VALUES (?, ?, ?, ?, ?)`,
+                    [id, method, amount, cashEntryId, actor]);
+            }
             await dbRun(`
-                INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
-                VALUES ('admin', 0, ?, ?, 'success')
-            `, ['إصدار فاتورة ضريبية 🧾', `تم إصدار الفاتورة الضريبية #${invNum} لأمر العمل #${id} (${insp.customer_name || 'عميل'}) بنجاح`]);
-        } catch(ne){}
+                UPDATE inspections
+                SET status = 'invoiced', invoice_number = ?, invoiced_at = COALESCE(invoiced_at, ?),
+                    payment_method = ?, zatca_uuid = ?, zatca_status = 'not_sent',
+                    total_amount = ?, vat_amount = ?, final_amount = ?,
+                    paid_amount = ?, remaining_amount = ?,
+                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?
+                WHERE id = ?`,
+                [invNum, nowIso, METHODS.filter(m => appliedPayments[m] > 0).join('+') || 'credit',
+                 zatcaUuid, taxable, vat, finalAmount, applied, credit,
+                 nowIso, actor, received, change, credit, id]);
+            await cashAudit('invoice_close', Number(id), null, finalAmount,
+                credit > 0 ? String(body.credit_reason).trim() : null,
+                `فاتورة ${invNum} مستلم ${received} آجل ${credit} باقي ${change}`, actor);
+            await dbRun('COMMIT');
+        } catch (e) {
+            try { await dbRun('ROLLBACK'); } catch (ignored) {}
+            throw e;
+        }
 
         res.json({
-            message: "تم إصدار الفاتورة الضريبية بنجاح",
-            id: Number(id),
-            invoice_number: invNum,
-            invoiced_at: nowIso,
-            status: 'invoiced'
+            success: true,
+            message: 'تم إغلاق الفاتورة وقفلها بنجاح',
+            id: Number(id), invoice_number: invNum, invoiced_at: nowIso, status: 'invoiced',
+            subtotal, discount_amount: generalDiscount, taxable_amount: taxable,
+            vat_amount: vat, final_amount: finalAmount,
+            received_amount: received, paid_amount: applied,
+            change_amount: change, credit_amount: credit, remaining_amount: credit,
+            technician_income: Object.values(incomeByTech),
         });
     } catch (error) {
-        console.error("Convert to Invoice Error:", error);
-        res.status(500).json({ message: "خطأ في إصدار الفاتورة: " + error.message });
+        console.error("Close Invoice Error:", error);
+        res.status(500).json({ message: "خطأ في إغلاق الفاتورة: " + error.message });
     }
-});
+}
+app.post('/api/inspections/:id/close-invoice', closeInvoiceHandler);
+app.post('/api/inspections/:id/convert-to-invoice', closeInvoiceHandler);
 
 
 // ==========================
@@ -3253,6 +3397,8 @@ app.patch('/api/inspections/items/:item_id/toggle', async (req, res) => {
     try {
         const item = await dbGet(`SELECT * FROM inspection_items WHERE id = ?`, [item_id]);
         if (!item) return res.status(404).json({ message: "البند غير موجود" });
+        const parent = await dbGet(`SELECT status, locked_at FROM inspections WHERE id = ?`, [item.inspection_id]);
+        if (isInvoiceLocked(parent)) return lockedResponse(res);
 
         await dbRun(`
             UPDATE inspection_items
@@ -3305,6 +3451,8 @@ app.patch('/api/inspections/items/:item_id/toggle', async (req, res) => {
 app.delete('/api/inspections/:id', async (req, res) => {
     const { id } = req.params;
     try {
+        const existingRow = await dbGet(`SELECT status, locked_at FROM inspections WHERE id = ?`, [id]);
+        if (isInvoiceLocked(existingRow)) return lockedResponse(res);
         await dbRun('BEGIN TRANSACTION');
         await dbRun(`DELETE FROM inspection_items WHERE inspection_id = ?`, [id]);
         await dbRun(`DELETE FROM inspection_technicians WHERE inspection_id = ?`, [id]);
@@ -3477,13 +3625,14 @@ app.get('/api/inspections/:id', async (req, res) => {
 // جلب قائمة الفنيين للتعيين
 app.get('/api/technicians', async (req, res) => {
     try {
+        const specialty = cleanWorkType(req.query.specialty);
         const technicians = await dbAll(`
-            SELECT e.id, e.name, s.name as section_name
+            SELECT e.id, e.name, e.specialty, s.name as section_name
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
-            WHERE e.is_active = 1
+            WHERE e.is_active = 1 ${specialty ? 'AND e.specialty = ?' : ''}
             ORDER BY s.name, e.name
-        `);
+        `, specialty ? [specialty] : []);
         res.json(technicians);
     } catch (error) {
         console.error("Fetch Technicians Error:", error);
