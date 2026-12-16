@@ -1802,48 +1802,98 @@ function openImportSalariesModal() {
     if (modal) modal.style.display = 'flex';
 }
 
+
 async function importSalariesFromExcel(input) {
     const file = input.files[0];
     if (!file) return;
     const resultDiv = document.getElementById('importSalariesResult');
-    if (resultDiv) {
-        resultDiv.style.display = 'block';
-        resultDiv.innerHTML = '<div style="color:var(--primary); font-weight:700; text-align:center; padding:12px;"><i class="fa-solid fa-spinner fa-spin"></i> جاري قراءة ومزامنة مسير الرواتب...</div>';
-    }
-
-    const fd = new FormData();
-    fd.append('file', file);
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = 'جاري قراءة مسير الرواتب بالتواريخ والغيابات الحمراء...';
     try {
-        const res = await fetch('/api/employees/import-salaries', { method: 'POST', body: fd });
-        const result = await res.json();
-        if (result.success || res.ok) {
-            if (resultDiv) {
-                resultDiv.innerHTML = `
-                    <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:14px;">
-                        <div style="color:#166534; font-weight:800; font-size:15px; margin-bottom:8px;"><i class="fa-solid fa-circle-check"></i> ${result.message || 'تمت مزامنة مسير الرواتب بنجاح'}</div>
-                        <div style="font-size:13px; color:#374151;">
-                            تم تحديث: <strong>${result.updatedCount || 0}</strong> موظف
-                            ${result.addedCount > 0 ? ` | تم إضافة: <strong>${result.addedCount}</strong> موظف جديد` : ''}
-                        </div>
-                    </div>`;
-            }
-            if (typeof smartAlert === 'function') {
-                smartAlert('✅ ' + (result.message || 'تم استيراد مسير الرواتب بنجاح'));
-            }
-            loadData();
-        } else {
-            if (resultDiv) {
-                resultDiv.innerHTML = `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:14px; color:#b91c1c; font-weight:700;"><i class="fa-solid fa-circle-xmark"></i> ${result.message || 'فشل استيراد مسير الرواتب'}</div>`;
+        const wb = XLSX.read(await file.arrayBuffer(), { cellStyles: true, cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const cell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
+        const isRed = c => {
+            const rgb = c && c.s && c.s.font && c.s.font.color && c.s.font.color.rgb;
+            return rgb && /FF0000|C00000|E53935/i.test(String(rgb));
+        };
+        const employees = {};
+        const summaryLabels = {
+            'الراتب الاساسي': 'base_salary', 'خصم غيابات': 'absence_deduction',
+            'ايداع مؤسسة': 'institution_deposit', 'التارقت': 'target_incentive'
+        };
+        for (let c = range.s.c + 1; c <= range.e.c; c++) {
+            const name = cell(range.s.r, c) && String(cell(range.s.r, c).v || '').trim();
+            if (!name || name === 'التاريخ') continue;
+            employees[name] = { name, withdrawals: [], absences: [] };
+            for (let r = range.s.r + 1; r <= range.e.r; r++) {
+                const dateCell = cell(r, range.s.c) || cell(r, 8);
+                const label = dateCell && String(dateCell.v || '').trim();
+                const valueCell = cell(r, c);
+                const value = valueCell ? Number(valueCell.v) : NaN;
+                if (summaryLabels[label]) {
+                    if (!isNaN(value)) employees[name][summaryLabels[label]] = value;
+                    continue;
+                }
+                const rawDate = dateCell && dateCell.v;
+                if (!rawDate || isNaN(value)) continue;
+                const date = rawDate instanceof Date ? rawDate.toISOString().slice(0, 10) : String(rawDate).slice(0, 10);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+                if (isRed(valueCell)) employees[name].absences.push({ date, amount: value });
+                else if (value > 0) employees[name].withdrawals.push({ date, amount: value });
             }
         }
-    } catch(e) {
-        if (resultDiv) {
-            resultDiv.innerHTML = `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:14px; color:#b91c1c;"><i class="fa-solid fa-circle-xmark"></i> تعذر الاتصال بالسيرفر</div>`;
-        }
-    } finally {
-        input.value = '';
-    }
+        const list = Object.values(employees);
+        window._salaryImportPreview = list;
+        resultDiv.innerHTML = '<div style="font-weight:800;margin-bottom:10px;">معاينة الاستيراد: راجع ثم أكد الحفظ، واطبع ملخص أي موظف PDF</div>' +
+            list.map((e, i) => {
+                const totalW = e.withdrawals.reduce((a, w) => a + w.amount, 0);
+                return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;">
+                  <b>${e.name}</b> | أساسي ${e.base_salary || 0} | سحبيات ${totalW.toLocaleString()} (${e.withdrawals.length}) |
+                  <span style="color:#dc2626;font-weight:800;">غيابات ${e.absences.length}</span> |
+                  خصم غياب ${e.absence_deduction || 0} | إيداع مؤسسة ${e.institution_deposit || 0} | حافز تارجت ${e.target_incentive || 0}
+                  <button type="button" class="btn btn-secondary" onclick="printEmployeeSalarySummary(${i})">طباعة ملخص PDF</button>
+                  <div style="font-size:13px;margin-top:6px;">${e.withdrawals.map(w => w.date + ': ' + w.amount).join(' | ')}</div>
+                  <div style="font-size:13px;color:#dc2626;">${e.absences.map(a => 'غياب ' + a.date).join(' | ')}</div>
+                </div>`;
+            }).join('') +
+            '<button type="button" class="btn btn-primary" onclick="confirmSalaryImport()">تأكيد حفظ الاستيراد</button>';
+    } catch (e) {
+        resultDiv.innerHTML = 'تعذرت قراءة الملف: ' + e.message;
+    } finally { input.value = ''; }
 }
+async function confirmSalaryImport() {
+    const res = await fetch('/api/employees/import-salaries-detailed', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employees: window._salaryImportPreview || [] })
+    });
+    const d = await res.json();
+    alert(d.success ? (d.message + ' | سحبيات ' + d.withdrawals + ' | غيابات ' + d.absences +
+        (d.unmatched.length ? ' | غير مطابق: ' + d.unmatched.join('، ') : '')) : d.message);
+    if (d.success && typeof loadData === 'function') loadData();
+}
+function printEmployeeSalarySummary(index) {
+    const e = (window._salaryImportPreview || [])[index];
+    if (!e) return;
+    const totalW = e.withdrawals.reduce((a, w) => a + w.amount, 0);
+    const net = (e.base_salary || 0) - totalW - (e.absence_deduction || 0) +
+        (e.institution_deposit || 0) + (e.target_incentive || 0);
+    const win = window.open('', '_blank');
+    win.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>ملخص ${e.name}</title>
+      <style>body{font-family:Tahoma,Arial;padding:30px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:8px;text-align:right}.red{color:#dc2626;font-weight:800}</style></head>
+      <body><h2>ملخص سحبيات وغيابات: ${e.name}</h2>
+      <p>الراتب الأساسي: ${e.base_salary || 0} | إجمالي السحبيات: ${totalW} | خصم الغيابات: ${e.absence_deduction || 0} |
+      إيداع المؤسسة: ${e.institution_deposit || 0} | حافز التارجت: ${e.target_incentive || 0} | <b>الصافي المتبقي: ${net}</b></p>
+      <h3>السحبيات بالتاريخ</h3><table><tr><th>التاريخ</th><th>المبلغ</th></tr>
+      ${e.withdrawals.map(w => `<tr><td>${w.date}</td><td>${w.amount}</td></tr>`).join('')}</table>
+      <h3 class="red">الغيابات بالتاريخ</h3><table><tr><th>التاريخ</th><th>مبلغ الخصم بالخلية</th></tr>
+      ${e.absences.map(a => `<tr><td class="red">${a.date}</td><td>${a.amount || ''}</td></tr>`).join('')}</table>
+      </body></html>`);
+    win.document.close(); win.focus(); win.print();
+}
+window.confirmSalaryImport = confirmSalaryImport;
+window.printEmployeeSalarySummary = printEmployeeSalarySummary;
 
 // Fallbacks for compatibility
 function openImportEmployeesModal() {

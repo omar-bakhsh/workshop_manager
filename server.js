@@ -5816,6 +5816,51 @@ dbReady.then(() => app.listen(PORT, () => {
 // ==========================
 // 📊 استيراد وتحديث الرواتب والموظفين من Excel (ذكي)
 // ==========================
+app.post('/api/employees/import-salaries-detailed', async (req, res) => {
+    try {
+        const employees = Array.isArray(req.body.employees) ? req.body.employees : [];
+        let matched = 0, withdrawals = 0, absences = 0, unmatched = [];
+        for (const entry of employees) {
+            const emp = await dbGet(`SELECT id, name FROM employees
+                WHERE LOWER(name) = LOWER(?) OR LOWER(username) = LOWER(?) LIMIT 1`,
+                [entry.name, entry.name]);
+            if (!emp) { unmatched.push(entry.name); continue; }
+            matched++;
+            if (entry.base_salary) await dbRun(`UPDATE employees SET base_salary = ? WHERE id = ?`, [entry.base_salary, emp.id]).catch(() => {});
+            for (const w of entry.withdrawals || []) {
+                const exists = await dbGet(`SELECT id FROM withdrawals WHERE employee_id = ? AND date = ? AND amount = ? AND reason LIKE 'استيراد مسير رواتب%'`,
+                    [emp.id, w.date, Math.round(w.amount)]);
+                if (!exists) {
+                    await dbRun(`INSERT INTO withdrawals (employee_id, amount, reason, status, date, payment_method)
+                        VALUES (?, ?, 'استيراد مسير رواتب', 'approved', ?, 'cash')`,
+                        [emp.id, Math.round(w.amount), w.date]);
+                    withdrawals++;
+                }
+            }
+            for (const a of entry.absences || []) {
+                const exists = await dbGet(`SELECT id FROM absences WHERE employee_id = ? AND date = ?`, [emp.id, a.date]);
+                if (!exists) {
+                    await dbRun(`INSERT INTO absences (employee_id, date, reason) VALUES (?, ?, ?)`,
+                        [emp.id, a.date, 'غياب مستورد من مسير الرواتب (خلية حمراء)' + (a.amount ? ' خصم ' + a.amount : '')]);
+                    absences++;
+                }
+            }
+            const notes = [];
+            if (entry.absence_deduction) notes.push('خصم غيابات ' + entry.absence_deduction);
+            if (entry.institution_deposit) notes.push('إيداع مؤسسة ' + entry.institution_deposit);
+            if (entry.target_incentive) notes.push('حافز تارجت ' + entry.target_incentive);
+            if (notes.length) {
+                const period = (entry.withdrawals && entry.withdrawals[0] && entry.withdrawals[0].date || new Date().toISOString()).slice(0, 7);
+                await dbRun(`INSERT INTO employee_actions (employee_id, action_type, amount, period, note, status, created_by)
+                    VALUES (?, 'incentive', ?, ?, ?, 'approved', ?)`,
+                    [emp.id, (entry.target_incentive || 0) + (entry.institution_deposit || 0) - (entry.absence_deduction || 0),
+                     period, notes.join(' | '), cashActor(req)]).catch(() => {});
+            }
+        }
+        res.json({ success: true, matched, withdrawals, absences, unmatched,
+            message: 'استوردت سحبيات وغيابات ' + matched + ' موظف' });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 app.post('/api/employees/import-salaries', upload.single('file'), async (req, res) => {
     if (!req.file) return res.status(400).json({ message: "الرجاء اختيار ملف Excel." });
     const filePath = req.file.path;
