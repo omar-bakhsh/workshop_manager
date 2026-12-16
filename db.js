@@ -806,12 +806,12 @@ async function initDatabase() {
         )`,
         `CREATE TABLE IF NOT EXISTS messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sender_id INTEGER NOT NULL,
-            recipient_id INTEGER,
+            employee_id INTEGER NOT NULL,
+            sender TEXT NOT NULL,
             message TEXT NOT NULL,
-            is_broadcast INTEGER DEFAULT 0,
             is_read INTEGER DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
         )`,
         `CREATE TABLE IF NOT EXISTS inspections (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1182,6 +1182,29 @@ async function initDatabase() {
                 is_closed INTEGER DEFAULT 0
             )`);
             console.log('🔧 تم إصلاح جدول branch_shifts إلى تعريف day_of_week الموحد.');
+        }
+    }
+
+    // إصلاح جدول messages في قواعد SQLite القديمة: تعريفه السابق
+    // (sender_id/recipient_id) لا يطابق أي استعلام في الكود
+    // (employee_id/sender كما في MySQL)، فكانت خدمة الرسائل ترجع 500.
+    if (!isMySQL) {
+        const msgCols = (await dbAll(`PRAGMA table_info(messages)`)).map(c => c.name);
+        if (msgCols.includes('sender_id') && !msgCols.includes('employee_id')) {
+            await dbRun(`ALTER TABLE messages RENAME TO messages_legacy`);
+            await dbRun(`CREATE TABLE messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                employee_id INTEGER NOT NULL,
+                sender TEXT NOT NULL,
+                message TEXT NOT NULL,
+                is_read INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )`);
+            await dbRun(`INSERT INTO messages (id, employee_id, sender, message, is_read, created_at)
+                SELECT id, COALESCE(recipient_id, sender_id), 'employee', message, is_read, created_at
+                FROM messages_legacy`);
+            await dbRun(`DROP TABLE messages_legacy`);
+            console.log('تم إصلاح جدول messages إلى تعريف employee_id/sender الموحد.');
         }
     }
 
