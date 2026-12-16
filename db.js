@@ -1226,6 +1226,9 @@ async function initDatabase() {
     await safeAddColumn('inspections', 'zatca_uuid', "VARCHAR(100) NULL");
     await safeAddColumn('inspections', 'zatca_hash', "TEXT NULL");
     await safeAddColumn('inspections', 'zatca_status', "VARCHAR(50) DEFAULT 'draft'");
+    await safeAddColumn('inspections', 'customer_signature', "LONGTEXT NULL");
+    await safeAddColumn('inspections', 'customer_signed_at', "DATETIME NULL");
+    await safeAddColumn('inspections', 'customer_sign_method', "VARCHAR(30) NULL");
     await safeAddColumn('inspection_items', 'is_completed', "TINYINT DEFAULT 0");
     await safeAddColumn('inspection_items', 'completed_at', "DATETIME NULL");
     await safeAddColumn('inspection_items', 'completed_by', "VARCHAR(191) NULL");

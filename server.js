@@ -331,6 +331,7 @@ function verifyAuthToken(token) {
 function isPublicApiRoute(req) {
     if (req.method === 'POST' && req.path === '/login') return true;
     if (req.method === 'GET' && /^\/track\/[^/]+$/.test(req.path)) return true;
+    if (/^\/public\/invoice\/[A-Za-z0-9._-]+(\/sign)?$/.test(req.path)) return true; // معاينة وتوقيع العميل برابط موقّع
     if (req.method === 'GET' && req.path === '/settings') return true;
     // المرحلة 8: حالة الإعداد الأول وإكماله قبل وجود حساب مدير فعّال
     // (المعالج نفسه يرفض العمل إن وجدت بيانات تشغيلية أو اكتمل الإعداد)
@@ -4346,6 +4347,63 @@ async function closeInvoiceHandler(req, res) {
         res.status(500).json({ message: "خطأ في إغلاق الفاتورة: " + error.message });
     }
 }
+// معاينة الفاتورة وتوقيع العميل: على جهاز الاستقبال أو جهاز العميل برابط
+// موقّع مؤقت (7 أيام) لا يكشف إلا فاتورته هو، والتوقيع يُحفظ على الكرت.
+function signLinkToken(inspectionId) {
+    const body = base64UrlEncode(JSON.stringify({ insp: Number(inspectionId), exp: Date.now() + 7 * 24 * 3600 * 1000 }));
+    return body + '.' + base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update('sign:' + body).digest());
+}
+function verifySignLinkToken(token) {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const expected = base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update('sign:' + parts[0]).digest());
+    const a = Buffer.from(parts[1]); const b = Buffer.from(expected);
+    if (a.length !== b.length || !authCrypto.timingSafeEqual(a, b)) return null;
+    try {
+        const payload = JSON.parse(Buffer.from(parts[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+        if (!payload.exp || payload.exp < Date.now()) return null;
+        return payload;
+    } catch (e) { return null; }
+}
+app.post('/api/inspections/:id/sign-link', async (req, res) => {
+    try {
+        const insp = await dbGet(`SELECT id FROM inspections WHERE id = ?`, [req.params.id]);
+        if (!insp) return res.status(404).json({ message: 'كرت العمل غير موجود' });
+        const token = signLinkToken(insp.id);
+        res.json({ token, path: '/invoice_sign.html?token=' + token, expires_in_days: 7 });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
+app.get('/api/public/invoice/:token', async (req, res) => {
+    try {
+        const payload = verifySignLinkToken(req.params.token);
+        if (!payload) return res.status(401).json({ message: 'رابط المعاينة غير صالح أو منتهٍ' });
+        const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model,
+            plate_number, invoice_number, status, total_amount, vat_amount, final_amount,
+            paid_amount, remaining_amount, invoiced_at, customer_signed_at, customer_sign_method
+            FROM inspections WHERE id = ?`, [payload.insp]);
+        if (!insp) return res.status(404).json({ message: 'الفاتورة غير موجودة' });
+        const items = await dbAll(`SELECT service_description, quantity, price, total, item_type
+            FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [payload.insp]);
+        const settings = await getSettingsMap().catch(() => ({}));
+        res.json({ invoice: insp, items, workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+            signed: !!insp.customer_signed_at });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
+app.post('/api/public/invoice/:token/sign', async (req, res) => {
+    try {
+        const payload = verifySignLinkToken(req.params.token);
+        if (!payload) return res.status(401).json({ message: 'رابط التوقيع غير صالح أو منتهٍ' });
+        const sig = String((req.body || {}).signature || '');
+        if (!sig.startsWith('data:image/png;base64,') || sig.length < 1000 || sig.length > 1500000) {
+            return res.status(400).json({ message: 'التوقيع غير صالح: ارسم توقيعك داخل الإطار ثم اعتمد' });
+        }
+        const method = (req.body || {}).method === 'customer_device' ? 'customer_device' : 'workshop_device';
+        await dbRun(`UPDATE inspections SET customer_signature = ?, customer_signed_at = ?, customer_sign_method = ? WHERE id = ?`,
+            [sig, new Date().toISOString(), method, payload.insp]);
+        res.json({ success: true, message: 'تم حفظ توقيع العميل على الفاتورة' });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
 app.post('/api/inspections/:id/close-invoice', closeInvoiceHandler);
 app.post('/api/inspections/:id/convert-to-invoice', closeInvoiceHandler);
 

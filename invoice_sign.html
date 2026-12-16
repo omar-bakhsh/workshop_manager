@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>معاينة الفاتورة وتوقيع العميل</title>
+<style>
+  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text)}
+  main{max-width:760px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+  h1{font-size:20px;margin:0 0 4px}
+  .muted{color:var(--muted);font-size:14px}
+  table{width:100%;border-collapse:collapse;margin:14px 0}
+  th,td{border-bottom:1px solid var(--border);padding:9px 6px;text-align:right;font-size:15px}
+  .totals td{font-weight:700}
+  canvas{width:100%;height:220px;border:2px dashed #b9c6cf;border-radius:12px;background:#fff;touch-action:none}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  button{padding:13px 24px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+  .primary{border:0;background:var(--primary);color:#fff}
+  .secondary{border:1px solid #d5dde3;background:#fff}
+  .done{background:#e7f6f0;border:1px solid #a7dcc8;border-radius:12px;padding:14px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="invoiceCard">
+    <h1 id="shopName">معاينة الفاتورة</h1>
+    <div class="muted" id="meta">جاري تحميل الفاتورة...</div>
+    <table>
+      <thead><tr><th>الخدمة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+      <tbody id="items"></tbody>
+      <tbody class="totals" id="totals"></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="signCard">
+    <h1 style="font-size:17px;">توقيع العميل</h1>
+    <p class="muted">بالتوقيع أقر باستلام السيارة واعتماد هذه الفاتورة. ارسم توقيعك بإصبعك أو بالفأرة داخل الإطار.</p>
+    <div class="done" id="signedNote" hidden></div>
+    <canvas id="pad" width="700" height="220"></canvas>
+    <div class="btns">
+      <button class="primary" id="approveBtn" type="button">اعتماد التوقيع</button>
+      <button class="secondary" id="clearBtn" type="button">مسح وإعادة</button>
+    </div>
+  </div>
+</main>
+<script>
+  (function () {
+    var token = new URLSearchParams(location.search).get('token') || '';
+    var method = new URLSearchParams(location.search).get('method') === 'workshop' ? 'workshop_device' : 'customer_device';
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function money(n) { return (Number(n) || 0).toFixed(2); }
+
+    fetch('/api/public/invoice/' + encodeURIComponent(token))
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.message); return d; }); })
+      .then(function (d) {
+        var inv = d.invoice;
+        document.getElementById('shopName').textContent = d.workshop_name;
+        document.getElementById('meta').textContent =
+          'فاتورة ' + (inv.invoice_number || ('كرت ' + inv.id)) + ' — ' + (inv.customer_name || '')
+          + ' — ' + (inv.car_type || '') + ' ' + (inv.car_model || '') + ' — لوحة ' + (inv.plate_number || '');
+        document.getElementById('items').innerHTML = d.items.map(function (i) {
+          return '<tr><td>' + esc(i.service_description) + '</td><td>' + esc(i.quantity) + '</td><td>'
+            + money(i.price) + '</td><td>' + money(i.total) + '</td></tr>';
+        }).join('');
+        document.getElementById('totals').innerHTML =
+          '<tr><td colspan="3">المجموع قبل الضريبة</td><td>' + money(inv.total_amount) + '</td></tr>'
+          + '<tr><td colspan="3">ضريبة القيمة المضافة</td><td>' + money(inv.vat_amount) + '</td></tr>'
+          + '<tr><td colspan="3">الإجمالي شامل الضريبة</td><td>' + money(inv.final_amount) + ' ريال</td></tr>'
+          + '<tr><td colspan="3">المدفوع</td><td>' + money(inv.paid_amount) + '</td></tr>'
+          + '<tr><td colspan="3">المتبقي</td><td>' + money(inv.remaining_amount) + '</td></tr>';
+        if (d.signed) {
+          var note = document.getElementById('signedNote');
+          note.hidden = false;
+          note.textContent = 'هذه الفاتورة موقعة من العميل بتاريخ ' + String(inv.customer_signed_at).slice(0, 16).replace('T', ' ')
+            + (inv.customer_sign_method === 'customer_device' ? ' من جهاز العميل.' : ' على جهاز الورشة.');
+        }
+      })
+      .catch(function (e) {
+        document.getElementById('meta').textContent = e.message || 'تعذر تحميل الفاتورة.';
+        document.getElementById('signCard').style.display = 'none';
+      });
+
+    var canvas = document.getElementById('pad');
+    var ctx = canvas.getContext('2d');
+    ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.strokeStyle = '#14202b';
+    var drawing = false, dirty = false;
+    function pos(e) {
+      var r = canvas.getBoundingClientRect();
+      var t = e.touches ? e.touches[0] : e;
+      return { x: (t.clientX - r.left) * canvas.width / r.width, y: (t.clientY - r.top) * canvas.height / r.height };
+    }
+    function start(e) { e.preventDefault(); drawing = true; dirty = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+    function move(e) { if (!drawing) return; e.preventDefault(); var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+    function end() { drawing = false; }
+    canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end);
+
+    document.getElementById('clearBtn').addEventListener('click', function () {
+      ctx.clearRect(0, 0, canvas.width, canvas.height); dirty = false;
+    });
+    document.getElementById('approveBtn').addEventListener('click', async function () {
+      if (!dirty) { alert('ارسم توقيعك داخل الإطار أولًا.'); return; }
+      var res = await fetch('/api/public/invoice/' + encodeURIComponent(token) + '/sign', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ signature: canvas.toDataURL('image/png'), method: method })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) { alert(data.message || 'تعذر حفظ التوقيع.'); return; }
+      var note = document.getElementById('signedNote');
+      note.hidden = false;
+      note.textContent = 'تم حفظ توقيعك على الفاتورة بنجاح. شكرًا لك.';
+      document.getElementById('approveBtn').disabled = true;
+    });
+  })();
+</script>
+</body>
+</html>

@@ -523,6 +523,8 @@
         <div id="receiptVoucherBtns" style="display:none; gap:10px; flex-wrap:wrap; margin:12px 0;">
             <button type="button" onclick="printReceiptVoucher(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">طباعة سند قبض بالمبلغ المدفوع</button>
             <button type="button" onclick="printReceiptVoucher(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">طباعة سند قبض بالمبلغ الكامل</button>
+            <button type="button" onclick="openInvoiceSign(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">معاينة وتوقيع العميل على هذا الجهاز</button>
+            <button type="button" onclick="openInvoiceSign(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">نسخ رابط توقيع العميل لجهازه</button>
         </div>
         <button class="btn btn-primary" style="background:#059669" onclick="submitCloseInvoice()">تأكيد الإغلاق والقفل</button>
         <button class="btn btn-secondary" onclick="document.getElementById('closeInvoicePanel').style.display='none'">إلغاء</button>
@@ -1673,6 +1675,7 @@
             if (!orderId) { alert('رقم أمر العمل غير موجود'); return; }
             if (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced')) {
                 document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel();
+                const vb = document.getElementById('receiptVoucherBtns'); if (vb) vb.style.display = 'flex';
                 printTaxInvoice();
                 return;
             }
@@ -1771,6 +1774,19 @@
         }
 
 
+
+        async function openInvoiceSign(copyOnly) {
+            const res = await fetch(`/api/inspections/${orderId}/sign-link`, { method: 'POST' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { alert(data.message || 'تعذر إنشاء رابط التوقيع'); return; }
+            const url = location.origin + data.path;
+            if (copyOnly) {
+                try { await navigator.clipboard.writeText(url); alert('نُسخ رابط معاينة وتوقيع العميل. أرسله له واتساب أو رسالة، وصلاحيته 7 أيام.'); }
+                catch (e) { window.prompt('رابط توقيع العميل:', url); }
+            } else {
+                window.open(url + '&method=workshop', '_blank');
+            }
+        }
         async function openCreditNotePanel() {
             const panel = document.getElementById('creditNotePanel');
             if (!currentInspection || !(currentInspection.locked_at || currentInspection.status === 'invoiced')) {
