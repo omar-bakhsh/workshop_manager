@@ -6,17 +6,16 @@
     <title>شاشة التقارير الشاملة - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="public/js/app-config.js"></script>
+    <script src="public/js/app-config.js?v=20261216"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
-  <style>
+    <style>
         :root {
             --rep-primary: #0284c7;
             --rep-primary-dark: #0369a1;
@@ -26,7 +25,7 @@
             --rep-danger: #ef4444;
             --rep-danger-dark: #dc2626;
             --rep-warning: #f59e0b;
-            --rep-purple: #1d4ed8;
+            --rep-purple: #8b5cf6;
             --rep-dark: #0f172a;
             --rep-slate: #334155;
             --rep-muted: #64748b;
@@ -41,7 +40,7 @@
         body {
             background: var(--rep-bg);
             color: var(--rep-slate);
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            font-family: 'Cairo', sans-serif;
             margin: 0;
             padding-bottom: 50px;
             -webkit-font-smoothing: antialiased;
@@ -78,22 +77,22 @@
             width: 52px;
             height: 52px;
             border-radius: 14px;
-            background: #1d4ed8;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
             color: white;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 24px;
-            box-shadow: none;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
             flex-shrink: 0;
         }
 
         .rep-hero-left h1 {
             font-size: 20px;
-            font-weight: 600;
+            font-weight: 900;
             margin: 0;
             color: var(--rep-dark);
-            letter-spacing: 0;
+            letter-spacing: -0.3px;
         }
 
         .rep-hero-left p {
@@ -116,18 +115,18 @@
             border-radius: 10px;
             padding: 10px 18px;
             font-size: 13.5px;
-            font-weight: 600;
+            font-weight: 800;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
             white-space: nowrap;
         }
 
         .cb-btn:hover {
-            
+            transform: translateY(-2px);
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
         }
 
@@ -136,9 +135,9 @@
         }
 
         .cb-btn-primary {
-            background: #1d4ed8;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
         }
 
         .cb-btn-secondary {
@@ -178,7 +177,7 @@
 
         .rep-card-title {
             font-size: 15.5px;
-            font-weight: 600;
+            font-weight: 900;
             margin: 0 0 16px 0;
             color: var(--rep-primary);
             display: flex;
@@ -202,18 +201,18 @@
             border-radius: 10px;
             padding: 10px 14px;
             background: #fafafa;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .rep-date-field:focus-within {
             background: #ffffff;
             border-color: var(--rep-primary);
-            box-shadow: none;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
 
         .rep-date-field label {
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--rep-slate);
             white-space: nowrap;
         }
@@ -223,12 +222,12 @@
             border-radius: 8px;
             padding: 7px 12px;
             font-size: 13.5px;
-            font-weight: 600;
+            font-weight: 700;
             outline: none;
             background: #fff;
             width: 160px;
             text-align: center;
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            font-family: 'Cairo', sans-serif;
         }
 
         .rep-quick-dates {
@@ -244,10 +243,10 @@
             border-radius: 20px;
             padding: 6px 14px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--rep-slate);
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .rep-pill-btn:hover, .rep-pill-btn.active {
@@ -273,14 +272,14 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
-            font-weight: 600;
+            font-weight: 900;
             font-size: 14px;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
 
         .rep-main-btn:hover {
-            
+            transform: translateY(-3px);
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
         }
 
@@ -289,27 +288,27 @@
         }
 
         .rep-main-btn.btn-preview {
-            background: #1d4ed8;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
         }
 
         .rep-main-btn.btn-print {
-            background: #16a34a;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
         }
 
         .rep-main-btn.btn-excel {
-            background: #16a34a;
+            background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3);
         }
 
         .rep-main-btn.btn-pdf {
-            background: #dc2626;
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
         }
 
         .rep-main-btn i {
@@ -336,7 +335,7 @@
 
         .rep-options-header span {
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 900;
         }
 
         .rep-radio-list {
@@ -354,7 +353,7 @@
             border: 1.5px solid var(--rep-border);
             background: #ffffff;
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .rep-radio-item:hover {
@@ -366,7 +365,7 @@
         .rep-radio-item.selected {
             background: #f0f9ff;
             border-color: #0284c7;
-            box-shadow: none;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12);
         }
 
         .rep-radio-item input[type="radio"] {
@@ -378,14 +377,14 @@
 
         .rep-radio-item .rep-radio-text {
             font-size: 13.5px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--rep-dark);
             flex: 1;
         }
 
         .rep-radio-item .rep-radio-tag {
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 800;
             padding: 3px 10px;
             border-radius: 12px;
             background: #f1f5f9;
@@ -442,18 +441,18 @@
             gap: 16px;
             box-shadow: var(--rep-shadow);
             border-right: 5px solid var(--rep-primary);
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.25s ease;
         }
 
         .rep-summary-card:hover {
-            
+            transform: translateY(-2px);
             box-shadow: var(--rep-shadow-hover);
         }
 
         .rep-summary-card.green { border-right-color: #10b981; }
         .rep-summary-card.amber { border-right-color: #f59e0b; }
         .rep-summary-card.red { border-right-color: #ef4444; }
-        .rep-summary-card.purple { border-right-color: #1d4ed8; }
+        .rep-summary-card.purple { border-right-color: #8b5cf6; }
 
         .rep-summary-icon {
             width: 48px;
@@ -471,7 +470,7 @@
         .rep-summary-card.green .rep-summary-icon { background: #ecfdf5; color: #10b981; }
         .rep-summary-card.amber .rep-summary-icon { background: #fffbeb; color: #f59e0b; }
         .rep-summary-card.red .rep-summary-icon { background: #fef2f2; color: #ef4444; }
-        .rep-summary-card.purple .rep-summary-icon { background: #f5f3ff; color: #1d4ed8; }
+        .rep-summary-card.purple .rep-summary-icon { background: #f5f3ff; color: #8b5cf6; }
 
         .rep-summary-info {
             display: flex;
@@ -481,17 +480,17 @@
 
         .rep-summary-label {
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--rep-muted);
             margin-bottom: 2px;
         }
 
         .rep-summary-value {
             font-size: 20px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--rep-dark);
             white-space: nowrap;
-            letter-spacing: 0;
+            letter-spacing: -0.4px;
         }
 
         /* Interactive Data Table */
@@ -514,7 +513,7 @@
             border-bottom: 2px solid var(--rep-border);
             border-left: 1px solid #edf2f7;
             padding: 12px 10px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--rep-dark);
             white-space: nowrap;
         }
@@ -523,7 +522,7 @@
             padding: 10px 10px;
             border-bottom: 1px solid #f1f5f9;
             border-left: 1px solid #f8fafc;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--rep-slate);
             transition: background 0.15s;
         }
@@ -540,7 +539,7 @@
             border-bottom: 2px solid var(--rep-border);
             border-left: 1px solid #e2e8f0;
             font-size: 13.5px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--rep-dark);
             background: #f8fafc;
             white-space: nowrap;
@@ -552,17 +551,17 @@
             border-radius: 9px;
             padding: 8px 12px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--rep-dark);
             background: #ffffff;
             outline: none;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            transition: all 0.2s;
+            font-family: 'Cairo', sans-serif;
         }
 
         .cb-input:focus {
             border-color: var(--rep-primary);
-            box-shadow: none;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
 
         /* Print formatting */
@@ -577,7 +576,7 @@
                 background: #fff;
                 padding: 15px;
                 color: #000;
-                font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+                font-family: 'Cairo', sans-serif;
             }
             .no-print { display: none !important; }
         }
@@ -661,7 +660,7 @@
             <div class="rep-options-card">
                 <div class="rep-options-header">
                     <span style="color:var(--rep-dark);"><i class="fa-solid fa-list-check" style="color:var(--rep-primary);"></i> حدد نوع التقرير المطلوب:</span>
-                    <span style="color:#ef4444; font-weight: 600; font-size:12.5px;">* اختر تقريراً للمعاينة</span>
+                    <span style="color:#ef4444; font-weight:800; font-size:12.5px;">* اختر تقريراً للمعاينة</span>
                 </div>
 
                 <div class="rep-radio-list">
@@ -697,7 +696,7 @@
 
                     <label class="rep-radio-item" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="vat_tax_report">
-                        <span class="rep-radio-text"><i class="fa-solid fa-file-invoice-dollar" style="color:#1d4ed8; margin-left:6px;"></i> استطلاع القيمة المضافة والإقرار الضريبي VAT (15%)</span>
+                        <span class="rep-radio-text"><i class="fa-solid fa-file-invoice-dollar" style="color:#8b5cf6; margin-left:6px;"></i> استطلاع القيمة المضافة والإقرار الضريبي VAT (15%)</span>
                         <span class="rep-radio-tag">ضرائب</span>
                     </label>
 
@@ -720,7 +719,7 @@
         <div class="rep-results-panel no-print" id="repResultsPanel">
             <div class="rep-results-top">
                 <div>
-                    <h2 style="font-size:18px; font-weight: 600; margin:0; color:var(--rep-dark);" id="repResultTitle">عنوان التقرير</h2>
+                    <h2 style="font-size:18px; font-weight:900; margin:0; color:var(--rep-dark);" id="repResultTitle">عنوان التقرير</h2>
                     <p style="font-size:12.5px; color:var(--rep-muted); margin:3px 0 0 0;" id="repResultSub">نطاق التقرير...</p>
                 </div>
                 <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -774,7 +773,7 @@
                 <tfoot id="prTfoot"></tfoot>
             </table>
 
-            <div style="margin-top:35px; display:flex; justify-content:space-between; text-align:center; font-size:11.5px; font-weight: 600;">
+            <div style="margin-top:35px; display:flex; justify-content:space-between; text-align:center; font-size:11.5px; font-weight:800;">
                 <div>إعداد الموظف المسؤول: ...........................</div>
                 <div>مراجعة المحاسب: ...........................</div>
                 <div>اعتماد الإدارة والختم: ...........................</div>
@@ -852,7 +851,7 @@
 
             try {
                 Swal.fire({ title: 'جاري تجهيز التقرير واستخراج الإجماليات...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                const res = await fetch(`/api/reports/comprehensive?type=${repType}&start_date=${sDate}&end_date=${eDate}`);
+                const res = await fetch(`/api/reports/comprehensive?type=${repType}&start_date=${sDate}&end_date=${eDate}`, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
                 const resData = await res.json();
                 Swal.close();
 

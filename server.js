@@ -100,8 +100,9 @@ app.use((req, res, next) => {
 // ==========================
 app.use(cors());
 app.use(bodyParser.json());
-app.use(express.static(path.join(__dirname, '.')));
-app.use('/public', express.static(path.join(__dirname, 'public')));
+const noCacheStatic = { setHeaders: (res, filePath) => { if (/\.(html|js|css)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache'); } };
+app.use(express.static(path.join(__dirname, '.'), noCacheStatic));
+app.use('/public', express.static(path.join(__dirname, 'public'), noCacheStatic));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // 🖼️ معالجة ذكية لملفات الشعار والأختام لمنع أخطاء 404 في حال تغير الخادم أو الحاوية
