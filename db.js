@@ -77,6 +77,8 @@ function normalizeQuery(sql) {
 
         // تحويل أوامر بدء المعاملات إلى صيغة MySQL
         normalized = normalized.replace(/\bBEGIN\s+TRANSACTION\b/gi, 'START TRANSACTION');
+        normalized = normalized.replace(/INTEGER PRIMARY KEY AUTOINCREMENT/gi, 'INT AUTO_INCREMENT PRIMARY KEY');
+        normalized = normalized.replace(/\bAUTOINCREMENT\b/gi, 'AUTO_INCREMENT');
     } else {
         // تحويل أوامر MySQL إلى صيغ SQLite المتوافقة في البيئة المحلية
         normalized = normalized.replace(/INSERT\s+IGNORE\s+INTO/gi, 'INSERT OR IGNORE INTO');

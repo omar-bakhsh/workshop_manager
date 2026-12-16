@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المواعيد</title>
+<script src="public/js/app-config.js?v=20261216b"></script>
+<style>
+  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text)}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border)}
+  header h1{font-size:19px;margin:0}
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;overflow-x:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+  input,select{padding:10px;border:1px solid #d5dde3;border-radius:8px;font-size:15px}
+  button{padding:11px 22px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;margin-top:12px}
+  table{border-collapse:collapse;width:100%;min-width:800px}
+  th,td{border-bottom:1px solid var(--border);padding:9px 7px;text-align:center;font-size:14px}
+  th{background:#f0f7f5}
+</style>
+</head>
+<body>
+<header>
+  <h1>المواعيد</h1>
+  <a href="reception.html" style="color:var(--primary);font-weight:700;text-decoration:none;">الاستقبال</a>
+</header>
+<main>
+  <div class="card">
+    <div class="grid">
+      <label>اسم العميل<input id="customerName"></label>
+      <label>الجوال<input id="customerPhone"></label>
+      <label>السيارة<input id="carType"></label>
+      <label>اللوحة<input id="plateNumber"></label>
+      <label>وقت الموعد<input type="datetime-local" id="appointmentAt"></label>
+      <label>الخدمة<input id="serviceDescription"></label>
+    </div>
+    <button type="button" onclick="book()">حجز الموعد</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>الموعد</th><th>العميل</th><th>الجوال</th><th>السيارة</th><th>اللوحة</th><th>الخدمة</th><th>الحالة</th><th>سجله</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+  (function () {
+    if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    window.book = async function () {
+      var body = {
+        customer_name: document.getElementById('customerName').value.trim(),
+        customer_phone: document.getElementById('customerPhone').value.trim(),
+        car_type: document.getElementById('carType').value.trim(),
+        plate_number: document.getElementById('plateNumber').value.trim(),
+        appointment_at: document.getElementById('appointmentAt').value,
+        service_description: document.getElementById('serviceDescription').value.trim()
+      };
+      var res = await fetch('/api/appointments', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+        body: JSON.stringify(body) });
+      var d = await res.json().catch(function () { return {}; });
+      if (!res.ok) { alert(d.message || 'تعذر حجز الموعد'); return; }
+      load();
+    };
+    async function load() {
+      var res = await fetch('/api/appointments',
+        { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+      var d = await res.json();
+      document.getElementById('rows').innerHTML = (d.appointments || []).length ? d.appointments.map(function (a) {
+        return '<tr><td>' + esc(String(a.appointment_at).slice(0, 16).replace('T', ' ')) + '</td><td>' + esc(a.customer_name)
+          + '</td><td>' + esc(a.customer_phone) + '</td><td>' + esc(a.car_type) + '</td><td>' + esc(a.plate_number)
+          + '</td><td>' + esc(a.service_description) + '</td><td>' + esc(a.status) + '</td><td>' + esc(a.created_by) + '</td></tr>';
+      }).join('') : '<tr><td colspan="8">لا مواعيد مسجلة.</td></tr>';
+    }
+    load();
+  })();
+</script>
+</body>
+</html>

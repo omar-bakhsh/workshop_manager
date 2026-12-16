@@ -515,6 +515,7 @@
             <label>كاش<input id="payCash" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>شبكة<input id="payCard" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>تحويل بنكي<input id="payTransfer" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>استبدال نقاط (نقطة = ريال خصم)<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>منه عربون مدفوع<input id="closeDeposit" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>تابي<input id="payTabby" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         </div>
@@ -1880,6 +1881,7 @@
                 },
                 credit_reason: document.getElementById('closeCreditReason').value,
                 deposit_amount: parseFloat(document.getElementById('closeDeposit')?.value) || 0,
+                points_redeemed: parseInt(document.getElementById('closePoints')?.value) || 0,
                 item_types: Object.fromEntries([...document.querySelectorAll('.close-item-type')].map(sel => [sel.dataset.item, sel.value])),
                 assignments: assignments.filter(a => document.querySelector(`.close-item-type[data-item="${a.item_id}"]`)?.value === 'labor'),
             };

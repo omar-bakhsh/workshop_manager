@@ -4179,7 +4179,18 @@ async function closeInvoiceHandler(req, res) {
             }
             subtotal = round2(subtotal + item._net);
         }
-        const generalDiscount = round2(Math.min(subtotal, Math.max(0, parseFloat(insp.discount_amount) || 0)));
+        const pointsRedeemed = Math.max(0, Math.floor(Number(body.points_redeemed) || 0));
+        if (pointsRedeemed > 0) {
+            const balRow = await dbGet(`SELECT COALESCE(FLOOR(SUM(paid_amount) / 100), 0) AS earned,
+                COALESCE(SUM(points_redeemed), 0) AS redeemed FROM inspections
+                WHERE locked_at IS NOT NULL AND customer_phone = ?`, [insp.customer_phone || '']).catch(() => null);
+            const balance = balRow ? Number(balRow.earned) - Number(balRow.redeemed) : 0;
+            if (pointsRedeemed > balance) {
+                return res.status(400).json({ success: false, message: `نقاط العميل المتاحة ${balance} فقط` });
+            }
+        }
+        const generalDiscount = round2(Math.min(subtotal,
+            Math.max(0, parseFloat(insp.discount_amount) || 0) + pointsRedeemed));
         const taxable = round2(subtotal - generalDiscount);
         const discountRatio = subtotal > 0 ? generalDiscount / subtotal : 0;
         const vatAmounts = { standard: 0, zero: 0, exempt: 0 };
@@ -4317,13 +4328,13 @@ async function closeInvoiceHandler(req, res) {
                     customer_vat_number = ?, customer_national_address = ?,
                     total_amount = ?, vat_amount = ?, final_amount = ?,
                     paid_amount = ?, remaining_amount = ?,
-                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?, deposit_amount = ?
+                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?, deposit_amount = ?, points_redeemed = ?
                 WHERE id = ?`,
                 [invNum, nowIso, METHODS.filter(m => appliedPayments[m] > 0).join('+') || 'credit',
                  zatcaUuid, zatcaDoc.document_hash, buyer.client_id, buyer.customer_type,
                  buyer.vat_number || null, buyer.national_address || null,
                  taxable, vat, finalAmount, applied, credit,
-                 nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), id]);
+                 nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), pointsRedeemed, id]);
             await cashAudit('invoice_close', Number(id), null, finalAmount,
                 credit > 0 ? String(body.credit_reason).trim() : null,
                 `فاتورة ${invNum} مستلم ${received} آجل ${credit} باقي ${change}`, actor);
@@ -8164,7 +8175,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             case 'customer_points': {
                 data = await dbAll(`SELECT customer_name, customer_phone, COUNT(id) AS invoices,
                     SUM(paid_amount) AS total_paid,
-                    FLOOR(SUM(paid_amount) / 100) AS points_earned
+                    FLOOR(SUM(paid_amount) / 100) AS points_earned, COALESCE(SUM(points_redeemed),0) AS points_redeemed, FLOOR(SUM(paid_amount) / 100) - COALESCE(SUM(points_redeemed),0) AS points_balance
                     FROM inspections WHERE locked_at IS NOT NULL
                       AND DATE(COALESCE(invoiced_at, locked_at)) BETWEEN ? AND ?
                       AND (? = '' OR customer_name LIKE ? OR customer_phone LIKE ?)
@@ -8173,7 +8184,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                 summary = { title: 'استطلاع نقاط عميل - عملاء (نقطة لكل 100 ريال مدفوعة)', total_count: data.length,
                     total_amount: data.reduce((s,d)=>s+(Number(d.points_earned)||0),0), columns: [
                     {key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},{key:'invoices',title:'الفواتير'},
-                    {key:'total_paid',title:'إجمالي المدفوع'},{key:'points_earned',title:'النقاط المكتسبة'} ] };
+                    {key:'total_paid',title:'إجمالي المدفوع'},{key:'points_earned',title:'النقاط المكتسبة'},{key:'points_redeemed',title:'المستبدلة'},{key:'points_balance',title:'الرصيد'} ] };
                 break;
             }
             case 'returns': {
