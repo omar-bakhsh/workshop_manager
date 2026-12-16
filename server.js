@@ -7577,6 +7577,41 @@ app.get('/api/reports/daily-card', async (req, res) => {
         res.status(500).json({ message: 'خطأ في الكرت اليومي: ' + error.message });
     }
 });
+// سجل الفواتير حسب التاريخ مع المعاينة
+app.get('/api/reports/invoices', async (req, res) => {
+    try {
+        const from = String(req.query.from || '1970-01-01').slice(0, 10);
+        const to = String(req.query.to || '2999-12-31').slice(0, 10);
+        const search = String(req.query.search || '').trim();
+        let where = `(locked_at IS NOT NULL OR status = 'invoiced')
+            AND date(COALESCE(invoiced_at, locked_at)) BETWEEN date(?) AND date(?)`;
+        const params = [from, to];
+        if (search) {
+            where += ` AND (invoice_number LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ?
+                OR plate_number LIKE ? OR CAST(id AS CHAR) LIKE ?)`;
+            const like = '%' + search + '%';
+            params.push(like, like, like, like, like);
+        }
+        const invoices = await dbAll(
+            `SELECT id, invoice_number, customer_name, customer_phone, car_type, car_model,
+                    plate_number, total_amount, vat_amount, final_amount, paid_amount,
+                    remaining_amount, payment_method, invoiced_at, locked_at, closed_by,
+                    zatca_status, customer_signed_at, customer_sign_method
+             FROM inspections WHERE ${where}
+             ORDER BY COALESCE(invoiced_at, locked_at) DESC, id DESC LIMIT 500`, params);
+        const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+        const totals = invoices.reduce((acc, i) => ({
+            ex_vat: r2(acc.ex_vat + Number(i.total_amount || 0)),
+            vat: r2(acc.vat + Number(i.vat_amount || 0)),
+            grand: r2(acc.grand + Number(i.final_amount || 0)),
+            paid: r2(acc.paid + Number(i.paid_amount || 0)),
+            remaining: r2(acc.remaining + Number(i.remaining_amount || 0)),
+        }), { ex_vat: 0, vat: 0, grand: 0, paid: 0, remaining: 0 });
+        res.json({ from, to, count: invoices.length, invoices, totals });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في سجل الفواتير: ' + error.message });
+    }
+});
 app.get('/api/reports/comprehensive', async (req, res) => {
     try {
         const { type, start_date, end_date, extra_filter } = req.query;

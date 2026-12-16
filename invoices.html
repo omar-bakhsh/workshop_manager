@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سجل الفواتير</title>
+<script src="public/js/app-config.js?v=20261216b"></script>
+<style>
+  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text)}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border)}
+  header h1{font-size:19px;margin:0}
+  main{max-width:1400px;margin:0 auto;padding:16px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+  .filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+  .filters input{padding:10px;border:1px solid #d5dde3;border-radius:8px;font-size:15px}
+  .filters button{padding:11px 22px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:1100px}
+  th,td{border-bottom:1px solid var(--border);padding:9px 7px;text-align:center;font-size:14px;white-space:nowrap}
+  th{background:#f0f7f5}
+  tfoot td{font-weight:800;background:#f8fafb}
+  .act{padding:7px 14px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;margin:2px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e7f6f0;color:#0f766e;font-size:12px;font-weight:700}
+  @media print{@page{size:A4 landscape;margin:8mm}header,.filters,.act{display:none}body{background:#fff}main{padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>سجل الفواتير حسب التاريخ</h1>
+  <a href="reception.html" style="color:var(--primary);font-weight:700;text-decoration:none;">الاستقبال</a>
+</header>
+<main>
+  <div class="filters">
+    <label>من تاريخ<input type="date" id="fromDate"></label>
+    <label>إلى تاريخ<input type="date" id="toDate"></label>
+    <label>بحث<input type="search" id="searchInput" placeholder="رقم فاتورة، عميل، جوال، لوحة"></label>
+    <button type="button" onclick="load()">عرض</button>
+    <button type="button" onclick="setRange(0)">اليوم</button>
+    <button type="button" onclick="setRange(6)">آخر 7 أيام</button>
+    <button type="button" onclick="setRange(29)">آخر 30 يومًا</button>
+    <button type="button" onclick="window.print()">طباعة السجل</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>رقم الفاتورة</th><th>التاريخ والوقت</th><th>العميل</th><th>الجوال</th>
+        <th>السيارة</th><th>اللوحة</th><th>قبل الضريبة</th><th>الضريبة</th>
+        <th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>طريقة الدفع</th>
+        <th>أغلقها</th><th>توقيع العميل</th><th>معاينة</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot id="foot"></tfoot>
+    </table>
+  </div>
+</main>
+<script>
+  (function () {
+    if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
+    function iso(d) { return d.toISOString().slice(0, 10); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function m(n) { return (Number(n) || 0).toFixed(2); }
+    window.setRange = function (days) {
+      var to = new Date(); var from = new Date(to.getTime() - days * 86400000);
+      document.getElementById('fromDate').value = iso(from);
+      document.getElementById('toDate').value = iso(to);
+      load();
+    };
+    window.preview = async function (id, sign) {
+      var res = await fetch('/api/inspections/' + id + '/sign-link', { method: 'POST' });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) { alert(data.message || 'تعذر فتح المعاينة'); return; }
+      window.open(location.origin + data.path + (sign ? '&method=workshop' : ''), '_blank');
+    };
+    window.load = async function () {
+      var q = new URLSearchParams({
+        from: document.getElementById('fromDate').value,
+        to: document.getElementById('toDate').value,
+        search: document.getElementById('searchInput').value.trim()
+      });
+      var res = await fetch('/api/reports/invoices?' + q.toString(),
+        { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+      var d = await res.json();
+      if (!res.ok) { alert(d.message || 'تعذر تحميل سجل الفواتير'); return; }
+      document.getElementById('rows').innerHTML = d.invoices.length ? d.invoices.map(function (i) {
+        return '<tr><td><strong>' + esc(i.invoice_number || i.id) + '</strong></td>'
+          + '<td>' + esc(String(i.invoiced_at || i.locked_at || '').slice(0, 16).replace('T', ' ')) + '</td>'
+          + '<td>' + esc(i.customer_name) + '</td><td>' + esc(i.customer_phone) + '</td>'
+          + '<td>' + esc([i.car_type, i.car_model].filter(Boolean).join(' ')) + '</td>'
+          + '<td>' + esc(i.plate_number) + '</td><td>' + m(i.total_amount) + '</td><td>' + m(i.vat_amount) + '</td>'
+          + '<td><strong>' + m(i.final_amount) + '</strong></td><td>' + m(i.paid_amount) + '</td>'
+          + '<td>' + m(i.remaining_amount) + '</td><td>' + esc(i.payment_method || '') + '</td>'
+          + '<td>' + esc(i.closed_by || '') + '</td>'
+          + '<td>' + (i.customer_signed_at ? '<span class="badge">موقعة</span>' : 'غير موقعة') + '</td>'
+          + '<td><button class="act" onclick="preview(' + i.id + ',false)">معاينة</button>'
+          + '<a class="act" style="text-decoration:none;display:inline-block;" href="job_order.html?id=' + i.id + '">الكرت</a></td></tr>';
+      }).join('') : '<tr><td colspan="15">لا فواتير في هذه الفترة.</td></tr>';
+      var t = d.totals;
+      document.getElementById('foot').innerHTML =
+        '<tr><td colspan="6">إجمالي ' + d.count + ' فاتورة</td><td>' + m(t.ex_vat) + '</td><td>' + m(t.vat)
+        + '</td><td>' + m(t.grand) + '</td><td>' + m(t.paid) + '</td><td>' + m(t.remaining) + '</td><td colspan="4"></td></tr>';
+    };
+    document.getElementById('searchInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') load();
+    });
+    setRange(0);
+  })();
+</script>
+</body>
+</html>
