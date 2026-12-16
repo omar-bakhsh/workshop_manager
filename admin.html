@@ -585,7 +585,8 @@
                 </div>
 
                 <div style="display:flex; flex-direction:column; gap:12px;">
-                    <button class="btn btn-primary" onclick="document.getElementById('importSalariesFileInput').click()" style="padding: 13px; font-weight: 700; background: #10b981; font-size: 14px; display:flex; align-items:center; justify-content:center; gap:8px;">
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;"><button type="button" class="btn btn-secondary" onclick="ImportTemplates.download('salaries')">تحميل نموذج الاستيراد</button><button type="button" class="btn btn-secondary" onclick="ImportTemplates.copyPrompt('salaries')">نسخ برومبت الذكاء الاصطناعي</button></div>
+<button class="btn btn-primary" onclick="document.getElementById('importSalariesFileInput').click()" style="padding: 13px; font-weight: 700; background: #10b981; font-size: 14px; display:flex; align-items:center; justify-content:center; gap:8px;">
                         <i class="fa-solid fa-folder-open"></i> اختيار ملف كشف مسير الرواتب (Excel)
                     </button>
                     <input type="file" id="importSalariesFileInput" accept=".xlsx,.xls" style="display:none;" onchange="importSalariesFromExcel(this)">
@@ -960,5 +961,6 @@
         }
     </script>
     <script src="public/js/admin.js?v=7.5"></script>
+<script src="public/js/import-templates.js?v=20261216"></script>
 </body>
 </html>

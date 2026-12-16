@@ -1428,7 +1428,7 @@ export const AtenzaApi = {
                         مخصص لإضافة موظفين جدد أو تحديث بياناتهم الأساسية (الاسم، القسم، الراتب، المستهدف، وحساب البنك).
                     </p>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn-modern" onclick="downloadEmployeeTemplate()"
+                        <button type="button" class="btn-modern" onclick="ImportTemplates.download('employees')"
                             style="flex: 1; min-width: 140px; justify-content: center; background: #059669; color: white; font-size: 12px;">
                             <i class="fa-solid fa-file-arrow-down"></i> تحميل النموذج
                         </button>
@@ -1437,7 +1437,7 @@ export const AtenzaApi = {
                             style="flex: 1; min-width: 140px; justify-content: center; font-size: 12px;">
                             <i class="fa-solid fa-file-excel"></i> رفع ملف Excel
                         </button>
-                        <input type="file" id="importEmployeesExcelInput" style="display: none;" accept=".xlsx,.xls"
+                        <button type="button" class="btn-modern" onclick="ImportTemplates.copyPrompt('employees')" style="flex:1;min-width:140px;justify-content:center;font-size:12px;">نسخ برومبت الذكاء الاصطناعي</button><input type="file" id="importEmployeesExcelInput" style="display: none;" accept=".xlsx,.xls"
                             onchange="importEmployeesFromExcel(this)">
                     </div>
                 </div>
@@ -1459,7 +1459,7 @@ export const AtenzaApi = {
                             style="flex: 1; justify-content: center; background: #7c3aed; color: white; font-size: 12px;">
                             <i class="fa-solid fa-file-invoice-dollar"></i> اختيار ورفع كشف المسير (Excel)
                         </button>
-                        <input type="file" id="importSalariesExcelInput" style="display: none;" accept=".xlsx,.xls"
+                        <button type="button" class="btn-modern" onclick="ImportTemplates.download('salaries')" style="flex:1;min-width:140px;justify-content:center;font-size:12px;">تحميل نموذج الرواتب</button><button type="button" class="btn-modern" onclick="ImportTemplates.copyPrompt('salaries')" style="flex:1;min-width:140px;justify-content:center;font-size:12px;">نسخ برومبت الذكاء الاصطناعي</button><input type="file" id="importSalariesExcelInput" style="display: none;" accept=".xlsx,.xls"
                             onchange="importSalariesFromExcel(this)">
                     </div>
                 </div>
@@ -3034,6 +3034,7 @@ async function checkUpdate() {
 }
 loadPhase8();
 </script>
+<script src="public/js/import-templates.js?v=20261216"></script>
 </body>
 
 </html>
