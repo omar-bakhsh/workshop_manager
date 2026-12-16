@@ -7706,7 +7706,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                         i.created_at, e.name as inspector_name
                     FROM inspections i
                     LEFT JOIN employees e ON i.inspector_id = e.id
-                    WHERE i.car_status = 'delivered' AND DATE(i.created_at) BETWEEN ? AND ?
+                    WHERE i.car_status = 'completed' AND DATE(i.created_at) BETWEEN ? AND ?
                     ORDER BY i.id DESC
                 `, [fromDate, toDate]);
 
@@ -8045,7 +8045,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             }
             case 'employee_income': {
                 data = await dbAll(`SELECT e.id, e.name, e.specialty,
-                    COALESCE(SUM(iit.net_income),0) AS net_income, COUNT(DISTINCT iit.inspection_id) AS invoices
+                    COALESCE(SUM(CASE WHEN i.id IS NOT NULL THEN iit.net_income ELSE 0 END),0) AS net_income, COUNT(DISTINCT i.id) AS invoices
                     FROM employees e LEFT JOIN inspection_item_technicians iit ON iit.technician_id = e.id
                     LEFT JOIN inspections i ON i.id = iit.inspection_id
                         AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
@@ -8061,7 +8061,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             case 'targets':
             case 'targets_by_section': {
                 data = await dbAll(`SELECT e.name, e.specialty, s.name AS section_name, e.target_amount,
-                    COALESCE(SUM(iit.net_income),0) AS achieved
+                    COALESCE(SUM(CASE WHEN i.id IS NOT NULL THEN iit.net_income ELSE 0 END),0) AS achieved
                     FROM employees e LEFT JOIN sections s ON s.id = e.section_id
                     LEFT JOIN inspection_item_technicians iit ON iit.technician_id = e.id
                     LEFT JOIN inspections i ON i.id = iit.inspection_id
@@ -8144,7 +8144,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     data = await dbAll(`SELECT id, invoice_number, customer_name, total_amount AS amount_ex_vat,
                         vat_amount, final_amount AS amount_incl_vat, paid_amount, invoiced_at
                         FROM inspections WHERE locked_at IS NOT NULL
-                          AND (invoice_number LIKE 'POS%' OR status = 'pos')
+                          AND invoice_kind = 'pos'
                           AND DATE(COALESCE(invoiced_at, locked_at)) BETWEEN ? AND ?
                         ORDER BY id`, [fromDate, toDate]).catch(() => []);
                 }
