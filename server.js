@@ -7700,14 +7700,24 @@ app.get('/api/reports/daily-card', async (req, res) => {
         res.status(500).json({ message: 'خطأ في الكرت اليومي: ' + error.message });
     }
 });
+async function ensureAppointmentsTable() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS appointments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, customer_name VARCHAR(191) NOT NULL,
+        customer_phone VARCHAR(30) NULL, car_type VARCHAR(100) NULL, plate_number VARCHAR(50) NULL,
+        appointment_at DATETIME NOT NULL, service_description TEXT NULL,
+        status VARCHAR(30) DEFAULT 'booked', created_by VARCHAR(100) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+}
 app.get('/api/appointments', async (req, res) => {
     try {
+        await ensureAppointmentsTable();
         const rows = await dbAll(`SELECT * FROM appointments ORDER BY appointment_at DESC LIMIT 500`).catch(() => []);
         res.json({ appointments: rows });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
 app.post('/api/appointments', async (req, res) => {
     try {
+        await ensureAppointmentsTable();
         const b = req.body || {};
         if (!b.customer_name || !b.appointment_at) return res.status(400).json({ message: 'اسم العميل ووقت الموعد مطلوبان' });
         const r = await dbRun(`INSERT INTO appointments

@@ -1302,6 +1302,12 @@ async function initDatabase() {
     await safeAddColumn('inspections', 'customer_type', "VARCHAR(10) NULL");
     await safeAddColumn('inspections', 'customer_vat_number', "VARCHAR(15) NULL");
     await safeAddColumn('inspections', 'customer_national_address', "TEXT NULL");
+    await dbRun(`CREATE TABLE IF NOT EXISTS appointments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, customer_name VARCHAR(191) NOT NULL,
+        customer_phone VARCHAR(30) NULL, car_type VARCHAR(100) NULL, plate_number VARCHAR(50) NULL,
+        appointment_at DATETIME NOT NULL, service_description TEXT NULL,
+        status VARCHAR(30) DEFAULT 'booked', created_by VARCHAR(100) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
     await safeAddColumn('inspections', 'deposit_amount', "DOUBLE NULL");
     await safeAddColumn('inspections', 'points_redeemed', "INT NULL");
     await safeAddColumn('inspections', 'customer_cr_number', "VARCHAR(30) NULL");
