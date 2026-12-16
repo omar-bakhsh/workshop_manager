@@ -764,6 +764,39 @@
             </div>
         </div>
 
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0;">
+                <div style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px;">ختم الضمان</div>
+                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">يظهر في الفاتورة المطبوعة مكان نص الضمان</div>
+                        <div class="upload-drop-zone">
+                            <img id="warrantyStampPreviewImg" src="" alt="ختم الضمان" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
+                            <span id="warrantyStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">لا يوجد ختم الضمان</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="file" id="warrantyStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('warranty_stamp', this)">
+                        <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('warrantyStampFileInput').click()">رفع ختم الضمان</button>
+                        <button type="button" id="deleteWarrantyStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;" onclick="deleteBrandingFile('warranty_stamp')">حذف</button>
+                    </div>
+                </div>
+
+                <div style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px;">ختم إضافي</div>
+                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">ختم ثانٍ يظهر في الفاتورة المطبوعة عند رفعه</div>
+                        <div class="upload-drop-zone">
+                            <img id="extraStampPreviewImg" src="" alt="ختم إضافي" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
+                            <span id="extraStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">لا يوجد ختم إضافي</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="file" id="extraStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('extra_stamp', this)">
+                        <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('extraStampFileInput').click()">رفع ختم إضافي</button>
+                        <button type="button" id="deleteExtraStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;" onclick="deleteBrandingFile('extra_stamp')">حذف</button>
+                    </div>
+                </div>
+</div>
         <!-- 3. Android Mobile REST API Integration Box -->
         <div id="secAndroid" class="section-box settings-sec-item" data-category="android"
             style="border: 2px solid #6366f1; background: #faf5ff;">
@@ -1822,6 +1855,8 @@ export const AtenzaApi = {
                 updateBrandingPreview('logoPreviewImg', 'logoPlaceholder', 'deleteLogoBtn', settings.workshop_logo);
                 updateBrandingPreview('quoteStampPreviewImg', 'quoteStampPlaceholder', 'deleteQuoteStampBtn', settings.quotation_stamp);
                 updateBrandingPreview('invoiceStampPreviewImg', 'invoiceStampPlaceholder', 'deleteInvoiceStampBtn', settings.invoice_stamp);
+                updateBrandingPreview('warrantyStampPreviewImg', 'warrantyStampPlaceholder', 'deleteWarrantyStampBtn', settings.warranty_stamp);
+                updateBrandingPreview('extraStampPreviewImg', 'extraStampPlaceholder', 'deleteExtraStampBtn', settings.extra_stamp);
 
                 const res2 = await fetch('/api/terms');
                 const terms = await res2.json();

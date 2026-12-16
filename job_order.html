@@ -832,6 +832,18 @@
                 <tbody id="invServicesTbody"></tbody>
             </table>
 
+            <!-- إجماليات كل قسم -->
+            <table class="inv-totals-table" id="invGroupTotals" style="margin-bottom:8px;">
+                <thead><tr>
+                    <th>إجمالي قطع الغيار</th><th>إجمالي المحاليل</th><th>إجمالي المخارط والخارجي</th>
+                    <th>إجمالي مبلغ الميكانيكا</th><th>إجمالي مبلغ الكهرباء</th><th>إجمالي مبلغ الكشف</th>
+                </tr></thead>
+                <tbody><tr>
+                    <td id="invPartsTotalVal">0.00</td><td id="invFluidsTotalVal">0.00</td><td id="invExternalTotalVal">0.00</td>
+                    <td id="invMechTotalVal">0.00</td><td id="invElecTotalVal">0.00</td><td id="invInspectTotalVal">0.00</td>
+                </tr></tbody>
+            </table>
+
             <!-- Totals & Financial Summary Table -->
             <table class="inv-totals-table">
                 <thead>
@@ -878,6 +890,20 @@
                     <span style="font-size:11px; font-weight:800; color:#475569;">الختم والاعتماد الرسمي Stamp</span>
                     <div id="invPrintStampContainer" style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invPrintStampImg" src="" alt="ختم الفاتورة" style="max-height:95px; max-width:170px; width:auto; height:auto; object-fit:contain; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.12));">
+                    </div>
+                </div>
+
+                <div class="inv-stamp-card">
+                    <span style="font-size:11px; font-weight:800; color:#475569;">ختم الضمان Warranty</span>
+                    <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
+                        <img id="invWarrantyStampImg" src="" alt="ختم الضمان" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(-3deg); display:none;">
+                        <span id="invWarrantyStampText" style="font-size:12px;color:#64748b;">الضمان على الصيانة أسبوع من تاريخ الاستلام</span>
+                    </div>
+                </div>
+                <div class="inv-stamp-card" id="invExtraStampCard" style="display:none;">
+                    <span style="font-size:11px; font-weight:800; color:#475569;">ختم إضافي</span>
+                    <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
+                        <img id="invExtraStampImg" src="" alt="ختم إضافي" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(2deg);">
                     </div>
                 </div>
 
@@ -1279,6 +1305,7 @@
                 tbody.innerHTML = '';
                 let rawSubtotal = 0;
                 let count = 0;
+                const groupTotals = { parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0 };
                 const catTotals = {};
 
                 // A) From currentInspection.items
@@ -1298,6 +1325,11 @@
                             const total = parseFloat(item.total) || (qty * price);
 
                             rawSubtotal += total;
+                            const netLine = total - (parseFloat(item.line_discount) || 0);
+                            if (item.item_type === 'labor') groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine;
+                            else if (item.item_type === 'external') groupTotals.external += netLine;
+                            else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(service)) groupTotals.fluids += netLine;
+                            else groupTotals.parts += netLine;
                             catTotals[cat] = (catTotals[cat] || 0) + total;
 
                             const rowTr = document.createElement('tr');
@@ -1340,6 +1372,11 @@
                         if (service) {
                             count++;
                             rawSubtotal += total;
+                            const netLine = total - (parseFloat(item.line_discount) || 0);
+                            if (item.item_type === 'labor') groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine;
+                            else if (item.item_type === 'external') groupTotals.external += netLine;
+                            else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(service)) groupTotals.fluids += netLine;
+                            else groupTotals.parts += netLine;
                             catTotals[cat] = (catTotals[cat] || 0) + total;
 
                             const rowTr = document.createElement('tr');
@@ -1593,6 +1630,7 @@
                 tbody.innerHTML = '';
                 let rawSubtotal = 0;
                 let count = 0;
+                const groupTotals = { parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0 };
 
                 const items = currentInspection?.items || [];
                 if (Array.isArray(items) && items.length > 0) {
@@ -1605,6 +1643,11 @@
                             const price = parseFloat(item.price) || 0;
                             const total = parseFloat(item.total) || (qty * price);
                             rawSubtotal += total;
+                            const netLine = total - (parseFloat(item.line_discount) || 0);
+                            if (item.item_type === 'labor') groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine;
+                            else if (item.item_type === 'external') groupTotals.external += netLine;
+                            else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(service)) groupTotals.fluids += netLine;
+                            else groupTotals.parts += netLine;
 
                             const itemTax = +(total * 0.15).toFixed(2);
                             const itemTotalWithVat = +(total + itemTax).toFixed(2);
@@ -1629,6 +1672,12 @@
                 let paid = parseFloat(currentInspection?.paid_amount) || 0;
                 const remaining = Math.max(0, grandTotal - paid);
 
+                document.getElementById('invPartsTotalVal').textContent = groupTotals.parts.toFixed(2);
+                document.getElementById('invFluidsTotalVal').textContent = groupTotals.fluids.toFixed(2);
+                document.getElementById('invExternalTotalVal').textContent = groupTotals.external.toFixed(2);
+                document.getElementById('invMechTotalVal').textContent = (groupTotals.mechanic || 0).toFixed(2);
+                document.getElementById('invElecTotalVal').textContent = (groupTotals.electrical || 0).toFixed(2);
+                document.getElementById('invInspectTotalVal').textContent = (groupTotals.inspection || 0).toFixed(2);
                 document.getElementById('invSubtotalVal').textContent = rawSubtotal.toFixed(2);
                 document.getElementById('invDiscountVal').textContent = discount.toFixed(2);
                 document.getElementById('invNetTaxableVal').textContent = netTaxable.toFixed(2);
@@ -1658,6 +1707,19 @@
                     } else {
                         stampContainer.style.display = 'none';
                     }
+                }
+                const warrantySrc = appSettings?.warranty_stamp || window.APP_CONFIG?.settings?.warranty_stamp;
+                const warrantyImg = document.getElementById('invWarrantyStampImg');
+                if (warrantyImg && warrantySrc) {
+                    warrantyImg.src = warrantySrc.startsWith('/') ? warrantySrc : '/' + warrantySrc;
+                    warrantyImg.style.display = 'block';
+                    document.getElementById('invWarrantyStampText').style.display = 'none';
+                }
+                const extraSrc = appSettings?.extra_stamp || window.APP_CONFIG?.settings?.extra_stamp;
+                const extraImg = document.getElementById('invExtraStampImg');
+                if (extraImg && extraSrc) {
+                    extraImg.src = extraSrc.startsWith('/') ? extraSrc : '/' + extraSrc;
+                    document.getElementById('invExtraStampCard').style.display = '';
                 }
             }
         }

@@ -31,8 +31,10 @@
     <table>
       <thead><tr><th>الخدمة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
       <tbody id="items"></tbody>
+      <tbody class="totals" id="groupTotals"></tbody>
       <tbody class="totals" id="totals"></tbody>
     </table>
+    <div id="stamps" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;align-items:center;"></div>
   </div>
 
   <div class="card" id="signCard">
@@ -66,6 +68,20 @@
           return '<tr><td>' + esc(i.service_description) + '</td><td>' + esc(i.quantity) + '</td><td>'
             + money(i.price) + '</td><td>' + money(i.total) + '</td></tr>';
         }).join('');
+        var g = d.groups || {};
+        document.getElementById('groupTotals').innerHTML =
+          '<tr><td colspan="3">إجمالي قطع الغيار</td><td>' + money(g.parts) + '</td></tr>'
+          + '<tr><td colspan="3">إجمالي المحاليل</td><td>' + money(g.fluids) + '</td></tr>'
+          + '<tr><td colspan="3">إجمالي المخارط والخارجي</td><td>' + money(g.external) + '</td></tr>'
+          + '<tr><td colspan="3">إجمالي مبلغ الميكانيكا</td><td>' + money(g.mechanic) + '</td></tr>'
+          + '<tr><td colspan="3">إجمالي مبلغ الكهرباء</td><td>' + money(g.electrical) + '</td></tr>'
+          + '<tr><td colspan="3">إجمالي مبلغ الكشف</td><td>' + money(g.inspection) + '</td></tr>';
+        var stamps = d.stamps || {};
+        document.getElementById('stamps').innerHTML =
+          (stamps.invoice ? '<img src="/' + esc(stamps.invoice) + '" alt="ختم الفاتورة" style="max-height:95px;max-width:170px;object-fit:contain;">' : '')
+          + (stamps.warranty ? '<img src="/' + esc(stamps.warranty) + '" alt="ختم الضمان" style="max-height:95px;max-width:170px;object-fit:contain;">'
+              : '<span class="muted">الضمان على الصيانة أسبوع من تاريخ الاستلام</span>')
+          + (stamps.extra ? '<img src="/' + esc(stamps.extra) + '" alt="ختم إضافي" style="max-height:95px;max-width:170px;object-fit:contain;">' : '');
         document.getElementById('totals').innerHTML =
           '<tr><td colspan="3">المجموع قبل الضريبة</td><td>' + money(inv.total_amount) + '</td></tr>'
           + '<tr><td colspan="3">ضريبة القيمة المضافة</td><td>' + money(inv.vat_amount) + '</td></tr>'

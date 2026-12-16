@@ -2827,7 +2827,7 @@ app.get('/api/settings', async (req, res) => {
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
         const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
         // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
-        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
         const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
@@ -2876,7 +2876,9 @@ app.post('/api/settings/upload-branding', uploadBranding.single('brandingFile'),
         const keyMap = {
             'logo': 'workshop_logo',
             'quotation_stamp': 'quotation_stamp',
-            'invoice_stamp': 'invoice_stamp'
+            'invoice_stamp': 'invoice_stamp',
+            'warranty_stamp': 'warranty_stamp',
+            'extra_stamp': 'extra_stamp'
         };
         const settingKey = keyMap[type] || 'workshop_logo';
         const relativePath = 'uploads/branding/' + req.file.filename;
@@ -4383,10 +4385,21 @@ app.get('/api/public/invoice/:token', async (req, res) => {
             paid_amount, remaining_amount, invoiced_at, customer_signed_at, customer_sign_method
             FROM inspections WHERE id = ?`, [payload.insp]);
         if (!insp) return res.status(404).json({ message: 'الفاتورة غير موجودة' });
-        const items = await dbAll(`SELECT service_description, quantity, price, total, item_type
+        const items = await dbAll(`SELECT service_description, quantity, price, total, item_type, work_type, line_discount
             FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [payload.insp]);
         const settings = await getSettingsMap().catch(() => ({}));
-        res.json({ invoice: insp, items, workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+        const groups = { parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0 };
+        for (const item of items) {
+            const net = (Number(item.total) || 0) - (parseFloat(item.line_discount) || 0);
+            if (item.item_type === 'labor') groups[item.work_type || 'mechanic'] = (groups[item.work_type || 'mechanic'] || 0) + net;
+            else if (item.item_type === 'external') groups.external += net;
+            else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(String(item.service_description || ''))) groups.fluids += net;
+            else groups.parts += net;
+        }
+        Object.keys(groups).forEach(k => groups[k] = Math.round(groups[k] * 100) / 100);
+        res.json({ invoice: insp, items, groups,
+            stamps: { invoice: settings.invoice_stamp || null, warranty: settings.warranty_stamp || null, extra: settings.extra_stamp || null },
+            workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
             signed: !!insp.customer_signed_at });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
