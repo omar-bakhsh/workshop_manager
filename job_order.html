@@ -520,6 +520,10 @@
         <label style="display:block; margin-top:10px;">سبب الآجل (إلزامي عند وجود متبقٍ)
             <input id="closeCreditReason" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         <div id="closeSummary" style="margin:12px 0; font-weight:700;"></div>
+        <div id="receiptVoucherBtns" style="display:none; gap:10px; flex-wrap:wrap; margin:12px 0;">
+            <button type="button" onclick="printReceiptVoucher(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">طباعة سند قبض بالمبلغ المدفوع</button>
+            <button type="button" onclick="printReceiptVoucher(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">طباعة سند قبض بالمبلغ الكامل</button>
+        </div>
         <button class="btn btn-primary" style="background:#059669" onclick="submitCloseInvoice()">تأكيد الإغلاق والقفل</button>
         <button class="btn btn-secondary" onclick="document.getElementById('closeInvoicePanel').style.display='none'">إلغاء</button>
     </div>
@@ -1687,6 +1691,10 @@
                         ${Object.entries(WORK_TYPE_LABELS).map(([v, l]) => `<option value="${v}" ${i.work_type === v ? 'selected' : ''}>${l}</option>`).join('')}
                     </select>
                     <select class="close-tech" data-item="${i.id}" style="padding:8px;border:1px solid #ccc;border-radius:8px;">${techOptions(i.technician_id, i.work_type)}</select>
+                    <details style="flex-basis:100%;"><summary style="cursor:pointer;color:#0f766e;font-weight:700;">أكثر من فني لهذه الخدمة (تقسيم الدخل بالتساوي دون ضريبة)</summary>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;padding:8px 0;">
+                    ${closeTechnicians.map(t => `<label style="font-weight:600;"><input type="checkbox" class="close-tech-multi" data-item="${i.id}" value="${t.id}"> ${escapeHtml(t.name)}${t.specialty ? ' (' + (WORK_TYPE_LABELS[t.specialty] || t.specialty) + ')' : ''}</label>`).join('')}
+                    </div></details>
                 </div>`).join('') : '<p>لا بنود في هذا الكرت.</p>';
             document.querySelectorAll('.close-work-type').forEach(sel => sel.addEventListener('change', () => {
                 const techSel = document.querySelector(`.close-tech[data-item="${sel.dataset.item}"]`);
@@ -1703,11 +1711,16 @@
             document.querySelectorAll('.close-tech').forEach(sel => { sel.innerHTML = techOptions(id, null); sel.value = id; });
         }
         async function submitCloseInvoice() {
-            const assignments = [...document.querySelectorAll('.close-tech')].map(sel => ({
-                item_id: Number(sel.dataset.item),
-                technician_id: sel.value ? Number(sel.value) : null,
-                work_type: document.querySelector(`.close-work-type[data-item="${sel.dataset.item}"]`)?.value,
-            }));
+            const assignments = [...document.querySelectorAll('.close-tech')].map(sel => {
+                const multi = [...document.querySelectorAll(`.close-tech-multi[data-item="${sel.dataset.item}"]:checked`)]
+                    .map(cb => ({ technician_id: Number(cb.value) }));
+                return {
+                    item_id: Number(sel.dataset.item),
+                    technician_id: sel.value ? Number(sel.value) : null,
+                    technicians: multi.length ? multi : undefined,
+                    work_type: document.querySelector(`.close-work-type[data-item="${sel.dataset.item}"]`)?.value,
+                };
+            });
             const receivedRaw = document.getElementById('closeReceived').value;
             const body = {
                 received_amount: receivedRaw === '' ? null : parseFloat(receivedRaw),
@@ -1730,7 +1743,31 @@
                 `أُغلقت الفاتورة ${data.invoice_number}: الإجمالي ${data.final_amount.toFixed(2)}، الآجل ${data.credit_amount.toFixed(2)}، الباقي للعميل ${data.change_amount.toFixed(2)}`;
             if (currentInspection) { currentInspection.status = 'invoiced'; currentInspection.invoice_number = data.invoice_number; currentInspection.locked_at = data.invoiced_at; }
             document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel();
+            window._lastClose = data;
+            const v = document.getElementById('receiptVoucherBtns');
+            if (v) v.style.display = 'flex';
             printTaxInvoice();
+        }
+        function printReceiptVoucher(full) {
+            const d = window._lastClose || {};
+            const amount = full ? (d.final_amount || 0) : (d.paid_amount || 0);
+            const remaining = full ? 0 : (d.remaining_amount || 0);
+            const w = window.open('', '_blank');
+            if (!w) { alert('اسمح بالنوافذ المنبثقة لطباعة سند القبض'); return; }
+            w.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>سند قبض</title>
+              <style>body{font-family:Tahoma,Arial,sans-serif;padding:32px}table{width:100%;border-collapse:collapse}td{border:1px solid #999;padding:10px;font-size:16px}h2{text-align:center}</style></head><body>
+              <h2>سند قبض ${full ? 'بالمبلغ الكامل' : 'بالمبلغ المدفوع'}</h2>
+              <table>
+              <tr><td>رقم الفاتورة</td><td>${d.invoice_number || ''}</td></tr>
+              <tr><td>رقم كرت العمل</td><td>${orderId || ''}</td></tr>
+              <tr><td>اسم العميل</td><td>${escapeHtml(currentInspection?.customer_name || '')}</td></tr>
+              <tr><td>إجمالي الفاتورة شامل الضريبة</td><td>${Number(d.final_amount || 0).toFixed(2)} ريال</td></tr>
+              <tr><td>المبلغ المستلم بهذا السند</td><td><strong>${Number(amount).toFixed(2)} ريال</strong></td></tr>
+              <tr><td>المتبقي على العميل</td><td>${Number(remaining).toFixed(2)} ريال</td></tr>
+              <tr><td>التاريخ</td><td>${new Date().toLocaleString('ar-SA')}</td></tr>
+              </table><p>توقيع المستلم: ........................</p>
+              <script>window.print()<\/script></body></html>`);
+            w.document.close();
         }
 
 

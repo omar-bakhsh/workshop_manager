@@ -4118,9 +4118,13 @@ async function closeInvoiceHandler(req, res) {
         const laborItems = items.filter(i => cleanItemType(i.item_type) === 'labor');
         for (const item of laborItems) {
             const a = assignMap[item.id] || {};
-            item._technician_id = a.technician_id || item.technician_id
+            item._technicians = Array.isArray(a.technicians) && a.technicians.length
+                ? a.technicians.map(t => ({ technician_id: Number(t.technician_id || t.id), share_percent: t.share_percent != null ? parseFloat(t.share_percent) : null })).filter(t => t.technician_id)
+                : null;
+            item._technician_id = (item._technicians && item._technicians[0].technician_id) || a.technician_id || item.technician_id
                 || (body.by_work_type && body.by_work_type[cleanWorkType(item.work_type) || a.work_type])
                 || body.technician_id || null;
+            if (!item._technicians && item._technician_id) item._technicians = [{ technician_id: Number(item._technician_id), share_percent: 100 }];
             item._work_type = cleanWorkType(a.work_type) || cleanWorkType(item.work_type);
             if (!item._technician_id) {
                 return res.status(400).json({ success: false, message: `بند الأجور «${item.service_description}» بلا فني: اختيار الفني المصنف إلزامي قبل الإغلاق` });
@@ -4128,6 +4132,21 @@ async function closeInvoiceHandler(req, res) {
             const tech = await dbGet(`SELECT id, name, specialty FROM employees WHERE id = ? AND is_active = 1`, [item._technician_id]);
             if (!tech) return res.status(400).json({ success: false, message: `الفني المسند لبند «${item.service_description}» غير موجود أو غير نشط` });
             item._tech = tech;
+            // أكثر من فني للخدمة الواحدة: حصص متساوية إن لم تُحدد نسب،
+            // ومجموع النسب يجب أن يساوي 100 إن حُددت
+            const shareSum = item._technicians.reduce((sum, t) => sum + (t.share_percent || 0), 0);
+            if (item._technicians.some(t => t.share_percent == null) || shareSum === 0) {
+                const each = Math.round((100 / item._technicians.length) * 100) / 100;
+                item._technicians.forEach(t => { t.share_percent = each; });
+                item._technicians[0].share_percent = Math.round((100 - each * (item._technicians.length - 1)) * 100) / 100;
+            } else if (Math.abs(shareSum - 100) > 0.01) {
+                return res.status(400).json({ success: false, message: `مجموع نسب فنيي بند «${item.service_description}» يجب أن يساوي 100%` });
+            }
+            for (const t of item._technicians) {
+                const row = await dbGet(`SELECT id, name, specialty FROM employees WHERE id = ? AND is_active = 1`, [t.technician_id]);
+                if (!row) return res.status(400).json({ success: false, message: `فني مسند لبند «${item.service_description}» غير موجود أو غير نشط` });
+                t.name = row.name;
+            }
             if (!item._work_type) item._work_type = cleanWorkType(tech.specialty);
             if (!item._work_type) {
                 return res.status(400).json({ success: false, message: `بند الأجور «${item.service_description}» بلا نوع شغل (ميكانيكا/كشف/كهرباء)` });
@@ -4245,10 +4264,24 @@ async function closeInvoiceHandler(req, res) {
                 await dbRun(`UPDATE inspection_items SET item_type = ?, technician_id = ?, work_type = ?, technician_net_income = ?, vat_category = ?, vat_exemption_reason = ? WHERE id = ?`,
                     [cleanItemType(item.item_type), isLabor ? item._technician_id : null, isLabor ? item._work_type : cleanWorkType(item.work_type), netIncome, item._vat_category, item._vat_exemption_reason, item.id]);
                 if (isLabor) {
-                    const key = item._technician_id;
-                    if (!incomeByTech[key]) incomeByTech[key] = { technician_id: Number(key), technician_name: item._tech.name, work_type: item._work_type, net_income: 0 };
-                    incomeByTech[key].net_income = round2(incomeByTech[key].net_income + netIncome);
-                    await dbRun(`INSERT OR IGNORE INTO inspection_technicians (inspection_id, technician_id) VALUES (?, ?)`, [id, key]).catch(() => {});
+                    // دخل الفني من صافي الأجور دون ضريبة، مقسمًا بالحصص
+                    let allocated = 0;
+                    const techs = item._technicians || [{ technician_id: item._technician_id, share_percent: 100, name: item._tech.name }];
+                    for (let ti = 0; ti < techs.length; ti++) {
+                        const t = techs[ti];
+                        const shareIncome = ti === techs.length - 1
+                            ? round2(netIncome - allocated)
+                            : round2(netIncome * (t.share_percent / 100));
+                        allocated = round2(allocated + shareIncome);
+                        const key = t.technician_id;
+                        if (!incomeByTech[key]) incomeByTech[key] = { technician_id: Number(key), technician_name: t.name, work_type: item._work_type, net_income: 0 };
+                        incomeByTech[key].net_income = round2(incomeByTech[key].net_income + shareIncome);
+                        await dbRun(`INSERT OR IGNORE INTO inspection_technicians (inspection_id, technician_id) VALUES (?, ?)`, [id, key]).catch(() => {});
+                        await dbRun(`INSERT OR REPLACE INTO inspection_item_technicians
+                            (inspection_item_id, inspection_id, technician_id, work_type, share_percent, net_income)
+                            VALUES (?, ?, ?, ?, ?, ?)`,
+                            [item.id, Number(id), Number(key), item._work_type, t.share_percent, shareIncome]).catch(() => {});
+                    }
                 }
             }
             const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
@@ -4707,8 +4740,24 @@ app.get('/api/reports/technician-income', async (req, res) => {
             }
         };
 
+        // دخل الفني دون ضريبة: من حصص البند إن وجدت (أكثر من فني للخدمة)،
+        // وإلا من الفني الواحد المسجل على البند في الفواتير الأقدم
+        const splitLines = await dbAll(
+            `SELECT iit.technician_id, iit.work_type, iit.net_income AS technician_net_income,
+                    iit.inspection_id, iit.inspection_item_id, i.invoiced_at, i.locked_at,
+                    e.name AS technician_name
+             FROM inspection_item_technicians iit
+             JOIN inspections i ON i.id = iit.inspection_id
+             LEFT JOIN employees e ON e.id = iit.technician_id
+             WHERE (i.locked_at IS NOT NULL OR i.status = 'invoiced')`).catch(() => []);
+        const splitItemIds = new Set(splitLines.map(l => l.inspection_item_id));
+        for (const l of splitLines) {
+            if (!inPeriod(l.invoiced_at || l.locked_at)) continue;
+            addLine(l.technician_id, l.technician_name, l.work_type,
+                Number(l.technician_net_income) || 0, l.inspection_id);
+        }
         const laborLines = await dbAll(
-            `SELECT ii.technician_id, ii.work_type, ii.technician_net_income,
+            `SELECT ii.id AS item_id, ii.technician_id, ii.work_type, ii.technician_net_income,
                     ii.inspection_id, i.invoiced_at, i.locked_at, e.name AS technician_name
              FROM inspection_items ii
              JOIN inspections i ON i.id = ii.inspection_id
@@ -4716,6 +4765,7 @@ app.get('/api/reports/technician-income', async (req, res) => {
              WHERE ii.item_type = 'labor' AND ii.technician_id IS NOT NULL
                AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')`);
         for (const l of laborLines) {
+            if (splitItemIds.has(l.item_id)) continue;
             if (!inPeriod(l.invoiced_at || l.locked_at)) continue;
             addLine(l.technician_id, l.technician_name, l.work_type,
                 Number(l.technician_net_income) || 0, l.inspection_id);

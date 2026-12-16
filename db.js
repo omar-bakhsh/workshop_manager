@@ -1241,6 +1241,17 @@ async function initDatabase() {
     await safeAddColumn('zatca_documents', 'error_message', "TEXT NULL");
     await safeAddColumn('zatca_documents', 'sent_at', "DATETIME NULL");
     await safeAddColumn('zatca_documents', 'send_attempts', "INT DEFAULT 0");
+    await dbRun(`CREATE TABLE IF NOT EXISTS inspection_item_technicians (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        inspection_item_id INTEGER NOT NULL,
+        inspection_id INTEGER NOT NULL,
+        technician_id INTEGER NOT NULL,
+        work_type VARCHAR(30) NULL,
+        share_percent DOUBLE NOT NULL DEFAULT 100,
+        net_income DOUBLE NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(inspection_item_id, technician_id)
+    )`).catch(() => {});
 
     // المرحلة 2: صندوق بحسابات (كاش/شبكة قيد تسوية/بنك/ذمم) دون حذف صامت
     await safeAddColumn('cash_box_entries', 'account', "VARCHAR(30) NULL");
