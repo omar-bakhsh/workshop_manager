@@ -26,18 +26,18 @@ button,.filebtn{font-size:16px;padding:13px 18px;border:0;border-radius:10px;bac
 button.secondary,.filebtn.secondary{background:#e8eef1;color:var(--text)}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{border-bottom:1px solid #e3e8ec;padding:8px;text-align:right}
 .tablewrap{overflow-x:auto}.low{color:var(--warn);font-weight:800}.out{color:var(--danger);font-weight:800}
-.tabs{position:fixed;bottom:0;right:0;left:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #dbe3e8}
+.tabs{position:fixed;bottom:0;right:0;left:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:1px solid #dbe3e8}
 .tabs button{background:#fff;color:var(--muted);border-radius:0;padding:10px 2px;font-size:13px}.tabs button.active{color:var(--primary);box-shadow:inset 0 3px 0 var(--primary)}
 .tabpane{display:none}.tabpane.active{display:grid;gap:16px}
 #msg{min-height:22px;color:var(--primary);font-weight:800}
 .card{border:1px solid #e3e8ec;border-radius:12px;padding:12px;margin-top:10px}
-@media(min-width:800px){.kpis{grid-template-columns:repeat(5,1fr)}body{padding-bottom:20px}.tabs{position:static;max-width:1180px;margin:14px auto 0;border:1px solid #dbe3e8;border-radius:14px;overflow:hidden}}
+@media(min-width:800px){.kpis{grid-template-columns:repeat(6,1fr)}body{padding-bottom:20px}.tabs{position:static;max-width:1180px;margin:14px auto 0;border:1px solid #dbe3e8;border-radius:14px;overflow:hidden}}
 </style>
 </head>
 <body>
 <header><h1>مندوب قطع الغيار والمستودع</h1><a href="reception.html">الاستقبال</a></header>
 <nav class="tabs" id="tabs">
-<button data-tab="home" class="active">الرئيسية</button><button data-tab="stock">المستودع</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">الطلبات والصور</button>
+<button data-tab="home" class="active">الرئيسية</button><button data-tab="stock">المستودع</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">الطلبات والصور</button><button data-tab="payments">المدفوعات والإيصالات</button>
 </nav>
 <main>
 <div id="msg"></div>
@@ -119,6 +119,23 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <button id="saveRequestBtn">حفظ الطلب</button></div>
 <div id="requestsList"></div></section>
 </div>
+
+<div class="tabpane" id="tab-payments">
+<section><h2>رفع مدفوعات وإيصالات</h2>
+<div class="row">
+<label>نوع الإيصال<select id="payType"><option>إيصال غداء</option><option>مستلزمات ورشة</option><option>قطع غيار</option><option>محاليل وزيوت</option><option>وقود ونقل</option><option>صيانة ومعدات</option><option>ضيافة</option><option>أخرى</option></select></label>
+<label>العنوان<input id="payTitle" placeholder="مثال: غداء الفريق"></label>
+<label>المبلغ<input id="payAmount" type="number" min="0" step="0.01"></label>
+<label>طريقة الدفع<select id="payMethod"><option value="cash">كاش</option><option value="card">شبكة</option><option value="transfer">تحويل بنكي</option></select></label>
+<label>معتمد المصروف<input id="payApprover" placeholder="اسم المعتمد"></label>
+<label>ملاحظات<textarea id="payNotes" rows="2"></textarea></label>
+<label class="filebtn">تصوير الإيصال بالجوال<input type="file" accept="image/*" capture="environment" hidden onchange="ocrDocument(this,document.getElementById('payType').value)"></label>
+<label class="filebtn secondary">رفع إيصال من الجهاز<input type="file" accept="image/*,.pdf" hidden onchange="ocrDocument(this,document.getElementById('payType').value)"></label>
+<button id="savePaymentBtn">حفظ الإيصال وتسجيله مصروفًا بالصندوق</button>
+</div>
+<p class="hint">يُحفظ الإيصال بصورته ونصه المقروء، ويُسجل مصروفًا في الصندوق بنوعه وطريقة دفعه ومعتمده ليظهر في الكرت اليومي والتقارير.</p>
+<div id="paymentsList"></div></section>
+</div>
 </main>
 <script>
 const headers={'Authorization':'Bearer '+localStorage.getItem('token'),'Content-Type':'application/json'};
@@ -163,6 +180,15 @@ async function ocrDocument(input,type){const file=input.files[0];if(!file)return
  localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();
  document.querySelector('[data-tab="requests"]').click();$('msg').textContent='حُفظت الصورة مسودة طلب، راجع مبلغها وتفاصيلها قبل الاعتماد';input.value=''}
 window.ocrDocument=ocrDocument;
+$('savePaymentBtn').onclick=async()=>{try{
+ const amount=+$('payAmount').value||0;if(amount<=0)return alert('أدخل مبلغ الإيصال');
+ await api('POST','/api/cash-box',{entry_type:'expense',payment_method:$('payMethod').value,amount,category:$('payType').value,description:$('payTitle').value||$('payType').value,approved_by:$('payApprover').value||undefined,notes:$('payNotes').value});
+ const list=requests();list.unshift({type:$('payType').value,title:$('payTitle').value||$('payType').value,amount,notes:($('payNotes').value||'')+' | معتمد: '+$('payApprover').value,date:new Date().toLocaleString('ar-SA')});
+ localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();renderPayments();
+ $('msg').textContent='حُفظ الإيصال وسُجل مصروفًا بالصندوق';
+}catch(e){$('msg').textContent=e.message}};
+function renderPayments(){const rows=requests().filter(r=>/إيصال|مستلزمات|قطع غيار|محاليل|وقود|صيانة|ضيافة/.test(r.type||''));
+ $('paymentsList').innerHTML=rows.map(r=>`<div class="card"><b>${esc(r.type)}: ${esc(r.title)}</b> | ${money(r.amount)} ريال | ${esc(r.date)}<div class="hint">${esc(r.notes||'')}</div>${r.image?`<img src="${r.image}" style="max-width:100%;border-radius:10px;margin-top:8px">`:''}</div>`).join('')||'<p class="hint">لا إيصالات محفوظة بعد</p>'}
 $('saveRequestBtn').onclick=()=>{const list=requests();list.unshift({type:$('reqType').value,title:$('reqTitle').value||'طلب دون عنوان',amount:$('reqAmount').value,notes:$('reqNotes').value,date:new Date().toLocaleString('ar-SA')});localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();$('msg').textContent='حُفظ الطلب'};
 $('search').addEventListener('input',()=>loadParts().catch(e=>$('msg').textContent=e.message));
 $('addPartBtn').onclick=async()=>{try{await api('POST','/api/parts',{sku:$('sku').value,name:$('name').value,oem_number:$('oem').value,category:$('category').value,unit:$('unit').value,purchase_price:+$('purchasePrice').value||0,sale_price:+$('salePrice').value||0,min_stock:+$('minStock').value||0});$('msg').textContent='تم حفظ الصنف';loadParts()}catch(e){$('msg').textContent=e.message}};
@@ -171,7 +197,7 @@ $('posBtn').onclick=async()=>{try{const received=+$('posReceived').value||0;cons
 $('addSupplierBtn').onclick=async()=>{await api('POST','/api/suppliers',{name:$('supplierName').value,phone:$('supplierPhone').value,notes:$('supplierNotes').value});loadSuppliers()};
 $('addQuoteBtn').onclick=async()=>{await api('POST','/api/supplier-quotes',{supplier_id:$('quoteSupplier').value,item_name:$('quoteItem').value,price:$('quotePrice').value,valid_until:$('quoteValid').value||null});loadSuppliers()};
 $('partsImportBtn').onclick=async()=>{const file=$('partsImportFile').files[0];if(!file)return alert('اختر ملف قائمة الأسعار أولًا');const wb=XLSX.read(await file.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);const d=await api('POST','/api/parts/import',{rows});alert('استورد '+d.imported+' صنفًا وحدث '+d.updated+' وتخطى '+d.skipped);loadParts()};
-(async()=>{try{await loadParts();await loadPending();await loadSuppliers();loadFinance();renderRequests();
+(async()=>{try{await loadParts();await loadPending();await loadSuppliers();loadFinance();renderRequests();renderPayments();
  const m=await api('GET','/api/reports/parts-margin').catch(()=>null);if(m&&m.summary)$('marginBox').textContent='هامش البيع المباشر: '+money(m.summary.pos_margin)+' | هامش قطع الكروت: '+money(m.summary.job_margin)+' | الصافي: '+money(m.summary.total_margin);
 }catch(e){$('msg').textContent=e.message}})();
 </script>
