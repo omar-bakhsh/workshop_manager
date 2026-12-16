@@ -226,6 +226,42 @@
                     </div>
                 </div>
 
+                <!-- مؤشرات تشغيل واعتمادات: إضافة دون حذف أي قسم موجود -->
+                <div id="opsDashboard" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:20px 0;">
+                    <a href="job_orders_list.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsCarsIn">-</div><div>سيارات بالورشة الآن</div></a>
+                    <a href="job_orders_list.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsCarsReady">-</div><div>جاهزة للتسليم</div></a>
+                    <a href="zatca_send.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsZatcaPending">-</div><div>فواتير بانتظار إرسال الهيئة</div></a>
+                    <a href="payroll.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsApprovals">-</div><div>إجراءات موظفين تنتظر اعتمادك</div></a>
+                    <a href="inventory.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsLowStock">-</div><div>أصناف تحت حد التنبيه</div></a>
+                    <a href="daily_card.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsCollected">-</div><div>محصّل اليوم كاش وشبكة وبنك وتابي</div></a>
+                </div>
+                <script>
+                (async function () {
+                    const token = localStorage.getItem('token');
+                    const headers = { 'Authorization': 'Bearer ' + token };
+                    const get = async (url) => { try { const r = await fetch(url, { headers }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+                    const today = new Date().toISOString().slice(0, 10);
+                    const [orders, zatca, actions, parts, card] = await Promise.all([
+                        get('/api/inspections?limit=500'),
+                        get('/api/zatca/send-list'),
+                        get('/api/employee-actions'),
+                        get('/api/parts'),
+                        get('/api/reports/daily-card?date=' + today)
+                    ]);
+                    const rows = (orders && (orders.inspections || orders.data)) || [];
+                    document.getElementById('opsCarsIn').textContent = rows.filter(r => ['pending','in_progress','waiting_parts'].includes(r.car_status)).length;
+                    document.getElementById('opsCarsReady').textContent = rows.filter(r => r.car_status === 'ready').length;
+                    document.getElementById('opsZatcaPending').textContent = ((zatca && zatca.documents) || []).filter(d => d.zatca_status !== 'accepted').length;
+                    const acts = (actions && (actions.actions || actions.data)) || [];
+                    document.getElementById('opsApprovals').textContent = acts.filter(a => a.status === 'draft' || a.status === 'pending').length;
+                    const items = (parts && (parts.parts || parts.data)) || [];
+                    document.getElementById('opsLowStock').textContent = items.filter(i => Number(i.balance || 0) <= Number(i.min_quantity || i.alert_threshold || 0)).length;
+                    const t = (card && card.totals) || {};
+                    const collected = Number(t.paid_cash || 0) + Number(t.paid_card || 0) + Number(t.paid_bank || 0) + Number(t.paid_tabby || 0);
+                    document.getElementById('opsCollected').textContent = collected.toLocaleString('ar-SA') + ' ريال';
+                })();
+                </script>
+
                 <!-- Pending Requests Alert Section -->
                 <div id="pendingRequestsSection" style="display:none; margin-top: 25px; margin-bottom: 25px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; background: #fffbeb; border: 1px solid #fde68a; padding: 12px 18px; border-radius: 12px;">
