@@ -731,7 +731,7 @@
         // <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> الصلاحيات
         if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canViewInspections(currentUser)) {
             alert('عذراً، استعراض سجل الكشوفات متاح فقط لموظفي الكشف والإدارة والكهرباء.');
-            window.location.href = currentUser.role === 'admin' ? 'admin.html' : 'employee.html';
+            window.location.href = currentUser.role === 'admin' ? 'admin.html' : (currentUser.role === 'reception' ? 'reception.html' : 'employee.html');
         }
 
         const canEdit = typeof APP_PERMISSIONS !== 'undefined' ? APP_PERMISSIONS.canEditQuotation(currentUser) : true;
@@ -753,7 +753,7 @@
             if (typeof APP_NAV !== 'undefined' && APP_NAV.goBack) {
                 APP_NAV.goBack();
             } else {
-                window.location.href = currentUser.role === 'admin' ? 'admin.html' : 'employee.html';
+                window.location.href = currentUser.role === 'admin' ? 'admin.html' : (currentUser.role === 'reception' ? 'reception.html' : 'employee.html');
             }
         }
 

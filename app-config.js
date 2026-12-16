@@ -328,6 +328,9 @@
             if (user.role === 'admin') {
                 return 'admin.html';
             }
+            if (user.role === 'reception') {
+                return 'reception.html';
+            }
             if (user.employee_id || user.id) {
                 return `employee.html?id=${user.employee_id || user.id}`;
             }

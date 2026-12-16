@@ -852,7 +852,7 @@
         // <i class="fa-solid fa-shield"></i> الصلاحيات
         if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canViewJobOrders(currentUser)) {
             alert('عذراً، استعراض أوامر العمل متاح فقط لموظفي الإدارة، الكشف، أو الفنيين المعينين.');
-            window.location.href = currentUser.role === 'admin' ? 'admin.html' : 'employee.html';
+            window.location.href = currentUser.role === 'admin' ? 'admin.html' : (currentUser.role === 'reception' ? 'reception.html' : 'employee.html');
         }
 
         const isManagement = typeof APP_PERMISSIONS !== 'undefined' ? APP_PERMISSIONS.canEditJobOrder(currentUser) : (currentUser.role === 'admin');
@@ -882,7 +882,7 @@
             if (typeof APP_NAV !== 'undefined' && APP_NAV.goBack) {
                 APP_NAV.goBack();
             } else {
-                window.location.href = currentUser.role === 'admin' ? 'admin.html' : 'employee.html';
+                window.location.href = currentUser.role === 'admin' ? 'admin.html' : (currentUser.role === 'reception' ? 'reception.html' : 'employee.html');
             }
         }
 
