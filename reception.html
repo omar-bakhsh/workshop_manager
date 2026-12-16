@@ -125,9 +125,9 @@
     async function search() {
       var q = input.value.trim();
       results.innerHTML = '';
-      if (q.length < 2) return;
+      if (q.length < 2) { if (q.length) results.innerHTML = '<a href="#">اكتب حرفين على الأقل للبحث</a>'; return; }
       try {
-        var res = await fetch('/api/inspections?search=' + encodeURIComponent(q));
+        var res = await fetch('/api/inspections?search=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
         var data = await res.json();
         var rows = Array.isArray(data) ? data : (data.inspections || data.data || []);
         if (!rows.length) { results.innerHTML = '<a href="inspector.html">لا نتائج — افتح فحصًا جديدًا</a>'; return; }
@@ -142,6 +142,11 @@
     }
     document.getElementById('searchBtn').addEventListener('click', search);
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
+    var searchTimer = null;
+    input.addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(search, 350);
+    });
     input.focus();
 
     document.addEventListener('keydown', function (e) {
