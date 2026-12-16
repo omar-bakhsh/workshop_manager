@@ -238,7 +238,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments'
+    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes'
 ];
 
 function authorizeRole(req) {
@@ -7712,6 +7712,52 @@ async function ensureAppointmentsTable() {
         status VARCHAR(30) DEFAULT 'booked', created_by VARCHAR(100) NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
 }
+async function ensureSupplierTables() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS suppliers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(191) NOT NULL,
+        phone VARCHAR(30) NULL, notes TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS supplier_quotes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, supplier_id INTEGER NOT NULL,
+        part_id INTEGER NULL, item_name VARCHAR(191) NOT NULL,
+        price DECIMAL(12,2) NOT NULL, valid_until DATE NULL, notes TEXT NULL,
+        created_by VARCHAR(100) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+}
+app.get('/api/suppliers', async (req, res) => {
+    try { await ensureSupplierTables(); res.json({ suppliers: await dbAll(`SELECT * FROM suppliers ORDER BY name`) }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/suppliers', async (req, res) => {
+    try {
+        await ensureSupplierTables();
+        if (!req.body.name) return res.status(400).json({ success: false, message: 'اسم المورد مطلوب' });
+        const r = await dbRun(`INSERT INTO suppliers (name, phone, notes) VALUES (?, ?, ?)`,
+            [req.body.name, req.body.phone || null, req.body.notes || null]);
+        res.json({ success: true, id: r.lastID });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/supplier-quotes', async (req, res) => {
+    try {
+        await ensureSupplierTables();
+        res.json({ quotes: await dbAll(`SELECT q.*, s.name AS supplier_name FROM supplier_quotes q
+            JOIN suppliers s ON s.id = q.supplier_id ORDER BY q.item_name, q.price`) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/supplier-quotes', async (req, res) => {
+    try {
+        await ensureSupplierTables();
+        const b = req.body;
+        if (!b.supplier_id || !b.item_name || !(Number(b.price) >= 0)) {
+            return res.status(400).json({ success: false, message: 'المورد والصنف والسعر مطلوبة' });
+        }
+        const r = await dbRun(`INSERT INTO supplier_quotes
+            (supplier_id, part_id, item_name, price, valid_until, notes, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [b.supplier_id, b.part_id || null, b.item_name, Number(b.price),
+             b.valid_until || null, b.notes || null, cashActor(req)]);
+        res.json({ success: true, id: r.lastID });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 app.get('/api/appointments', async (req, res) => {
     try {
         await ensureAppointmentsTable();

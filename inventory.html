@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مخزون قطع الغيار وبيع POS</title>
+<title>واجهة مندوب القطع والمحاليل</title>
 <script src="public/js/app-config.js?v=20261216b"></script>
 <style>
   :root { --primary:#0f766e; --bg:#f4f6f8; --card:#fff; --text:#14202b; --muted:#63707c; --warn:#b45309; }
@@ -30,7 +30,7 @@
 <body>
 <header>
   <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
-  مخزون قطع الغيار وبيع POS</h1>
+  واجهة مندوب القطع والمحاليل</h1>
   <a href="reception.html">الاستقبال</a>
 </header>
 <main>
@@ -59,6 +59,34 @@
     <p class="hint">الرصيد محسوب من الحركات المعتمدة فقط، ولا تعديل مباشر له. التنبيه عند بلوغ حد التنبيه أو النزول عنه.</p>
   </section>
 
+
+  <section>
+    <h2>المحاليل الدائمة: متابعة وجرد وربح</h2>
+    <p class="hint">أصنافك الدائمة من الصور: بخاخ كربريتر 4TTACK PRO، زيت محرك Mobil Super 5W-30، زيت قير Motorcraft Type M، بخاخ Johnsen's، مزيل صدأ K2 07، زيت قير مازدا ATF-FZ الأصلي، منظف بخاخات ABRO Power Flush. أضف كل واحد كبطاقة صنف بتصنيف محاليل مع سعر الشراء والبيع، ثم تابع هنا الرصيد وقيمة المخزون والربح المتوقع. الصرف مع كرت عمل من حركة صرف لكرت، والبيع دون كرت من نقطة بيع القطع بالأسفل.</p>
+    <table><thead><tr><th>المحلول</th><th>الرصيد</th><th>شراء</th><th>بيع</th><th>ربح الوحدة</th><th>قيمة المخزون شراء</th><th>ربح متوقع</th></tr></thead>
+    <tbody id="fluidsBody"></tbody></table>
+    <div id="fluidsTotals" style="font-weight:800;margin-top:10px;"></div>
+  </section>
+
+  <section>
+    <h2>الموردون وتسعيراتهم</h2>
+    <div class="row">
+      <label>اسم المورد <input id="supplierName" type="text"></label>
+      <label>جوال المورد <input id="supplierPhone" type="tel"></label>
+      <label>ملاحظات <input id="supplierNotes" type="text"></label>
+      <button id="addSupplierBtn" type="button">إضافة مورد</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label>المورد <select id="quoteSupplier"></select></label>
+      <label>الصنف أو المحلول <input id="quoteItem" type="text"></label>
+      <label>سعر التسعيرة <input id="quotePrice" type="number" min="0" step="0.01"></label>
+      <label>صالحة حتى <input id="quoteValid" type="date"></label>
+      <button id="addQuoteBtn" type="button">حفظ تسعيرة</button>
+    </div>
+    <table><thead><tr><th>الصنف</th><th>المورد</th><th>السعر</th><th>صالحة حتى</th></tr></thead>
+    <tbody id="quotesBody"></tbody></table>
+    <p class="hint">التسعيرات مرتبة بالصنف ثم الأرخص أولًا للمقارنة السريعة قبل الشراء.</p>
+  </section>
   <section>
     <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>
     حركة مخزون</h2>
@@ -225,6 +253,48 @@
     } catch (e) { show(e.message); }
   };
   refresh();
+})();
+</script>
+
+<script>
+(async function () {
+  const headers = { 'Authorization': 'Bearer ' + localStorage.getItem('token'), 'Content-Type': 'application/json' };
+  const money = v => Number(v || 0).toLocaleString('ar-SA', { minimumFractionDigits: 2 });
+  async function loadFluids() {
+    const r = await fetch('/api/parts', { headers }); const d = await r.json();
+    const rows = (d.parts || d.data || []).filter(p => /محاليل|زيت|بخاخ|منظف|محلول/.test((p.category || '') + ' ' + (p.name || '')));
+    let stockValue = 0, expectedProfit = 0;
+    document.getElementById('fluidsBody').innerHTML = rows.map(p => {
+      const bal = Number(p.balance || 0), buy = Number(p.purchase_price || 0), sell = Number(p.sale_price || 0);
+      stockValue += bal * buy; expectedProfit += bal * (sell - buy);
+      return `<tr><td>${p.name}</td><td class="${bal <= Number(p.min_stock || 0) ? 'low' : ''}">${bal}</td><td>${money(buy)}</td><td>${money(sell)}</td><td>${money(sell - buy)}</td><td>${money(bal * buy)}</td><td>${money(bal * (sell - buy))}</td></tr>`;
+    }).join('') || '<tr><td colspan="7">لا محاليل مسجلة بعد: أضفها كبطاقات أصناف بتصنيف محاليل</td></tr>';
+    document.getElementById('fluidsTotals').textContent = 'قيمة مخزون المحاليل بسعر الشراء: ' + money(stockValue) + ' ريال | الربح المتوقع عند بيع الرصيد: ' + money(expectedProfit) + ' ريال';
+  }
+  async function loadSuppliers() {
+    const r = await fetch('/api/suppliers', { headers }); const d = await r.json();
+    document.getElementById('quoteSupplier').innerHTML = (d.suppliers || []).map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    const qr = await fetch('/api/supplier-quotes', { headers }); const qd = await qr.json();
+    document.getElementById('quotesBody').innerHTML = (qd.quotes || []).map(q =>
+      `<tr><td>${q.item_name}</td><td>${q.supplier_name}</td><td>${money(q.price)}</td><td>${q.valid_until || '-'}</td></tr>`).join('')
+      || '<tr><td colspan="4">لا تسعيرات بعد</td></tr>';
+  }
+  document.getElementById('addSupplierBtn').onclick = async () => {
+    await fetch('/api/suppliers', { method: 'POST', headers, body: JSON.stringify({
+      name: document.getElementById('supplierName').value,
+      phone: document.getElementById('supplierPhone').value,
+      notes: document.getElementById('supplierNotes').value }) });
+    loadSuppliers();
+  };
+  document.getElementById('addQuoteBtn').onclick = async () => {
+    await fetch('/api/supplier-quotes', { method: 'POST', headers, body: JSON.stringify({
+      supplier_id: document.getElementById('quoteSupplier').value,
+      item_name: document.getElementById('quoteItem').value,
+      price: document.getElementById('quotePrice').value,
+      valid_until: document.getElementById('quoteValid').value || null }) });
+    loadSuppliers();
+  };
+  loadFluids(); loadSuppliers();
 })();
 </script>
 </body>
