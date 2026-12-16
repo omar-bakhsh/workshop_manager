@@ -238,7 +238,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca'
+    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments'
 ];
 
 function authorizeRole(req) {
