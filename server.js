@@ -7592,6 +7592,24 @@ app.get('/api/reports/daily-card', async (req, res) => {
         res.status(500).json({ message: 'خطأ في الكرت اليومي: ' + error.message });
     }
 });
+app.get('/api/appointments', async (req, res) => {
+    try {
+        const rows = await dbAll(`SELECT * FROM appointments ORDER BY appointment_at DESC LIMIT 500`).catch(() => []);
+        res.json({ appointments: rows });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
+app.post('/api/appointments', async (req, res) => {
+    try {
+        const b = req.body || {};
+        if (!b.customer_name || !b.appointment_at) return res.status(400).json({ message: 'اسم العميل ووقت الموعد مطلوبان' });
+        const r = await dbRun(`INSERT INTO appointments
+            (customer_name, customer_phone, car_type, plate_number, appointment_at, service_description, status, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [b.customer_name, b.customer_phone || null, b.car_type || null, b.plate_number || null,
+             b.appointment_at, b.service_description || null, b.status || 'booked', cashActor(req)]);
+        res.json({ success: true, id: r.lastID || r.insertId });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
 // سجل الفواتير حسب التاريخ مع المعاينة
 app.get('/api/reports/invoices', async (req, res) => {
     try {
@@ -7950,6 +7968,229 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                 break;
             }
 
+
+            case 'item_movement': {
+                data = await dbAll(`SELECT sm.id, sm.created_at, p.code, p.name AS part_name, sm.movement_type,
+                    sm.quantity, sm.signed_quantity, sm.unit_cost, sm.unit_price, sm.status,
+                    sm.inspection_id, sm.reference, sm.created_by, sm.approved_by
+                    FROM stock_movements sm LEFT JOIN parts p ON p.id = sm.part_id
+                    WHERE DATE(sm.created_at) BETWEEN ? AND ?
+                      AND (? = '' OR p.name LIKE ? OR p.code LIKE ?)
+                    ORDER BY sm.id DESC LIMIT 1000`,
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']).catch(() => []);
+                summary = { title: 'حركة صنف (توريد - صرف - بيع)', total_count: data.length, columns: [
+                    {key:'created_at',title:'التاريخ'},{key:'code',title:'كود الصنف'},{key:'part_name',title:'الصنف'},
+                    {key:'movement_type',title:'نوع الحركة'},{key:'quantity',title:'الكمية'},{key:'signed_quantity',title:'بإشارة'},
+                    {key:'unit_cost',title:'تكلفة الوحدة'},{key:'unit_price',title:'سعر الوحدة'},{key:'status',title:'الحالة'},
+                    {key:'inspection_id',title:'كرت العمل'},{key:'reference',title:'المرجع'},{key:'created_by',title:'سجلها'},{key:'approved_by',title:'اعتمدها'} ] };
+                break;
+            }
+            case 'appointments': {
+                data = await dbAll(`SELECT id, customer_name, customer_phone, car_type, plate_number,
+                    appointment_at, service_description, status, created_by, created_at
+                    FROM appointments WHERE DATE(appointment_at) BETWEEN ? AND ? ORDER BY appointment_at`,
+                    [fromDate, toDate]).catch(() => []);
+                summary = { title: 'بيان المواعيد', total_count: data.length, columns: [
+                    {key:'appointment_at',title:'الموعد'},{key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},
+                    {key:'car_type',title:'السيارة'},{key:'plate_number',title:'اللوحة'},{key:'service_description',title:'الخدمة'},
+                    {key:'status',title:'الحالة'},{key:'created_by',title:'سجله'} ] };
+                break;
+            }
+            case 'stocktake_form':
+            case 'warehouse_available': {
+                data = await dbAll(`SELECT p.id, p.code, p.name, p.unit, p.purchase_price, p.sale_price,
+                    COALESCE(SUM(CASE WHEN sm.status='approved' THEN sm.signed_quantity ELSE 0 END),0) AS balance,
+                    '' AS counted_quantity, '' AS difference
+                    FROM parts p LEFT JOIN stock_movements sm ON sm.part_id = p.id
+                    GROUP BY p.id ORDER BY p.name`).catch(() => []);
+                summary = { title: type === 'stocktake_form' ? 'استمارة جرد المستودع' : 'المتوفر بالمستودع',
+                    total_count: data.length, columns: [
+                    {key:'code',title:'الكود'},{key:'name',title:'الصنف'},{key:'unit',title:'الوحدة'},
+                    {key:'balance',title:'الرصيد الدفتري'},{key:'counted_quantity',title:'العد الفعلي'},
+                    {key:'difference',title:'الفرق'},{key:'purchase_price',title:'سعر الشراء'},{key:'sale_price',title:'سعر البيع'} ] };
+                break;
+            }
+            case 'technicians_data':
+            case 'customers_employees_data': {
+                if (type === 'technicians_data') {
+                    data = await dbAll(`SELECT e.id, e.name, e.username, e.role, e.specialty, s.name AS section_name,
+                        e.base_salary, e.target_amount, e.is_active FROM employees e
+                        LEFT JOIN sections s ON s.id = e.section_id ORDER BY e.name`).catch(() => []);
+                    summary = { title: 'استطلاع بيانات الفنيين والعمال', total_count: data.length, columns: [
+                        {key:'name',title:'الاسم'},{key:'username',title:'المستخدم'},{key:'role',title:'الدور'},
+                        {key:'specialty',title:'التخصص'},{key:'section_name',title:'القسم'},{key:'base_salary',title:'الراتب الأساسي'},
+                        {key:'target_amount',title:'التارجت'},{key:'is_active',title:'نشط'} ] };
+                } else {
+                    data = await dbAll(`SELECT customer_name, customer_phone, COUNT(id) AS orders,
+                        SUM(final_amount) AS total_billed, MAX(created_at) AS last_visit
+                        FROM inspections WHERE DATE(created_at) BETWEEN ? AND ?
+                        GROUP BY customer_name, customer_phone ORDER BY total_billed DESC`, [fromDate, toDate]).catch(() => []);
+                    summary = { title: 'استطلاع بيانات العملاء والموظفين', total_count: data.length, columns: [
+                        {key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},{key:'orders',title:'عدد الأوامر'},
+                        {key:'total_billed',title:'إجمالي التعاملات'},{key:'last_visit',title:'آخر زيارة'} ] };
+                }
+                break;
+            }
+            case 'quotations': {
+                data = await dbAll(`SELECT id, customer_name, customer_phone, car_type, plate_number,
+                    total_amount, vat_amount, final_amount, status, created_at FROM inspections
+                    WHERE status = 'quotation' AND DATE(created_at) BETWEEN ? AND ? ORDER BY id DESC`,
+                    [fromDate, toDate]).catch(() => []);
+                summary = { title: 'استطلاع التسعيرات', total_count: data.length,
+                    total_amount: +(data.reduce((s,d)=>s+(Number(d.final_amount)||0),0)).toFixed(2), columns: [
+                    {key:'id',title:'رقم التسعيرة'},{key:'created_at',title:'التاريخ'},{key:'customer_name',title:'العميل'},
+                    {key:'customer_phone',title:'الجوال'},{key:'car_type',title:'السيارة'},{key:'plate_number',title:'اللوحة'},
+                    {key:'total_amount',title:'قبل الضريبة'},{key:'vat_amount',title:'الضريبة'},{key:'final_amount',title:'الإجمالي'} ] };
+                break;
+            }
+            case 'employee_income': {
+                data = await dbAll(`SELECT e.id, e.name, e.specialty,
+                    COALESCE(SUM(iit.net_income),0) AS net_income, COUNT(DISTINCT iit.inspection_id) AS invoices
+                    FROM employees e LEFT JOIN inspection_item_technicians iit ON iit.technician_id = e.id
+                    LEFT JOIN inspections i ON i.id = iit.inspection_id
+                        AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                    WHERE (? = '' OR e.name LIKE ? OR CAST(e.id AS CHAR) = ?)
+                    GROUP BY e.id ORDER BY net_income DESC`,
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', extra_filter || '']).catch(() => []);
+                summary = { title: 'استطلاع دخل موظف معين', total_count: data.length,
+                    total_amount: +(data.reduce((s,d)=>s+(Number(d.net_income)||0),0)).toFixed(2), columns: [
+                    {key:'name',title:'الموظف'},{key:'specialty',title:'التخصص'},{key:'invoices',title:'عدد الفواتير'},
+                    {key:'net_income',title:'الدخل دون ضريبة'} ] };
+                break;
+            }
+            case 'targets':
+            case 'targets_by_section': {
+                data = await dbAll(`SELECT e.name, e.specialty, s.name AS section_name, e.target_amount,
+                    COALESCE(SUM(iit.net_income),0) AS achieved
+                    FROM employees e LEFT JOIN sections s ON s.id = e.section_id
+                    LEFT JOIN inspection_item_technicians iit ON iit.technician_id = e.id
+                    LEFT JOIN inspections i ON i.id = iit.inspection_id
+                        AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                    WHERE (? = '' OR s.name LIKE ? OR e.specialty LIKE ?)
+                    GROUP BY e.id ORDER BY achieved DESC`,
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']).catch(() => []);
+                data = data.map(d => ({ ...d, achievement_percent: Number(d.target_amount) > 0
+                    ? Math.round(Number(d.achieved) / Number(d.target_amount) * 10000) / 100 : 0,
+                    remaining_target: Math.max(0, (Number(d.target_amount)||0) - (Number(d.achieved)||0)) }));
+                summary = { title: type === 'targets' ? 'استطلاع التارجت خلال فترة' : 'استطلاع التارجت خلال فترة لقسم معين',
+                    total_count: data.length, columns: [
+                    {key:'name',title:'الموظف'},{key:'section_name',title:'القسم'},{key:'specialty',title:'التخصص'},
+                    {key:'target_amount',title:'التارجت'},{key:'achieved',title:'المحقق دون ضريبة'},
+                    {key:'achievement_percent',title:'نسبة التحقيق %'},{key:'remaining_target',title:'المتبقي'} ] };
+                break;
+            }
+            case 'employee_actions': {
+                data = await dbAll(`SELECT ea.id, ea.created_at, e.name AS employee_name, ea.action_type,
+                    ea.amount, ea.quantity, ea.period, ea.installments, ea.status, ea.created_by, ea.approved_by, ea.note
+                    FROM employee_actions ea LEFT JOIN employees e ON e.id = ea.employee_id
+                    WHERE DATE(ea.created_at) BETWEEN ? AND ?
+                      AND (? = '' OR e.name LIKE ?)
+                    ORDER BY ea.id DESC`, [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']).catch(() => []);
+                summary = { title: 'استطلاع الإجراءات على موظف / موظفين', total_count: data.length, columns: [
+                    {key:'created_at',title:'التاريخ'},{key:'employee_name',title:'الموظف'},{key:'action_type',title:'الإجراء'},
+                    {key:'amount',title:'المبلغ'},{key:'quantity',title:'الكمية/الأيام'},{key:'period',title:'الفترة'},
+                    {key:'installments',title:'الأقساط'},{key:'status',title:'الحالة'},{key:'created_by',title:'سجله'},
+                    {key:'approved_by',title:'اعتمده'},{key:'note',title:'ملاحظة'} ] };
+                break;
+            }
+            case 'repair_description_search': {
+                data = await dbAll(`SELECT i.id, i.invoice_number, i.customer_name, i.car_type, i.plate_number,
+                    it.service_description, it.item_type, it.work_type, it.total, i.created_at
+                    FROM inspection_items it JOIN inspections i ON i.id = it.inspection_id
+                    WHERE DATE(i.created_at) BETWEEN ? AND ?
+                      AND (? = '' OR it.service_description LIKE ?)
+                    ORDER BY i.id DESC LIMIT 1000`,
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']).catch(() => []);
+                summary = { title: 'بحث بواسطة وصف الإصلاح', total_count: data.length, columns: [
+                    {key:'id',title:'كرت العمل'},{key:'invoice_number',title:'الفاتورة'},{key:'customer_name',title:'العميل'},
+                    {key:'car_type',title:'السيارة'},{key:'plate_number',title:'اللوحة'},{key:'service_description',title:'وصف الإصلاح'},
+                    {key:'item_type',title:'التصنيف'},{key:'work_type',title:'القسم'},{key:'total',title:'المبلغ'},{key:'created_at',title:'التاريخ'} ] };
+                break;
+            }
+            case 'employee_attendance': {
+                data = await dbAll(`SELECT a.date, e.name AS employee_name, a.check_in, a.check_out, a.status,
+                    a.delay_minutes, a.overtime_minutes, a.total_hours
+                    FROM attendance a LEFT JOIN employees e ON e.id = a.employee_id
+                    WHERE DATE(COALESCE(a.date, a.check_in)) BETWEEN ? AND ?
+                      AND (? = '' OR e.name LIKE ?)
+                    ORDER BY a.date DESC, e.name`,
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']).catch(() => []);
+                summary = { title: 'استطلاع دخول موظف', total_count: data.length, columns: [
+                    {key:'date',title:'التاريخ'},{key:'employee_name',title:'الموظف'},{key:'check_in',title:'الدخول'},
+                    {key:'check_out',title:'الخروج'},{key:'status',title:'الحالة'},{key:'delay_minutes',title:'التأخير بالدقائق'},
+                    {key:'overtime_minutes',title:'الإضافي بالدقائق'},{key:'total_hours',title:'ساعات العمل'} ] };
+                break;
+            }
+            case 'vat_expenses':
+            case 'vat_external_revenue':
+            case 'vat_pos_sales': {
+                if (type === 'vat_expenses') {
+                    data = await dbAll(`SELECT id, entry_date, description, category, payment_method,
+                        ABS(signed_amount) AS amount_incl_vat,
+                        ROUND(ABS(signed_amount) / 1.15, 2) AS amount_ex_vat,
+                        ROUND(ABS(signed_amount) - ABS(signed_amount) / 1.15, 2) AS vat_amount, created_by, approved_by
+                        FROM cash_box_entries WHERE entry_type IN ('expense','fee_expense')
+                          AND date(COALESCE(entry_date, created_at)) BETWEEN date(?) AND date(?)
+                        ORDER BY id`, [fromDate, toDate]).catch(() => []);
+                } else if (type === 'vat_external_revenue') {
+                    data = await dbAll(`SELECT i.id, i.invoice_number, i.customer_name, it.service_description,
+                        it.total AS amount_ex_vat, ROUND(it.total * 0.15, 2) AS vat_amount,
+                        ROUND(it.total * 1.15, 2) AS amount_incl_vat, i.invoiced_at
+                        FROM inspection_items it JOIN inspections i ON i.id = it.inspection_id
+                        WHERE it.item_type = 'external' AND i.locked_at IS NOT NULL
+                          AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                        ORDER BY i.id`, [fromDate, toDate]).catch(() => []);
+                } else {
+                    data = await dbAll(`SELECT id, invoice_number, customer_name, total_amount AS amount_ex_vat,
+                        vat_amount, final_amount AS amount_incl_vat, paid_amount, invoiced_at
+                        FROM inspections WHERE locked_at IS NOT NULL
+                          AND (invoice_number LIKE 'POS%' OR status = 'pos')
+                          AND DATE(COALESCE(invoiced_at, locked_at)) BETWEEN ? AND ?
+                        ORDER BY id`, [fromDate, toDate]).catch(() => []);
+                }
+                summary = { title: type === 'vat_expenses' ? 'استطلاع القيمة المضافة للمصروفات'
+                    : type === 'vat_external_revenue' ? 'استطلاع القيمة المضافة للإيرادات الخارجية'
+                    : 'استطلاع القيمة المضافة لمبيعات نقاط البيع',
+                    total_count: data.length,
+                    total_amount: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2), columns: [
+                    {key:'entry_date',title:'التاريخ'},{key:'invoiced_at',title:'تاريخ الفاتورة'},
+                    {key:'invoice_number',title:'الفاتورة'},{key:'customer_name',title:'العميل'},
+                    {key:'description',title:'البيان'},{key:'service_description',title:'الخدمة الخارجية'},
+                    {key:'category',title:'التصنيف'},{key:'amount_ex_vat',title:'قبل الضريبة'},
+                    {key:'vat_amount',title:'الضريبة'},{key:'amount_incl_vat',title:'شامل الضريبة'},
+                    {key:'created_by',title:'سجله'},{key:'approved_by',title:'اعتمده'} ] };
+                break;
+            }
+            case 'customer_points': {
+                data = await dbAll(`SELECT customer_name, customer_phone, COUNT(id) AS invoices,
+                    SUM(paid_amount) AS total_paid,
+                    FLOOR(SUM(paid_amount) / 100) AS points_earned
+                    FROM inspections WHERE locked_at IS NOT NULL
+                      AND DATE(COALESCE(invoiced_at, locked_at)) BETWEEN ? AND ?
+                      AND (? = '' OR customer_name LIKE ? OR customer_phone LIKE ?)
+                    GROUP BY customer_name, customer_phone ORDER BY points_earned DESC`,
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']).catch(() => []);
+                summary = { title: 'استطلاع نقاط عميل - عملاء (نقطة لكل 100 ريال مدفوعة)', total_count: data.length,
+                    total_amount: data.reduce((s,d)=>s+(Number(d.points_earned)||0),0), columns: [
+                    {key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},{key:'invoices',title:'الفواتير'},
+                    {key:'total_paid',title:'إجمالي المدفوع'},{key:'points_earned',title:'النقاط المكتسبة'} ] };
+                break;
+            }
+            case 'returns': {
+                data = await dbAll(`SELECT cn.note_number, cn.note_type, cn.original_invoice_number,
+                    i.customer_name, cn.reason, cn.subtotal, cn.vat_amount, cn.total_amount,
+                    cn.created_by, cn.created_at
+                    FROM credit_notes cn LEFT JOIN inspections i ON i.id = cn.inspection_id
+                    WHERE DATE(cn.created_at) BETWEEN ? AND ? ORDER BY cn.id DESC`,
+                    [fromDate, toDate]).catch(() => []);
+                summary = { title: 'استطلاع المرتجعات خلال فترة', total_count: data.length,
+                    total_amount: +(data.filter(d=>d.note_type==='credit').reduce((s,d)=>s+(Number(d.total_amount)||0),0)).toFixed(2), columns: [
+                    {key:'note_number',title:'رقم الإشعار'},{key:'note_type',title:'النوع'},
+                    {key:'original_invoice_number',title:'الفاتورة الأصلية'},{key:'customer_name',title:'العميل'},
+                    {key:'reason',title:'السبب'},{key:'subtotal',title:'قبل الضريبة'},{key:'vat_amount',title:'الضريبة'},
+                    {key:'total_amount',title:'الإجمالي'},{key:'created_by',title:'أصدره'},{key:'created_at',title:'التاريخ'} ] };
+                break;
+            }
             default:
                 return res.status(400).json({ success: false, message: 'نوع التقرير غير محدد' });
         }

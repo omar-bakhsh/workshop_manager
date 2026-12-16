@@ -636,6 +636,10 @@
                     </div>
                 </div>
 
+                <div class="rep-date-field" style="margin-top:12px;">
+                        <label>فلتر إضافي عند الحاجة (اسم موظف / صنف / وصف إصلاح / قسم / عميل):</label>
+                        <input type="text" id="repExtraFilter" placeholder="اتركه فارغًا لعرض الكل">
+                    </div>
                 <div class="rep-actions-bar">
                     <button class="rep-main-btn btn-preview" onclick="fetchAndDisplayReport(false)">
                         <i class="fa-solid fa-magnifying-glass-chart"></i>
@@ -706,6 +710,96 @@
                         <span class="rep-radio-tag">موظفين</span>
                     </label>
 
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="item_movement">
+                        <span class="rep-radio-text">حركة صنف (توريد - صرف - بيع)</span>
+                        <span class="rep-radio-tag">مخزون</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="appointments">
+                        <span class="rep-radio-text">بيان المواعيد</span>
+                        <span class="rep-radio-tag">مواعيد</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="stocktake_form">
+                        <span class="rep-radio-text">استمارة جرد المستودع</span>
+                        <span class="rep-radio-tag">مخزون</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="warehouse_available">
+                        <span class="rep-radio-text">المتوفر بالمستودع</span>
+                        <span class="rep-radio-tag">مخزون</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="technicians_data">
+                        <span class="rep-radio-text">استطلاع بيانات الفنيين والعمال</span>
+                        <span class="rep-radio-tag">موظفين</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="quotations">
+                        <span class="rep-radio-text">استطلاع التسعيرات</span>
+                        <span class="rep-radio-tag">تسعير</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="employee_income">
+                        <span class="rep-radio-text">استطلاع دخل موظف معين</span>
+                        <span class="rep-radio-tag">موظفين</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="targets">
+                        <span class="rep-radio-text">استطلاع التارجت خلال فترة</span>
+                        <span class="rep-radio-tag">تارجت</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="targets_by_section">
+                        <span class="rep-radio-text">استطلاع التارجت خلال فترة لقسم معين</span>
+                        <span class="rep-radio-tag">تارجت</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="employee_actions">
+                        <span class="rep-radio-text">استطلاع الإجراءات على موظف / موظفين</span>
+                        <span class="rep-radio-tag">موظفين</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="customers_employees_data">
+                        <span class="rep-radio-text">استطلاع بيانات العملاء والموظفين</span>
+                        <span class="rep-radio-tag">بيانات</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="repair_description_search">
+                        <span class="rep-radio-text">بحث بواسطة وصف الإصلاح</span>
+                        <span class="rep-radio-tag">بحث</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="employee_attendance">
+                        <span class="rep-radio-text">استطلاع دخول موظف</span>
+                        <span class="rep-radio-tag">حضور</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="vat_expenses">
+                        <span class="rep-radio-text">استطلاع القيمة المضافة للمصروفات</span>
+                        <span class="rep-radio-tag">ضرائب</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="vat_external_revenue">
+                        <span class="rep-radio-text">استطلاع القيمة المضافة للإيرادات الخارجية</span>
+                        <span class="rep-radio-tag">ضرائب</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="vat_pos_sales">
+                        <span class="rep-radio-text">استطلاع القيمة المضافة لمبيعات نقاط البيع</span>
+                        <span class="rep-radio-tag">ضرائب</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="customer_points">
+                        <span class="rep-radio-text">استطلاع نقاط عميل - عملاء</span>
+                        <span class="rep-radio-tag">نقاط</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="returns">
+                        <span class="rep-radio-text">استطلاع المرتجعات خلال فترة</span>
+                        <span class="rep-radio-tag">مرتجعات</span>
+                    </label>
                     <label class="rep-radio-item" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="corporate_accounts">
                         <span class="rep-radio-text"><i class="fa-solid fa-building" style="color:#475569; margin-left:6px;"></i> كشف خاص بالشركات والمؤسسات والعملاء المميزين</span>
@@ -851,7 +945,8 @@
 
             try {
                 Swal.fire({ title: 'جاري تجهيز التقرير واستخراج الإجماليات...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                const res = await fetch(`/api/reports/comprehensive?type=${repType}&start_date=${sDate}&end_date=${eDate}`, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+                const extra = encodeURIComponent(document.getElementById('repExtraFilter')?.value.trim() || '');
+                const res = await fetch(`/api/reports/comprehensive?type=${repType}&start_date=${sDate}&end_date=${eDate}&extra_filter=${extra}`, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
                 const resData = await res.json();
                 Swal.close();
 
