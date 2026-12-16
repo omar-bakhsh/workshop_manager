@@ -7507,6 +7507,103 @@ app.get('/api/cash-box/audit', async (req, res) => {
 // ==========================================
 // 📊 شاشة التقارير الشاملة (COMPREHENSIVE WORKSHOP REPORTS API)
 // ==========================================
+
+// استيراد كرت يومي PDF بعد معاينته وتأكيده في الواجهة
+app.post('/api/reports/daily-card/import', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const date = String(b.date || cashToday()).slice(0, 10);
+        const rows = Array.isArray(b.rows) ? b.rows : [];
+        const expenses = Array.isArray(b.expenses) ? b.expenses : [];
+        if (!rows.length && !expenses.length) return res.status(400).json({ message: 'لا صفوف للاستيراد' });
+        const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+        const actor = cashActor(req);
+        let imported = 0, skipped = 0, expensesImported = 0;
+        const employees = await dbAll(`SELECT id, name, specialty FROM employees WHERE is_active = 1`).catch(() => []);
+        const findTech = name => employees.find(e => String(e.name).trim() === String(name || '').trim())
+            || employees.find(e => String(e.name).includes(String(name || '').trim()) && String(name || '').trim().length > 2);
+        await ensureCashBoxInitialized();
+        for (const row of rows) {
+            const invoiceNumber = String(row.invoice_number || '').trim();
+            const grand = r2(row.grand_total);
+            if (!invoiceNumber || grand <= 0) { skipped++; continue; }
+            const existing = await dbGet(`SELECT id FROM inspections WHERE invoice_number = ?`, [invoiceNumber]);
+            if (existing) { skipped++; continue; }
+            const exVat = r2(grand / 1.15);
+            const vat = r2(grand - exVat);
+            const mech = r2(row.mech), elec = r2(row.electrical), inspAmt = r2(row.inspection);
+            const parts = r2(row.parts), external = r2(row.external), fluids = r2(row.fluids);
+            const known = r2(mech + elec + inspAmt + parts + external + fluids);
+            const other = r2(Math.max(0, exVat - known));
+            const ins = await dbRun(`INSERT INTO inspections
+                (customer_name, car_type, status, car_status, invoice_kind, invoice_number,
+                 total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
+                 invoiced_at, locked_at, closed_by, received_amount, payment_method, zatca_status)
+                VALUES (?, ?, 'invoiced', 'completed', 'job', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'not_sent')`,
+                [row.customer_name || 'عميل مستورد', row.car_type || '', invoiceNumber,
+                 exVat, vat, grand, grand, date + 'T12:00:00', date + 'T12:00:00', actor, grand,
+                 ['cash','card','transfer','tabby'].filter(m => Number(row[m]) > 0).join('+') || 'cash']);
+            const inspId = ins.lastID || ins.insertId;
+            const itemDefs = [
+                ['أجور ميكانيكا', mech, 'labor', 'mechanic', row.worker_mech],
+                ['أجور كهرباء', elec, 'labor', 'electrical', row.worker_elec],
+                ['أجور كشف', inspAmt, 'labor', 'inspection', row.worker_inspection],
+                [row.parts_detail || 'قطع غيار', parts, 'parts', null, null],
+                ['مخارط وخارجي', external, 'external', null, null],
+                ['محاليل', fluids, 'parts', null, null],
+                ['بنود أخرى مستوردة', other, 'other', null, null],
+            ];
+            for (const [desc, amount, type, workType, worker] of itemDefs) {
+                if (amount <= 0) continue;
+                const tech = worker ? findTech(worker) : null;
+                const itemIns = await dbRun(`INSERT INTO inspection_items
+                    (inspection_id, service_description, quantity, price, total, item_type, work_type, technician_id, technician_net_income)
+                    VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)`,
+                    [inspId, desc, amount, amount, type, workType, tech ? tech.id : null, type === 'labor' ? amount : 0]);
+                if (type === 'labor' && tech) {
+                    await dbRun(`INSERT INTO inspection_item_technicians
+                        (inspection_item_id, inspection_id, technician_id, work_type, share_percent, net_income)
+                        VALUES (?, ?, ?, ?, 100, ?)`,
+                        [itemIns.lastID || itemIns.insertId, inspId, tech.id, workType, amount]).catch(() => {});
+                }
+            }
+            const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable' };
+            for (const method of ['cash','card','transfer','tabby']) {
+                const amount = r2(row[method]);
+                if (amount <= 0) continue;
+                const cashEntryId = await insertCashEntry({
+                    entry_type: 'receipt', payment_method: method, signed_amount: amount,
+                    account: methodAccount[method], category: 'إيراد فاتورة مستوردة',
+                    description: `فاتورة مستوردة ${invoiceNumber} — ${row.customer_name || ''}`,
+                    job_order_id: inspId, created_by: actor, approved_by: actor, entry_date: date,
+                    reference_type: 'daily_card_import', reference_id: invoiceNumber,
+                    customer_name: row.customer_name || null,
+                    settlement_status: (method === 'card' || method === 'tabby') ? 'pending' : null,
+                });
+                await dbRun(`INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by)
+                    VALUES (?, ?, ?, ?, ?)`, [inspId, method, amount, cashEntryId, actor]);
+            }
+            imported++;
+        }
+        for (const exp of expenses) {
+            const amount = r2(exp.amount);
+            if (amount <= 0 || !String(exp.description || '').trim()) continue;
+            const method = ['cash','card','transfer','tabby'].includes(exp.method) ? exp.method : 'cash';
+            const account = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable' }[method];
+            await insertCashEntry({
+                entry_type: 'expense', payment_method: method, signed_amount: -amount, account,
+                category: exp.category || 'مصروف يومي مستورد', description: String(exp.description).trim(),
+                created_by: actor, approved_by: exp.approved_by || actor, entry_date: date,
+                reference_type: 'daily_card_import',
+            });
+            expensesImported++;
+        }
+        res.json({ success: true, imported, skipped, expenses_imported: expensesImported,
+            message: `استُوردت ${imported} فاتورة و${expensesImported} مصروف، وتُخطي ${skipped} مكرر أو ناقص` });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في استيراد الكرت اليومي: ' + error.message });
+    }
+});
 // الكرت اليومي القابل للطباعة: فواتير اليوم ومحاليل وقطع ومخارط ودخل كل
 // فني لكل فاتورة وطرق الدفع ورسوم تابي ومصاريف اليوم بمعتمدها والإجماليات.
 app.get('/api/reports/daily-card', async (req, res) => {

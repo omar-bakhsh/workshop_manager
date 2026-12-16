@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>الكرت اليومي</title>
 <script src="public/js/app-config.js?v=20261216b"></script>
+<script src="public/js/import-templates.js?v=20261216"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#d8dee3}
   *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
@@ -45,6 +47,15 @@
   </div>
 </header>
 <main>
+  <div class="card no-print">
+    <h2>استيراد كرت يومي PDF</h2>
+    <p style="color:var(--muted);font-size:14px;">ارفع كرتك اليومي PDF، عاين الصفوف المستخرجة وعدّلها، ثم أكّد الرفع إلى النظام. الفواتير المكررة برقمها تُتخطى تلقائيًا.</p>
+    <input type="file" id="dailyPdf" accept="application/pdf">
+    <button type="button" onclick="parseDailyPdf()" style="padding:10px 18px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;">قراءة ومعاينة PDF</button>
+    <button type="button" onclick="ImportTemplates.download('daily_card')" style="padding:10px 18px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;">تحميل نموذج الاستيراد</button>
+    <button type="button" onclick="ImportTemplates.copyPrompt('daily_card')" style="padding:10px 18px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;">نسخ برومبت الذكاء الاصطناعي</button>
+    <div id="importPreview" style="margin-top:14px;"></div>
+  </div>
   <div class="card">
     <h2>فواتير عملاء اليوم</h2>
     <table>
@@ -150,6 +161,77 @@
       document.getElementById('daySummary').innerHTML = boxes.map(function (b) {
         return '<div class="sumbox"><div class="label">' + b[0] + '</div><div class="value">' + m(b[1]) + ' ريال</div></div>';
       }).join('');
+    };
+
+    var importRows = [];
+    window.parseDailyPdf = async function () {
+      var file = document.getElementById('dailyPdf').files[0];
+      if (!file) { alert('اختر ملف PDF أولًا'); return; }
+      if (!window.pdfjsLib) { alert('تعذر تحميل قارئ PDF، تحقق من الاتصال'); return; }
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      var pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      var lines = [];
+      for (var p = 1; p <= pdf.numPages; p++) {
+        var page = await pdf.getPage(p);
+        var tc = await page.getTextContent();
+        var byY = {};
+        tc.items.forEach(function (it) {
+          var y = Math.round(it.transform[5]);
+          (byY[y] = byY[y] || []).push({ x: it.transform[4], text: it.str });
+        });
+        Object.keys(byY).sort(function (a, b) { return b - a; }).forEach(function (y) {
+          lines.push(byY[y].sort(function (a, b) { return a.x - b.x; }).map(function (i) { return i.text; }).join(' '));
+        });
+      }
+      importRows = [];
+      lines.forEach(function (line) {
+        var nums = (line.match(/\d{1,3}(?:,\d{3})*(?:\.\d+)?/g) || []).map(function (n) { return parseFloat(n.replace(/,/g, '')); });
+        var invMatch = line.match(/\b(5\d{3}|6\d{3})\b/);
+        if (!invMatch || !nums.length) return;
+        var grand = Math.max.apply(null, nums.filter(function (n) { return n !== Number(invMatch[1]); }));
+        if (!grand || grand <= 0) return;
+        var carMatch = line.match(/CX\s*\d+|مازدا\s*\d+|Mazda\s*\d+/i);
+        var customer = line.replace(/[\d.,]+/g, ' ').replace(/CX|مازدا|Mazda|PART|TABBY/gi, ' ')
+          .replace(/\s+/g, ' ').trim();
+        importRows.push({ invoice_number: invMatch[1], customer_name: customer, car_type: carMatch ? carMatch[0] : '',
+          mech: 0, electrical: 0, inspection: 0, parts: 0, external: 0, fluids: 0, parts_detail: '',
+          worker_mech: '', worker_elec: '', cash: grand, card: 0, transfer: 0, tabby: 0, grand_total: grand });
+      });
+      var seen = {};
+      importRows = importRows.filter(function (r) { if (seen[r.invoice_number]) return false; seen[r.invoice_number] = 1; return true; });
+      renderImportPreview();
+    };
+    function renderImportPreview() {
+      var box = document.getElementById('importPreview');
+      if (!importRows.length) { box.innerHTML = '<p>لم تُستخرج فواتير من الملف. جرّب نموذج الاستيراد أو برومبت الذكاء الاصطناعي.</p>'; return; }
+      box.innerHTML = '<p><strong>' + importRows.length + ' فاتورة مستخرجة.</strong> عدّل الأقسام والفنيين وطرق الدفع قبل التأكيد، والمبلغ الناقص عن الإجمالي يُسجل بنودًا أخرى.</p>'
+        + '<div style="overflow-x:auto;"><table style="min-width:1100px;"><thead><tr><th>الفاتورة</th><th>العميل</th><th>السيارة</th>'
+        + '<th>ميكانيكا</th><th>فني ميكانيكا</th><th>كهرباء</th><th>فني كهرباء</th><th>قطع</th><th>مخارط</th><th>محاليل</th>'
+        + '<th>كاش</th><th>شبكة</th><th>بنك</th><th>تابي</th><th>الإجمالي</th></tr></thead><tbody>'
+        + importRows.map(function (r, i) {
+            function inp(field, val, w) { return '<input data-row="' + i + '" data-field="' + field + '" value="' + esc(val) + '" style="width:' + (w || 80) + 'px;padding:6px;border:1px solid #d5dde3;border-radius:6px;">'; }
+            return '<tr><td>' + inp('invoice_number', r.invoice_number, 70) + '</td><td>' + inp('customer_name', r.customer_name, 150)
+              + '</td><td>' + inp('car_type', r.car_type, 70) + '</td><td>' + inp('mech', r.mech) + '</td><td>' + inp('worker_mech', r.worker_mech, 90)
+              + '</td><td>' + inp('electrical', r.electrical) + '</td><td>' + inp('worker_elec', r.worker_elec, 90)
+              + '</td><td>' + inp('parts', r.parts) + '</td><td>' + inp('external', r.external) + '</td><td>' + inp('fluids', r.fluids)
+              + '</td><td>' + inp('cash', r.cash) + '</td><td>' + inp('card', r.card) + '</td><td>' + inp('transfer', r.transfer)
+              + '</td><td>' + inp('tabby', r.tabby) + '</td><td>' + inp('grand_total', r.grand_total) + '</td></tr>';
+          }).join('')
+        + '</tbody></table></div>'
+        + '<button type="button" onclick="confirmDailyImport()" style="padding:11px 22px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;margin-top:12px;">تأكيد رفع الكرت اليومي إلى النظام</button>';
+    }
+    window.confirmDailyImport = async function () {
+      document.querySelectorAll('#importPreview input[data-row]').forEach(function (inp) {
+        var r = importRows[Number(inp.dataset.row)];
+        var numeric = ['mech','electrical','parts','external','fluids','cash','card','transfer','tabby','grand_total'];
+        r[inp.dataset.field] = numeric.includes(inp.dataset.field) ? (parseFloat(inp.value) || 0) : inp.value;
+      });
+      var res = await fetch('/api/reports/daily-card/import', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+        body: JSON.stringify({ date: input.value, rows: importRows, expenses: [] }) });
+      var d = await res.json().catch(function () { return {}; });
+      alert(d.message || 'تعذر الاستيراد');
+      if (res.ok) load();
     };
     load();
   })();
