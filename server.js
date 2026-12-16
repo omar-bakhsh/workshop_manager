@@ -3231,8 +3231,10 @@ async function insertInspectionItem(inspectionId, item) {
         INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total,
             item_type, work_type, technician_id, line_discount, part_id, vat_category, vat_exemption_reason)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [inspectionId, item.category || 'عام', item.service_description, item.quantity || 1,
-        item.price || 0, item.total || 0, cleanItemType(item.item_type), cleanWorkType(item.work_type),
+    `, [inspectionId, item.category || 'عام', item.service_description,
+        Math.max(0, parseFloat(item.quantity) || 1),
+        Math.max(0, parseFloat(item.price) || 0),
+        Math.max(0, (parseFloat(item.quantity) || 1)) * Math.max(0, parseFloat(item.price) || 0), cleanItemType(item.item_type), cleanWorkType(item.work_type),
         item.technician_id || null, parseFloat(item.line_discount) || 0,
         cleanItemType(item.item_type) === 'parts' && item.part_id ? Number(item.part_id) : null,
         cleanVatCategory(item.vat_category), item.vat_exemption_reason || null]);

@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261216b"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
@@ -1261,6 +1262,17 @@
                 </div>
             </div>
 
+            <div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
+                <label style="padding:11px 18px;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">
+                    رفع صورة استمارة وتعبئة تلقائية
+                    <input type="file" id="istimaraFile" accept="image/*" style="display:none;" onchange="ocrIstimara(this)">
+                </label>
+                <label style="padding:11px 18px;border-radius:8px;background:#fff;color:#0f766e;border:1.5px solid #0f766e;font-weight:800;cursor:pointer;">
+                    رفع كشف يدوي وتحويله لبنود
+                    <input type="file" id="manualInspectionFile" accept="image/*" style="display:none;" onchange="ocrManualInspection(this)">
+                </label>
+                <span id="ocrStatus" style="align-self:center;font-weight:700;color:#475569;"></span>
+            </div>
             <!-- Vehicle & Customer Form Grid -->
             <div class="form-grid">
                 <div class="form-group" style="position: relative;">
@@ -2184,6 +2196,59 @@
             return s;
         }
 
+
+        async function ocrText(file) {
+            const status = document.getElementById('ocrStatus');
+            if (!window.Tesseract) { alert('تعذر تحميل قارئ الصور، تحقق من الاتصال'); return ''; }
+            status.textContent = 'جاري قراءة الصورة...';
+            const result = await Tesseract.recognize(file, 'ara+eng');
+            status.textContent = '';
+            return (result.data && result.data.text) || '';
+        }
+        async function ocrIstimara(input) {
+            const file = input.files[0]; if (!file) return;
+            try {
+                const text = await ocrText(file);
+                const vin = (text.match(/\b[A-HJ-NPR-Z0-9]{17}\b/) || [])[0];
+                if (vin) document.getElementById('vin').value = vin;
+                const plate = text.match(/\b(\d{3,4})\s*([A-Z]{3})\b/) || text.match(/\b([A-Z]{3})\s*(\d{3,4})\b/);
+                if (plate) {
+                    const digits = /^\d+$/.test(plate[1]) ? plate[1] : plate[2];
+                    const letters = /^\d+$/.test(plate[1]) ? plate[2] : plate[1];
+                    ['pL1','pL2','pL3'].forEach((id, i) => document.getElementById(id).value = letters[i] || '');
+                    ['pN1','pN2','pN3','pN4'].forEach((id, i) => document.getElementById(id).value = digits[i] || '');
+                }
+                const model = text.match(/CX[-\s]?(90|60|50|30|9|5|3)|مازدا\s*6|Mazda\s*6/i);
+                if (model) document.getElementById('carType').value = model[0].replace(/\s+/g, '-').toUpperCase();
+                const year = text.match(/\b(20[0-3]\d)\b/);
+                if (year) document.getElementById('carModel').value = year[1];
+                const colors = ['رمادي','أبيض','ابيض','أسود','اسود','أزرق','ازرق','أحمر','احمر','فضي','ذهبي','بني','أخضر','اخضر'];
+                const color = colors.find(c => text.includes(c));
+                if (color) document.getElementById('carColor').value = color;
+                const phone = text.match(/\b05\d{8}\b/);
+                if (phone) document.getElementById('custPhone').value = phone[0];
+                alert('عُبئت بيانات الاستمارة المستخرجة. راجع الاسم واللوحة قبل الحفظ، فقراءة الصور قد تخطئ في الحروف العربية.');
+            } catch (e) { alert('تعذرت قراءة الاستمارة: ' + e.message); }
+            input.value = '';
+        }
+        async function ocrManualInspection(input) {
+            const file = input.files[0]; if (!file) return;
+            try {
+                const text = await ocrText(file);
+                const lines = text.split(/\n+/).map(l => l.replace(/[|_~^]/g, ' ').trim())
+                    .filter(l => l.length >= 4 && /[\u0600-\u06FF]/.test(l))
+                    .filter(l => !/تقرير الكشف|موظف استقبال|نوع السيارة|اللوحة|اسم الكشيف|كشف الكهرباء/.test(l));
+                if (!lines.length) { alert('لم تُستخرج بنود واضحة من الكشف اليدوي'); return; }
+                lines.slice(0, 30).forEach(line => {
+                    const tr = addNewRow();
+                    tr.querySelector('.service-input').value = line;
+                    tr.querySelector('.price-input').value = 0;
+                    calculateRow(tr.querySelector('.price-input'));
+                });
+                alert('أُضيف ' + Math.min(lines.length, 30) + ' بندًا من الكشف اليدوي بأسعار صفرية. راجع النصوص ورتّبها وسعّرها قبل الحفظ.');
+            } catch (e) { alert('تعذرت قراءة الكشف اليدوي: ' + e.message); }
+            input.value = '';
+        }
         function addWarrantyNote() {
             const sel = document.getElementById('warrantyTemplate');
             if (!sel.value) { alert('اختر عبارة الضمان أولًا'); return; }
@@ -2210,8 +2275,8 @@
                     <input type="text" class="table-input service-input" placeholder="اكتب للبحث..." oninput="handleServiceInput(this)">
                     <div class="autocomplete-items" style="display:none"></div>
                 </td>
-                <td><input type="number" class="table-input qty-input" value="1" oninput="calculateRow(this)"></td>
-                <td><input type="number" class="table-input price-input" value="0" oninput="calculateRow(this)"></td>
+                <td><input type="number" min="0" class="table-input qty-input" value="1" oninput="calculateRow(this)"></td>
+                <td><input type="number" min="0" class="table-input price-input" value="0" oninput="calculateRow(this)"></td>
                 <td class="col-total row-total">0.00</td>
             `;
             tbody.appendChild(tr);
@@ -2227,6 +2292,11 @@
         }
 
         function handleServiceInput(input) {
+            if (!input.value.trim()) {
+                const row = input.closest('tr');
+                const priceInput = row && row.querySelector('.price-input');
+                if (priceInput) { priceInput.value = 0; calculateRow(priceInput); }
+            }
             const tr = input.closest('tr');
             const currentCat = tr.querySelector('.cat-select').value;
             const val = input.value.toLowerCase().trim();
@@ -2272,8 +2342,12 @@
 
         function calculateRow(el) {
             const tr = el.closest('tr');
-            const qty = parseFloat(tr.querySelector('.qty-input').value) || 0;
-            const price = parseFloat(tr.querySelector('.price-input').value) || 0;
+            const qtyInput = tr.querySelector('.qty-input');
+            const priceInput = tr.querySelector('.price-input');
+            if (parseFloat(qtyInput.value) < 0) qtyInput.value = 0;
+            if (parseFloat(priceInput.value) < 0) priceInput.value = 0;
+            const qty = Math.max(0, parseFloat(qtyInput.value) || 0);
+            const price = Math.max(0, parseFloat(priceInput.value) || 0);
             const total = qty * price;
             tr.querySelector('.row-total').textContent = total.toFixed(2);
             calculateTotals();
