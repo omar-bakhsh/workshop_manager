@@ -6,7 +6,7 @@
     <title>الصندوق والخزينة اليومية - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="public/js/motion.js"></script>
@@ -14,8 +14,7 @@
     <script src="public/js/app-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
-      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
-  <style>
+    <style>
         :root {
             --cb-primary: #0284c7;
             --cb-primary-dark: #0369a1;
@@ -28,7 +27,7 @@
             --cb-danger-light: #fef2f2;
             --cb-warning: #f59e0b;
             --cb-warning-light: #fffbeb;
-            --cb-purple: #1d4ed8;
+            --cb-purple: #8b5cf6;
             --cb-purple-light: #f5f3ff;
             --cb-dark: #0f172a;
             --cb-slate: #334155;
@@ -44,7 +43,7 @@
         body {
             background: var(--cb-bg);
             color: var(--cb-slate);
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            font-family: 'Cairo', sans-serif;
             margin: 0;
             padding-bottom: 50px;
             -webkit-font-smoothing: antialiased;
@@ -81,22 +80,22 @@
             width: 52px;
             height: 52px;
             border-radius: 14px;
-            background: #1d4ed8;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
             color: white;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 24px;
-            box-shadow: none;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
             flex-shrink: 0;
         }
 
         .cb-hero-left h1 {
             font-size: 20px;
-            font-weight: 600;
+            font-weight: 900;
             margin: 0;
             color: var(--cb-dark);
-            letter-spacing: 0;
+            letter-spacing: -0.3px;
         }
 
         .cb-hero-left p {
@@ -119,18 +118,18 @@
             border-radius: 10px;
             padding: 10px 18px;
             font-size: 13.5px;
-            font-weight: 600;
+            font-weight: 800;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
             white-space: nowrap;
         }
 
         .cb-btn:hover {
-            
+            transform: translateY(-2px);
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
         }
 
@@ -139,30 +138,30 @@
         }
 
         .cb-btn-success {
-            background: #16a34a;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
         }
         .cb-btn-success:hover {
-            box-shadow: none;
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4);
         }
 
         .cb-btn-danger {
-            background: #dc2626;
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
         }
         .cb-btn-danger:hover {
-            box-shadow: none;
+            box-shadow: 0 6px 18px rgba(239, 68, 68, 0.4);
         }
 
         .cb-btn-primary {
-            background: #1d4ed8;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
         }
         .cb-btn-primary:hover {
-            box-shadow: none;
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.4);
         }
 
         .cb-btn-secondary {
@@ -204,11 +203,11 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.25s ease;
         }
 
         .cb-metric-card:hover {
-            
+            transform: translateY(-3px);
             box-shadow: var(--cb-shadow-hover);
         }
 
@@ -221,7 +220,7 @@
 
         .cb-metric-lbl {
             font-size: 12.5px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--cb-muted);
         }
 
@@ -237,16 +236,16 @@
 
         .cb-metric-val {
             font-size: 22px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--cb-dark);
             direction: ltr;
             text-align: right;
-            letter-spacing: 0;
+            letter-spacing: -0.5px;
         }
 
         .cb-metric-val small {
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--cb-muted);
             margin-right: 4px;
         }
@@ -297,17 +296,17 @@
             border-radius: 9px;
             padding: 8px 12px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--cb-dark);
             background: #ffffff;
             outline: none;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            transition: all 0.2s;
+            font-family: 'Cairo', sans-serif;
         }
 
         .cb-input:focus {
             border-color: var(--cb-primary);
-            box-shadow: none;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
 
         .cb-quick-presets {
@@ -322,10 +321,10 @@
             border-radius: 20px;
             padding: 5px 12px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--cb-slate);
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .cb-preset-btn:hover, .cb-preset-btn.active {
@@ -356,7 +355,7 @@
             border-bottom: 2px solid var(--cb-border);
             border-left: 1px solid #edf2f7;
             padding: 12px 10px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--cb-dark);
             white-space: nowrap;
         }
@@ -365,7 +364,7 @@
             padding: 11px 10px;
             border-bottom: 1px solid #f1f5f9;
             border-left: 1px solid #f8fafc;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--cb-slate);
             transition: background 0.15s;
         }
@@ -382,7 +381,7 @@
             padding: 4px 10px;
             border-radius: 20px;
             font-size: 11.5px;
-            font-weight: 600;
+            font-weight: 800;
         }
 
         .badge-receipt { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
@@ -396,13 +395,13 @@
             padding: 3px 8px;
             border-radius: 6px;
             font-size: 11.5px;
-            font-weight: 600;
+            font-weight: 800;
             background: #f1f5f9;
             color: var(--cb-slate);
         }
 
-        .val-plus { color: #16a34a; font-weight: 600; }
-        .val-minus { color: #dc2626; font-weight: 600; }
+        .val-plus { color: #16a34a; font-weight: 900; }
+        .val-minus { color: #dc2626; font-weight: 900; }
 
         /* Action buttons in row */
         .cb-row-btn {
@@ -416,7 +415,7 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .cb-row-btn:hover {
@@ -458,7 +457,7 @@
 
         .cb-total-box span {
             font-size: 11.5px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--cb-muted);
             display: block;
             margin-bottom: 2px;
@@ -466,7 +465,7 @@
 
         .cb-total-box b {
             font-size: 16px;
-            font-weight: 600;
+            font-weight: 900;
         }
 
         /* --- Modal Styling --- */
@@ -479,6 +478,7 @@
             height: 100%;
             z-index: 9999;
             background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(6px);
             align-items: center;
             justify-content: center;
             direction: rtl;
@@ -518,7 +518,7 @@
         .cb-modal-header h3 {
             margin: 0;
             font-size: 18px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--cb-dark);
             display: flex;
             align-items: center;
@@ -534,7 +534,7 @@
             font-size: 16px;
             cursor: pointer;
             color: var(--cb-muted);
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .cb-close-btn:hover {
@@ -549,7 +549,7 @@
         .form-group label {
             display: block;
             font-size: 12.5px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--cb-slate);
             margin-bottom: 6px;
         }
@@ -560,18 +560,18 @@
             border-radius: 9px;
             padding: 9px 12px;
             font-size: 13.5px;
-            font-weight: 600;
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            font-weight: 700;
+            font-family: 'Cairo', sans-serif;
             outline: none;
             box-sizing: border-box;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
             background: #fafafa;
         }
 
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
             background: #ffffff;
             border-color: var(--cb-primary);
-            box-shadow: none;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
 
         /* --- Print Sheet --- */
@@ -586,7 +586,7 @@
                 background: #fff;
                 padding: 15px;
                 color: #000;
-                font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+                font-family: 'Cairo', sans-serif;
             }
             .no-print { display: none !important; }
         }
@@ -618,6 +618,18 @@
                 <button class="cb-btn cb-btn-primary" onclick="openBankTransferModal()">
                     <i class="fa-solid fa-building-columns"></i> إيداع بنكي من الكاش
                 </button>
+                <button class="cb-btn cb-btn-secondary" onclick="openSettleModal()">
+                    <i class="fa-solid fa-handshake"></i> تسوية شبكة / تابي
+                </button>
+                <button class="cb-btn cb-btn-secondary" onclick="openDailyCloseModal()">
+                    <i class="fa-solid fa-lock"></i> إغلاق يومي
+                </button>
+                <button class="cb-btn cb-btn-secondary" onclick="showTabbyReport()">
+                    <i class="fa-solid fa-file-invoice"></i> تقرير عملاء تابي
+                </button>
+                <button class="cb-btn cb-btn-secondary" data-admin-only onclick="openOpeningModal()">
+                    <i class="fa-solid fa-scale-balanced"></i> رصيد افتتاحي
+                </button>
             </div>
         </div>
 
@@ -633,15 +645,15 @@
 
             <div class="cb-metric-card card-pos">
                 <div class="cb-metric-top">
-                    <span class="cb-metric-lbl">مقبوضات الشبكة (مدى/POS)</span>
+                    <span class="cb-metric-lbl">بنك — شبكة قيد التسوية</span>
                     <div class="cb-metric-icon"><i class="fa-solid fa-credit-card"></i></div>
                 </div>
-                <div class="cb-metric-val" id="dispCardPos" style="color:#1d4ed8;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispCardPos" style="color:#8b5cf6;">0.00 <small>﷼</small></div>
             </div>
 
             <div class="cb-metric-card bank">
                 <div class="cb-metric-top">
-                    <span class="cb-metric-lbl">رصيد الحساب البنكي</span>
+                    <span class="cb-metric-lbl">بنك — محصّل</span>
                     <div class="cb-metric-icon"><i class="fa-solid fa-building-columns"></i></div>
                 </div>
                 <div class="cb-metric-val" id="dispBankBalance" style="color:#0284c7;">0.00 <small>﷼</small></div>
@@ -649,10 +661,11 @@
 
             <div class="cb-metric-card total">
                 <div class="cb-metric-top">
-                    <span class="cb-metric-lbl">إجمالي الرصيد الحالي</span>
-                    <div class="cb-metric-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                    <span class="cb-metric-lbl">ذمم (تابي + آجل عملاء)</span>
+                    <div class="cb-metric-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
                 </div>
-                <div class="cb-metric-val" id="dispCurrentBalance" style="color:#d97706;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispReceivables" style="color:#d97706;">0.00 <small>﷼</small></div>
+                <div style="font-size:11px; font-weight:700; color:var(--cb-muted);">تابي قيد التسوية: <span id="dispTabby">0.00</span> ﷼</div>
             </div>
 
             <div class="cb-metric-card opening">
@@ -669,12 +682,12 @@
             <div class="cb-filters-row">
                 <div class="cb-filter-group">
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-size:12px; font-weight: 600; color:var(--cb-muted);">من:</span>
+                        <span style="font-size:12px; font-weight:800; color:var(--cb-muted);">من:</span>
                         <input type="date" id="cbStartDate" class="cb-input">
                     </div>
 
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-size:12px; font-weight: 600; color:var(--cb-muted);">إلى:</span>
+                        <span style="font-size:12px; font-weight:800; color:var(--cb-muted);">إلى:</span>
                         <input type="date" id="cbEndDate" class="cb-input">
                     </div>
 
@@ -689,13 +702,19 @@
                         <option value="cash">نقدي / كاش (101)</option>
                         <option value="card">شبكة / مدى (102)</option>
                         <option value="bank">تحويل بنكي</option>
+                        <option value="tabby">تابي</option>
+                        <option value="credit">آجل عميل</option>
                     </select>
 
                     <select id="cbEntryType" class="cb-input">
                         <option value="all">كافة أنواع القيود</option>
                         <option value="receipt">مقبوضات (سند قبض +)</option>
                         <option value="expense">مصروفات (سند صرف -)</option>
-                        <option value="bank_deposit">إيداعات بنكية</option>
+                        <option value="advance">سحبيات موظفين</option>
+                        <option value="transfer">تحويلات كاش/بنك</option>
+                        <option value="settlement">تسويات شبكة/تابي</option>
+                        <option value="opening">أرصدة افتتاحية</option>
+                        <option value="reversal">قيود عكسية</option>
                     </select>
 
                     <button class="cb-btn cb-btn-primary" onclick="loadCashBoxData()">
@@ -705,7 +724,7 @@
 
                 <div class="cb-filter-group">
                     <input type="text" id="cbSearchInput" class="cb-input" placeholder="بحث سريع بالبيان، رقم القيد، كرت العمل..." onkeyup="filterLocalTable()" style="width:230px;">
-                    <span style="font-size:12.5px; font-weight: 600; color:var(--cb-muted); background:#f1f5f9; padding:6px 12px; border-radius:20px;">
+                    <span style="font-size:12.5px; font-weight:800; color:var(--cb-muted); background:#f1f5f9; padding:6px 12px; border-radius:20px;">
                         العمليات: <b id="dispOpsCount" style="color:var(--cb-primary);">0</b>
                     </span>
                 </div>
@@ -722,7 +741,7 @@
                         <th style="width: 85px;">طريقة الدفع</th>
                         <th>البيان والتفاصيل</th>
                         <th style="width: 105px;">كرت العمل</th>
-                        <th style="width: 110px;">الرصيد قبل</th>
+                        <th style="width: 110px;">الحساب</th>
                         <th style="width: 105px;">المبلغ (+)</th>
                         <th style="width: 105px;">المبلغ (-)</th>
                         <th style="width: 85px;">الوقت</th>
@@ -785,6 +804,8 @@
                         <option value="cash">نقدي / كاش (101)</option>
                         <option value="card">شبكة / مدى (102)</option>
                         <option value="bank">تحويل بنكي</option>
+                        <option value="tabby">تابي (ذمة قيد التسوية)</option>
+                        <option value="credit">آجل على العميل (ذمة)</option>
                     </select>
                 </div>
 
@@ -880,7 +901,7 @@
                 <div>الكاش بالدرج: <b id="prCashDrawer">0.00 ﷼</b></div>
                 <div>الشبكة: <b id="prCardPos">0.00 ﷼</b></div>
                 <div>الحساب البنكي: <b id="prBankBalance">0.00 ﷼</b></div>
-                <div>إجمالي الرصيد: <b id="prCurrentBalance">0.00 ﷼</b></div>
+                <div>الذمم (تابي+آجل): <b id="prCurrentBalance">0.00 ﷼</b></div>
             </div>
 
             <table style="width:100%; border-collapse:collapse; text-align:center; font-size:11.5px; border:1px solid #000;">
@@ -899,7 +920,7 @@
                 <tbody id="prTableTbody"></tbody>
             </table>
 
-            <div style="margin-top:30px; display:flex; justify-content:space-between; text-align:center; font-size:12px; font-weight: 600;">
+            <div style="margin-top:30px; display:flex; justify-content:space-between; text-align:center; font-size:12px; font-weight:800;">
                 <div>توقيع أمين الصندوق: ...........................</div>
                 <div>توقيع المحاسب المسؤول: ...........................</div>
                 <div>اعتماد الإدارة والختم: ...........................</div>
@@ -917,6 +938,9 @@
         if (!currentUser || !currentUser.role) window.location.href = 'login.html';
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (currentUser.role !== 'admin') {
+                document.querySelectorAll('[data-admin-only]').forEach(el => el.remove());
+            }
             const today = new Date().toISOString().slice(0, 10);
             const firstDay = today.slice(0, 7) + '-01';
             document.getElementById('cbStartDate').value = firstDay;
@@ -971,7 +995,8 @@
         function renderSummary(s) {
             if (!s) return;
             document.getElementById('dispOpeningBalance').innerHTML = (s.opening_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
-            document.getElementById('dispCurrentBalance').innerHTML = (s.total_current_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispReceivables').innerHTML = (s.receivables_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispTabby').textContent = (s.tabby_receivable_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2});
             document.getElementById('dispCashDrawer').innerHTML = (s.total_cash_drawer || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
             document.getElementById('dispCardPos').innerHTML = (s.total_card_pos || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
             document.getElementById('dispBankBalance').innerHTML = (s.total_bank_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
@@ -991,21 +1016,17 @@
             }
 
             tbody.innerHTML = list.map(e => {
-                const isReceipt = e.entry_type === 'receipt';
-                const isExpense = e.entry_type === 'expense';
-                const isDeposit = e.entry_type === 'bank_deposit';
-
-                let typeBadge = '';
-                if (isReceipt) typeBadge = '<span class="badge-type badge-receipt"><i class="fa-solid fa-circle-plus"></i> قبض</span>';
-                else if (isExpense) typeBadge = '<span class="badge-type badge-expense"><i class="fa-solid fa-circle-minus"></i> صرف</span>';
-                else typeBadge = '<span class="badge-type badge-deposit"><i class="fa-solid fa-building-columns"></i> إيداع</span>';
-
-                let pmBadge = '<span class="badge-pm"><i class="fa-solid fa-money-bill-wave"></i> نقدي / كاش</span>';
-                if (e.payment_method === 'card') pmBadge = '<span class="badge-pm" style="background:#f5f3ff; color:#7c3aed;"><i class="fa-solid fa-credit-card"></i> شبكة / مدى</span>';
-                else if (e.payment_method === 'bank') pmBadge = '<span class="badge-pm" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-building-columns"></i> تحويل بنكي</span>';
-
-                const amtPlus = isReceipt ? Number(e.amount).toFixed(2) : '0.00';
-                const amtMinus = (isExpense || isDeposit) ? Number(e.amount).toFixed(2) : '0.00';
+                const typeLabels = { receipt: 'قبض', expense: 'صرف', advance: 'سحبية', salary: 'راتب',
+                    transfer: 'تحويل', settlement: 'تسوية', fee_expense: 'رسوم', opening: 'افتتاحي',
+                    opening_adjustment: 'تعديل افتتاحي', reversal: 'عكس', cash_difference: 'فرق عدّ' };
+                const isPlus = Number(e.signed_amount != null ? e.signed_amount : e.amount) >= 0;
+                const typeBadge = `<span class="badge-type ${isPlus ? 'badge-receipt' : 'badge-expense'}">${typeLabels[e.entry_type] || e.entry_type}</span>`;
+                const pmLabels = { cash: 'نقدي / كاش', card: 'شبكة / مدى', bank: 'تحويل بنكي', tabby: 'تابي', credit: 'آجل' };
+                const pmBadge = `<span class="badge-pm">${pmLabels[e.payment_method] || e.payment_method || ''}</span>`;
+                const accountLabels = { cash: 'كاش', card_pending: 'شبكة قيد التسوية', bank: 'بنك محصّل',
+                    tabby_receivable: 'ذمة تابي', customer_receivable: 'ذمة عميل', expense: 'مصروف رسوم' };
+                const amtPlus = isPlus ? Number(e.amount).toFixed(2) : '0.00';
+                const amtMinus = !isPlus ? Number(e.amount).toFixed(2) : '0.00';
 
                 const dateStr = e.entry_date || (e.created_at ? e.created_at.slice(0, 10) : '---');
                 const timeStr = e.entry_time || '---';
@@ -1017,16 +1038,17 @@
                         <td>${pmBadge}</td>
                         <td style="text-align:right; font-weight:800; color:var(--cb-dark);">${e.description}</td>
                         <td>${e.job_order_id ? `<span style="color:#0284c7; font-weight:900; background:#e0f2fe; padding:3px 8px; border-radius:6px;">#${e.job_order_id}</span>` : '<span style="color:#cbd5e1;">---</span>'}</td>
-                        <td style="color:#64748b; direction:ltr;">${Number(e.balance_before || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-                        <td class="${isReceipt ? 'val-plus' : ''}">${isReceipt ? '+' + amtPlus : '0.00'}</td>
-                        <td class="${(isExpense || isDeposit) ? 'val-minus' : ''}">${(isExpense || isDeposit) ? '-' + amtMinus : '0.00'}</td>
+                        <td style="color:#475569; font-weight:700;">${accountLabels[e.account] || e.account || '---'}${e.reference_id ? `<br><small style="color:#94a3b8;">${e.reference_id}</small>` : ''}</td>
+                        <td class="${isPlus ? 'val-plus' : ''}">${isPlus ? '+' + amtPlus : '0.00'}</td>
+                        <td class="${!isPlus ? 'val-minus' : ''}">${!isPlus ? '-' + amtMinus : '0.00'}</td>
                         <td style="font-size:11.5px; direction:ltr; color:#64748b;">${timeStr}</td>
                         <td style="font-size:12px; color:#475569;">${dateStr}</td>
                         <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700;">${e.created_by || 'admin'}</span></td>
                         <td>
-                            <button onclick="deleteEntry(${e.id})" class="cb-row-btn" title="حذف القيد">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
+                            ${e.reversed_by_id ? '<span style="font-size:11px; color:#94a3b8; font-weight:800;">معكوس</span>'
+                              : `<button onclick="reverseEntry(${e.id})" class="cb-row-btn" title="عكس القيد (لا حذف)">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>`}
                         </td>
                     </tr>
                 `;
@@ -1136,31 +1158,121 @@
             }
         }
 
-        async function deleteEntry(id) {
-            const confirm = await Swal.fire({
-                title: 'تأكيد الحذف',
-                text: `هل تريد بالتأكيد حذف القيد رقم #${id} من سجل الصندوق؟`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'نعم، احذف',
-                cancelButtonText: 'إلغاء',
-                confirmButtonColor: '#dc2626'
+        async function reverseEntry(id) {
+            const { value: reason } = await Swal.fire({
+                title: 'عكس القيد #' + id,
+                text: 'لا حذف في الصندوق؛ يُسجل قيد عكسي مرتبط بالأصل. اكتب سبب العكس:',
+                input: 'text', showCancelButton: true,
+                confirmButtonText: 'تأكيد العكس', cancelButtonText: 'إلغاء',
+                inputValidator: v => !v || !v.trim() ? 'السبب مطلوب' : undefined
             });
+            if (!reason) return;
+            try {
+                const res = await fetch(`/api/cash-box/${id}/reverse`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+                const resData = await res.json();
+                if (resData.success) {
+                    Swal.fire({ icon: 'success', title: 'تم العكس', text: resData.message, timer: 1500, showConfirmButton: false });
+                    loadCashBoxData();
+                } else Swal.fire('خطأ', resData.message, 'error');
+            } catch (err) { Swal.fire('خطأ', 'تعذر عكس القيد', 'error'); }
+        }
 
-            if (confirm.isConfirmed) {
-                try {
-                    const res = await fetch(`/api/cash-box/${id}`, { method: 'DELETE' });
-                    const resData = await res.json();
-                    if (resData.success) {
-                        Swal.fire({ icon: 'success', title: 'تم الحذف', text: resData.message, timer: 1200, showConfirmButton: false });
-                        loadCashBoxData();
-                    } else {
-                        Swal.fire('خطأ', resData.message, 'error');
-                    }
-                } catch (err) {
-                    Swal.fire('خطأ', 'تعذر حذف القيد', 'error');
-                }
-            }
+        async function openOpeningModal() {
+            const { value: form } = await Swal.fire({
+                title: 'رصيد افتتاحي لكل حساب (admin)',
+                html: `<select id="opAccount" class="swal2-input">
+                           <option value="cash">كاش</option><option value="bank">بنك محصّل</option>
+                           <option value="card_pending">شبكة قيد التسوية</option>
+                           <option value="tabby_receivable">ذمة تابي</option>
+                           <option value="customer_receivable">ذمم عملاء</option></select>
+                       <input id="opAmount" type="number" step="0.01" class="swal2-input" placeholder="المبلغ">
+                       <input id="opReason" type="text" class="swal2-input" placeholder="سبب التعديل (إلزامي عند التعديل)">`,
+                showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء',
+                preConfirm: () => ({
+                    account: document.getElementById('opAccount').value,
+                    amount: Number(document.getElementById('opAmount').value),
+                    reason: document.getElementById('opReason').value
+                })
+            });
+            if (!form) return;
+            const res = await fetch('/api/cash-box/opening', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
+            });
+            const d = await res.json();
+            Swal.fire(d.success ? 'تم' : 'خطأ', d.message, d.success ? 'success' : 'error');
+            if (d.success) loadCashBoxData();
+        }
+
+        async function openSettleModal() {
+            const { value: form } = await Swal.fire({
+                title: 'تسوية شبكة / تابي',
+                html: `<select id="stSource" class="swal2-input">
+                           <option value="card_pending">شبكة قيد التسوية</option>
+                           <option value="tabby_receivable">ذمة تابي</option></select>
+                       <input id="stGross" type="number" step="0.01" class="swal2-input" placeholder="الإجمالي">
+                       <input id="stNet" type="number" step="0.01" class="swal2-input" placeholder="الصافي النازل في البنك">
+                       <input id="stRef" type="text" class="swal2-input" placeholder="مرجع التسوية">`,
+                showCancelButton: true, confirmButtonText: 'تسوية', cancelButtonText: 'إلغاء',
+                preConfirm: () => ({
+                    source: document.getElementById('stSource').value,
+                    gross_amount: Number(document.getElementById('stGross').value),
+                    net_amount: Number(document.getElementById('stNet').value),
+                    reference_id: document.getElementById('stRef').value
+                })
+            });
+            if (!form) return;
+            const res = await fetch('/api/cash-box/settle', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
+            });
+            const d = await res.json();
+            Swal.fire(d.success ? 'تمت التسوية' : 'خطأ', d.message, d.success ? 'success' : 'error');
+            if (d.success) loadCashBoxData();
+        }
+
+        async function openDailyCloseModal() {
+            const today = new Date().toISOString().slice(0, 10);
+            const { value: form } = await Swal.fire({
+                title: 'إغلاق يومي — عدّ الكاش',
+                html: `<input id="dcDate" type="date" class="swal2-input" value="${today}">
+                       <input id="dcCounted" type="number" step="0.01" class="swal2-input" placeholder="العدّ الفعلي في الدرج">
+                       <input id="dcNote" type="text" class="swal2-input" placeholder="ملاحظة">`,
+                showCancelButton: true, confirmButtonText: 'إقفال اليوم', cancelButtonText: 'إلغاء',
+                preConfirm: () => ({
+                    close_date: document.getElementById('dcDate').value,
+                    counted_cash: Number(document.getElementById('dcCounted').value),
+                    note: document.getElementById('dcNote').value
+                })
+            });
+            if (!form) return;
+            const res = await fetch('/api/cash-box/daily-close', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
+            });
+            const d = await res.json();
+            Swal.fire(d.success ? 'أُقفل اليوم' : 'خطأ',
+                d.success ? `دفتري ${d.book_cash} — فعلي ${d.counted_cash} — فرق ${d.difference}` : d.message,
+                d.success ? (d.difference === 0 ? 'success' : 'warning') : 'error');
+            if (d.success) loadCashBoxData();
+        }
+
+        async function showTabbyReport() {
+            const res = await fetch('/api/cash-box/tabby-report');
+            const d = await res.json();
+            if (!d.success) return Swal.fire('خطأ', d.message, 'error');
+            const statusLabels = { pending: 'قيد التسوية', settled: 'سُوّيت', returned: 'مرتجعة' };
+            const rows = (d.entries || []).map(e =>
+                `<tr><td>${e.customer_name || '-'}</td><td>${e.reference_id || '-'}</td><td>${Number(e.amount).toFixed(2)}</td>
+                 <td>${statusLabels[e.settlement_status] || e.settlement_status}</td>
+                 <td>${(e.expected_settlement_date || '-').slice(0, 10)}</td><td>${(e.settled_at || '-').slice(0, 10)}</td></tr>`).join('');
+            Swal.fire({
+                title: 'عملاء تابي — ذمم قيد التسوية',
+                html: `<table style="width:100%; font-size:13px;"><thead><tr><th>العميل</th><th>الفاتورة</th><th>المبلغ</th><th>الحالة</th><th>متوقع</th><th>فعلي</th></tr></thead>
+                       <tbody>${rows || '<tr><td colspan="6">لا فواتير تابي</td></tr>'}</tbody></table>
+                       <p>قيد التسوية: ${d.totals.pending} ﷼ — سُوّيت: ${d.totals.settled} ﷼ — مرتجعة: ${d.totals.returned} ﷼</p>`,
+                width: 720
+            });
         }
 
         function exportToExcel() {
@@ -1199,7 +1311,7 @@
             document.getElementById('prCashDrawer').textContent = document.getElementById('dispCashDrawer').textContent;
             document.getElementById('prCardPos').textContent = document.getElementById('dispCardPos').textContent;
             document.getElementById('prBankBalance').textContent = document.getElementById('dispBankBalance').textContent;
-            document.getElementById('prCurrentBalance').textContent = document.getElementById('dispCurrentBalance').textContent;
+            document.getElementById('prCurrentBalance').textContent = document.getElementById('dispReceivables').textContent;
 
             const tbody = document.getElementById('prTableTbody');
             tbody.innerHTML = rawEntries.map(e => `

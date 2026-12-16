@@ -7,13 +7,12 @@
     <title>إدارة الخدمات والأسعار - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <script src="public/js/app-config.js"></script>
-      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
-  <style>
+    <style>
         :root {
-            --primary: #1d4ed8;
-            --primary-hover: #1d4ed8;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
             --success: #10b981;
             --danger: #ef4444;
             --warning: #f59e0b;
@@ -28,12 +27,14 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            font-family: 'Cairo', sans-serif;
         }
 
         body {
             background-color: var(--bg-gray);
-            background: transparent;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+                radial-gradient(at 50% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
             color: var(--text-dark);
             line-height: 1.6;
             min-height: 100vh;
@@ -48,6 +49,8 @@
         /* Premium Header */
         .header-glass {
             background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.3);
             padding: 30px;
             border-radius: 24px;
@@ -67,23 +70,24 @@
         .header-icon {
             width: 64px;
             height: 64px;
-            background: var(--u-accent, #1d4ed8);
+            background: linear-gradient(135deg, var(--primary), #818cf8);
             border-radius: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 32px;
             color: white;
-            box-shadow: none;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
         }
 
         .header-text h1 {
             font-size: 26px;
-            font-weight: 600;
+            font-weight: 800;
             margin-bottom: 4px;
-            background: transparent; color: var(--u-text-primary, #171717);
-            color: #171717;
-}
+            background: linear-gradient(135deg, var(--text-dark), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
 
         .header-text p {
             color: var(--text-gray);
@@ -121,13 +125,13 @@
             border: 1.5px solid var(--border-color);
             border-radius: 12px;
             outline: none;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.3s;
             font-size: 15px;
         }
 
         .search-wrapper input:focus {
             border-color: var(--primary);
-            box-shadow: none;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
         }
 
         .search-icon {
@@ -145,7 +149,7 @@
             outline: none;
             min-width: 180px;
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.3s;
         }
 
         .filter-select:focus {
@@ -157,9 +161,9 @@
             padding: 12px 24px;
             border: none;
             border-radius: 12px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -169,13 +173,13 @@
         .btn-primary {
             background: var(--primary);
             color: white;
-            box-shadow: none;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
         }
 
         .btn-primary:hover {
             background: var(--primary-hover);
-            
-            box-shadow: none;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.3);
         }
 
         .btn-secondary {
@@ -216,9 +220,9 @@
             text-align: right;
             color: var(--text-gray);
             font-size: 13px;
-            font-weight: 600;
-            
-            letter-spacing: 0;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         td {
@@ -250,13 +254,13 @@
             padding: 6px 12px;
             border-radius: 8px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             background: #eef2ff;
             color: var(--primary);
         }
 
         .price-text {
-            font-weight: 600;
+            font-weight: 800;
             color: var(--success);
             font-size: 16px;
         }
@@ -270,6 +274,7 @@
             width: 100%;
             height: 100%;
             background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
             z-index: 2000;
             justify-content: center;
             align-items: center;
@@ -297,7 +302,7 @@
         .form-group label {
             display: block;
             margin-bottom: 8px;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 14px;
             color: var(--text-dark);
         }
@@ -354,7 +359,7 @@
                 </div>
             </div>
             <div style="display: flex; gap: 12px;">
-                <button class="btn btn-secondary" onclick="APP_NAV.goBack('admin.html')"> رجوع</button>
+                <button class="btn btn-secondary" onclick="APP_NAV.goBack('admin.html')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M9 6l-6 6 6 6M3 12h11a6 6 0 0 1 0 12h-3"/></svg> رجوع</button>
                 <button class="btn btn-primary" onclick="showAddModal()">إضافة خدمة جديدة <i class="fa-solid fa-plus"></i></button>
             </div>
         </div>
@@ -394,7 +399,7 @@
     <!-- Add/Edit Modal -->
     <div id="serviceModal" class="modal">
         <div class="modal-content">
-            <h2 id="modalTitle" style="font-weight: 600; margin-bottom: 25px; color: var(--text-dark);">إضافة خدمة جديدة</h2>
+            <h2 id="modalTitle" style="font-weight: 800; margin-bottom: 25px; color: var(--text-dark);">إضافة خدمة جديدة</h2>
             <form id="serviceForm">
                 <input type="hidden" id="serviceId">
                 <div class="form-group">
@@ -472,8 +477,8 @@
                     <td><span class="price-text">${s.price.toLocaleString()} ﷼</span></td>
                     <td>
                         <div class="actions-cell">
-                            <button class="btn btn-warning" style="padding: 6px 12px;" onclick="editService(${s.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-                            <button class="btn btn-danger" style="padding: 6px 12px;" onclick="deleteService(${s.id})" title="حذف"><i class="fa-solid fa-trash-can"></i></button>
+                            <button class="btn btn-warning" style="padding: 6px 12px;" onclick="editService(${s.id})"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></button>
+                            <button class="btn btn-danger" style="padding: 6px 12px;" onclick="deleteService(${s.id})"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
                         </div>
                     </td>
                 </tr>

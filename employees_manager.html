@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#1d4ed8">
+    <meta name="theme-color" content="#4f46e5">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>إدارة الموظفين والأقسام | Atenza App</title>
@@ -11,7 +11,7 @@
     <!-- Google Fonts & FontAwesome -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Toast System -->
@@ -20,20 +20,19 @@
     <script src="toast_helpers.js?v=5.5"></script>
     <script src="public/js/app-config.js"></script>
 
-      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
-  <style>
+    <style>
         :root {
-            --primary: #1d4ed8;
-            --primary-gradient: #1d4ed8;
+            --primary: #4f46e5;
+            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
             --primary-light: #eef2ff;
             --secondary: #0ea5e9;
-            --secondary-gradient: #1d4ed8;
+            --secondary-gradient: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
             --success: #10b981;
-            --success-gradient: #16a34a;
+            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
             --warning: #f59e0b;
-            --warning-gradient: #b45309;
+            --warning-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
             --danger: #ef4444;
-            --danger-gradient: #dc2626;
+            --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
             --bg-body: #f8fafc;
             --surface: #ffffff;
             --surface-hover: #f1f5f9;
@@ -69,7 +68,7 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            font-family: 'Cairo', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
 
@@ -89,6 +88,8 @@
         /* --- Header Bar --- */
         .app-header {
             background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-lg);
             padding: 20px 28px;
@@ -117,12 +118,12 @@
             align-items: center;
             justify-content: center;
             font-size: 24px;
-            box-shadow: none;
+            box-shadow: 0 8px 16px rgba(79, 70, 229, 0.3);
         }
 
         .header-title-text h1 {
             font-size: 22px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--text-main);
             display: flex;
             align-items: center;
@@ -141,7 +142,7 @@
         .header-title-text .breadcrumb a {
             color: var(--primary);
             text-decoration: none;
-            font-weight: 600;
+            font-weight: 700;
             display: inline-flex;
             align-items: center;
             gap: 4px;
@@ -166,9 +167,9 @@
             border: none;
             border-radius: var(--radius-sm);
             cursor: pointer;
-            font-weight: 600;
+            font-weight: 800;
             font-size: 13.5px;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s ease;
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -177,22 +178,22 @@
         }
 
         .btn:hover {
-            
-            box-shadow: none;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
         }
 
         .btn:active {
             transform: scale(0.97);
         }
 
-        .btn-success { background: var(--success-gradient); color: #ffffff; }
-        .btn-success:hover { box-shadow: none; }
+        .btn-success { background: var(--success-gradient); }
+        .btn-success:hover { box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3); }
 
         .btn-warning { background: var(--warning-gradient); color: #fff; }
-        .btn-warning:hover { box-shadow: none; }
+        .btn-warning:hover { box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3); }
 
-        .btn-danger { background: var(--danger-gradient); color: #ffffff; }
-        .btn-danger:hover { box-shadow: none; }
+        .btn-danger { background: var(--danger-gradient); }
+        .btn-danger:hover { box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3); }
 
         .btn-secondary {
             background: var(--surface);
@@ -238,16 +239,16 @@
 
         .kpi-card-info h4 {
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--text-muted);
             margin-bottom: 6px;
         }
 
         .kpi-card-info .kpi-number {
             font-size: 24px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--text-main);
-            letter-spacing: 0;
+            letter-spacing: -0.5px;
         }
 
         .kpi-card-icon {
@@ -302,13 +303,13 @@
             font-size: 13.5px;
             font-weight: 600;
             outline: none;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .search-input:focus {
             border-color: var(--primary);
             background: var(--surface);
-            box-shadow: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
         }
 
         .filter-controls {
@@ -326,7 +327,7 @@
             background: var(--bg-body);
             color: var(--text-main);
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             outline: none;
             cursor: pointer;
             transition: border-color 0.2s;
@@ -360,7 +361,7 @@
             background: var(--surface-hover);
             padding: 16px 18px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--text-muted);
             border-bottom: 1px solid var(--border-color);
             white-space: nowrap;
@@ -401,13 +402,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 600;
+            font-weight: 800;
             font-size: 15px;
             flex-shrink: 0;
         }
 
         .emp-name-text {
-            font-weight: 600;
+            font-weight: 800;
             color: var(--text-main);
         }
 
@@ -423,7 +424,7 @@
             padding: 4px 10px;
             border-radius: var(--radius-full);
             font-size: 11.5px;
-            font-weight: 600;
+            font-weight: 800;
         }
 
         .badge-section { background: rgba(79, 70, 229, 0.1); color: var(--primary); }
@@ -449,7 +450,7 @@
             align-items: center;
             justify-content: center;
             font-size: 13px;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.15s;
         }
 
         .action-icon-btn:hover {
@@ -470,6 +471,8 @@
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             align-items: center;
             justify-content: center;
             z-index: 2000;
@@ -501,7 +504,7 @@
 
         .modal-header h2 {
             font-size: 18px;
-            font-weight: 600;
+            font-weight: 800;
             display: flex;
             align-items: center;
             gap: 8px;
@@ -529,7 +532,7 @@
         .form-group label {
             display: block;
             margin-bottom: 6px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--text-main);
             font-size: 13px;
         }
@@ -545,14 +548,14 @@
             font-weight: 600;
             background: var(--bg-body);
             color: var(--text-main);
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .form-group input:focus, .form-group select:focus {
             outline: none;
             border-color: var(--primary);
             background: var(--surface);
-            box-shadow: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
         }
 
         .permission-toggle-box {
@@ -568,7 +571,7 @@
 
         .permission-toggle-info {
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .permission-toggle-sub {
@@ -718,7 +721,7 @@
 
             .kpi-card-info .kpi-number {
                 font-size: 17px;
-                font-weight: 600;
+                font-weight: 800;
             }
 
             .kpi-card-icon {
@@ -874,7 +877,7 @@
                 display: inline-block;
                 font-size: 11px;
                 color: var(--text-muted);
-                font-weight: 600;
+                font-weight: 700;
             }
 
             /* Mobile Actions Row */
@@ -897,7 +900,7 @@
                 align-items: center;
                 justify-content: center;
                 gap: 6px;
-                font-weight: 600;
+                font-weight: 800;
                 font-size: 12.5px;
             }
 
@@ -917,9 +920,9 @@
                 border: none;
                 border-radius: 50px;
                 padding: 12px 20px;
-                font-weight: 600;
+                font-weight: 800;
                 font-size: 13.5px;
-                box-shadow: none;
+                box-shadow: 0 10px 25px rgba(79, 70, 229, 0.45);
                 align-items: center;
                 gap: 8px;
                 cursor: pointer;
@@ -993,7 +996,7 @@
                     <i class="fa-solid fa-user-plus"></i> إضافة موظف
                 </button>
                 <button class="btn btn-secondary btn-icon" onclick="toggleDarkMode()" title="المظهر">
-                    <span id="darkModeIcon"><i class="fa-solid fa-moon"></i></span>
+                    <span id="darkModeIcon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg></span>
                 </button>
             </div>
         </header>
@@ -1005,7 +1008,7 @@
                     <h4>إجمالي الكادر</h4>
                     <div class="kpi-number" id="kpiTotalEmployees">0</div>
                 </div>
-                <div class="kpi-card-icon" style="background:#eef2ff; color:#1d4ed8;">
+                <div class="kpi-card-icon" style="background:#eef2ff; color:#4f46e5;">
                     <i class="fa-solid fa-users"></i>
                 </div>
             </div>
@@ -1117,6 +1120,26 @@
                     </div>
                 </div>
 
+                <div class="form-group">
+                    <label><i class="fa-solid fa-screwdriver-wrench"></i> تخصص الفني (لترشيح بنود الفاتورة)</label>
+                    <select id="empFormSpecialty">
+                        <option value="">بدون تخصص</option>
+                        <option value="mechanic">ميكانيكا</option>
+                        <option value="inspection">كشف وتشخيص</option>
+                        <option value="electrical">كهرباء</option>
+                        <option value="other">أخرى</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fa-solid fa-user-shield"></i> دور الدخول (صلاحيات النظام)</label>
+                    <select id="empFormRole">
+                        <option value="technician">فني — كروته ودخله فقط</option>
+                        <option value="reception">استقبال/محاسب — تشغيل يومي وصندوق ورواتب</option>
+                        <option value="admin">مدير — كل شيء (يمنحه المدير فقط)</option>
+                    </select>
+                </div>
+
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label><i class="fa-solid fa-money-bill-wave"></i> الراتب الأساسي (﷼)</label>
@@ -1131,17 +1154,16 @@
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label><i class="fa-solid fa-at"></i> اسم المستخدم (الدخول)</label>
-                        <input type="text" id="empFormUsername" placeholder="mohammed" autocomplete="off">
+                        <input type="text" id="empFormUsername" placeholder="mohammed">
                     </div>
                     <div class="form-group">
                         <label><i class="fa-solid fa-lock"></i> رمز الدخول / كلمة المرور</label>
                         <div style="position:relative; display:flex; align-items:center;">
-                            <input type="text" id="empFormPassword" placeholder="مثال: 1234" autocomplete="new-password" style="padding-left:36px;">
+                            <input type="text" id="empFormPassword" placeholder="مثال: 1234" style="padding-left:36px;">
                             <button type="button" onclick="const p=document.getElementById('empFormPassword'); p.type = p.type==='password'?'text':'password';" style="position:absolute; left:8px; background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:6px; font-size:14px;" title="إظهار / إخفاء">
                                 <i class="fa-solid fa-eye"></i>
                             </button>
                         </div>
-                        <small id="empFormPasswordHint" style="display:none; color:var(--text-muted); font-size:11.5px; margin-top:4px;">اتركه فارغاً للإبقاء على رمز الدخول الحالي بدون تغيير (الرمز محفوظ ومشفّر بأمان).</small>
                     </div>
                 </div>
 
@@ -1165,7 +1187,7 @@
 
             <!-- Add New Section Row -->
             <div style="background:var(--surface-hover); border:1px solid var(--border-color); border-radius:12px; padding:14px; margin-bottom:18px;">
-                <div style="font-weight: 600; font-size:13px; margin-bottom:10px; color:var(--text-main);"><i class="fa-solid fa-plus-circle"></i> إضافة قسم جديد</div>
+                <div style="font-weight:800; font-size:13px; margin-bottom:10px; color:var(--text-main);"><i class="fa-solid fa-plus-circle"></i> إضافة قسم جديد</div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <input type="text" id="newSectionName" placeholder="اسم القسم (مثال: صيانة محركات)" style="flex:1; min-width:180px; height:42px; padding:0 12px; border:1.5px solid var(--border-color); border-radius:10px; background:var(--surface);">
                     <button class="btn btn-warning" onclick="addSection()"><i class="fa-solid fa-plus"></i> إضافة قسم</button>
@@ -1211,7 +1233,7 @@
                     </div>
                 </div>
 
-                <div style="font-weight: 600; font-size:13px; margin: 16px 0 10px; color:var(--text-main);">صلاحيات موظفي هذا القسم:</div>
+                <div style="font-weight:800; font-size:13px; margin: 16px 0 10px; color:var(--text-main);">صلاحيات موظفي هذا القسم:</div>
 
                 <div class="permission-toggle-box">
                     <div>
@@ -1337,7 +1359,7 @@
             </div>
 
             <div style="background:var(--surface-hover); border:1px solid var(--border-color); border-radius:12px; padding:16px; margin-bottom:16px; font-size:13px; line-height:1.6;">
-                <div style="font-weight: 600; color:var(--text-main); margin-bottom:4px;"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> ميزة الكشف الذكي للملفات:</div>
+                <div style="font-weight:800; color:var(--text-main); margin-bottom:4px;"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> ميزة الكشف الذكي للملفات:</div>
                 <div style="color:var(--text-muted);">يدعم النظام ملفات الرواتب المصفوفية (مثل Salaries-9.xlsx) وقوائم الموظفين (موظفين.xlsx) تلقائياً، مع مطابقة الأقسام وإنشاء الحسابات.</div>
             </div>
 
@@ -1462,7 +1484,7 @@
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="8" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
-                            <div style="font-size:32px; margin-bottom:10px; opacity:0.6;"><i class="fa-solid fa-magnifying-glass"></i></div>
+                            <div style="font-size:36px; margin-bottom:10px; opacity:0.6;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg></div>
                             <div style="font-weight:700; font-size:14px; margin-bottom:4px;">لا توجد نتائج مطابقة</div>
                             <div style="font-size:12px; opacity:0.8;">جرّب تعديل معايير البحث أو تصفية الأقسام</div>
                         </td>
@@ -1485,8 +1507,8 @@
                                     <div class="emp-name-text">${emp.name}</div>
                                     <div class="emp-user-text" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
                                         <span>@${emp.username || 'بدون حساب'}</span>
-                                        <span class="badge-pill" style="background:#eef2ff; color:#4f46e5; font-size:11px; font-weight:700; padding:1px 6px; border:1px solid #c7d2fe;" title="رمز الدخول محفوظ ومشفّر — يمكنك تغييره من زر التعديل">
-                                            <i class="fa-solid fa-lock" style="font-size:9px;"></i> ${emp.has_password ? '••••••' : 'غير معيّن'}
+                                        <span class="badge-pill" style="background:#eef2ff; color:#4f46e5; font-size:11px; font-weight:700; padding:1px 6px; border:1px solid #c7d2fe;" title="رمز الدخول">
+                                            <i class="fa-solid fa-key" style="font-size:9px;"></i> ${emp.password || '1234'}
                                         </span>
                                     </div>
                                 </div>
@@ -1524,9 +1546,6 @@
                         </td>
                         <td data-label="إجراءات" class="cell-actions">
                             <div class="table-actions">
-                                <a class="action-icon-btn" href="hr_manager.html?employee_id=${emp.id}" title="ملف الموظف الشامل (HR)" style="text-decoration:none; color:var(--u-accent-text, #1d4ed8);">
-                                    <i class="fa-solid fa-id-badge"></i> <span class="mobile-btn-text">ملف HR</span>
-                                </a>
                                 <button class="action-icon-btn btn-edit-emp" onclick="openEditEmployeeModal(${emp.id})" title="تعديل الموظف">
                                     <i class="fa-solid fa-pen-to-square"></i> <span class="mobile-btn-text">تعديل</span>
                                 </button>
@@ -1567,11 +1586,9 @@
             document.getElementById('employeeForm').reset();
             document.getElementById('empFormSalary').value = 0;
             document.getElementById('empFormTarget').value = 0;
-            const passInput = document.getElementById('empFormPassword');
-            passInput.value = '1234';
-            passInput.placeholder = 'مثال: 1234';
-            const passHint = document.getElementById('empFormPasswordHint');
-            if (passHint) passHint.style.display = 'none';
+            document.getElementById('empFormPassword').value = '1234';
+            document.getElementById('empFormRole').value = 'technician';
+            document.getElementById('empFormSpecialty').value = '';
             openModal('employeeModal');
         }
 
@@ -1586,11 +1603,9 @@
             document.getElementById('empFormSalary').value = emp.base_salary || 0;
             document.getElementById('empFormTarget').value = emp.target || 0;
             document.getElementById('empFormUsername').value = emp.username || '';
-            const passInput = document.getElementById('empFormPassword');
-            passInput.value = '';
-            passInput.placeholder = 'اتركه فارغاً للإبقاء على الرمز الحالي';
-            const passHint = document.getElementById('empFormPasswordHint');
-            if (passHint) passHint.style.display = 'block';
+            document.getElementById('empFormPassword').value = '';
+            document.getElementById('empFormRole').value = ['reception','technician','admin'].includes(emp.role) ? emp.role : 'technician';
+            document.getElementById('empFormSpecialty').value = emp.specialty || '';
             document.getElementById('empFormBank').value = emp.bank_name || (allBanks[0]?.name || 'كاش');
             
             openModal('employeeModal');
@@ -1599,23 +1614,20 @@
         async function handleEmployeeSubmit(e) {
             e.preventDefault();
             const id = document.getElementById('empFormId').value;
-            const isEdit = !!id;
-            const rawPassword = document.getElementById('empFormPassword').value.trim();
             const payload = {
                 name: document.getElementById('empFormName').value.trim(),
                 section_id: document.getElementById('empFormSection').value,
                 base_salary: Number(document.getElementById('empFormSalary').value) || 0,
                 target: Number(document.getElementById('empFormTarget').value) || 0,
                 username: document.getElementById('empFormUsername').value.trim(),
+                password: document.getElementById('empFormPassword').value.trim(),
                 bank_name: document.getElementById('empFormBank').value,
+                role: document.getElementById('empFormRole').value,
+                specialty: document.getElementById('empFormSpecialty').value || null,
                 is_active: 1
             };
-            if (rawPassword) {
-                payload.password = rawPassword;
-            } else if (!isEdit) {
-                payload.password = '1234';
-            }
 
+            const isEdit = !!id;
             const url = isEdit ? `/api/employees/${id}` : '/api/employees';
             const method = isEdit ? 'PUT' : 'POST';
 
@@ -1696,10 +1708,10 @@
                                 <span style="font-size:11px; color:var(--text-muted); font-weight:600;">(دوام: ${shift})</span>
                             </div>
                             <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px; display:flex; gap:10px;">
-                                <span>${sec.can_view_income !== 0 ? 'رؤية الدخل' : 'دخل مخفي'}</span>
-                                <span>${sec.can_withdraw !== 0 ? 'سحب مالي' : 'سحب مقفل'}</span>
-                                <span>${sec.can_inspect === 1 ? 'كشف وتسعير' : 'بدون كشف'}</span>
-                                <span>${sec.can_job_orders === 1 ? 'أوامر العمل' : 'بدون أوامر عمل'}</span>
+                                <span>${sec.can_view_income !== 0 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> رؤية الدخل' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> دخل مخفي'}</span>
+                                <span>${sec.can_withdraw !== 0 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> سحب مالي' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> سحب مقفل'}</span>
+                                <span>${sec.can_inspect === 1 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> كشف وتسعير' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> بدون كشف'}</span>
+                                <span>${sec.can_job_orders === 1 ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> أوامر العمل' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg> بدون أوامر عمل'}</span>
                             </div>
                         </div>
                         <div style="display:flex; gap:6px;">
@@ -1985,14 +1997,14 @@
             document.body.classList.toggle('dark-mode');
             const isDark = document.body.classList.contains('dark-mode');
             localStorage.setItem('darkMode', isDark);
-            document.getElementById('darkModeIcon').innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+            document.getElementById('darkModeIcon').textContent = isDark ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg>';
         }
 
         // Init Dark Mode from storage
         if (localStorage.getItem('darkMode') === 'true') {
             document.body.classList.add('dark-mode');
             const icon = document.getElementById('darkModeIcon');
-            if (icon) icon.innerHTML = '<i class="fa-solid fa-sun"></i>';
+            if (icon) icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z"/></svg>';
         }
 
         // Initialize!

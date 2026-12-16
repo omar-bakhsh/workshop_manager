@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#1d4ed8">
+    <meta name="theme-color" content="#4f46e5">
     <title>سجل التسعيرات والكشوفات - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
@@ -17,11 +17,10 @@
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
 
-      <link rel="stylesheet" href="public/css/unslop.css?v=1.1">
-  <style>
+    <style>
         :root {
-            --primary: #1d4ed8;
-            --primary-gradient: #1d4ed8;
+            --primary: #4f46e5;
+            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
             --secondary: #0ea5e9;
             --success: #10b981;
             --warning: #f59e0b;
@@ -57,7 +56,7 @@
         }
 
         body {
-            font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+            font-family: 'Cairo', sans-serif;
             background-color: var(--bg-body);
             color: var(--text-main);
             min-height: 100vh;
@@ -82,7 +81,7 @@
 
         .page-top-bar h1 {
             font-size: 22px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--text-main);
             line-height: 1.2;
         }
@@ -103,14 +102,14 @@
         .btn-top {
             padding: 9px 16px;
             border-radius: var(--radius-sm);
-            font-weight: 600;
+            font-weight: 800;
             font-size: 13px;
             border: none;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
             text-decoration: none;
         }
 
@@ -121,7 +120,7 @@
         .btn-primary-top {
             background: var(--primary-gradient);
             color: #fff;
-            box-shadow: none;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
         }
 
         .btn-secondary-top {
@@ -174,12 +173,12 @@
             margin: 0;
             font-size: 11px;
             color: var(--text-muted);
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .kpi-info .val {
             font-size: 19px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--text-main);
             margin-top: 2px;
         }
@@ -215,14 +214,14 @@
             font-weight: 600;
             background: var(--bg-body);
             color: var(--text-main);
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.2s;
         }
 
         .search-input-wrap input:focus {
             background: var(--surface);
             border-color: var(--primary);
             outline: none;
-            box-shadow: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
         }
 
         .search-icon-inside {
@@ -243,7 +242,7 @@
             color: var(--text-main);
             font-family: inherit;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -270,10 +269,10 @@
             padding: 6px 14px;
             border-radius: var(--radius-full);
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--text-main);
             cursor: pointer;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.15s;
             white-space: nowrap;
             flex-shrink: 0;
         }
@@ -299,7 +298,7 @@
         }
 
         @keyframes fadeIn {
-            from { opacity: 0;  }
+            from { opacity: 0; transform: translateY(-4px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -311,7 +310,7 @@
 
         .filter-group label {
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--text-muted);
         }
 
@@ -339,7 +338,7 @@
             padding: 4px 10px;
             border-radius: var(--radius-full);
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 800;
             display: inline-flex;
             align-items: center;
             gap: 4px;
@@ -354,8 +353,8 @@
             border: 1.5px solid #000;
             border-radius: 4px;
             padding: 2px 6px;
-            font-weight: 600;
-            letter-spacing: 0;
+            font-weight: 900;
+            letter-spacing: 1px;
             font-size: 12px;
             color: #000;
         }
@@ -380,7 +379,7 @@
             background: var(--surface-hover);
             padding: 12px 14px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--text-muted);
             border-bottom: 2px solid var(--border-color);
             text-align: right;
@@ -406,21 +405,21 @@
         .btn-action-icon {
             padding: 6px 10px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 800;
             border-radius: 6px;
             display: inline-flex;
             align-items: center;
             gap: 4px;
             cursor: pointer;
             border: none;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.15s;
         }
 
         .btn-action-icon:active {
             transform: scale(0.95);
         }
 
-        .btn-edit { background: #e0e7ff; color: #1e40af; }
+        .btn-edit { background: #e0e7ff; color: #4338ca; }
         .btn-convert { background: #fef3c7; color: #92400e; }
         .btn-print { background: #f1f5f9; color: #334155; }
         .btn-whatsapp { background: #25d366; color: white; }
@@ -477,7 +476,7 @@
 
         .card-id-text {
             font-size: 15px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--text-main);
         }
 
@@ -499,7 +498,7 @@
 
         .card-car-title {
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 800;
             color: var(--text-main);
         }
 
@@ -515,7 +514,7 @@
             align-items: center;
             gap: 4px;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--primary);
             text-decoration: none;
             background: rgba(79, 70, 229, 0.08);
@@ -534,7 +533,7 @@
 
         .card-amount-text {
             font-size: 16px;
-            font-weight: 600;
+            font-weight: 900;
             color: var(--text-main);
         }
 
@@ -549,7 +548,7 @@
             padding: 8px 6px;
             border-radius: var(--radius-sm);
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 800;
             border: none;
             display: flex;
             align-items: center;
@@ -557,14 +556,13 @@
             gap: 4px;
             cursor: pointer;
             text-decoration: none;
-            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.15s;
         }
 
         .btn-touch-action:active {
             transform: scale(0.94);
         }
     </style>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
 <body>
@@ -603,13 +601,16 @@
             </div>
             <div class="top-action-group">
                 <button class="btn-top btn-primary-top" id="newQuotationBtn" onclick="window.location.href='inspector.html'">
-                    <i class="fa-solid fa-plus"></i> <span>تسعيرة جديدة</span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 5v14M5 12h14"/></svg></span>
+                    <span>تسعيرة جديدة</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="window.location.href='job_orders_list.html'" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
-                    <i class="fa-solid fa-car"></i> <span>أوامر العمل</span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 16l2-6h12l2 6M4 16h16M6 20v-4M18 20v-4"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg></span>
+                    <span>أوامر العمل</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="goBackDashboard()">
-                    <i class="fa-solid fa-arrow-right"></i> <span>رجوع</span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M9 6l-6 6 6 6M3 12h11a6 6 0 0 1 0 12h-3"/></svg></span>
+                    <span>رجوع</span>
                 </button>
             </div>
         </div>
@@ -617,14 +618,14 @@
         <!-- KPI Summary Cards -->
         <div class="kpi-grid">
             <div class="kpi-card">
-                <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-file-lines"></i></div>
+                <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></div>
                 <div class="kpi-info">
                     <h3>إجمالي التسعيرات</h3>
                     <div class="val" id="kpiCount">0</div>
                 </div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-icon" style="background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-sack-dollar"></i></div>
+                <div class="kpi-icon" style="background: #dcfce7; color: #16a34a;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.1 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5"/></svg></div>
                 <div class="kpi-info">
                     <h3>إجمالي المبالغ</h3>
                     <div class="val" id="kpiAmount">0 ﷼</div>
@@ -644,7 +645,7 @@
             <div class="search-main-row">
                 <div class="search-input-wrap">
                     <span class="search-icon-inside"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" id="searchInput" placeholder="🔍 بحث برقم الكشف، اسم العميل، الجوال، اللوحة..." oninput="debouncedLoadInspections()" onkeypress="if(event.key==='Enter') loadInspections()">
+                    <input type="text" id="searchInput" placeholder="<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg> بحث برقم الكشف، اسم العميل، الجوال، اللوحة..." oninput="debouncedLoadInspections()" onkeypress="if(event.key==='Enter') loadInspections()">
                 </div>
                 <button class="btn-filter-toggle" onclick="toggleAdvancedFilters()">
                     <span><i class="fa-solid fa-gear"></i></span>
@@ -663,7 +664,7 @@
 
             <div class="advanced-filter-panel" id="advancedFilters">
                 <div class="filter-group">
-                    <label> نوع المستند</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg> نوع المستند</label>
                     <select id="statusFilter" onchange="loadInspections()">
                         <option value="all">الكل (تسعيرات + أوامر عمل)</option>
                         <option value="new" selected>تسعيرات فقط</option>
@@ -671,16 +672,16 @@
                     </select>
                 </div>
                 <div class="filter-group">
-                    <label> من تاريخ</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="4" y="6" width="16" height="14"/><path d="M4 10h16M8 3v4M16 3v4"/></svg> من تاريخ</label>
                     <input type="date" id="startDate" onchange="loadInspections()">
                 </div>
                 <div class="filter-group">
-                    <label> إلى تاريخ</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="4" y="6" width="16" height="14"/><path d="M4 10h16M8 3v4M16 3v4"/></svg> إلى تاريخ</label>
                     <input type="date" id="endDate" onchange="loadInspections()">
                 </div>
                 <div style="display: flex; gap: 6px; align-items: flex-end;">
                     <button class="btn-top btn-secondary-top" onclick="resetFilters()" style="width: 100%; height: 38px; justify-content: center;">
-                        <span>تفريغ </span>
+                        <span>تفريغ <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></span>
                     </button>
                 </div>
             </div>
@@ -705,7 +706,9 @@
                 </thead>
                 <tbody id="tableBody">
                     <tr>
-                        <td colspan="10" style="text-align:center; padding: 40px; color: var(--text-muted);"> جاري تحميل التسعيرات... </td>
+                        <td colspan="10" style="text-align:center; padding: 40px; color: var(--text-muted);">
+                            ⏳ جاري تحميل التسعيرات...
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -713,7 +716,9 @@
 
         <!-- Mobile Cards View (Rendered automatically on phones) -->
         <div class="mobile-cards-wrap" id="mobileCardsBody">
-            <div style="text-align:center; padding: 40px; color: var(--text-muted);"> جاري تحميل التسعيرات... </div>
+            <div style="text-align:center; padding: 40px; color: var(--text-muted);">
+                ⏳ جاري تحميل التسعيرات...
+            </div>
         </div>
     </div>
 
@@ -723,7 +728,7 @@
             window.location.href = 'login.html';
         }
 
-        // 🛡️ الصلاحيات
+        // <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> الصلاحيات
         if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canViewInspections(currentUser)) {
             alert('عذراً، استعراض سجل الكشوفات متاح فقط لموظفي الكشف والإدارة والكهرباء.');
             window.location.href = currentUser.role === 'admin' ? 'admin.html' : 'employee.html';
@@ -810,9 +815,9 @@
         async function loadInspections() {
             const tbody = document.getElementById('tableBody');
             const mobileCards = document.getElementById('mobileCardsBody');
-            const loadingHtml = `<div style="text-align:center; padding:30px; color:var(--text-muted);">جاري التحميل...</div>`;
+            const loadingHtml = `<div style="text-align:center; padding:30px; color:var(--text-muted);">⏳ جاري التحميل...</div>`;
             
-            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--text-muted);">جاري التحميل...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--text-muted);">⏳ جاري التحميل...</td></tr>`;
             mobileCards.innerHTML = loadingHtml;
 
             const search = document.getElementById('searchInput').value.trim();
@@ -833,8 +838,8 @@
                 renderViews(data);
             } catch (error) {
                 console.error(error);
-                const errHtml = `<div style="text-align:center; padding:30px; color:var(--danger);">حدث خطأ في تحميل البيانات: ${error.message}</div>`;
-                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--danger);">حدث خطأ في تحميل البيانات: ${error.message}</td></tr>`;
+                const errHtml = `<div style="text-align:center; padding:30px; color:var(--danger);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> حدث خطأ في تحميل البيانات: ${error.message}</div>`;
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--danger);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> حدث خطأ في تحميل البيانات: ${error.message}</td></tr>`;
                 mobileCards.innerHTML = errHtml;
             }
         }
@@ -872,7 +877,7 @@
 
                 const badgeClass = isJobOrder ? 'job_order' : 'quotation';
                 const badgeLabel = isJobOrder ? '<i class="fa-solid fa-screwdriver-wrench"></i> أمر عمل' : '<i class="fa-solid fa-clipboard-list"></i> تسعيرة';
-                const editBtnText = canEdit ? 'تعديل' : 'معاينة';
+                const editBtnText = canEdit ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 20l1-4L16.5 5.5a2.1 2.1 0 0 1 3 3L9 19zM14.5 7.5l3 3"/></svg> تعديل' : '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> معاينة';
 
                 // 1. Render Desktop Table Row
                 const tr = document.createElement('tr');
@@ -884,7 +889,7 @@
                     </td>
                     <td><b>${item.customer_name || 'عميل نقدي'}</b></td>
                     <td dir="ltr" style="text-align:right;">
-                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" style="color:var(--primary); text-decoration:none; font-weight:700;">${item.customer_phone}</a>` : '-'}
+                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" style="color:var(--primary); text-decoration:none; font-weight:700;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg> ${item.customer_phone}</a>` : '-'}
                     </td>
                     <td>
                         <div><b>${item.car_type || ''} ${item.car_model || ''}</b> ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}</div>
@@ -899,10 +904,10 @@
                     <td>
                         <div class="action-btns" style="justify-content: center;">
                             <button class="btn-action-icon btn-edit" onclick="openInspection(${item.id})" title="${editBtnText}">${editBtnText}</button>
-                            <button class="btn-action-icon btn-print" onclick="printInspectionDirect(${item.id})" title="طباعة"><i class="fa-solid fa-print"></i></button>
-                            <button class="btn-action-icon btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})' title="واتساب"><i class="fa-brands fa-whatsapp"></i></button>
+                            <button class="btn-action-icon btn-print" onclick="printInspectionDirect(${item.id})" title="طباعة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="6" y="9" width="12" height="8"/><path d="M6 9V4h12v5M6 14h12v6H6z"/></svg></button>
+                            <button class="btn-action-icon btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})' title="واتساب"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
                             ${!isJobOrder && canEdit ? `<button class="btn-action-icon btn-convert" onclick="convertToJobOrder(${item.id})" title="تحويل لأمر عمل"><i class="fa-solid fa-screwdriver-wrench"></i> تحويل</button>` : ''}
-                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteInspection(${item.id})" title="حذف"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                            ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteInspection(${item.id})" title="حذف"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>` : ''}
                         </div>
                     </td>
                 `;
@@ -922,15 +927,15 @@
 
                     <div class="card-car-row">
                         <div class="card-car-title">
-                            🚗 ${item.car_type || ''} ${item.car_model || ''}
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 16l2-6h12l2 6M4 16h16M6 20v-4M18 20v-4"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg> ${item.car_type || ''} ${item.car_model || ''}
                             ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}
                         </div>
                         ${item.plate_number ? `<span class="plate-box">${item.plate_number}</span>` : ''}
                     </div>
 
                     <div class="card-customer-row">
-                        <span style="font-weight:700;">${item.customer_name || 'عميل نقدي'}</span>
-                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" class="card-phone-btn">${item.customer_phone}</a>` : ''}
+                        <span style="font-weight:700;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg> ${item.customer_name || 'عميل نقدي'}</span>
+                        ${item.customer_phone ? `<a href="tel:${item.customer_phone}" class="card-phone-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg> ${item.customer_phone}</a>` : ''}
                     </div>
 
                     <div class="card-meta-row">
@@ -947,13 +952,13 @@
 
                     <div class="card-actions-grid">
                         <button class="btn-touch-action btn-edit" onclick="openInspection(${item.id})">
-                            <span>${canEdit ? 'تعديل' : 'عرض'}</span>
+                            <span>${canEdit ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 20l1-4L16.5 5.5a2.1 2.1 0 0 1 3 3L9 19zM14.5 7.5l3 3"/></svg> تعديل' : '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> عرض'}</span>
                         </button>
                         <button class="btn-touch-action btn-print" onclick="printInspectionDirect(${item.id})">
-                            <span>طباعة</span>
+                            <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="6" y="9" width="12" height="8"/><path d="M6 9V4h12v5M6 14h12v6H6z"/></svg> طباعة</span>
                         </button>
                         <button class="btn-touch-action btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})'>
-                            <span>واتساب</span>
+                            <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 5h16v11H9l-5 4z"/></svg> واتساب</span>
                         </button>
                         ${!isJobOrder && canEdit ? `
                             <button class="btn-touch-action btn-convert" onclick="convertToJobOrder(${item.id})">
@@ -961,9 +966,9 @@
                             </button>
                         ` : ''}
                         ${canDelete ? `
-                            <button class="btn-touch-action btn-delete" onclick="deleteInspection(${item.id})" title="حذف">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
+                            <button class="btn-touch-action btn-delete" onclick="deleteInspection(${item.id})">
+                                <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></span>
+                            </button>
                         ` : ''}
                     </div>
                 `;
@@ -1030,7 +1035,7 @@
                 const res = await fetch(`/api/inspections/${id}`, { method: 'DELETE' });
                 if (res.ok) {
                     if (typeof showSuccess === 'function') {
-                        showSuccess(`تم حذف التسعيرة #${id} بنجاح`);
+                        showSuccess(`تم حذف التسعيرة #${id} بنجاح <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>`);
                     } else {
                         alert(`تم حذف التسعيرة #${id} بنجاح`);
                     }

@@ -1,7 +1,6 @@
 // ==========================
 // 🧩 استيراد المكتبات المطلوبة
 // ==========================
-const WorkshopPricing = require('./public/js/pricing-engine.js');
 const express = require('express');
 const bodyParser = require('body-parser');
 const sqlite3 = require('sqlite3').verbose();
@@ -100,8 +99,7 @@ app.use((req, res, next) => {
 // 🧩 الإعدادات العامة
 // ==========================
 app.use(cors());
-app.use(bodyParser.json({ limit: '25mb' }));
-app.use(bodyParser.urlencoded({ limit: '25mb', extended: true }));
+app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, '.')));
 app.use('/public', express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -159,6 +157,622 @@ initDatabase().catch(err => {
     console.error('❌ خطأ في تهيئة قاعدة البيانات:', err);
 });
 
+// ==========================
+// 🔐 مصادقة API (Session Token موقّع بـ HMAC)
+// ==========================
+// كل مسارات /api/* تتطلب Token صالحًا يصدر من POST /api/login،
+// عدا المسارات العامة الموثقة في isPublicApiRoute أدناه.
+// عيّن AUTH_SECRET في بيئة الإنتاج حتى لا تنتهي الجلسات عند إعادة
+// تشغيل الخادم وحتى تعمل الجلسات عبر أكثر من نسخة خادم.
+const authCrypto = require('crypto');
+const AUTH_SECRET = process.env.AUTH_SECRET || authCrypto.randomBytes(32).toString('hex');
+if (!process.env.AUTH_SECRET) {
+    console.warn('⚠️ AUTH_SECRET غير معيّن: سيتم توليد سر مؤقت، وستنتهي كل الجلسات عند إعادة تشغيل الخادم.');
+}
+const AUTH_TOKEN_TTL_MS = (parseFloat(process.env.AUTH_TOKEN_TTL_HOURS) || 12) * 60 * 60 * 1000;
+
+function base64UrlEncode(buffer) {
+    return Buffer.from(buffer).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// ==========================
+// 👥 الأدوار ومصفوفة الصلاحيات (المرحلة 1)
+// ==========================
+// ثلاثة أدوار فقط: admin / reception / technician.
+// تعديل عمر: الاستقبال = المحاسب (يغلق الفواتير، يصل للصندوق
+// والرواتب والتقارير)، ولا دور أمين صندوق منفصل في النسخة الأولى.
+// افتراض صريح بانتظار تأكيد عمر: admin فوق الاستقبال للإعدادات
+// والمستخدمين والتدقيق والنسخ الاحتياطي فقط.
+// توافق رجعي: الحسابات القديمة role='employee' تُطبَّع عند الدخول:
+// قسم استقبال/خدمة عملاء = reception، وغير ذلك = technician (الأكثر تقييدًا).
+function normalizeRole(role, sectionName) {
+    const r = String(role || '').toLowerCase();
+    if (r === 'admin') return 'admin';
+    if (r === 'reception' || r === 'customer_service') return 'reception';
+    if (r === 'technician') return 'technician';
+    if (r === 'management' || r === 'manager' || r === 'supervisor') return 'reception';
+    const sec = String(sectionName || '').toLowerCase();
+    if (sec.includes('استقبال') || sec.includes('reception') || sec.includes('خدمة العملاء')) return 'reception';
+    return 'technician';
+}
+
+// الفني لا يتصرف إلا لنفسه في المسارات ذات الجسم Multipart
+function technicianActsForOther(req, employeeId) {
+    return normalizeRole(req.authUser && req.authUser.role) === 'technician'
+        && String(employeeId) !== String(req.authUser.employee_id);
+}
+
+// مصفوفة الصلاحيات على API (الفرض في الخادم؛ إخفاء الواجهة تجميل فقط):
+// - admin: كل شيء.
+// - reception: التشغيل اليومي كاملًا (عملاء، كروت، تحويل/إغلاق فاتورة،
+//   صندوق، تقارير، رواتب/موظفون) عدا قائمة admin-only أدناه.
+// - technician: بياناته هو فقط (كروته المسندة، دخله، طلباته) ولا شيء غيرها.
+// - أي مسار غير مصنف هنا: admin فقط (قرار آمن موثق) حتى لا ينفتح مسار
+//   مستقبلي بصمت؛ يظهر للاستقبال/الفني كـ 403 صريح لا كسر صامت.
+function isAdminOnlyRoute(req) {
+    const p = req.path;
+    if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
+    if (p === '/cash-box/opening' || p === '/cash-box/audit') return true; // افتتاحي وتدقيق: admin فقط
+    if (p.startsWith('/zatca/settings')) return true;
+    if (p.startsWith('/license') || p.startsWith('/system/')) return true; // المرحلة 8: ترخيص وتحديث للمدير فقط // المرحلة 7: إعدادات ZATCA وخانات CSID للمدير فقط
+    // المرحلة 5: اعتماد الإجراءات ورفضها وقفل مسيرة الرواتب للمدير فقط
+    // (لا أثر مالي قبل اعتماد المدير، كما في حاتم)؛ الاستقبال/المحاسب
+    // ينشئ ويدير ويصرف، والمدير يعتمد ويقفل.
+    if (/^\/employee-actions\/\d+\/(approve|reject)$/.test(p)) return true;
+    if (/^\/payroll-runs\/[^/]+\/lock$/.test(p)) return true;
+    // المرحلة 6: اعتماد صرف بلا كرت وتسوية الجرد للمدير فقط
+    if (/^\/stock-movements\/\d+\/(approve|reject)$/.test(p)) return true;
+    if (p.startsWith('/v1/') || p.startsWith('/android/')) return true; // مزامنة قاعدة كاملة
+    if (p.startsWith('/settings')) return req.method !== 'GET';
+    if (p === '/clients/import-default') return true;
+    if (/^\/(sections|branch-shifts|work-schedule|terms|banks)(\/|$)/.test(p)) return req.method !== 'GET';
+    if (p.startsWith('/promo-codes')) return !(req.method === 'GET' || p === '/promo-codes/validate');
+    return false;
+}
+
+const RECEPTION_PREFIXES = [
+    '/clients', '/inspections', '/job-orders', '/technicians', '/lifts',
+    '/services', '/inspection-bundles', '/cash-box', '/banks', '/reports',
+    '/employees', '/employee-stats', '/employee/', '/entries', '/withdrawals',
+    '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
+    '/attendance', '/messages', '/notifications', '/sys_notifications',
+    '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
+    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca'
+];
+
+function authorizeRole(req) {
+    const user = req.authUser;
+    if (!user) return false;
+    const role = normalizeRole(user.role);
+    if (role === 'admin') return true;
+    const p = req.path;
+    if (req.method === 'POST' && p === '/change-password') return true;
+    if (req.method === 'GET' && p === '/settings') return true; // تُصفّى المفاتيح في المعالج
+    if (isAdminOnlyRoute(req)) return false;
+    if (role === 'reception') {
+        return RECEPTION_PREFIXES.some(prefix => p === prefix || p.startsWith(prefix + '/') || p.startsWith(prefix));
+    }
+    // technician: نفسه فقط
+    const selfId = user.employee_id != null ? String(user.employee_id) : null;
+    if (!selfId) return false;
+    const selfPath = (re) => { const m = p.match(re); return !!m && String(m[1]) === selfId; };
+    const bodySelf = () => req.body && String(req.body.employee_id) === selfId;
+    if (req.method === 'GET' && selfPath(/^\/employee-stats\/(\d+)$/)) return true;
+    if (req.method === 'GET' && p === '/reports/technician-income') return true; // يفرض المعالج نفسه فقط
+    if (req.method === 'GET' && selfPath(/^\/employee\/(\d+)\/(assigned-jobs|requests|documents)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/leave-requests\/employee\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/leave-balance\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/attendance\/status\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/messages\/unread\/employee\/(\d+)$/)) return true;
+    if (req.method === 'GET' && selfPath(/^\/messages\/(\d+)$/)) return true;
+    if (req.method === 'POST' && p === '/withdrawals') return bodySelf();
+    // المرحلة 5: الفني إجراءاته وكشف راتبه هو فقط، ويطلب سحبية لنفسه
+    if (req.method === 'GET' && p === '/employee-actions') {
+        return String(req.query.employee_id) === selfId;
+    }
+    if (req.method === 'POST' && p === '/employee-actions') {
+        return bodySelf() && req.body.type === 'advance';
+    }
+    if (req.method === 'GET' && selfPath(/^\/payroll-runs\/[^/]+\/items\/(\d+)$/)) return true;
+    if (req.method === 'POST' && p === '/messages') return bodySelf();
+    if (req.method === 'PUT' && p === '/messages/mark-read') return bodySelf();
+    if (req.method === 'POST' && (p === '/attendance/check-in' || p === '/attendance/check-out')) return bodySelf();
+    // Multipart: الجسم لا يُقرأ قبل Multer، فيتحقق المعالج نفسه من الملكية
+    if (req.method === 'POST' && p === '/leave-requests') return true;
+    if (req.method === 'POST' && p === '/employee/documents') return true;
+    if (req.method === 'DELETE' && /^\/employee\/documents\/\d+$/.test(p)) return true;
+    if (req.method === 'GET' && p === '/sys_notifications') {
+        return req.query.recipient_type === 'employee' && String(req.query.recipient_id) === selfId;
+    }
+    if (req.method === 'PUT' && p === '/sys_notifications/read_all') {
+        return req.body && req.body.recipient_type === 'employee' && String(req.body.recipient_id) === selfId;
+    }
+    if (req.method === 'PUT' && /^\/sys_notifications\/\d+\/read$/.test(p)) return true;
+    return false;
+}
+
+function signAuthToken(user) {
+    const payload = {
+        sub: user.id,
+        username: user.username,
+        role: normalizeRole(user.role, user.section_name),
+        employee_id: user.employee_id || null,
+        mcp: user.must_change_password ? 1 : 0,
+        exp: Date.now() + AUTH_TOKEN_TTL_MS
+    };
+    const body = base64UrlEncode(JSON.stringify(payload));
+    const signature = base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update(body).digest());
+    return body + '.' + signature;
+}
+
+function verifyAuthToken(token) {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const expected = base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update(parts[0]).digest());
+    const givenBuf = Buffer.from(parts[1]);
+    const expectedBuf = Buffer.from(expected);
+    if (givenBuf.length !== expectedBuf.length || !authCrypto.timingSafeEqual(givenBuf, expectedBuf)) return null;
+    try {
+        const payload = JSON.parse(Buffer.from(parts[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+        if (!payload.exp || payload.exp < Date.now()) return null;
+        return payload;
+    } catch (e) {
+        return null;
+    }
+}
+
+// المسارات العامة الوحيدة دون تسجيل دخول:
+// - POST /api/login: إصدار التوكن نفسه.
+// - GET /api/track/:id: بوابة تتبع العميل العامة بالرابط.
+// - GET /api/settings: هوية/تواصل عام فقط (تُصفّى في المعالج نفسه
+//   لغير المسجلين، ولا تشمل أي مفاتيح حساسة).
+function isPublicApiRoute(req) {
+    if (req.method === 'POST' && req.path === '/login') return true;
+    if (req.method === 'GET' && /^\/track\/[^/]+$/.test(req.path)) return true;
+    if (req.method === 'GET' && req.path === '/settings') return true;
+    // المرحلة 8: حالة الإعداد الأول وإكماله قبل وجود حساب مدير فعّال
+    // (المعالج نفسه يرفض العمل إن وجدت بيانات تشغيلية أو اكتمل الإعداد)
+    if (req.method === 'GET' && req.path === '/setup/status') return true;
+    if (req.method === 'POST' && req.path === '/setup/complete') return true;
+    return false;
+}
+
+// مسارات تطبيق الجوال تقبل مفتاح API الخاص بها بديلًا عن جلسة الويب،
+// بشرط أن يكون المفتاح معيّنًا فعلًا في الإعدادات (Fail-Closed).
+async function hasValidMobileApiKey(req) {
+    try {
+        const enabledSetting = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_enabled'`);
+        if (enabledSetting && enabledSetting.value === 'false') return false;
+        const apiKeySetting = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_key'`);
+        const requiredKey = apiKeySetting && apiKeySetting.value ? String(apiKeySetting.value).trim() : '';
+        if (!requiredKey) return false;
+        const clientKey = req.headers['x-api-key'] ||
+            (req.headers['authorization'] ? req.headers['authorization'].replace(/^Bearer\s+/i, '').trim() : '') ||
+            req.query.api_key;
+        if (!clientKey) return false;
+        const givenBuf = Buffer.from(String(clientKey));
+        const requiredBuf = Buffer.from(requiredKey);
+        return givenBuf.length === requiredBuf.length && authCrypto.timingSafeEqual(givenBuf, requiredBuf);
+    } catch (e) {
+        return false;
+    }
+}
+
+app.use('/api', async (req, res, next) => {
+    const authHeader = req.headers['authorization'] || '';
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const payload = verifyAuthToken(bearerToken);
+    if (payload) {
+        req.authUser = payload;
+        // حساب مطالب بتغيير كلمة المرور: لا شيء يعمل قبل تغييرها
+        if (payload.mcp && !(req.method === 'POST' && req.path === '/change-password')) {
+            return res.status(403).json({
+                success: false,
+                code: 'MUST_CHANGE_PASSWORD',
+                message: 'يجب تغيير كلمة المرور الافتراضية أولًا'
+            });
+        }
+        if (!authorizeRole(req)) {
+            return res.status(403).json({
+                success: false,
+                code: 'FORBIDDEN',
+                message: 'صلاحية غير كافية: دورك لا يسمح بهذه العملية'
+            });
+        }
+        return next();
+    }
+    if (isPublicApiRoute(req)) return next();
+    if ((req.path.startsWith('/v1/') || req.path.startsWith('/android/')) && await hasValidMobileApiKey(req)) {
+        return next();
+    }
+    return res.status(401).json({ success: false, message: 'غير مصرح: يلزم تسجيل الدخول' });
+});
+
+
+// ==========================
+// المرحلة 8: تجهيز بيع نسخة مستقلة لكل ورشة
+// معالج أول تشغيل + ترخيص محلي موقّع + نسخ احتياطي مؤرشف ببصمة
+// + جدولة نسخ داخلية + فحص تحديث دون تحديث صامت.
+// ==========================
+const APP_VERSION = (() => {
+    try { return require('./package.json').version || '0.0.0'; } catch (e) { return '0.0.0'; }
+})();
+
+async function getSettingValue(key) {
+    try {
+        const row = await dbGet(`SELECT value FROM settings WHERE key = ?`, [key]);
+        return row ? row.value : null;
+    } catch (e) { return null; }
+}
+async function setSettingValue(key, value) {
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [key, String(value)]);
+}
+
+// تثبيت قائم فيه بيانات تشغيلية لا يُفتح له المعالج أبدًا (حماية من
+// الاستيلاء على حساب المدير): يُعلَّم مكتملًا تلقائيًا كتثبيت قديم.
+async function setupRequired() {
+    if ((await getSettingValue('setup_completed')) === '1') return false;
+    for (const table of ['inspections', 'clients', 'employees']) {
+        try {
+            const row = await dbGet(`SELECT COUNT(*) AS cnt FROM ${table}`);
+            if (row && Number(row.cnt) > 0) {
+                await setSettingValue('setup_completed', '1');
+                if (!(await getSettingValue('setup_completed_at'))) {
+                    await setSettingValue('setup_completed_at', new Date().toISOString());
+                }
+                await setSettingValue('setup_legacy_install', '1');
+                return false;
+            }
+        } catch (e) { /* جدول غير موجود بعد: تثبيت جديد */ }
+    }
+    return true;
+}
+
+// --- الترخيص: مفتاح موقّع Ed25519 يصدره البائع بمفتاحه الخاص خارج
+// السيستم (tools/issue-license.mjs)، والتحقق محلي بالمفتاح العام في
+// LICENSE_PUBLIC_KEY (PEM أو Base64 لـ PEM). حدود الحماية بصدق: من يملك
+// كود السيستم يستطيع تعديله لتجاوز الفحص؛ الترخيص رادع وتنظيم للبيع
+// والدعم، لا حماية مطلقة. لا خادم ترخيص ولا اتصال خارجي.
+function licensePublicKey() {
+    let raw = process.env.LICENSE_PUBLIC_KEY || '';
+    if (!raw && process.env.LICENSE_PUBLIC_KEY_FILE) {
+        try { raw = fs.readFileSync(process.env.LICENSE_PUBLIC_KEY_FILE, 'utf8'); } catch (e) { raw = ''; }
+    }
+    raw = String(raw).trim();
+    if (!raw) return null;
+    if (!raw.includes('BEGIN')) {
+        try { raw = Buffer.from(raw, 'base64').toString('utf8'); } catch (e) { return null; }
+    }
+    try { return authCrypto.createPublicKey(raw.replace(/\\n/g, '\n')); } catch (e) { return null; }
+}
+function verifyLicenseKey(key) {
+    const parts = String(key || '').trim().split('.');
+    if (parts.length !== 2) return { ok: false, message: 'صيغة مفتاح الترخيص غير صالحة' };
+    const pub = licensePublicKey();
+    if (!pub) return { ok: false, message: 'مفتاح التحقق من الترخيص غير مضبوط في هذا التثبيت (LICENSE_PUBLIC_KEY)' };
+    let payload;
+    try {
+        payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    } catch (e) { return { ok: false, message: 'محتوى مفتاح الترخيص غير صالح' }; }
+    let valid = false;
+    try {
+        valid = authCrypto.verify(null, Buffer.from(parts[0]), pub, Buffer.from(parts[1], 'base64url'));
+    } catch (e) { valid = false; }
+    if (!valid) return { ok: false, message: 'توقيع مفتاح الترخيص غير صالح' };
+    if (!payload.org || !payload.exp || isNaN(Date.parse(payload.exp))) {
+        return { ok: false, message: 'مفتاح الترخيص ناقص (منشأة/تاريخ انتهاء)' };
+    }
+    return { ok: true, payload };
+}
+async function licenseStatus() {
+    const key = await getSettingValue('license_key');
+    const today = new Date().toISOString().slice(0, 10);
+    if (key) {
+        const v = verifyLicenseKey(key);
+        if (!v.ok) {
+            return { status: 'invalid', issuance_allowed: false, message: v.message };
+        }
+        const exp = String(v.payload.exp).slice(0, 10);
+        const expired = exp < today;
+        return {
+            status: expired ? 'expired' : 'active',
+            issuance_allowed: !expired,
+            org: v.payload.org, expires_at: exp, plan: v.payload.plan || 'standalone',
+            message: expired
+                ? 'انتهى الترخيص: إصدار مستندات جديدة موقوف، والمعاينة والتصدير متاحان'
+                : 'الترخيص ساري'
+        };
+    }
+    // بلا مفتاح: فترة تجريبية 30 يومًا من إكمال المعالج أو أول فحص
+    // لتثبيت قائم، حتى لا ينكسر تشغيل عميل حالي فجأة عند التحديث.
+    let start = await getSettingValue('license_trial_start')
+        || await getSettingValue('setup_completed_at');
+    if (!start) {
+        start = new Date().toISOString();
+        await setSettingValue('license_trial_start', start);
+    }
+    const expDate = new Date(new Date(start).getTime() + 30 * 24 * 60 * 60 * 1000);
+    const exp = expDate.toISOString().slice(0, 10);
+    const expired = exp < today;
+    return {
+        status: expired ? 'expired' : 'trial',
+        issuance_allowed: !expired,
+        expires_at: exp,
+        message: expired
+            ? 'انتهت الفترة التجريبية: أدخل مفتاح ترخيص من الإعدادات لاستئناف الإصدار'
+            : 'فترة تجريبية: أدخل مفتاح الترخيص من الإعدادات قبل انتهائها'
+    };
+}
+async function licenseGate(res) {
+    const st = await licenseStatus();
+    if (st.issuance_allowed) return false;
+    res.status(403).json({
+        success: false, code: 'LICENSE_EXPIRED',
+        message: st.message + ' — بياناتك محفوظة والمعاينة والتصدير متاحان'
+    });
+    return true;
+}
+
+app.get('/api/setup/status', async (req, res) => {
+    try {
+        const required = await setupRequired();
+        const lic = required ? null : await licenseStatus();
+        res.json({
+            success: true, setup_required: required, version: APP_VERSION,
+            workshop_name: await getSettingValue('workshop_name'),
+            license: lic ? { status: lic.status, expires_at: lic.expires_at || null } : null
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, message: 'خطأ في حالة الإعداد: ' + e.message });
+    }
+});
+
+app.post('/api/setup/complete', async (req, res) => {
+    try {
+        if (!(await setupRequired())) {
+            return res.status(409).json({ success: false, message: 'الإعداد الأول مكتمل أصلًا؛ عدّل من الإعدادات بحساب المدير' });
+        }
+        const b = req.body || {};
+        const est = b.establishment || {};
+        const name = String(est.workshop_name || '').trim();
+        const vat = String(est.vat_number || '').trim();
+        const cr = String(est.commercial_register || '').trim();
+        const address = String(est.national_address || '').trim();
+        if (!name) return res.status(400).json({ success: false, message: 'اسم المنشأة مطلوب' });
+        if (!/^\d{15}$/.test(vat)) return res.status(400).json({ success: false, message: 'الرقم الضريبي يجب أن يكون 15 رقمًا بالضبط' });
+        if (!cr) return res.status(400).json({ success: false, message: 'رقم السجل التجاري مطلوب' });
+        if (!address) return res.status(400).json({ success: false, message: 'العنوان الوطني مطلوب' });
+        const password = String((b.admin && b.admin.password) || '');
+        if (password.length < 10 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+            return res.status(400).json({ success: false, message: 'كلمة مرور المدير 10 أحرف على الأقل وتشمل حرفًا ورقمًا' });
+        }
+        const liftsCount = Math.max(1, Math.min(30, parseInt(b.lifts, 10) || 0));
+        if (!parseInt(b.lifts, 10)) return res.status(400).json({ success: false, message: 'عدد الرافعات مطلوب' });
+        const opening = b.opening || {};
+        const openingCash = Number(opening.cash || 0);
+        const openingBank = Number(opening.bank || 0);
+        if (!Number.isFinite(openingCash) || !Number.isFinite(openingBank) || openingCash < 0 || openingBank < 0) {
+            return res.status(400).json({ success: false, message: 'الأرصدة الافتتاحية أرقام غير سالبة' });
+        }
+        const services = Array.isArray(b.services) ? b.services : null;
+
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            await setSettingValue('workshop_name', name);
+            await setSettingValue('app_name', name);
+            await setSettingValue('vat_number', vat);
+            await setSettingValue('commercial_register', cr);
+            await setSettingValue('national_address', address);
+            if (est.phone) await setSettingValue('workshop_phone', String(est.phone).trim());
+            if (est.email) await setSettingValue('workshop_email', String(est.email).trim());
+            // حساب المدير بكلمة يختارها المالك: الافتراضية تموت هنا
+            const hashed = bcrypt.hashSync(password, 10);
+            const adminRow = await dbGet(`SELECT id FROM users WHERE username = 'admin'`);
+            if (adminRow) {
+                await dbRun(`UPDATE users SET password = ?, role = 'admin', must_change_password = 0 WHERE id = ?`,
+                    [hashed, adminRow.id]);
+            } else {
+                await dbRun(`INSERT INTO users (username, password, role, must_change_password) VALUES ('admin', ?, 'admin', 0)`,
+                    [hashed]);
+            }
+            await dbRun(`DELETE FROM workshop_lifts`);
+            for (let i = 1; i <= liftsCount; i++) {
+                await dbRun(`INSERT INTO workshop_lifts (id, name, status) VALUES (?, ?, 'idle')`,
+                    ['L' + i, 'رافعة ' + i]);
+            }
+            if (services) {
+                await dbRun(`DELETE FROM services`);
+                for (const s of services.slice(0, 200)) {
+                    if (!s || !String(s.service_name || '').trim()) continue;
+                    await dbRun(`INSERT INTO services (category, service_name, price) VALUES (?, ?, ?)`,
+                        [String(s.category || 'عام').trim(), String(s.service_name).trim(),
+                         Math.max(0, Number(s.price) || 0)]);
+                }
+            }
+            await setSettingValue('setup_completed', '1');
+            await setSettingValue('setup_completed_at', new Date().toISOString());
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            try { await dbRun('ROLLBACK'); } catch (e) { }
+            throw txErr;
+        }
+        // الأرصدة الافتتاحية بقيود الصندوق الموثقة نفسها (المرحلة 2)
+        await ensureCashBoxInitialized();
+        for (const [account, amount] of [['cash', openingCash], ['bank', openingBank]]) {
+            if (!amount) continue;
+            const id = await insertCashEntry({
+                entry_type: 'opening', payment_method: account === 'cash' ? 'cash' : 'bank',
+                signed_amount: amount, account, category: 'رصيد افتتاحي',
+                description: `رصيد افتتاحي ${account} من معالج أول تشغيل`,
+                created_by: 'setup-wizard', entry_date: cashToday(), reason: 'إدخال أولي'
+            });
+            await cashAudit('opening', id, account, amount, 'إدخال أولي من معالج أول تشغيل', null, 'setup-wizard');
+        }
+        res.json({ success: true, message: 'اكتمل الإعداد الأول؛ سجّل الدخول بحساب المدير وكلمتك الجديدة' });
+    } catch (e) {
+        console.error('Setup Complete Error:', e);
+        res.status(500).json({ success: false, message: 'خطأ في إكمال الإعداد: ' + e.message });
+    }
+});
+
+app.get('/api/license', async (req, res) => {
+    try { res.json({ success: true, ...(await licenseStatus()) }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/license', async (req, res) => {
+    try {
+        const key = String((req.body && req.body.key) || '').trim();
+        const v = verifyLicenseKey(key);
+        if (!v.ok) return res.status(400).json({ success: false, message: v.message });
+        const org = String(await getSettingValue('workshop_name') || '').trim();
+        if (org && org !== 'نظام إدارة الورشة' && String(v.payload.org).trim() !== org) {
+            return res.status(400).json({
+                success: false,
+                message: `مفتاح الترخيص لمنشأة أخرى (${v.payload.org}) لا تطابق منشأة هذا التثبيت (${org})`
+            });
+        }
+        await setSettingValue('license_key', key);
+        res.json({ success: true, ...(await licenseStatus()) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+// --- نسخ احتياطي مؤرشف: قاعدة + ملفات الرفع + بصمة سلامة ---
+const backupsDir = path.join(__dirname, 'backups');
+function collectUploadFiles(dir, base, out, budget) {
+    if (!fs.existsSync(dir) || budget.bytes <= 0) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        const rel = base ? base + '/' + entry.name : entry.name;
+        if (entry.isDirectory()) collectUploadFiles(full, rel, out, budget);
+        else if (entry.isFile()) {
+            const size = fs.statSync(full).size;
+            if (size > budget.bytes) continue;
+            budget.bytes -= size;
+            out.push({ path: rel, content_base64: fs.readFileSync(full).toString('base64') });
+        }
+    }
+}
+async function buildBackupArchive() {
+    const backup = await exportDatabaseJson();
+    const files = [];
+    collectUploadFiles(uploadsDir, '', files, { bytes: 50 * 1024 * 1024 });
+    const counts = {};
+    for (const [t, rows] of Object.entries(backup.tables || {})) counts[t] = Array.isArray(rows) ? rows.length : 0;
+    return {
+        manifest: {
+            format: 'workshop-backup-archive', version: APP_VERSION,
+            created_at: new Date().toISOString(),
+            sha256: authCrypto.createHash('sha256').update(JSON.stringify(backup)).digest('hex'),
+            table_counts: counts, files_count: files.length
+        },
+        backup, files
+    };
+}
+async function writeBackupArchiveFile(prefix) {
+    if (!fs.existsSync(backupsDir)) fs.mkdirSync(backupsDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const name = `${prefix}-${stamp}.json`;
+    const archive = await buildBackupArchive();
+    fs.writeFileSync(path.join(backupsDir, name), JSON.stringify(archive));
+    return name;
+}
+app.get('/api/backup/archive', async (req, res) => {
+    try {
+        const archive = await buildBackupArchive();
+        const date = new Date().toISOString().split('T')[0];
+        res.setHeader('Content-disposition', `attachment; filename=workshop_backup_${date}.json`);
+        res.setHeader('Content-type', 'application/json; charset=utf-8');
+        res.send(JSON.stringify(archive));
+    } catch (e) {
+        res.status(500).json({ success: false, message: 'خطأ في النسخ الاحتياطي: ' + e.message });
+    }
+});
+app.get('/api/backup/list', async (req, res) => {
+    try {
+        const files = fs.existsSync(backupsDir)
+            ? fs.readdirSync(backupsDir).filter(f => f.endsWith('.json')).sort().reverse()
+                .map(name => ({ name, size: fs.statSync(path.join(backupsDir, name)).size }))
+            : [];
+        res.json({ success: true, files });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/backup/run-now', async (req, res) => {
+    try {
+        const name = await writeBackupArchiveFile('backup');
+        res.json({ success: true, file: name, message: 'تم إنشاء نسخة احتياطية مؤرشفة على الخادم' });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/backup/schedule', async (req, res) => {
+    res.json({
+        success: true,
+        enabled: (await getSettingValue('backup_schedule_enabled')) === '1',
+        hour: parseInt(await getSettingValue('backup_schedule_hour'), 10) || 2,
+        retention: parseInt(await getSettingValue('backup_retention'), 10) || 14,
+        last_run_date: await getSettingValue('backup_last_run_date')
+    });
+});
+app.put('/api/backup/schedule', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const hour = Math.max(0, Math.min(23, parseInt(b.hour, 10) || 0));
+        const retention = Math.max(1, Math.min(90, parseInt(b.retention, 10) || 14));
+        await setSettingValue('backup_schedule_enabled', b.enabled ? '1' : '0');
+        await setSettingValue('backup_schedule_hour', String(hour));
+        await setSettingValue('backup_retention', String(retention));
+        res.json({ success: true, enabled: !!b.enabled, hour, retention });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// جدولة داخلية: فحص كل نصف ساعة، نسخة يومية في الساعة المضبوطة،
+// وتنظيف ما زاد عن الاحتفاظ. بلا أي خدمة خارجية.
+async function runScheduledBackupIfDue() {
+    try {
+        if ((await getSettingValue('backup_schedule_enabled')) !== '1') return;
+        const hour = parseInt(await getSettingValue('backup_schedule_hour'), 10) || 2;
+        const now = new Date();
+        const today = now.toISOString().slice(0, 10);
+        if (now.getHours() < hour) return;
+        if ((await getSettingValue('backup_last_run_date')) === today) return;
+        await writeBackupArchiveFile('backup');
+        await setSettingValue('backup_last_run_date', today);
+        const retention = parseInt(await getSettingValue('backup_retention'), 10) || 14;
+        const files = fs.readdirSync(backupsDir)
+            .filter(f => f.startsWith('backup-') && f.endsWith('.json')).sort().reverse();
+        for (const old of files.slice(retention)) {
+            try { fs.unlinkSync(path.join(backupsDir, old)); } catch (e) { }
+        }
+    } catch (e) { console.warn('Scheduled backup failed:', e.message); }
+}
+setInterval(runScheduledBackupIfDue, 30 * 60 * 1000);
+
+// --- تحديث آمن: فحص ومقارنة وخطوات فقط، لا تحديث صامت أبدًا ---
+function compareVersions(a, b) {
+    const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0) ? -1 : 1;
+    }
+    return 0;
+}
+app.post('/api/system/update-check', async (req, res) => {
+    const available = String((req.body && req.body.available_version) || '').trim();
+    if (!/^\d+\.\d+\.\d+$/.test(available)) {
+        return res.status(400).json({ success: false, message: 'رقم الإصدار المتاح بصيغة x.y.z مطلوب' });
+    }
+    const updateAvailable = compareVersions(APP_VERSION, available) < 0;
+    res.json({
+        success: true, current_version: APP_VERSION, available_version: available,
+        update_available: updateAvailable,
+        steps: updateAvailable ? [
+            'خذ نسخة احتياطية مؤرشفة كاملة من الإعدادات وتأكد من تنزيلها خارج الجهاز',
+            'أوقف التشغيل خارج وقت العمل، ثم استبدل ملفات الإصدار الجديد دون لمس قاعدة البيانات وملفات الرفع',
+            'شغّل السيستم وراقب سجل التهيئة: ترحيلات القاعدة تعمل تلقائيًا عند الإقلاع',
+            'اختبر الدخول وفاتورة تجريبية والصندوق قبل استئناف العمل',
+            'عند أي مشكلة: أعد ملفات الإصدار السابق واستعد النسخة الاحتياطية'
+        ] : []
+    });
+});
+
 // مسار مزامنة واسترجاع البيانات الأولية (الموظفين والعملاء والخدمات) من ملف SQLite
 app.post(['/api/admin/sync-seed-data', '/api/backup/sync-seed'], async (req, res) => {
     try {
@@ -177,10 +791,6 @@ app.post(['/api/admin/sync-seed-data', '/api/backup/sync-seed'], async (req, res
 // ==========================
 // 🔐 مصادقة المستخدمين
 // ==========================
-function isBcryptHash(val) {
-    return typeof val === 'string' && /^\$2[aby]\$\d{2}\$.{53}$/.test(val.trim());
-}
-
 app.post('/api/login', async (req, res) => {
     const { username, password } = req.body;
     if (!username || !password) {
@@ -203,7 +813,7 @@ app.post('/api/login', async (req, res) => {
         if (user) {
             let passwordMatch = false;
             // التحقق إما عبر bcrypt أو النص الصريح (للتوافق الرجعي التلقائي الفوري)
-            if (isBcryptHash(user.password)) {
+            if (user.password && (user.password.startsWith('$2a$') || user.password.startsWith('$2b$'))) {
                 passwordMatch = bcrypt.compareSync(String(password).trim(), user.password);
             } else if (user.password === String(password).trim()) {
                 passwordMatch = true;
@@ -219,9 +829,12 @@ app.post('/api/login', async (req, res) => {
             if (passwordMatch) {
                 // حذف كلمة المرور قبل الإرسال للواجهة
                 delete user.password;
+                user.role = normalizeRole(user.role, user.section_name);
                 return res.json({
                     message: "تم تسجيل الدخول بنجاح",
-                    ...user
+                    ...user,
+                    must_change_password: user.must_change_password ? 1 : 0,
+                    token: signAuthToken(user)
                 });
             }
         }
@@ -232,52 +845,44 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-// ==========================
-// 🔑 تغيير بيانات دخول المدير (اسم المستخدم / كلمة المرور)
-// ==========================
-app.post('/api/admin/change-credentials', async (req, res) => {
-    const { user_id, current_username, current_password, new_username, new_password } = req.body || {};
-    if (!current_password || (!user_id && !current_username)) {
-        return res.status(400).json({ success: false, message: "يرجى إدخال كلمة المرور الحالية" });
+// تغيير كلمة مرور المستخدم الحالي (إلزامي عند أول دخول للمدير الافتراضي)
+app.post('/api/change-password', async (req, res) => {
+    const { current_password, new_password } = req.body || {};
+    if (!current_password || !new_password) {
+        return res.status(400).json({ success: false, message: "كلمة المرور الحالية والجديدة مطلوبتان" });
+    }
+    if (String(new_password).trim().length < 8) {
+        return res.status(400).json({ success: false, message: "كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل" });
+    }
+    if (String(new_password).trim() === String(current_password).trim()) {
+        return res.status(400).json({ success: false, message: "كلمة المرور الجديدة يجب أن تختلف عن الحالية" });
     }
     try {
-        const admin = user_id
-            ? await dbGet(`SELECT * FROM users WHERE id = ? AND role = 'admin'`, [user_id])
-            : await dbGet(`SELECT * FROM users WHERE username = ? AND role = 'admin'`, [String(current_username).trim()]);
-        if (!admin) {
-            return res.status(404).json({ success: false, message: "حساب المدير غير موجود" });
+        const user = await dbGet(`SELECT u.*, s.name AS section_name FROM users u LEFT JOIN employees e ON u.employee_id = e.id LEFT JOIN sections s ON e.section_id = s.id WHERE u.id = ?`, [req.authUser.sub]);
+        if (!user) {
+            return res.status(401).json({ success: false, message: "غير مصرح: يلزم تسجيل الدخول" });
         }
-
-        const cur = String(current_password).trim();
-        const stored = admin.password || '';
-        const match = (stored.startsWith('$2a$') || stored.startsWith('$2b$'))
-            ? bcrypt.compareSync(cur, stored)
-            : stored === cur;
-        if (!match) {
+        let currentMatch = false;
+        if (user.password && (user.password.startsWith('$2a$') || user.password.startsWith('$2b$'))) {
+            currentMatch = bcrypt.compareSync(String(current_password).trim(), user.password);
+        } else {
+            currentMatch = user.password === String(current_password).trim();
+        }
+        if (!currentMatch) {
             return res.status(401).json({ success: false, message: "كلمة المرور الحالية غير صحيحة" });
         }
-
-        const cleanUsername = (new_username && String(new_username).trim()) ? String(new_username).trim() : admin.username;
-        const cleanNewPass = (new_password && String(new_password).trim()) ? String(new_password).trim() : '';
-
-        if (cleanNewPass && cleanNewPass.length < 4) {
-            return res.status(400).json({ success: false, message: "كلمة المرور الجديدة يجب ألا تقل عن 4 أحرف" });
-        }
-        if (cleanUsername === admin.username && !cleanNewPass) {
-            return res.status(400).json({ success: false, message: "لم يتم إدخال أي تغيير" });
-        }
-        if (cleanUsername !== admin.username) {
-            const exists = await dbGet(`SELECT id FROM users WHERE username = ? AND id <> ?`, [cleanUsername, admin.id]);
-            if (exists) {
-                return res.status(409).json({ success: false, message: "اسم المستخدم مستخدم بالفعل" });
-            }
-        }
-
-        const finalPassword = cleanNewPass ? bcrypt.hashSync(cleanNewPass, 10) : stored;
-        await dbRun(`UPDATE users SET username = ?, password = ? WHERE id = ?`, [cleanUsername, finalPassword, admin.id]);
-        res.json({ success: true, message: "تم تحديث بيانات دخول المدير بنجاح", username: cleanUsername, id: admin.id });
+        const hashed = bcrypt.hashSync(String(new_password).trim(), 10);
+        await dbRun('UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?', [hashed, user.id]);
+        user.must_change_password = 0;
+        delete user.password;
+        return res.json({
+            success: true,
+            message: "تم تغيير كلمة المرور بنجاح",
+            must_change_password: 0,
+            token: signAuthToken(user)
+        });
     } catch (error) {
-        console.error("Change Admin Credentials Error:", error);
+        console.error("Change Password Error:", error);
         res.status(500).json({ success: false, message: "خطأ في الخادم" });
     }
 });
@@ -288,7 +893,13 @@ app.post('/api/admin/change-credentials', async (req, res) => {
 
 // إضافة موظف جديد
 app.post('/api/employees', async (req, res) => {
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty, commission_rate } = req.body;
+    const cleanSpecialty = ['mechanic','inspection','electrical','other'].includes(specialty) ? specialty : null;
+    // الدور يُعيَّن عند إنشاء الحساب الشخصي؛ منح admin للمدير فقط منعًا للتصعيد
+    const newRole = ['reception', 'technician'].includes(role) ? role : (role === 'admin' ? 'admin' : 'technician');
+    if (newRole === 'admin' && normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'منح دور المدير للمدير فقط' });
+    }
     if (!name || !name.trim()) {
         return res.status(400).json({ message: "اسم الموظف مطلوب." });
     }
@@ -313,22 +924,24 @@ app.post('/api/employees', async (req, res) => {
 
         // 1. إضافة الموظف
         const empResult = await dbRun(
-            `INSERT INTO employees (name, section_id, target, base_salary, hide_income, bank_name, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)`, 
-            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش']
+            `INSERT INTO employees (name, section_id, target, base_salary, hide_income, bank_name, specialty, commission_rate, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty,
+             normalizeRole(req.authUser && req.authUser.role) === 'admin' ? (parseFloat(commission_rate) || 0) : 0]
         );
         const employee_id = empResult.insertId || empResult.lastID;
 
         // 2. إنشاء حساب المستخدم
         await dbRun(
-            `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`, 
-            [employee_id, finalUsername, hashedPassword]
+            `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, ?)`, 
+            [employee_id, finalUsername, hashedPassword, newRole]
         );
 
         res.status(201).json({ 
             success: true,
             message: "تمت إضافة الموظف وإنشاء حسابه بنجاح", 
             id: employee_id,
-            username: finalUsername 
+            username: finalUsername,
+            role: newRole 
         });
     } catch (error) {
         if (error.code === 'SQLITE_CONSTRAINT' || error.code === 'ER_DUP_ENTRY' || error.errno === 1062) {
@@ -342,20 +955,37 @@ app.post('/api/employees', async (req, res) => {
 // تحديث بيانات موظف
 app.put('/api/employees/:id', async (req, res) => {
     const { id } = req.params;
-    const { name, section_id, target, base_salary, username, password, hide_income, bank_name } = req.body;
+    const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty, commission_rate } = req.body;
+    const cleanSpecialty = ['mechanic','inspection','electrical','other'].includes(specialty) ? specialty : null;
+    const requesterIsAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
+    if (role === 'admin' && !requesterIsAdmin) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'منح دور المدير للمدير فقط' });
+    }
+    // نسبة العمولة يضبطها المدير فقط؛ محاولة تغييرها من غيره تُرفض صراحة
+    if (commission_rate !== undefined && !requesterIsAdmin) {
+        const cur = await dbGet('SELECT commission_rate FROM employees WHERE id = ?', [id]).catch(() => null);
+        if (!cur || Math.abs((parseFloat(cur.commission_rate) || 0) - (parseFloat(commission_rate) || 0)) > 0.0001) {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'نسبة عمولة الفني يضبطها المدير فقط' });
+        }
+    }
+    const targetUser = await dbGet('SELECT id, role FROM users WHERE employee_id = ? LIMIT 1', [id]).catch(() => null);
+    if (targetUser && normalizeRole(targetUser.role) === 'admin' && !requesterIsAdmin) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'حساب المدير لا يعدّله إلا المدير' });
+    }
 
     try {
         const cleanName = name ? name.trim() : '';
 
         // 1. تحديث بيانات الموظف
         await dbRun(
-            `UPDATE employees SET name = ?, section_id = ?, target = ?, base_salary = ?, hide_income = ?, bank_name = ? WHERE id = ?`, 
-            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', id]
+            `UPDATE employees SET name = ?, section_id = ?, target = ?, base_salary = ?, hide_income = ?, bank_name = ?, specialty = COALESCE(?, specialty), commission_rate = COALESCE(?, commission_rate) WHERE id = ?`,
+            [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty,
+             commission_rate !== undefined ? (parseFloat(commission_rate) || 0) : null, id]
         );
 
         // 2. تحديث أو إنشاء حساب المستخدم
         let cleanUsername = (username && String(username).trim()) ? String(username).trim().toLowerCase() : '';
-        const userCheck = await dbGet('SELECT id, username, password FROM users WHERE employee_id = ? LIMIT 1', [id]);
+        const userCheck = await dbGet('SELECT id, username, password, role FROM users WHERE employee_id = ? LIMIT 1', [id]);
 
         if (userCheck) {
             // التحقق من تكرار اسم المستخدم إذا تم تغييره
@@ -368,14 +998,14 @@ app.put('/api/employees/:id', async (req, res) => {
                 cleanUsername = userCheck.username;
             }
 
-            // كلمة المرور: إذا تم إدخال كلمة مرور جديدة صالحة (وليست هاش bcrypt سابقاً) يتم تشفيرها، وإلا يتم الحفاظ على السابقة
+            // كلمة المرور: إذا تم إدخال كلمة مرور جديدة يتم تشفيرها، وإلا يتم الحفاظ على السابقة
             let finalPassword = userCheck.password || bcrypt.hashSync('1234', 10);
-            const rawNewPass = (password !== undefined && password !== null) ? String(password).trim() : '';
-            if (rawNewPass && !isBcryptHash(rawNewPass)) {
-                finalPassword = bcrypt.hashSync(rawNewPass, 10);
+            if (password && String(password).trim()) {
+                finalPassword = bcrypt.hashSync(String(password).trim(), 10);
             }
 
-            await dbRun(`UPDATE users SET username = ?, password = ? WHERE id = ?`, [cleanUsername, finalPassword, userCheck.id]);
+            const updatedRole = ['reception', 'technician', 'admin'].includes(role) ? role : userCheck.role;
+            await dbRun(`UPDATE users SET username = ?, password = ?, role = ? WHERE id = ?`, [cleanUsername, finalPassword, updatedRole, userCheck.id]);
         } else {
             // لم يكن للموظف حساب سابق -> إنشاء حساب فوري له
             if (!cleanUsername) {
@@ -390,13 +1020,12 @@ app.put('/api/employees/:id', async (req, res) => {
                 counter++;
             }
 
-            const rawPasswordInput = (password !== undefined && password !== null) ? String(password).trim() : '';
-            const rawPassword = (rawPasswordInput && !isBcryptHash(rawPasswordInput)) ? rawPasswordInput : '1234';
+            const rawPassword = (password && String(password).trim()) ? String(password).trim() : '1234';
             const finalPassword = bcrypt.hashSync(rawPassword, 10);
 
             await dbRun(
-                `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`, 
-                [id, finalUsername, finalPassword]
+                `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, ?)`, 
+                [id, finalUsername, finalPassword, ['reception', 'technician', 'admin'].includes(role) ? role : 'technician']
             );
         }
 
@@ -414,6 +1043,10 @@ app.put('/api/employees/:id', async (req, res) => {
 app.delete('/api/employees/:id', async (req, res) => {
     const { id } = req.params;
     try {
+        const targetUser = await dbGet('SELECT role FROM users WHERE employee_id = ? LIMIT 1', [id]);
+        if (targetUser && normalizeRole(targetUser.role) === 'admin' && normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'حساب المدير لا يحذفه إلا المدير' });
+        }
         // حذف جميع البيانات المرتبطة بالموظف أولاً (Hard Delete)
         await dbRun(`DELETE FROM entries WHERE employee_id = ?`, [id]);
         await dbRun(`DELETE FROM withdrawals WHERE employee_id = ?`, [id]);
@@ -648,14 +1281,13 @@ app.get('/api/employees', async (req, res) => {
                 e.is_active,
                 s.name AS section_name,
                 u.username,
-                COALESCE(u.has_password, 0) AS has_password,
+                u.role,
                 (SELECT COALESCE(SUM(income), 0) FROM entries WHERE employee_id = e.id) AS total_income,
                 (SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE employee_id = e.id AND status = 'approved') AS total_withdrawal
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
             LEFT JOIN (
-                SELECT employee_id, MIN(username) AS username,
-                       MAX(CASE WHEN password IS NOT NULL AND password != '' THEN 1 ELSE 0 END) AS has_password
+                SELECT employee_id, MIN(username) AS username, MIN(role) AS role 
                 FROM users 
                 WHERE employee_id IS NOT NULL 
                 GROUP BY employee_id
@@ -802,9 +1434,8 @@ async function handleSmartEmployeeImport(filePath) {
                      WHERE id = ?`,
                     [section_id, base_salary, base_salary, target, target, bank_name, existingEmp.id]
                 );
-                if (password && !isBcryptHash(password)) {
-                    const hashedPass = bcrypt.hashSync(password, 10);
-                    await dbRun("UPDATE users SET password = ? WHERE employee_id = ?", [hashedPass, existingEmp.id]);
+                if (password) {
+                    await dbRun("UPDATE users SET password = ? WHERE employee_id = ?", [password, existingEmp.id]);
                 }
                 updatedCount++;
             } else {
@@ -820,7 +1451,6 @@ async function handleSmartEmployeeImport(filePath) {
                 }
                 existingUsernames.add(username.toLowerCase());
                 if (!password) password = '1234';
-                const hashedPass = isBcryptHash(password) ? password : bcrypt.hashSync(password, 10);
 
                 const empResult = await dbRun(
                     `INSERT INTO employees (name, section_id, target, base_salary, target_amount, hide_income, bank_name, is_active, last_sync_at)
@@ -831,7 +1461,7 @@ async function handleSmartEmployeeImport(filePath) {
                 if (empId) {
                     await dbRun(
                         `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`,
-                        [empId, username, hashedPass]
+                        [empId, username, password]
                     );
                     const newEmp = { id: empId, name };
                     existingNamesMap.set(cleanName, newEmp);
@@ -940,10 +1570,9 @@ async function handleSmartEmployeeImport(filePath) {
                 );
                 const empId = empResult.insertId || empResult.lastID;
                 if (empId) {
-                    const defaultHashed = bcrypt.hashSync('1234', 10);
                     await dbRun(
-                        `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, ?, 'employee')`,
-                        [empId, username, defaultHashed]
+                        `INSERT INTO users (employee_id, username, password, role) VALUES (?, ?, '1234', 'employee')`,
+                        [empId, username]
                     );
                     const newEmp = { id: empId, name: rawName };
                     existingNamesMap.set(cleanName, newEmp);
@@ -983,16 +1612,6 @@ app.post(['/api/employees/import-excel', '/api/employees/import-from-salary-shee
     }
 });
 
-// جلب جميع الأقسام
-app.get('/api/sections', async (req, res) => {
-    try {
-        const sections = await dbAll(`SELECT * FROM sections ORDER BY id`);
-        res.json(sections);
-    } catch (error) {
-        console.error("Fetch Sections Error:", error);
-        res.status(500).json({ message: "خطأ في جلب الأقسام" });
-    }
-});
 
 // جلب ملخص الأقسام
 app.get('/api/sections-summary', async (req, res) => {
@@ -1220,7 +1839,7 @@ app.post('/api/withdrawals', async (req, res) => {
         return res.status(400).json({ message: "الرجاء التأكد من إدخال المبلغ بشكل صحيح." });
     }
 
-    const withdrawalStatus = status || 'pending'; // Default to pending for employee requests
+    const withdrawalStatus = normalizeRole(req.authUser && req.authUser.role) === 'technician' ? 'pending' : (status || 'pending');
     const withdrawalDate = date || new Date().toISOString().split('T')[0];
 
     try {
@@ -1409,7 +2028,9 @@ async function getLeaveBalance(employee_id) {
 // إنشاء طلب إجازة جديد (Employee) مع دعم إرفاق السكليف / التقرير الطبي
 app.post('/api/leave-requests', uploadDocument.single('attachment'), async (req, res) => {
     const { employee_id, leave_type, start_date, end_date, reason } = req.body;
-
+    if (technicianActsForOther(req, employee_id)) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يطلب الإجازة لنفسه فقط' });
+    }
     if (!employee_id || !start_date || !end_date) {
         return res.status(400).json({ message: 'جميع الحقول مطلوبة' });
     }
@@ -1547,7 +2168,10 @@ app.put('/api/leave-requests/:id', async (req, res) => {
 // رفع مستند / سكليف من الموظف
 app.post('/api/employee/documents', uploadDocument.single('file'), async (req, res) => {
     try {
-        const { employee_id, document_type, title, notes, expiry_date } = req.body;
+        const { employee_id, document_type, title, notes } = req.body;
+        if (technicianActsForOther(req, employee_id)) {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يرفع مستنداته هو فقط' });
+        }
         if (!employee_id || !title) {
             return res.status(400).json({ message: 'معرف الموظف وعنوان المستند مطلوبان' });
         }
@@ -1561,9 +2185,9 @@ app.post('/api/employee/documents', uploadDocument.single('file'), async (req, r
         const mimeType = req.file.mimetype;
 
         const result = await dbRun(`
-            INSERT INTO employee_documents (employee_id, document_type, title, notes, file_path, file_name, file_size, mime_type, status, expiry_date)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-        `, [employee_id, document_type || 'other', title, notes || '', filePath, fileName, fileSize, mimeType, expiry_date || null]);
+            INSERT INTO employee_documents (employee_id, document_type, title, notes, file_path, file_name, file_size, mime_type, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        `, [employee_id, document_type || 'other', title, notes || '', filePath, fileName, fileSize, mimeType]);
 
         // إشعار للإدارة
         const emp = await dbGet('SELECT name FROM employees WHERE id = ?', [employee_id]);
@@ -1664,6 +2288,9 @@ app.put('/api/admin/documents/:id/status', async (req, res) => {
 app.delete('/api/employee/documents/:id', async (req, res) => {
     try {
         const doc = await dbGet('SELECT * FROM employee_documents WHERE id = ?', [req.params.id]);
+        if (doc && technicianActsForOther(req, doc.employee_id)) {
+            return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يحذف مستنداته هو فقط' });
+        }
         if (doc) {
             const fullPath = path.join(__dirname, doc.file_path);
             if (fs.existsSync(fullPath)) {
@@ -2194,22 +2821,19 @@ app.get('/api/settings', async (req, res) => {
     try {
         const settings = await dbAll(`SELECT * FROM settings`);
         const settingsObj = {};
-        settings.forEach(s => settingsObj[s.key] = s.value);
-        const anyAiKey = settingsObj.ai_key_gemini || settingsObj.ai_key_groq || settingsObj.ai_key_openrouter || settingsObj.ai_key_deepseek || settingsObj.ai_api_key;
-        ['ai_api_key', 'ai_key_gemini', 'ai_key_groq', 'ai_key_openrouter', 'ai_key_deepseek'].forEach(kName => {
-            if (settingsObj[kName]) {
-                const rawK = String(settingsObj[kName]).trim();
-                settingsObj[kName + '_masked'] = rawK.length > 8 ? (rawK.slice(0, 6) + '••••••••' + rawK.slice(-4)) : '****';
-                delete settingsObj[kName];
-            } else {
-                settingsObj[kName + '_masked'] = '';
-                delete settingsObj[kName];
-            }
+        // دون تسجيل دخول: مفاتيح الهوية والتواصل العامة فقط (صفحة الدخول
+        // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
+        const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
+        // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
+        const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
+        settings.forEach(s => {
+            if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
+            if (req.authUser && !isAdmin && !STAFF_SETTING_KEYS.includes(s.key)) return;
+            if (s.key === 'mobile_api_key' && !isAdmin) return;
+            if (s.key === 'license_key') return; // حالة الترخيص من /api/license فقط
+            settingsObj[s.key] = s.value;
         });
-        settingsObj.ai_api_key_configured = anyAiKey ? 'true' : 'false';
-        if (!settingsObj.ai_api_key_masked) {
-            settingsObj.ai_api_key_masked = settingsObj.ai_key_gemini_masked || settingsObj.ai_key_groq_masked || settingsObj.ai_key_openrouter_masked || '';
-        }
         res.json(settingsObj);
     } catch (error) {
         res.status(500).json({ message: 'Error fetching settings' });
@@ -2218,15 +2842,16 @@ app.get('/api/settings', async (req, res) => {
 
 app.post('/api/settings', async (req, res) => {
     try {
+        // المرحلة 7: الرقم الضريبي للمنشأة 15 رقمًا بالضبط أينما حُفظ
+        const vatCandidate = req.body && (req.body.key === 'vat_number' ? req.body.value : req.body.vat_number);
+        if (vatCandidate !== undefined && vatCandidate !== null && String(vatCandidate).trim()
+            && !/^\d{15}$/.test(String(vatCandidate).trim())) {
+            return res.status(400).json({ success: false, message: 'الرقم الضريبي يجب أن يكون 15 رقمًا بالضبط' });
+        }
         if (req.body.key && req.body.value !== undefined) {
-            if (req.body.key === 'ai_api_key' && req.body.value === '__KEEP__') {
-                return res.json({ message: 'Settings updated successfully' });
-            }
             await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [req.body.key, String(req.body.value)]);
         } else if (typeof req.body === 'object' && req.body !== null) {
             for (const [key, value] of Object.entries(req.body)) {
-                if (key === 'ai_api_key' && (value === '__KEEP__' || value === '')) continue;
-                if (key === 'ai_api_key_configured' || key === 'ai_api_key_masked') continue;
                 if (value !== undefined && value !== null) {
                     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [key, String(value)]);
                 }
@@ -2329,11 +2954,7 @@ app.get('/api/attendance/report', async (req, res) => {
                 COALESCE(a.early_departure_minutes, 0) AS early_departure_minutes,
                 COALESCE(a.overtime_minutes, 0) AS overtime_minutes,
                 COALESCE(a.total_hours, 0) AS total_hours,
-                COALESCE(a.shift_start, s.shift_start, '08:30') AS shift_start,
-                COALESCE(a.shift_end, s.shift_end, '17:30') AS shift_end,
-                COALESCE(a.source, 'app') AS source,
-                a.notes,
-                a.biometric_code
+                a.shift_start, a.shift_end
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
             LEFT JOIN attendance a ON e.id = a.employee_id
@@ -2375,42 +2996,6 @@ app.get('/api/attendance/report', async (req, res) => {
         sql += " ORDER BY a.date DESC, e.name ASC";
 
         const report = await dbAll(sql, params);
-
-        // تدقيق واحتساب دقائق التأخير والانصراف المبكر ديناميكياً لضمان الدقة في كل التقارير
-        if (Array.isArray(report)) {
-            report.forEach(row => {
-                if (row.check_in && row.shift_start) {
-                    const match = String(row.check_in).match(/(\d{1,2}):(\d{2})/);
-                    if (match) {
-                        const ch = parseInt(match[1], 10);
-                        const cm = parseInt(match[2], 10);
-                        const [sh, sm] = String(row.shift_start).split(':').map(Number);
-                        const diff = (ch * 60 + cm) - (sh * 60 + sm);
-                        if (diff > 0 && (!row.delay_minutes || row.delay_minutes === 0)) {
-                            row.delay_minutes = diff;
-                            row.late_minutes = diff;
-                        }
-                    }
-                }
-                if (row.check_out && row.shift_end) {
-                    const match = String(row.check_out).match(/(\d{1,2}):(\d{2})/);
-                    if (match) {
-                        const coh = parseInt(match[1], 10);
-                        const com = parseInt(match[2], 10);
-                        const [eh, em] = String(row.shift_end).split(':').map(Number);
-                        const diffEarly = (eh * 60 + em) - (coh * 60 + com);
-                        if (diffEarly > 0 && (!row.early_departure_minutes || row.early_departure_minutes === 0)) {
-                            row.early_departure_minutes = diffEarly;
-                        }
-                        const diffOver = (coh * 60 + com) - (eh * 60 + em);
-                        if (diffOver > 0 && (!row.overtime_minutes || row.overtime_minutes === 0)) {
-                            row.overtime_minutes = diffOver;
-                        }
-                    }
-                }
-            });
-        }
-
         res.json(report);
     } catch (error) {
         console.error("Attendance Report Error:", error);
@@ -2629,6 +3214,27 @@ app.put('/api/sys_notifications/read_all', async (req, res) => {
 // ==========================
 
 // إضافة كشف أو أمر عمل جديد
+
+// المرحلة 3: تصنيف البنود وقفل الفاتورة المغلقة
+const ITEM_TYPES = ['labor', 'parts', 'external', 'other'];
+const WORK_TYPES = ['mechanic', 'inspection', 'electrical'];
+const cleanItemType = v => ITEM_TYPES.includes(v) ? v : 'labor';
+const cleanWorkType = v => WORK_TYPES.includes(v) ? v : null;
+const isInvoiceLocked = row => !!(row && (row.locked_at || row.status === 'invoiced'));
+const lockedResponse = res => res.status(409).json({ success: false, code: 'INVOICE_LOCKED', message: 'الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن' });
+async function insertInspectionItem(inspectionId, item) {
+    await dbRun(`
+        INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total,
+            item_type, work_type, technician_id, line_discount, part_id, vat_category, vat_exemption_reason)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [inspectionId, item.category || 'عام', item.service_description, item.quantity || 1,
+        item.price || 0, item.total || 0, cleanItemType(item.item_type), cleanWorkType(item.work_type),
+        item.technician_id || null, parseFloat(item.line_discount) || 0,
+        cleanItemType(item.item_type) === 'parts' && item.part_id ? Number(item.part_id) : null,
+        cleanVatCategory(item.vat_category), item.vat_exemption_reason || null]);
+    await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
+}
+
 app.post('/api/inspections', async (req, res) => {
     const {
         inspector_id, customer_name, customer_phone, car_type, car_color, car_model,
@@ -2694,12 +3300,7 @@ app.post('/api/inspections', async (req, res) => {
         if (items && Array.isArray(items)) {
             for (const item of items) {
                 if (item.service_description) {
-                    await dbRun(`
-                        INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                    `, [inspection_id, item.category || 'عام', item.service_description, item.quantity || 1, item.price || 0, item.total || 0]);
-
-                    await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
+                    await insertInspectionItem(inspection_id, item);
                 }
             }
         }
@@ -2744,6 +3345,9 @@ app.put('/api/inspections/:id', async (req, res) => {
     } = req.body;
 
     try {
+        const existingRow = await dbGet(`SELECT status, locked_at FROM inspections WHERE id = ?`, [id]);
+        if (!existingRow) return res.status(404).json({ message: 'السجل غير موجود' });
+        if (isInvoiceLocked(existingRow)) return lockedResponse(res);
         await dbRun('BEGIN TRANSACTION');
 
         await dbRun(`
@@ -2786,12 +3390,7 @@ app.put('/api/inspections/:id', async (req, res) => {
             await dbRun(`DELETE FROM inspection_items WHERE inspection_id = ?`, [id]);
             for (const item of items) {
                 if (item.service_description) {
-                    await dbRun(`
-                        INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                    `, [id, item.category || 'عام', item.service_description, item.quantity || 1, item.price || 0, item.total || 0]);
-
-                    await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
+                    await insertInspectionItem(id, item);
                 }
             }
         }
@@ -2832,7 +3431,21 @@ app.put('/api/inspections/:id', async (req, res) => {
 app.patch('/api/inspections/:id/status', async (req, res) => {
     const { id } = req.params;
     const { status, car_status, job_order_notes } = req.body;
+    // قيم الحالة المعتمدة في الكود الحالي فقط؛ غيرها يُرفض ولا يُخزَّن
+    const VALID_STATUSES = ['new', 'quotation', 'job_order', 'invoiced'];
+    const VALID_CAR_STATUSES = ['pending', 'in_progress', 'waiting_parts', 'ready', 'completed'];
+    if (status && !VALID_STATUSES.includes(status)) {
+        return res.status(400).json({ message: `قيمة status غير صالحة: ${status}` });
+    }
+    if (car_status && !VALID_CAR_STATUSES.includes(car_status)) {
+        return res.status(400).json({ message: `قيمة car_status غير صالحة: ${car_status}` });
+    }
     try {
+        const existing = await dbGet(`SELECT id, status, locked_at FROM inspections WHERE id = ?`, [id]);
+        if (!existing) {
+            return res.status(404).json({ message: "لم يتم العثور على السجل" });
+        }
+        if (isInvoiceLocked(existing) && status && status !== existing.status) return lockedResponse(res);
         await dbRun(`
             UPDATE inspections
             SET status = COALESCE(?, status),
@@ -2877,6 +3490,11 @@ app.patch('/api/inspections/:id/notes', async (req, res) => {
 app.post('/api/inspections/:id/convert-to-job', async (req, res) => {
     const { id } = req.params;
     try {
+        const existing = await dbGet(`SELECT id, status, locked_at FROM inspections WHERE id = ?`, [id]);
+        if (!existing) {
+            return res.status(404).json({ message: "لم يتم العثور على السجل" });
+        }
+        if (isInvoiceLocked(existing)) return lockedResponse(res);
         await dbRun(`
             UPDATE inspections
             SET status = 'job_order',
@@ -2973,82 +3591,1121 @@ app.delete('/api/inspections/photos/:photo_id', async (req, res) => {
 });
 
 // ==========================
+// المرحلة 7: تهيئة ZATCA دون ربط فعلي بمنصة فاتورة.
+// مستندات مقفلة برقم تسلسلي بلا فجوات وUUID وبصمة مرتبطة بالسابق
+// وXML UBL 2.1 وQR يولدان محليًا ويؤرشفان؛ الحالة دائمًا not_sent
+// ولا ادعاء cleared/reported. التفعيل الفعلي لاحقًا يتطلب CSR وOTP
+// وCSID/PCSID من فاتورة واختبار مطابقة، ثم يضاف الإرسال فقط.
+// ==========================
+const zatcaRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const ZATCA_GENESIS_HASH = authCrypto.createHash('sha256').update('0').digest('base64');
+function isValidVatNumber(v) { return /^\d{15}$/.test(String(v || '').trim()); }
+function cleanVatCategory(v) {
+    const c = String(v || 'standard').toLowerCase();
+    return ['standard', 'zero', 'exempt'].includes(c) ? c : 'standard';
+}
+function vatRateFor(category) { return cleanVatCategory(category) === 'standard' ? 0.15 : 0; }
+function xmlEsc(v) {
+    return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+const money2 = n => zatcaRound(n).toFixed(2);
+
+async function getSettingsMap() {
+    const rows = await dbAll(`SELECT key, value FROM settings`);
+    const map = {};
+    for (const r of rows) map[r.key] = r.value;
+    return map;
+}
+function establishmentFromSettings(s) {
+    const est = {
+        name: String(s.workshop_name || '').trim(),
+        vat_number: String(s.vat_number || '').trim(),
+        commercial_register: String(s.commercial_register || '').trim(),
+        national_address: String(s.national_address || '').trim(),
+    };
+    est.missing = [];
+    if (!est.name) est.missing.push('اسم المنشأة');
+    if (!isValidVatNumber(est.vat_number)) est.missing.push('الرقم الضريبي (15 رقمًا)');
+    if (!est.commercial_register) est.missing.push('السجل التجاري/الهوية');
+    if (!est.national_address) est.missing.push('العنوان الوطني');
+    est.complete = est.missing.length === 0;
+    return est;
+}
+async function requireEstablishment(res) {
+    const est = establishmentFromSettings(await getSettingsMap());
+    if (!est.complete) {
+        res.status(400).json({
+            success: false,
+            message: 'بيانات المنشأة لتهيئة ZATCA غير مكتملة: ' + est.missing.join('، ')
+                + ' — أكملها من إعدادات ZATCA قبل إغلاق الفاتورة',
+        });
+        return null;
+    }
+    return est;
+}
+// حل بيانات المشتري: صريح في الطلب، أو عميل مرتبط، أو لقطة الكرت،
+// أو عميل بنفس الجوال. B2B يشترط رقمًا ضريبيًا صالحًا وعنوانًا.
+async function resolveBuyer(insp, body) {
+    let client = null;
+    if (body.client_id) client = await dbGet(`SELECT * FROM clients WHERE id = ?`, [body.client_id]);
+    if (!client && insp.customer_phone) {
+        client = await dbGet(`SELECT * FROM clients WHERE phone = ? ORDER BY id DESC`, [insp.customer_phone]);
+    }
+    const buyer = {
+        client_id: client ? client.id : (body.client_id || insp.client_id || null),
+        name: String(body.customer_name || insp.customer_name || (client && client.name) || 'عميل').trim(),
+        customer_type: String(body.customer_type || insp.customer_type
+            || (client && client.customer_type) || 'b2c').toLowerCase() === 'b2b' ? 'b2b' : 'b2c',
+        vat_number: String(body.customer_vat_number || insp.customer_vat_number
+            || (client && client.vat_number) || '').trim(),
+        national_address: String(body.customer_national_address || insp.customer_national_address
+            || (client && client.national_address) || '').trim(),
+    };
+    if (buyer.vat_number && !isValidVatNumber(buyer.vat_number)) {
+        return { error: 'الرقم الضريبي للعميل يجب أن يكون 15 رقمًا بالضبط' };
+    }
+    if (buyer.customer_type === 'b2b' && (!buyer.vat_number || !buyer.national_address)) {
+        return { error: 'فاتورة B2B تشترط الرقم الضريبي للعميل (15 رقمًا) وعنوانه الوطني' };
+    }
+    buyer.invoice_type = buyer.customer_type === 'b2b' ? 'standard' : 'simplified';
+    if (body.invoice_type === 'standard' && !buyer.vat_number) {
+        return { error: 'الفاتورة الضريبية القياسية تشترط رقمًا ضريبيًا للعميل' };
+    }
+    if (body.invoice_type === 'standard' || body.invoice_type === 'simplified') {
+        buyer.invoice_type = body.invoice_type;
+    }
+    return { buyer };
+}
+
+function zatcaQrPayload({ sellerName, sellerVat, issuedAt, total, vat, documentHash }) {
+    const tags = [
+        [1, sellerName], [2, sellerVat], [3, issuedAt],
+        [4, money2(total)], [5, money2(vat)], [6, documentHash],
+    ];
+    const parts = [];
+    for (const [tag, value] of tags) {
+        const buf = Buffer.from(String(value), 'utf8');
+        parts.push(Buffer.from([tag, buf.length]), buf);
+    }
+    return Buffer.concat(parts).toString('base64');
+}
+
+// XML UBL 2.1 محلي. البصمة تحسب على XML قبل إدراج مرجع QR
+// (كما تستثنى التوقيعات من بصمة المستند)، والتحقق يزيل مرجع QR.
+function buildZatcaXml(doc) {
+    const typeCode = doc.document_type === 'credit_note' ? '381'
+        : doc.document_type === 'debit_note' ? '383' : '388';
+    const subtype = doc.document_type === 'simplified_invoice' ? '0200000' : '0100000';
+    const [issueDate, issueTimeRaw] = String(doc.issued_at).split('T');
+    const issueTime = (issueTimeRaw || '00:00:00').replace(/\..*$/, '').replace(/Z$/, '');
+    const catCode = { standard: 'S', zero: 'Z', exempt: 'E' };
+    const subtotals = ['standard', 'zero', 'exempt']
+        .filter(c => doc.amounts[c] > 0 || c === 'standard')
+        .map(c => `    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="SAR">${money2(doc.amounts[c])}</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="SAR">${money2(c === 'standard' ? doc.vat_amount : 0)}</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>${catCode[c]}</cbc:ID>
+        <cbc:Percent>${c === 'standard' ? '15' : '0'}</cbc:Percent>${c === 'exempt' && doc.exemption_reason ? `
+        <cbc:TaxExemptionReason>${xmlEsc(doc.exemption_reason)}</cbc:TaxExemptionReason>` : ''}
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>`).join('\n');
+    const lines = doc.lines.map((l, i) => `  <cac:InvoiceLine>
+    <cbc:ID>${i + 1}</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="PCE">${Number(l.quantity) || 1}</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="SAR">${money2(l.net_amount)}</cbc:LineExtensionAmount>
+    <cac:TaxTotal>
+      <cbc:TaxAmount currencyID="SAR">${money2(l.vat_amount)}</cbc:TaxAmount>
+      <cbc:RoundingAmount currencyID="SAR">${money2(l.net_amount + l.vat_amount)}</cbc:RoundingAmount>
+    </cac:TaxTotal>
+    <cac:Item>
+      <cbc:Name>${xmlEsc(l.description)}</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>${catCode[cleanVatCategory(l.vat_category)]}</cbc:ID>
+        <cbc:Percent>${cleanVatCategory(l.vat_category) === 'standard' ? '15' : '0'}</cbc:Percent>
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="SAR">${money2(l.unit_price)}</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>`).join('\n');
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ProfileID>reporting:1.0</cbc:ProfileID>
+  <cbc:ID>${xmlEsc(doc.document_number)}</cbc:ID>
+  <cbc:UUID>${xmlEsc(doc.uuid)}</cbc:UUID>
+  <cbc:IssueDate>${issueDate}</cbc:IssueDate>
+  <cbc:IssueTime>${issueTime}</cbc:IssueTime>
+  <cbc:InvoiceTypeCode name="${subtype}">${typeCode}</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>SAR</cbc:DocumentCurrencyCode>
+  <cbc:TaxCurrencyCode>SAR</cbc:TaxCurrencyCode>${doc.original_number ? `
+  <cac:BillingReference>
+    <cac:InvoiceDocumentReference>
+      <cbc:ID>${xmlEsc(doc.original_number)}</cbc:ID>
+    </cac:InvoiceDocumentReference>
+  </cac:BillingReference>` : ''}
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>ICV</cbc:ID>
+    <cbc:UUID>${doc.sequence_number}</cbc:UUID>
+  </cac:AdditionalDocumentReference>
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>PIH</cbc:ID>
+    <cac:Attachment>
+      <cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">${xmlEsc(doc.previous_hash)}</cbc:EmbeddedDocumentBinaryObject>
+    </cac:Attachment>
+  </cac:AdditionalDocumentReference>${doc.reason ? `
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>10</cbc:PaymentMeansCode>
+    <cbc:InstructionNote>${xmlEsc(doc.reason)}</cbc:InstructionNote>
+  </cac:PaymentMeans>` : ''}
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID schemeID="CRN">${xmlEsc(doc.seller.commercial_register)}</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PostalAddress>
+        <cbc:StreetName>${xmlEsc(doc.seller.national_address)}</cbc:StreetName>
+        <cac:Country><cbc:IdentificationCode>SA</cbc:IdentificationCode></cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>${xmlEsc(doc.seller.vat_number)}</cbc:CompanyID>
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>${xmlEsc(doc.seller.name)}</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>${doc.buyer.national_address ? `
+      <cac:PostalAddress>
+        <cbc:StreetName>${xmlEsc(doc.buyer.national_address)}</cbc:StreetName>
+        <cac:Country><cbc:IdentificationCode>SA</cbc:IdentificationCode></cac:Country>
+      </cac:PostalAddress>` : ''}${doc.buyer.vat_number ? `
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>${xmlEsc(doc.buyer.vat_number)}</cbc:CompanyID>
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:PartyTaxScheme>` : ''}
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>${xmlEsc(doc.buyer.name)}</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="SAR">${money2(doc.vat_amount)}</cbc:TaxAmount>
+${subtotals}
+  </cac:TaxTotal>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="SAR">${money2(doc.vat_amount)}</cbc:TaxAmount>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="SAR">${money2(doc.subtotal)}</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="SAR">${money2(doc.subtotal)}</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="SAR">${money2(doc.total_amount)}</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="SAR">${money2(doc.total_amount)}</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+${lines}
+</Invoice>`;
+}
+function zatcaHashOf(previousHash, xmlCore) {
+    return authCrypto.createHash('sha256').update(previousHash + '|' + xmlCore).digest('base64');
+}
+function stripQrReference(xml) {
+    return String(xml).replace(/\n  <cac:AdditionalDocumentReference>\n    <cbc:ID>QR<\/cbc:ID>[\s\S]*?<\/cac:AdditionalDocumentReference>/, '');
+}
+
+// أرشفة مستند داخل Transaction الإصدار نفسها: تسلسل بلا فجوات
+// (MAX+1 داخل المعاملة) وبصمة مرتبطة بالسابق. لا اتصال خارجي.
+async function archiveZatcaDocument(input) {
+    const last = await dbGet(
+        `SELECT sequence_number, document_hash FROM zatca_documents ORDER BY sequence_number DESC LIMIT 1`);
+    const sequence = (last ? Number(last.sequence_number) : 0) + 1;
+    const previousHash = last ? last.document_hash : ZATCA_GENESIS_HASH;
+    const prefix = input.document_type === 'credit_note' ? 'CN'
+        : input.document_type === 'debit_note' ? 'DN' : 'INV';
+    const documentNumber = `${prefix}-${String(sequence).padStart(6, '0')}`;
+    const doc = { ...input, sequence_number: sequence, document_number: documentNumber, previous_hash: previousHash };
+    const xmlCore = buildZatcaXml(doc);
+    doc.document_hash = zatcaHashOf(previousHash, xmlCore);
+    doc.qr_payload = zatcaQrPayload({
+        sellerName: doc.seller.name, sellerVat: doc.seller.vat_number,
+        issuedAt: doc.issued_at, total: doc.total_amount, vat: doc.vat_amount,
+        documentHash: doc.document_hash,
+    });
+    doc.xml_content = xmlCore.replace('</Invoice>',
+        `  <cac:AdditionalDocumentReference>\n    <cbc:ID>QR</cbc:ID>\n    <cac:Attachment>\n      <cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">${doc.qr_payload}</cbc:EmbeddedDocumentBinaryObject>\n    </cac:Attachment>\n  </cac:AdditionalDocumentReference>\n</Invoice>`);
+    const ins = await dbRun(
+        `INSERT INTO zatca_documents
+         (sequence_number, document_type, document_number, inspection_id, credit_note_id,
+          uuid, previous_hash, document_hash, zatca_status, subtotal,
+          standard_amount, zero_amount, exempt_amount, vat_amount, total_amount,
+          xml_content, qr_payload, issued_at, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'not_sent', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [sequence, doc.document_type, documentNumber, doc.inspection_id || null,
+         doc.credit_note_id || null, doc.uuid, previousHash, doc.document_hash,
+         doc.subtotal, doc.amounts.standard, doc.amounts.zero, doc.amounts.exempt,
+         doc.vat_amount, doc.total_amount, doc.xml_content, doc.qr_payload,
+         doc.issued_at, doc.created_by || null]);
+    doc.id = ins.lastID || ins.insertId;
+    doc.zatca_status = 'not_sent';
+    return doc;
+}
+function zatcaDocSummary(doc) {
+    if (!doc) return null;
+    return {
+        id: doc.id, sequence_number: doc.sequence_number,
+        document_type: doc.document_type, document_number: doc.document_number,
+        uuid: doc.uuid, previous_hash: doc.previous_hash,
+        document_hash: doc.document_hash, zatca_status: 'not_sent',
+        qr_payload: doc.qr_payload,
+    };
+}
+
+// إعدادات ZATCA للمدير فقط: بيانات منشأة وخانات CSR/CSID/PCSID
+// وبيئة sandbox/production جاهزة دون توليد شهادات أو اتصال خارجي.
+// الأسرار لا تعاد كاملة أبدًا؛ يظهر أنها مضبوطة وآخر 4 أحرف فقط.
+const ZATCA_SETTING_KEYS = ['workshop_name', 'vat_number', 'commercial_register',
+    'national_address', 'zatca_environment', 'zatca_csr', 'zatca_csid', 'zatca_pcsid'];
+app.get('/api/zatca/settings', async (req, res) => {
+    try {
+        const s = await getSettingsMap();
+        const est = establishmentFromSettings(s);
+        const mask = v => v ? '****' + String(v).slice(-4) : '';
+        res.json({
+            workshop_name: est.name, vat_number: est.vat_number,
+            commercial_register: est.commercial_register,
+            national_address: est.national_address,
+            establishment_complete: est.complete, missing: est.missing,
+            zatca_environment: s.zatca_environment || 'sandbox',
+            zatca_csr_configured: !!s.zatca_csr, zatca_csr_masked: mask(s.zatca_csr),
+            zatca_csid_configured: !!s.zatca_csid, zatca_csid_masked: mask(s.zatca_csid),
+            zatca_pcsid_configured: !!s.zatca_pcsid, zatca_pcsid_masked: mask(s.zatca_pcsid),
+            zatca_status: 'not_sent',
+            note: 'تهيئة دون ربط فعلي: التفعيل يتطلب CSR وOTP وCSID/PCSID من منصة فاتورة واختبار مطابقة',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب إعدادات ZATCA: ' + error.message });
+    }
+});
+app.put('/api/zatca/settings', async (req, res) => {
+    try {
+        const body = req.body || {};
+        if (body.vat_number !== undefined && String(body.vat_number).trim()
+            && !isValidVatNumber(body.vat_number)) {
+            return res.status(400).json({ success: false, message: 'الرقم الضريبي للمنشأة يجب أن يكون 15 رقمًا بالضبط' });
+        }
+        if (body.zatca_environment !== undefined
+            && !['sandbox', 'production'].includes(String(body.zatca_environment))) {
+            return res.status(400).json({ success: false, message: 'بيئة ZATCA إما sandbox أو production' });
+        }
+        for (const key of ZATCA_SETTING_KEYS) {
+            if (body[key] !== undefined && body[key] !== null) {
+                await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
+                    [key, String(body[key]).trim()]);
+            }
+        }
+        const est = establishmentFromSettings(await getSettingsMap());
+        res.json({
+            success: true, message: 'حُفظت إعدادات تهيئة ZATCA (دون ربط فعلي)',
+            establishment_complete: est.complete, missing: est.missing,
+            zatca_status: 'not_sent',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في حفظ إعدادات ZATCA: ' + error.message });
+    }
+});
+
+app.get('/api/zatca/documents', async (req, res) => {
+    try {
+        const docs = await dbAll(
+            `SELECT id, sequence_number, document_type, document_number, inspection_id,
+                    credit_note_id, uuid, previous_hash, document_hash, zatca_status,
+                    subtotal, standard_amount, zero_amount, exempt_amount,
+                    vat_amount, total_amount, issued_at, created_by
+             FROM zatca_documents ORDER BY sequence_number`);
+        res.json({ documents: docs, zatca_status: 'not_sent' });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب مستندات ZATCA: ' + error.message });
+    }
+});
+app.get('/api/zatca/documents/:id/xml', async (req, res) => {
+    try {
+        const doc = await dbGet(`SELECT * FROM zatca_documents WHERE id = ?`, [req.params.id]);
+        if (!doc) return res.status(404).json({ message: 'المستند غير موجود' });
+        res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${doc.document_number}.xml"`);
+        res.send(doc.xml_content);
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في تنزيل XML: ' + error.message });
+    }
+});
+app.get('/api/zatca/documents/:id/qr', async (req, res) => {
+    try {
+        const doc = await dbGet(`SELECT * FROM zatca_documents WHERE id = ?`, [req.params.id]);
+        if (!doc) return res.status(404).json({ message: 'المستند غير موجود' });
+        res.json({
+            document_number: doc.document_number, qr_payload: doc.qr_payload,
+            document_hash: doc.document_hash, zatca_status: 'not_sent',
+            note: 'QR محلي بالوسوم 1-6؛ وسوم التوقيع تضاف بعد CSID عند الربط الفعلي',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب QR: ' + error.message });
+    }
+});
+// مستند فاتورة/إشعار من شاشة كرت العمل
+app.get('/api/inspections/:id/zatca-document', async (req, res) => {
+    try {
+        const doc = await dbGet(
+            `SELECT id, sequence_number, document_type, document_number, uuid,
+                    previous_hash, document_hash, zatca_status, qr_payload, issued_at
+             FROM zatca_documents WHERE inspection_id = ? AND credit_note_id IS NULL
+             ORDER BY sequence_number DESC LIMIT 1`, [req.params.id]);
+        if (!doc) return res.status(404).json({ message: 'لا مستند ZATCA مؤرشف لهذه الفاتورة بعد' });
+        res.json(doc);
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب مستند الفاتورة: ' + error.message });
+    }
+});
+// التحقق المحلي من سلسلة البصمات: كسر أو عبث بالأرشيف يُكشف برقم التسلسل
+app.get('/api/zatca/chain/verify', async (req, res) => {
+    try {
+        const docs = await dbAll(`SELECT * FROM zatca_documents ORDER BY sequence_number`);
+        let previousHash = ZATCA_GENESIS_HASH;
+        for (let i = 0; i < docs.length; i++) {
+            const doc = docs[i];
+            const expectedSeq = i + 1;
+            if (Number(doc.sequence_number) !== expectedSeq
+                || doc.previous_hash !== previousHash
+                || zatcaHashOf(doc.previous_hash, stripQrReference(doc.xml_content)) !== doc.document_hash) {
+                return res.json({
+                    ok: false, documents: docs.length,
+                    broken_at_sequence: Number(doc.sequence_number),
+                    message: `سلسلة البصمات مكسورة عند التسلسل ${doc.sequence_number}`,
+                });
+            }
+            previousHash = doc.document_hash;
+        }
+        res.json({ ok: true, documents: docs.length, zatca_status: 'not_sent' });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في التحقق من السلسلة: ' + error.message });
+    }
+});
+// تقرير VAT للفترة من المستندات المقفلة المؤرشفة فقط
+app.get('/api/reports/vat', async (req, res) => {
+    try {
+        const from = req.query.from || '1970-01-01';
+        const to = req.query.to || '2999-12-31';
+        const docs = await dbAll(`SELECT * FROM zatca_documents ORDER BY sequence_number`);
+        const inPeriod = docs.filter(d => {
+            const day = String(d.issued_at || d.created_at || '').slice(0, 10);
+            return day >= from && day <= to;
+        });
+        const sum = (list, key) => zatcaRound(list.reduce((s, d) => s + (Number(d[key]) || 0), 0));
+        const invoices = inPeriod.filter(d => d.document_type === 'standard_invoice'
+            || d.document_type === 'simplified_invoice');
+        const credits = inPeriod.filter(d => d.document_type === 'credit_note');
+        const debits = inPeriod.filter(d => d.document_type === 'debit_note');
+        const outputVat = zatcaRound(sum(invoices, 'vat_amount') + sum(debits, 'vat_amount'));
+        const creditVat = sum(credits, 'vat_amount');
+        res.json({
+            from, to,
+            standard_sales: zatcaRound(sum(invoices, 'standard_amount') + sum(debits, 'standard_amount')),
+            zero_rated_sales: zatcaRound(sum(invoices, 'zero_amount') + sum(debits, 'zero_amount')),
+            exempt_sales: zatcaRound(sum(invoices, 'exempt_amount') + sum(debits, 'exempt_amount')),
+            returns_standard: sum(credits, 'standard_amount'),
+            returns_zero: sum(credits, 'zero_amount'),
+            returns_exempt: sum(credits, 'exempt_amount'),
+            output_vat: outputVat, credit_vat: creditVat,
+            net_vat_due: zatcaRound(outputVat - creditVat),
+            documents: inPeriod.length, zatca_status: 'not_sent',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في تقرير VAT: ' + error.message });
+    }
+});
+
+// ==========================
 // 🧾 مسارات الفواتير الضريبية وتحويل المستندات (Tax Invoices & ZATCA Integration)
 // ==========================
 
-// تحويل أمر العمل إلى فاتورة ضريبية معتمدة
-app.post('/api/inspections/:id/convert-to-invoice', async (req, res) => {
+// إغلاق الفاتورة داخل كرت العمل (المرحلة 3): فني مصنف لكل بند labor،
+// مبلغ مستلم إلزامي موزع على طرق دفع، قفل، وقيود صندوق — Transaction واحدة.
+// convert-to-invoice اسم قديم لنفس الإغلاق حتى لا يوجد مسار التفاف.
+async function closeInvoiceHandler(req, res) {
+    if (await licenseGate(res)) return;
     const { id } = req.params;
-    const { payment_method, invoice_number } = req.body || {};
+    const body = req.body || {};
+    const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
     try {
         const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [id]);
         if (!insp) return res.status(404).json({ message: "أمر العمل غير موجود" });
+        if (isInvoiceLocked(insp)) return lockedResponse(res);
 
-        const invNum = invoice_number || insp.invoice_number || `INV-${String(id).padStart(5, '0')}`;
+        if (body.received_amount === undefined || body.received_amount === null || body.received_amount === ''
+            || isNaN(parseFloat(body.received_amount)) || parseFloat(body.received_amount) < 0) {
+            return res.status(400).json({ success: false, message: 'المبلغ المستلم إلزامي قبل الإغلاق (الصفر صريح مع آجل كامل وسبب)' });
+        }
+        const received = round2(body.received_amount);
+        const payments = body.payments || {};
+        const METHODS = ['cash', 'card', 'transfer', 'tabby', 'credit'];
+        for (const k of Object.keys(payments)) {
+            if (!METHODS.includes(k)) return res.status(400).json({ success: false, message: `طريقة دفع غير صالحة: ${k}` });
+            if (isNaN(parseFloat(payments[k])) || parseFloat(payments[k]) < 0) {
+                return res.status(400).json({ success: false, message: `مبلغ طريقة الدفع ${k} غير صالح` });
+            }
+        }
+        const paidNow = round2(['cash', 'card', 'transfer', 'tabby']
+            .reduce((sum, k) => sum + (parseFloat(payments[k]) || 0), 0));
+        if (Math.abs(paidNow - received) > 0.005) {
+            return res.status(400).json({ success: false, message: `توزيع طرق الدفع (${paidNow}) لا يساوي المبلغ المستلم (${received})` });
+        }
+
+        const items = await dbAll(`SELECT * FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [id]);
+        if (!items.length) return res.status(400).json({ success: false, message: 'لا بنود في كرت العمل للإغلاق' });
+
+        // إسناد الفنيين: لكل بند، أو فني واحد للكل، أو بحسب نوع الشغل
+        const assignMap = {};
+        if (Array.isArray(body.assignments)) {
+            for (const a of body.assignments) if (a && a.item_id) assignMap[a.item_id] = a;
+        }
+        if (body.item_types && typeof body.item_types === 'object') {
+            for (const item of items) {
+                if (body.item_types[item.id]) item.item_type = cleanItemType(body.item_types[item.id]);
+            }
+        }
+        const laborItems = items.filter(i => cleanItemType(i.item_type) === 'labor');
+        for (const item of laborItems) {
+            const a = assignMap[item.id] || {};
+            item._technician_id = a.technician_id || item.technician_id
+                || (body.by_work_type && body.by_work_type[cleanWorkType(item.work_type) || a.work_type])
+                || body.technician_id || null;
+            item._work_type = cleanWorkType(a.work_type) || cleanWorkType(item.work_type);
+            if (!item._technician_id) {
+                return res.status(400).json({ success: false, message: `بند الأجور «${item.service_description}» بلا فني: اختيار الفني المصنف إلزامي قبل الإغلاق` });
+            }
+            const tech = await dbGet(`SELECT id, name, specialty FROM employees WHERE id = ? AND is_active = 1`, [item._technician_id]);
+            if (!tech) return res.status(400).json({ success: false, message: `الفني المسند لبند «${item.service_description}» غير موجود أو غير نشط` });
+            item._tech = tech;
+            if (!item._work_type) item._work_type = cleanWorkType(tech.specialty);
+            if (!item._work_type) {
+                return res.status(400).json({ success: false, message: `بند الأجور «${item.service_description}» بلا نوع شغل (ميكانيكا/كشف/كهرباء)` });
+            }
+        }
+
+        // المرحلة 7: لا إغلاق قبل اكتمال بيانات المنشأة، والمشتري B2B
+        // برقم ضريبي وعنوان؛ الرقم التسلسلي يخصصه الخادم بلا فجوات
+        const establishment = await requireEstablishment(res);
+        if (!establishment) return;
+        const buyerResult = await resolveBuyer(insp, body);
+        if (buyerResult.error) return res.status(400).json({ success: false, message: buyerResult.error });
+        const buyer = buyerResult.buyer;
+
+        // المجاميع من البنود في الخادم، لا من الواجهة؛ VAT بحسب تصنيف
+        // كل بند (خاضعة 15% / صفرية / معفاة بسبب)
+        let subtotal = 0;
+        for (const item of items) {
+            const gross = Number(item.total) || (Number(item.quantity) || 1) * (Number(item.price) || 0);
+            item._net = round2(Math.max(0, gross - (parseFloat(item.line_discount) || 0)));
+            item._vat_category = cleanVatCategory(
+                (body.item_vat_categories && body.item_vat_categories[item.id]) || item.vat_category);
+            item._vat_exemption_reason = (body.item_vat_exemption_reasons
+                && body.item_vat_exemption_reasons[item.id]) || item.vat_exemption_reason || null;
+            if (item._vat_category === 'exempt' && !String(item._vat_exemption_reason || '').trim()) {
+                return res.status(400).json({ success: false, message: `بند «${item.service_description}» معفى: سبب الإعفاء إلزامي` });
+            }
+            subtotal = round2(subtotal + item._net);
+        }
+        const generalDiscount = round2(Math.min(subtotal, Math.max(0, parseFloat(insp.discount_amount) || 0)));
+        const taxable = round2(subtotal - generalDiscount);
+        const discountRatio = subtotal > 0 ? generalDiscount / subtotal : 0;
+        const vatAmounts = { standard: 0, zero: 0, exempt: 0 };
+        for (const item of items) {
+            item._net_after_discount = round2(item._net * (1 - discountRatio));
+            item._vat_amount = round2(item._net_after_discount * vatRateFor(item._vat_category));
+            vatAmounts[item._vat_category] = round2(vatAmounts[item._vat_category] + item._net_after_discount);
+        }
+        const vat = round2(items.reduce((sum, i) => sum + i._vat_amount, 0));
+        const finalAmount = round2(taxable + vat);
+
+        const applied = Math.min(received, finalAmount);
+        const change = round2(received - applied);
+        const credit = round2(finalAmount - applied);
+        if (change > 0 && (parseFloat(payments.cash) || 0) < change) {
+            return res.status(400).json({ success: false, message: 'الدفع الزائد عن الإجمالي يكون كاشًا فقط ليُرد الباقي' });
+        }
+        if (payments.credit !== undefined && Math.abs(round2(payments.credit) - credit) > 0.005) {
+            return res.status(400).json({ success: false, message: `الآجل المعلن (${round2(payments.credit)}) لا يساوي المتبقي (${credit})` });
+        }
+        if (credit > 0 && !String(body.credit_reason || '').trim()) {
+            return res.status(400).json({ success: false, message: 'يوجد آجل على العميل: سبب/ملاحظة الآجل إلزامية' });
+        }
+
+        await ensureCashBoxInitialized();
+        // الرقم اليدوي في الطلب يُتجاهل: التسلسل من الخادم فقط بلا فجوات
+        let invNum = null;
+        let zatcaDoc = null;
         const nowIso = new Date().toISOString();
-        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random()*100000)}`;
+        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+        const actor = cashActor(req);
+        const groupId = 'invoice-' + id;
+        const incomeByTech = {};
 
-        await dbRun(`
-            UPDATE inspections 
-            SET status = 'invoiced', 
-                invoice_number = ?, 
-                invoiced_at = COALESCE(invoiced_at, ?), 
-                payment_method = ?, 
-                zatca_uuid = COALESCE(zatca_uuid, ?),
-                zatca_status = 'cleared'
-            WHERE id = ?
-        `, [invNum, nowIso, payment_method || 'cash', zatcaUuid, id]);
+        // المرحلة 6: بند قطع مرتبط بصنف ولم يُصرف بعد يُصرف عند الإغلاق،
+        // ولا إغلاق برصيد لا يكفي (لا رصيد سالب)
+        for (const item of items) {
+            if (cleanItemType(item.item_type) !== 'parts' || !item.part_id) continue;
+            const issuedRow = await dbGet(
+                `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                 WHERE inspection_item_id = ? AND movement_type = 'job_issue' AND status = 'approved'`,
+                [item.id]);
+            item._stock_to_issue = stockQty((Number(item.quantity) || 0)
+                - stockQty(issuedRow && issuedRow.total));
+            if (item._stock_to_issue > 0) {
+                const bal = await partBalance(item.part_id);
+                if (item._stock_to_issue > bal + 0.0005) {
+                    return res.status(409).json({ success: false, message: `رصيد صنف بند «${item.service_description}» ${bal} لا يكفي إغلاق الفاتورة بصرف ${item._stock_to_issue}: لا رصيد سالب` });
+                }
+            }
+        }
 
-        // Audit notification
+        await dbRun('BEGIN TRANSACTION');
         try {
+            zatcaDoc = await archiveZatcaDocument({
+                document_type: buyer.invoice_type === 'standard' ? 'standard_invoice' : 'simplified_invoice',
+                inspection_id: Number(id), uuid: zatcaUuid, issued_at: nowIso,
+                seller: establishment, buyer,
+                lines: items.map(item => ({
+                    description: item.service_description, quantity: Number(item.quantity) || 1,
+                    unit_price: Number(item.price) || 0, net_amount: item._net_after_discount,
+                    vat_category: item._vat_category, vat_amount: item._vat_amount,
+                })),
+                amounts: vatAmounts, subtotal: taxable, vat_amount: vat,
+                total_amount: finalAmount,
+                exemption_reason: (items.find(i => i._vat_category === 'exempt') || {})._vat_exemption_reason || null,
+                created_by: actor,
+            });
+            invNum = zatcaDoc.document_number;
+            for (const item of items) {
+                if (item._stock_to_issue > 0) {
+                    const partRow = await dbGet(`SELECT * FROM parts WHERE id = ?`, [item.part_id]);
+                    await insertStockMovement({
+                        part_id: item.part_id, movement_type: 'job_issue',
+                        quantity: item._stock_to_issue, signed_quantity: -item._stock_to_issue,
+                        unit_cost: partRow ? partRow.purchase_price : 0, unit_price: item.price,
+                        inspection_id: Number(id), inspection_item_id: item.id,
+                        reference: invNum, reason: 'صرف تلقائي عند إغلاق الفاتورة',
+                        created_by: actor, approved_by: actor, approved_at: nowIso,
+                    });
+                }
+                const isLabor = cleanItemType(item.item_type) === 'labor';
+                const netIncome = isLabor ? round2(item._net * (1 - discountRatio)) : 0;
+                await dbRun(`UPDATE inspection_items SET item_type = ?, technician_id = ?, work_type = ?, technician_net_income = ?, vat_category = ?, vat_exemption_reason = ? WHERE id = ?`,
+                    [cleanItemType(item.item_type), isLabor ? item._technician_id : null, isLabor ? item._work_type : cleanWorkType(item.work_type), netIncome, item._vat_category, item._vat_exemption_reason, item.id]);
+                if (isLabor) {
+                    const key = item._technician_id;
+                    if (!incomeByTech[key]) incomeByTech[key] = { technician_id: Number(key), technician_name: item._tech.name, work_type: item._work_type, net_income: 0 };
+                    incomeByTech[key].net_income = round2(incomeByTech[key].net_income + netIncome);
+                    await dbRun(`INSERT OR IGNORE INTO inspection_technicians (inspection_id, technician_id) VALUES (?, ?)`, [id, key]).catch(() => {});
+                }
+            }
+            const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
+            const appliedPayments = {
+                cash: round2((parseFloat(payments.cash) || 0) - change),
+                card: round2(payments.card), transfer: round2(payments.transfer),
+                tabby: round2(payments.tabby), credit,
+            };
+            for (const method of METHODS) {
+                const amount = appliedPayments[method];
+                if (!amount) continue;
+                const cashEntryId = await insertCashEntry({
+                    entry_type: 'receipt', payment_method: method, signed_amount: amount,
+                    account: methodAccount[method], category: 'إيراد فاتورة',
+                    description: `فاتورة ${invNum} — ${insp.customer_name || 'عميل'}`,
+                    job_order_id: Number(id), created_by: actor,
+                    reference_type: 'invoice', reference_id: invNum,
+                    customer_name: insp.customer_name || null, group_id: groupId,
+                    settlement_status: (method === 'card' || method === 'tabby') ? 'pending' : null,
+                    note: method === 'credit' ? String(body.credit_reason).trim() : null,
+                });
+                await dbRun(`INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by) VALUES (?, ?, ?, ?, ?)`,
+                    [id, method, amount, cashEntryId, actor]);
+            }
             await dbRun(`
-                INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
-                VALUES ('admin', 0, ?, ?, 'success')
-            `, ['إصدار فاتورة ضريبية 🧾', `تم إصدار الفاتورة الضريبية #${invNum} لأمر العمل #${id} (${insp.customer_name || 'عميل'}) بنجاح`]);
-        } catch(ne){}
+                UPDATE inspections
+                SET status = 'invoiced', invoice_number = ?, invoiced_at = COALESCE(invoiced_at, ?),
+                    payment_method = ?, zatca_uuid = ?, zatca_status = 'not_sent',
+                    zatca_hash = ?, client_id = ?, customer_type = ?,
+                    customer_vat_number = ?, customer_national_address = ?,
+                    total_amount = ?, vat_amount = ?, final_amount = ?,
+                    paid_amount = ?, remaining_amount = ?,
+                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?
+                WHERE id = ?`,
+                [invNum, nowIso, METHODS.filter(m => appliedPayments[m] > 0).join('+') || 'credit',
+                 zatcaUuid, zatcaDoc.document_hash, buyer.client_id, buyer.customer_type,
+                 buyer.vat_number || null, buyer.national_address || null,
+                 taxable, vat, finalAmount, applied, credit,
+                 nowIso, actor, received, change, credit, id]);
+            await cashAudit('invoice_close', Number(id), null, finalAmount,
+                credit > 0 ? String(body.credit_reason).trim() : null,
+                `فاتورة ${invNum} مستلم ${received} آجل ${credit} باقي ${change}`, actor);
+            await dbRun('COMMIT');
+        } catch (e) {
+            try { await dbRun('ROLLBACK'); } catch (ignored) {}
+            throw e;
+        }
 
         res.json({
-            message: "تم إصدار الفاتورة الضريبية بنجاح",
-            id: Number(id),
-            invoice_number: invNum,
-            invoiced_at: nowIso,
-            status: 'invoiced'
+            success: true,
+            message: 'تم إغلاق الفاتورة وقفلها بنجاح',
+            id: Number(id), invoice_number: invNum, invoiced_at: nowIso, status: 'invoiced',
+            subtotal, discount_amount: generalDiscount, taxable_amount: taxable,
+            vat_amount: vat, final_amount: finalAmount,
+            received_amount: received, paid_amount: applied,
+            change_amount: change, credit_amount: credit, remaining_amount: credit,
+            technician_income: Object.values(incomeByTech),
+            zatca: zatcaDocSummary(zatcaDoc),
         });
     } catch (error) {
-        console.error("Convert to Invoice Error:", error);
-        res.status(500).json({ message: "خطأ في إصدار الفاتورة: " + error.message });
+        console.error("Close Invoice Error:", error);
+        res.status(500).json({ message: "خطأ في إغلاق الفاتورة: " + error.message });
+    }
+}
+app.post('/api/inspections/:id/close-invoice', closeInvoiceHandler);
+app.post('/api/inspections/:id/convert-to-invoice', closeInvoiceHandler);
+
+// ==========================
+// المرحلة 4: إشعار دائن/مدين مرتبط بفاتورة مقفلة + تقرير دخل الفني.
+// الفاتورة الأصلية لا تُعدَّل إطلاقًا؛ التصحيح مستند مستقل برقم
+// وUUID وحالة ZATCA ‏not_sent (لا ربط فعلي)، وعكس محاسبي كامل
+// Transaction واحدة: صندوق/ذمة بحسب طريقة الدفع، VAT، ودخل فني.
+// ==========================
+const noteRound = n => Math.round((Number(n) || 0) * 100) / 100;
+
+async function noteItemRemaining(insp, items) {
+    // قيمة كل بند دون VAT بعد خصم البند والخصم العام النسبي (كما في الإغلاق)
+    let subtotal = 0;
+    for (const item of items) {
+        const gross = Number(item.total) || (Number(item.quantity) || 1) * (Number(item.price) || 0);
+        item._net = noteRound(Math.max(0, gross - (parseFloat(item.line_discount) || 0)));
+        subtotal = noteRound(subtotal + item._net);
+    }
+    const generalDiscount = noteRound(Math.min(subtotal, Math.max(0, parseFloat(insp.discount_amount) || 0)));
+    const ratio = subtotal > 0 ? generalDiscount / subtotal : 0;
+    const prior = await dbAll(
+        `SELECT cni.inspection_item_id, cn.note_type, COALESCE(SUM(cni.amount_ex_vat), 0) AS total
+         FROM credit_note_items cni JOIN credit_notes cn ON cn.id = cni.credit_note_id
+         WHERE cn.inspection_id = ? GROUP BY cni.inspection_item_id, cn.note_type`, [insp.id]);
+    for (const item of items) {
+        item._ex_vat = noteRound(item._net * (1 - ratio));
+        let credited = 0, debited = 0;
+        for (const p of prior) {
+            if (Number(p.inspection_item_id) !== Number(item.id)) continue;
+            if (p.note_type === 'debit') debited += Number(p.total) || 0;
+            else credited += Number(p.total) || 0;
+        }
+        item._remaining = noteRound(item._ex_vat + debited - credited);
+    }
+    return items;
+}
+
+app.get('/api/inspections/:id/credit-notes', async (req, res) => {
+    try {
+        const notes = await dbAll(
+            `SELECT * FROM credit_notes WHERE inspection_id = ? ORDER BY id`, [req.params.id]);
+        for (const n of notes) {
+            n.items = await dbAll(
+                `SELECT * FROM credit_note_items WHERE credit_note_id = ? ORDER BY id`, [n.id]);
+        }
+        res.json(notes);
+    } catch (error) {
+        console.error('List Credit Notes Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب الإشعارات: ' + error.message });
     }
 });
 
-// تحويل المستند إلى أمر عمل
-app.post('/api/inspections/:id/convert-to-job', async (req, res) => {
+app.post('/api/inspections/:id/credit-notes', async (req, res) => {
+    if (await licenseGate(res)) return;
     const { id } = req.params;
+    const body = req.body || {};
+    const noteType = body.note_type === 'debit' ? 'debit' : 'credit';
     try {
-        await dbRun(`UPDATE inspections SET status = 'job_order' WHERE id = ?`, [id]);
-        res.json({ message: "تم تحويل المستند إلى أمر عمل", id: Number(id), status: 'job_order' });
+        const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [id]);
+        if (!insp) return res.status(404).json({ message: 'أمر العمل غير موجود' });
+        if (!isInvoiceLocked(insp)) {
+            return res.status(409).json({ success: false, message: 'الإشعار الدائن/المدين لفاتورة مقفلة فقط؛ الفاتورة غير مقفلة بعد' });
+        }
+        const reason = String(body.reason || '').trim();
+        if (!reason) return res.status(400).json({ success: false, message: 'سبب الإشعار إلزامي' });
+        if (!Array.isArray(body.items) || !body.items.length) {
+            return res.status(400).json({ success: false, message: 'اختر بندًا واحدًا على الأقل للإشعار' });
+        }
+        const items = await noteItemRemaining(insp,
+            await dbAll(`SELECT * FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [id]));
+        const byId = {};
+        for (const i of items) byId[i.id] = i;
+
+        const lines = [];
+        const seen = new Set();
+        for (const reqLine of body.items) {
+            const item = byId[reqLine && reqLine.item_id];
+            if (!item) return res.status(400).json({ success: false, message: 'بند غير موجود في هذه الفاتورة' });
+            if (seen.has(item.id)) return res.status(400).json({ success: false, message: 'بند مكرر في الإشعار' });
+            seen.add(item.id);
+            let amount;
+            const reqAmount = reqLine.amount !== undefined ? reqLine.amount : reqLine.amount_ex_vat;
+            if (reqAmount === undefined || reqAmount === null || reqAmount === '') {
+                if (noteType === 'debit') {
+                    return res.status(400).json({ success: false, message: `مبلغ الزيادة إلزامي لبند «${item.service_description}» في الإشعار المدين` });
+                }
+                amount = item._remaining;
+            } else {
+                amount = noteRound(reqAmount);
+            }
+            if (!(amount > 0)) {
+                return res.status(400).json({ success: false, message: `مبلغ بند «${item.service_description}» يجب أن يكون أكبر من صفر` });
+            }
+            if (noteType === 'credit' && amount > item._remaining + 0.005) {
+                return res.status(409).json({ success: false, message: `مرتجع بند «${item.service_description}» (${amount}) يتجاوز المتبقي من أصله (${item._remaining})` });
+            }
+            const isLabor = cleanItemType(item.item_type) === 'labor';
+            // عكس دخل الفني بنسبة المرتجع من أصل البند؛ المدين يعكس بالسالب (إضافة)
+            const incomeShare = isLabor
+                ? (item._ex_vat > 0
+                    ? noteRound(amount * (Number(item.technician_net_income) || 0) / item._ex_vat)
+                    : amount)
+                : 0;
+            // المرحلة 6: مرتجع قطعة مرتبطة بصنف يعيدها للمخزن افتراضيًا
+            // (قابلة للإرجاع) ما لم يُعلَّم restock=false كتالفة؛ الكمية
+            // صريحة أو مشتقة من المبلغ، ولا تتجاوز المصروف غير المرتجع
+            let restockQty = 0;
+            const wantRestock = noteType === 'credit'
+                && cleanItemType(item.item_type) === 'parts' && item.part_id
+                && reqLine.restock !== false;
+            if (wantRestock) {
+                if (reqLine.quantity !== undefined && reqLine.quantity !== null && reqLine.quantity !== '') {
+                    restockQty = stockQty(reqLine.quantity);
+                } else if (Number(item.price) > 0) {
+                    restockQty = stockQty(amount / Number(item.price));
+                }
+                if (!(restockQty > 0)) {
+                    return res.status(400).json({ success: false, message: `كمية مرتجع بند «${item.service_description}» إلزامية لإعادته للمخزن` });
+                }
+                const issuedRow = await dbGet(
+                    `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                     WHERE inspection_item_id = ? AND status = 'approved'
+                       AND movement_type IN ('job_issue', 'pos_sale')`, [item.id]);
+                const returnedRow = await dbGet(
+                    `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                     WHERE inspection_item_id = ? AND status = 'approved'
+                       AND movement_type = 'credit_return'`, [item.id]);
+                const returnable = stockQty(stockQty(issuedRow && issuedRow.total)
+                    - stockQty(returnedRow && returnedRow.total));
+                if (restockQty > returnable + 0.0005) {
+                    return res.status(409).json({ success: false, message: `كمية مرتجع بند «${item.service_description}» (${restockQty}) تتجاوز المصروف غير المرتجع (${returnable})` });
+                }
+            }
+            const lineVat = noteRound(amount * vatRateFor(item.vat_category));
+            lines.push({
+                item, amount_ex_vat: amount,
+                vat_amount: lineVat,
+                total_amount: noteRound(amount + lineVat),
+                technician_income_reversal: noteType === 'credit' ? incomeShare : -incomeShare,
+                restock_quantity: restockQty,
+            });
+        }
+        const subtotal = noteRound(lines.reduce((s, l) => s + l.amount_ex_vat, 0));
+        const vatAmount = noteRound(lines.reduce((s, l) => s + l.vat_amount, 0));
+        const totalAmount = noteRound(subtotal + vatAmount);
+
+        // توزيع الرد/القبض: صريح من الاستقبال أو افتراضيًا بحسب طرق دفع الأصل
+        const METHODS = ['cash', 'card', 'transfer', 'tabby', 'credit'];
+        const splitRaw = noteType === 'credit' ? body.refund : body.payments;
+        let split = {};
+        if (splitRaw && typeof splitRaw === 'object' && Object.keys(splitRaw).length) {
+            for (const k of Object.keys(splitRaw)) {
+                if (!METHODS.includes(k)) return res.status(400).json({ success: false, message: `طريقة دفع غير صالحة: ${k}` });
+                if (isNaN(parseFloat(splitRaw[k])) || parseFloat(splitRaw[k]) < 0) {
+                    return res.status(400).json({ success: false, message: `مبلغ طريقة الدفع ${k} غير صالح` });
+                }
+                split[k] = noteRound(splitRaw[k]);
+            }
+            const splitSum = noteRound(Object.values(split).reduce((s, v) => s + v, 0));
+            if (Math.abs(splitSum - totalAmount) > 0.005) {
+                return res.status(400).json({ success: false, message: `توزيع الرد/القبض (${splitSum}) لا يساوي إجمالي الإشعار (${totalAmount})` });
+            }
+        } else if (noteType === 'debit') {
+            split = { credit: totalAmount }; // زيادة على ذمة العميل افتراضيًا
+        } else {
+            const pays = await dbAll(
+                `SELECT method, COALESCE(SUM(amount), 0) AS total FROM invoice_payments
+                 WHERE inspection_id = ? GROUP BY method`, [id]);
+            const positive = pays.filter(p => Number(p.total) > 0 && METHODS.includes(p.method));
+            const paidTotal = positive.reduce((s, p) => s + Number(p.total), 0);
+            if (!positive.length || paidTotal <= 0) {
+                split = { cash: totalAmount };
+            } else {
+                let allocated = 0;
+                positive.forEach((p, idx) => {
+                    const share = idx === positive.length - 1
+                        ? noteRound(totalAmount - allocated)
+                        : noteRound(totalAmount * Number(p.total) / paidTotal);
+                    split[p.method] = share;
+                    allocated = noteRound(allocated + share);
+                });
+            }
+        }
+
+        await ensureCashBoxInitialized();
+        const establishment = await requireEstablishment(res);
+        if (!establishment) return;
+        const buyerResult = await resolveBuyer(insp, {});
+        if (buyerResult.error) return res.status(400).json({ success: false, message: buyerResult.error });
+        const actor = cashActor(req);
+        // رقم الإشعار من تسلسل مستندات ZATCA الموحد بلا فجوات
+        let noteNumber = null;
+        let zatcaDoc = null;
+        const nowIso = new Date().toISOString();
+        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+        const sign = noteType === 'credit' ? -1 : 1;
+        let noteId = null;
+
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            const ins = await dbRun(
+                `INSERT INTO credit_notes
+                 (note_number, note_type, inspection_id, original_invoice_number, reason,
+                  subtotal, vat_amount, total_amount, zatca_uuid, zatca_status, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_sent', ?)`,
+                ['PENDING-' + zatcaUuid, noteType, id, insp.invoice_number || null, reason,
+                 subtotal, vatAmount, totalAmount, zatcaUuid, actor]);
+            noteId = ins.lastID || ins.insertId;
+            const noteVatAmounts = { standard: 0, zero: 0, exempt: 0 };
+            for (const l of lines) {
+                const c = cleanVatCategory(l.item.vat_category);
+                noteVatAmounts[c] = noteRound(noteVatAmounts[c] + l.amount_ex_vat);
+            }
+            zatcaDoc = await archiveZatcaDocument({
+                document_type: noteType === 'credit' ? 'credit_note' : 'debit_note',
+                inspection_id: Number(id), credit_note_id: noteId,
+                uuid: zatcaUuid, issued_at: nowIso,
+                seller: establishment, buyer: buyerResult.buyer,
+                lines: lines.map(l => ({
+                    description: l.item.service_description, quantity: 1,
+                    unit_price: l.amount_ex_vat, net_amount: l.amount_ex_vat,
+                    vat_category: cleanVatCategory(l.item.vat_category),
+                    vat_amount: l.vat_amount,
+                })),
+                amounts: noteVatAmounts, subtotal, vat_amount: vatAmount,
+                total_amount: totalAmount, original_number: insp.invoice_number || null,
+                reason, created_by: actor,
+            });
+            noteNumber = zatcaDoc.document_number;
+            await dbRun(
+                `UPDATE credit_notes SET note_number = ?, sequence_number = ?,
+                        document_hash = ?, previous_hash = ? WHERE id = ?`,
+                [noteNumber, zatcaDoc.sequence_number, zatcaDoc.document_hash,
+                 zatcaDoc.previous_hash, noteId]);
+            for (const l of lines) {
+                await dbRun(
+                    `INSERT INTO credit_note_items
+                     (credit_note_id, inspection_item_id, item_type, work_type, technician_id,
+                      amount_ex_vat, vat_amount, total_amount, technician_income_reversal,
+                      quantity, part_id, restocked)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [noteId, l.item.id, cleanItemType(l.item.item_type),
+                     cleanWorkType(l.item.work_type), l.item.technician_id || null,
+                     l.amount_ex_vat, l.vat_amount, l.total_amount, l.technician_income_reversal,
+                     l.restock_quantity || null, l.item.part_id || null,
+                     l.restock_quantity > 0 ? 1 : 0]);
+                if (l.restock_quantity > 0) {
+                    const partRow = await dbGet(`SELECT * FROM parts WHERE id = ?`, [l.item.part_id]);
+                    await insertStockMovement({
+                        part_id: l.item.part_id, movement_type: 'credit_return',
+                        quantity: l.restock_quantity, signed_quantity: l.restock_quantity,
+                        unit_cost: partRow ? partRow.purchase_price : 0,
+                        unit_price: l.item.price,
+                        inspection_id: Number(id), inspection_item_id: l.item.id,
+                        credit_note_id: noteId, reference: noteNumber, reason,
+                        created_by: actor, approved_by: actor,
+                        approved_at: new Date().toISOString(),
+                    });
+                }
+            }
+            const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
+            for (const method of METHODS) {
+                const amount = split[method];
+                if (!amount) continue;
+                let account = methodAccount[method];
+                // شبكة/تابي سُوّيت أصلًا: الرد من البنك لا من ذمة أُطفئت
+                if (noteType === 'credit' && (method === 'card' || method === 'tabby')) {
+                    const pending = await dbGet(
+                        `SELECT COALESCE(SUM(signed_amount), 0) AS total FROM cash_box_entries
+                         WHERE account = ? AND job_order_id = ? AND settlement_status = 'pending'`,
+                        [account, id]);
+                    if (!pending || Number(pending.total) <= 0) account = 'bank';
+                }
+                const cashEntryId = await insertCashEntry({
+                    entry_type: noteType === 'credit' ? 'credit_note_refund' : 'debit_note_receipt',
+                    payment_method: method, signed_amount: sign * amount, account,
+                    category: noteType === 'credit' ? 'إشعار دائن' : 'إشعار مدين',
+                    description: `${noteType === 'credit' ? 'إشعار دائن' : 'إشعار مدين'} ${noteNumber} على فاتورة ${insp.invoice_number || id} — ${insp.customer_name || 'عميل'}`,
+                    job_order_id: Number(id), created_by: actor,
+                    reference_type: noteType === 'credit' ? 'credit_note' : 'debit_note',
+                    reference_id: noteNumber, customer_name: insp.customer_name || null,
+                    group_id: noteNumber, reason,
+                    settlement_status: (noteType === 'debit' && (method === 'card' || method === 'tabby')) ? 'pending' : null,
+                });
+                await dbRun(
+                    `INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by)
+                     VALUES (?, ?, ?, ?, ?)`,
+                    [id, method, sign * amount, cashEntryId, actor]);
+            }
+            await cashAudit(noteType === 'credit' ? 'credit_note' : 'debit_note',
+                Number(id), null, sign * totalAmount, reason,
+                `${noteNumber} على فاتورة ${insp.invoice_number || id}: دون ضريبة ${subtotal} VAT ${vatAmount} إجمالي ${totalAmount}`,
+                actor);
+            await dbRun('COMMIT');
+        } catch (e) {
+            try { await dbRun('ROLLBACK'); } catch (ignored) {}
+            throw e;
+        }
+
+        const note = await dbGet(`SELECT * FROM credit_notes WHERE id = ?`, [noteId]);
+        note.items = await dbAll(
+            `SELECT * FROM credit_note_items WHERE credit_note_id = ? ORDER BY id`, [noteId]);
+        res.status(201).json({
+            success: true,
+            message: noteType === 'credit' ? 'تم إصدار الإشعار الدائن' : 'تم إصدار الإشعار المدين',
+            note, refund_split: split,
+            subtotal, vat_amount: vatAmount, total_amount: totalAmount,
+            zatca: zatcaDocSummary(zatcaDoc),
+        });
     } catch (error) {
-        console.error("Convert to Job Error:", error);
-        res.status(500).json({ message: "خطأ في التحويل: " + error.message });
+        console.error('Credit Note Error:', error);
+        res.status(500).json({ message: 'خطأ في إصدار الإشعار: ' + error.message });
     }
 });
 
-// تحديث حالة المستند العامة (تسعيرة / أمر عمل / فاتورة)
-app.patch('/api/inspections/:id/status', async (req, res) => {
-    const { id } = req.params;
-    const { status, car_status } = req.body;
+// تقرير دخل الفني والقسم: مستحق عند الإغلاق مطروحًا منه الإشعارات،
+// ومحصّل بنسبة تحصيل كل فاتورة (صافي المقبوض / صافي الإجمالي بعد الإشعارات).
+// القطع والمخارط خارج الدخل دائمًا؛ لا جدول دخل منفصل حتى لا تتباعد الحقيقة.
+app.get('/api/reports/technician-income', async (req, res) => {
     try {
-        await dbRun(`
-            UPDATE inspections 
-            SET status = COALESCE(?, status),
-                car_status = COALESCE(?, car_status)
-            WHERE id = ?
-        `, [status || null, car_status || null, id]);
-        res.json({ message: "تم تحديث الحالة بنجاح", id: Number(id), status, car_status });
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        const selfId = req.authUser && req.authUser.employee_id != null
+            ? Number(req.authUser.employee_id) : null;
+        let filterTech = req.query.technician_id ? Number(req.query.technician_id) : null;
+        if (role === 'technician') {
+            if (filterTech && filterTech !== selfId) {
+                return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'الفني يرى تقرير دخله هو فقط' });
+            }
+            filterTech = selfId;
+        }
+        const from = req.query.from || '1970-01-01';
+        const to = req.query.to || '2999-12-31';
+        const inPeriod = d => {
+            const day = String(d || '').slice(0, 10);
+            return day >= from && day <= to;
+        };
+
+        // نسبة تحصيل كل فاتورة مقفلة: صافي مقبوض (دون ذمة الآجل) على صافي إجماليها
+        const invoices = await dbAll(
+            `SELECT id, final_amount FROM inspections
+             WHERE locked_at IS NOT NULL OR status = 'invoiced'`);
+        const ratioByInvoice = {};
+        for (const inv of invoices) {
+            const notes = await dbAll(
+                `SELECT note_type, COALESCE(SUM(total_amount), 0) AS total FROM credit_notes
+                 WHERE inspection_id = ? GROUP BY note_type`, [inv.id]);
+            let netTotal = Number(inv.final_amount) || 0;
+            for (const n of notes) {
+                netTotal += (n.note_type === 'debit' ? 1 : -1) * (Number(n.total) || 0);
+            }
+            const pays = await dbGet(
+                `SELECT COALESCE(SUM(amount), 0) AS total FROM invoice_payments
+                 WHERE inspection_id = ? AND method != 'credit'`, [inv.id]);
+            const netCollected = Number(pays && pays.total) || 0;
+            ratioByInvoice[inv.id] = netTotal > 0
+                ? Math.min(1, Math.max(0, netCollected / netTotal)) : 0;
+        }
+
+        const techRows = await dbAll(
+            `SELECT DISTINCT e.id, e.name, e.specialty FROM employees e
+             LEFT JOIN users u ON u.employee_id = e.id
+             WHERE e.is_active = 1 AND (u.role = 'technician' OR e.specialty IN ('mechanic','inspection','electrical'))`);
+        const byTech = {};
+        const ensureTech = (tid, name, specialty) => {
+            if (!byTech[tid]) {
+                byTech[tid] = { technician_id: Number(tid), technician_name: name || null,
+                    specialty: specialty || null, accrued: 0, collected: 0, by_work_type: {} };
+            }
+            return byTech[tid];
+        };
+        for (const t of techRows) ensureTech(t.id, t.name, t.specialty);
+        const sections = {};
+        for (const wt of ['mechanic', 'inspection', 'electrical']) {
+            sections[wt] = { work_type: wt, accrued: 0, collected: 0 };
+        }
+        const addLine = (tid, name, workType, accrued, invoiceId) => {
+            if (!tid) return;
+            if (filterTech && Number(tid) !== filterTech) return;
+            const collected = noteRound(accrued * (ratioByInvoice[invoiceId] || 0));
+            const t = ensureTech(tid, name, null);
+            t.accrued = noteRound(t.accrued + accrued);
+            t.collected = noteRound(t.collected + collected);
+            const wt = cleanWorkType(workType);
+            if (wt) {
+                if (!t.by_work_type[wt]) t.by_work_type[wt] = { accrued: 0, collected: 0 };
+                t.by_work_type[wt].accrued = noteRound(t.by_work_type[wt].accrued + accrued);
+                t.by_work_type[wt].collected = noteRound(t.by_work_type[wt].collected + collected);
+                sections[wt].accrued = noteRound(sections[wt].accrued + accrued);
+                sections[wt].collected = noteRound(sections[wt].collected + collected);
+            }
+        };
+
+        const laborLines = await dbAll(
+            `SELECT ii.technician_id, ii.work_type, ii.technician_net_income,
+                    ii.inspection_id, i.invoiced_at, i.locked_at, e.name AS technician_name
+             FROM inspection_items ii
+             JOIN inspections i ON i.id = ii.inspection_id
+             LEFT JOIN employees e ON e.id = ii.technician_id
+             WHERE ii.item_type = 'labor' AND ii.technician_id IS NOT NULL
+               AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')`);
+        for (const l of laborLines) {
+            if (!inPeriod(l.invoiced_at || l.locked_at)) continue;
+            addLine(l.technician_id, l.technician_name, l.work_type,
+                Number(l.technician_net_income) || 0, l.inspection_id);
+        }
+        const noteLines = await dbAll(
+            `SELECT cni.technician_id, cni.work_type, cni.technician_income_reversal,
+                    cn.inspection_id, cn.created_at, e.name AS technician_name
+             FROM credit_note_items cni
+             JOIN credit_notes cn ON cn.id = cni.credit_note_id
+             LEFT JOIN employees e ON e.id = cni.technician_id
+             WHERE cni.technician_id IS NOT NULL AND cni.item_type = 'labor'`);
+        for (const l of noteLines) {
+            if (!inPeriod(l.created_at)) continue;
+            addLine(l.technician_id, l.technician_name, l.work_type,
+                -(Number(l.technician_income_reversal) || 0), l.inspection_id);
+        }
+
+        let technicians = Object.values(byTech);
+        if (filterTech) technicians = technicians.filter(t => t.technician_id === filterTech);
+        technicians.sort((a, b) => b.accrued - a.accrued);
+        res.json({ success: true, period: { from, to }, technicians,
+            sections: Object.values(sections) });
     } catch (error) {
-        console.error("Update Inspection Status Error:", error);
-        res.status(500).json({ message: "خطأ في تحديث الحالة: " + error.message });
+        console.error('Technician Income Report Error:', error);
+        res.status(500).json({ message: 'خطأ في تقرير دخل الفني: ' + error.message });
     }
 });
+
 
 // ==========================
 // 📱 مسار تتبع العميل المباشر (Public Customer Tracking)
@@ -3105,6 +4762,8 @@ app.patch('/api/inspections/items/:item_id/toggle', async (req, res) => {
     try {
         const item = await dbGet(`SELECT * FROM inspection_items WHERE id = ?`, [item_id]);
         if (!item) return res.status(404).json({ message: "البند غير موجود" });
+        const parent = await dbGet(`SELECT status, locked_at FROM inspections WHERE id = ?`, [item.inspection_id]);
+        if (isInvoiceLocked(parent)) return lockedResponse(res);
 
         await dbRun(`
             UPDATE inspection_items
@@ -3157,6 +4816,8 @@ app.patch('/api/inspections/items/:item_id/toggle', async (req, res) => {
 app.delete('/api/inspections/:id', async (req, res) => {
     const { id } = req.params;
     try {
+        const existingRow = await dbGet(`SELECT status, locked_at FROM inspections WHERE id = ?`, [id]);
+        if (isInvoiceLocked(existingRow)) return lockedResponse(res);
         await dbRun('BEGIN TRANSACTION');
         await dbRun(`DELETE FROM inspection_items WHERE inspection_id = ?`, [id]);
         await dbRun(`DELETE FROM inspection_technicians WHERE inspection_id = ?`, [id]);
@@ -3329,13 +4990,14 @@ app.get('/api/inspections/:id', async (req, res) => {
 // جلب قائمة الفنيين للتعيين
 app.get('/api/technicians', async (req, res) => {
     try {
+        const specialty = cleanWorkType(req.query.specialty);
         const technicians = await dbAll(`
-            SELECT e.id, e.name, s.name as section_name
+            SELECT e.id, e.name, e.specialty, s.name as section_name
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
-            WHERE e.is_active = 1
+            WHERE e.is_active = 1 ${specialty ? 'AND e.specialty = ?' : ''}
             ORDER BY s.name, e.name
-        `);
+        `, specialty ? [specialty] : []);
         res.json(technicians);
     } catch (error) {
         console.error("Fetch Technicians Error:", error);
@@ -3593,13 +5255,41 @@ const handleDbRestore = async (req, res) => {
             }
             if (fileContentSample.startsWith('{') && fileContentSample.endsWith('}')) {
                 jsonData = JSON.parse(fileContentSample);
-                isJson = Boolean(jsonData && jsonData.tables);
+                isJson = Boolean(jsonData && (jsonData.tables || (jsonData.manifest && jsonData.backup)));
             }
         } catch (e) { }
 
         if (isJson) {
-            console.log('🔄 جاري استعادة البيانات من ملف JSON...');
-            const { totalRestored, tableStats } = await restoreDatabaseFromJson(jsonData);
+            // المرحلة 8: أرشيف مؤرشف ببصمة: تحقق من السلامة قبل أي
+            // استبدال، ونسخة قبل الاستعادة دائمًا حتى يمكن الرجوع.
+            let restorePayload = jsonData;
+            let archiveFiles = [];
+            if (jsonData.manifest && jsonData.backup) {
+                const sum = authCrypto.createHash('sha256')
+                    .update(JSON.stringify(jsonData.backup)).digest('hex');
+                if (jsonData.manifest.format !== 'workshop-backup-archive' || sum !== jsonData.manifest.sha256) {
+                    if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
+                    return res.status(400).json({ success: false, message: 'بصمة سلامة النسخة الاحتياطية لا تطابق محتواها؛ رُفضت الاستعادة ولم تتغير البيانات' });
+                }
+                restorePayload = jsonData.backup;
+                archiveFiles = Array.isArray(jsonData.files) ? jsonData.files : [];
+            }
+            if (!restorePayload.tables || typeof restorePayload.tables !== 'object'
+                || !Array.isArray(restorePayload.tables.settings) || !Array.isArray(restorePayload.tables.users)) {
+                if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
+                return res.status(400).json({ success: false, message: 'ملف النسخة الاحتياطية ناقص الجداول الأساسية؛ رُفضت الاستعادة' });
+            }
+            const preRestoreSnapshot = await writeBackupArchiveFile('pre-restore');
+            console.log('جاري استعادة البيانات من ملف JSON...');
+            const { totalRestored, tableStats } = await restoreDatabaseFromJson(restorePayload);
+            for (const f of archiveFiles) {
+                const rel = String(f.path || '').replace(/\\/g, '/');
+                if (!rel || rel.includes('..') || path.isAbsolute(rel)) continue;
+                const dest = path.join(uploadsDir, rel);
+                if (!dest.startsWith(uploadsDir)) continue;
+                fs.mkdirSync(path.dirname(dest), { recursive: true });
+                fs.writeFileSync(dest, Buffer.from(String(f.content_base64 || ''), 'base64'));
+            }
             if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
 
             const tableCount = Object.keys(tableStats || {}).length;
@@ -3611,7 +5301,8 @@ const handleDbRestore = async (req, res) => {
                     ? `تمت استعادة قاعدة البيانات بنجاح! تم استيراد وتحديث ${totalRestored} سجل في ${tableCount} جدولاً 🚀`
                     : "تم فحص الملف ولكن لم يتم العثور على سجلات جديدة لتحديثها.",
                 stats: tableStats,
-                total: totalRestored
+                total: totalRestored,
+                pre_restore_snapshot: preRestoreSnapshot
             });
         }
 
@@ -3627,7 +5318,8 @@ const handleDbRestore = async (req, res) => {
             return res.status(400).json({ message: "الملف المرفوع ليس ملف قاعدة بيانات صالح (.json أو .sqlite أو .db)!" });
         }
 
-        console.log('🔄 جاري استعادة وتحديث البيانات من ملف SQLite...');
+        const preRestoreSnapshot = await writeBackupArchiveFile('pre-restore');
+        console.log('جاري استعادة وتحديث البيانات من ملف SQLite...');
         const { totalRestored, tableStats } = await restoreFromSqliteDatabase(uploadedPath);
         if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
 
@@ -3640,7 +5332,8 @@ const handleDbRestore = async (req, res) => {
                 ? `تمت استعادة كافة البيانات بنجاح! تم استيراد وتحديث ${totalRestored} سجل في ${tableCount} جدولاً 🚀`
                 : "تم فحص ملف SQLite ولكن لم يتم العثور على سجلات مطابقة لترحيلها.",
             stats: tableStats,
-            total: totalRestored
+            total: totalRestored,
+            pre_restore_snapshot: preRestoreSnapshot
         });
     } catch (error) {
         console.error("Restore DB Error:", error);
@@ -3810,6 +5503,16 @@ app.get('/api/clients', async (req, res) => {
 app.post('/api/clients', async (req, res) => {
     try {
         const { id, name, phone, intl_phone, notes } = req.body;
+        // المرحلة 7: بيانات عميل B2B مع تحقق الرقم الضريبي
+        const customerType = String(req.body.customer_type || 'b2c').toLowerCase() === 'b2b' ? 'b2b' : 'b2c';
+        const clientVat = String(req.body.vat_number || '').trim();
+        const clientAddress = String(req.body.national_address || '').trim();
+        if (clientVat && !/^\d{15}$/.test(clientVat)) {
+            return res.status(400).json({ message: 'الرقم الضريبي للعميل يجب أن يكون 15 رقمًا بالضبط' });
+        }
+        if (customerType === 'b2b' && (!clientVat || !clientAddress)) {
+            return res.status(400).json({ message: 'عميل B2B يشترط الرقم الضريبي (15 رقمًا) والعنوان الوطني' });
+        }
         if (!name && !phone) {
             return res.status(400).json({ message: "يجب إدخال اسم العميل أو رقم الجوال." });
         }
@@ -3818,16 +5521,20 @@ app.post('/api/clients', async (req, res) => {
 
         if (id) {
             await dbRun(`
-                UPDATE clients 
-                SET name = ?, phone = ?, intl_phone = ?, notes = ?, updated_at = CURRENT_TIMESTAMP 
+                UPDATE clients
+                SET name = ?, phone = ?, intl_phone = ?, notes = ?,
+                    customer_type = ?, vat_number = ?, national_address = ?,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '', id]);
+            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '',
+                customerType, clientVat || null, clientAddress || null, id]);
             res.json({ success: true, message: "تم تحديث بيانات العميل بنجاح." });
         } else {
             const result = await dbRun(`
-                INSERT INTO clients (name, phone, intl_phone, notes)
-                VALUES (?, ?, ?, ?)
-            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '']);
+                INSERT INTO clients (name, phone, intl_phone, notes, customer_type, vat_number, national_address)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '',
+                customerType, clientVat || null, clientAddress || null]);
             res.status(201).json({ success: true, message: "تمت إضافة العميل بنجاح.", id: result.lastID });
         }
     } catch (error) {
@@ -3920,18 +5627,6 @@ app.get('/api/clients/export', async (req, res) => {
 });
 
 // ==========================
-// 👥 نظام الانضباط الإداري وملف الموظف (HR) واستيراد إكسل البصمة
-// ==========================
-const { router: hrRouter } = require('./server_parts/hr');
-app.use('/api', hrRouter);
-
-// ==========================
-// 🤖 مساعد الذكاء الاصطناعي المجاني (قراءة الاستمارة + تحليل الكشوفات اليدوية)
-// ==========================
-const aiAssistantRouter = require('./server_parts/ai_assistant');
-app.use('/api/ai', aiAssistantRouter);
-
-// ==========================
 // 🧩 تشغيل السيرفر
 // ==========================
 app.listen(PORT, () => {
@@ -3962,9 +5657,11 @@ app.post('/api/employees/import-salaries', upload.single('file'), async (req, re
 // 🏷️ إدارة أكواد الخصم والتسويق (PROMO CODES & MARKETING)
 // ==========================================
 
-// دالة مساعدة لتحديد الأقسام والبنود المستثناة من الخصم (مخرطة وأخرى / قطع غيار) - متوافقة مع المحرك الموحد
+// دالة مساعدة لتحديد الأقسام والبنود المستثناة من الخصم (مخرطة وأخرى / قطع غيار)
 function isDiscountExemptCategory(category) {
-    return WorkshopPricing.isDiscountExemptCategory(category);
+    if (!category) return false;
+    const cat = String(category).trim().toLowerCase();
+    return cat.includes('مخرطة') || cat.includes('أخرى') || cat.includes('قطع غيار') || cat.includes('قطع');
 }
 
 // 1. جلب كافة أكواد الخصم
@@ -4174,14 +5871,26 @@ app.post('/api/promo-codes/validate', async (req, res) => {
             }
         }
 
-        // احتساب المبالغ الخاضعة للخصم والمستثناة عبر محرك الأسعار المركزي الموحد
+        // احتساب المبالغ الخاضعة للخصم والمستثناة (مخرطة وأخرى / قطع غيار)
+        let rawSubtotal = 0;
+        let eligibleSubtotal = 0;
+        let exemptSubtotal = 0;
+        let exemptItemsCount = 0;
         const itemsList = Array.isArray(items) ? items : [];
-        const calc = WorkshopPricing.calculateDocumentTotals(itemsList, promo);
 
-        const rawSubtotal = calc.raw_subtotal;
-        const eligibleSubtotal = calc.eligible_subtotal;
-        const exemptSubtotal = calc.exempt_subtotal;
-        const exemptItemsCount = calc.items.filter(i => i.is_exempt).length;
+        itemsList.forEach(item => {
+            const price = parseFloat(item.price) || 0;
+            const qty = parseFloat(item.quantity) || 1;
+            const rowTotal = parseFloat(item.total) || (price * qty);
+            rawSubtotal += rowTotal;
+
+            if (isDiscountExemptCategory(item.category)) {
+                exemptSubtotal += rowTotal;
+                exemptItemsCount++;
+            } else {
+                eligibleSubtotal += rowTotal;
+            }
+        });
 
         if (promo.min_order_amount && rawSubtotal < promo.min_order_amount) {
             return res.status(400).json({ 
@@ -4197,12 +5906,19 @@ app.post('/api/promo-codes/validate', async (req, res) => {
             });
         }
 
-        let discountAmount = calc.discount_amount;
-        if (promo.max_discount_amount && discountAmount > promo.max_discount_amount) {
-            discountAmount = promo.max_discount_amount;
+        let discountAmount = 0;
+        if (promo.discount_type === 'percentage') {
+            discountAmount = +(eligibleSubtotal * (promo.discount_value / 100)).toFixed(2);
+            if (promo.max_discount_amount && discountAmount > promo.max_discount_amount) {
+                discountAmount = promo.max_discount_amount;
+            }
+        } else {
+            // Fixed amount discount
+            discountAmount = Math.min(eligibleSubtotal, promo.discount_value);
         }
 
-        const subtotalAfterDiscount = +(Math.max(0, (eligibleSubtotal - discountAmount) + exemptSubtotal)).toFixed(2);
+        discountAmount = +discountAmount.toFixed(2);
+        const subtotalAfterDiscount = +(Math.max(0, rawSubtotal - discountAmount)).toFixed(2);
         const vatAmount = +(subtotalAfterDiscount * 0.15).toFixed(2);
         const finalAmount = +(subtotalAfterDiscount + vatAmount).toFixed(2);
 
@@ -4230,178 +5946,1058 @@ app.post('/api/promo-codes/validate', async (req, res) => {
 });
 
 // ==========================================
+// إجراءات الموظف ومسيرة الرواتب (المرحلة 5)
+// إجراء واحد بجدول واحد على نمط حاتم مبسطًا: سحبية/حسمية/غياب/
+// خارج دوام/حوافز، بأقساط واعتماد مدير. لا أثر مالي قبل الاعتماد:
+// السحبية المعتمدة حركة صندوق وذمة تستقطع أقساطًا، والحسمية
+// والغياب خصم راتب، والإضافي والحوافز إضافة راتب. مسيرة شهرية
+// واحدة: أساسي + إضافي + حوافز + عمولة - غياب - حسميات - أقساط.
+// العمولة نسبة يضبطها المدير لكل فني وافتراضيها صفر، على صافي
+// دخل الفني التشغيلي في الشهر (بنود أجور مقفلة ناقص مرتجعاتها).
+// افتراضات موثقة: الغياب = الأساسي/30 × أيام، والإضافي بساعات
+// = الأساسي/240 × 1.5 ساعة ما لم يُدخل مبلغ صريح؛ اعتماد
+// الإجراءات وقفل المسيرة للمدير، والإنشاء والصرف للاستقبال/المحاسب.
+// ==========================================
+const ACTION_TYPES = ['advance', 'deduction', 'absence', 'overtime', 'incentive'];
+const payrollRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const validPeriod = p => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p || ''));
+function periodIndex(p) {
+    const [y, m] = String(p).split('-').map(Number);
+    return y * 12 + (m - 1);
+}
+function installmentDue(action, period) {
+    const count = Math.max(1, parseInt(action.installments) || 1);
+    const first = action.first_period || action.period;
+    const idx = periodIndex(period) - periodIndex(first);
+    if (idx < 0 || idx >= count) return 0;
+    const each = payrollRound(action.amount / count);
+    return idx === count - 1 ? payrollRound(action.amount - each * (count - 1)) : each;
+}
+async function technicianNetIncome(employeeId, period) {
+    const gross = await dbGet(
+        `SELECT COALESCE(SUM(ii.technician_net_income), 0) AS total
+         FROM inspection_items ii JOIN inspections i ON i.id = ii.inspection_id
+         WHERE ii.technician_id = ? AND ii.item_type = 'labor'
+           AND i.locked_at IS NOT NULL AND SUBSTR(i.locked_at, 1, 7) = ?`,
+        [employeeId, period]);
+    const reversed = await dbGet(
+        `SELECT COALESCE(SUM(cni.technician_income_reversal), 0) AS total
+         FROM credit_note_items cni JOIN credit_notes cn ON cn.id = cni.credit_note_id
+         WHERE cni.technician_id = ? AND SUBSTR(cn.created_at, 1, 7) = ?`,
+        [employeeId, period]);
+    return payrollRound((gross.total || 0) - (reversed.total || 0));
+}
+
+app.post('/api/employee-actions', async (req, res) => {
+    try {
+        const { employee_id, type, amount, quantity, period, installments, first_period, note } = req.body || {};
+        if (!ACTION_TYPES.includes(type)) {
+            return res.status(400).json({ success: false, message: 'نوع الإجراء غير صالح' });
+        }
+        if (!employee_id || !validPeriod(period)) {
+            return res.status(400).json({ success: false, message: 'الموظف وشهر الاستحقاق (YYYY-MM) مطلوبان' });
+        }
+        const emp = await dbGet('SELECT * FROM employees WHERE id = ?', [employee_id]);
+        if (!emp) return res.status(404).json({ success: false, message: 'الموظف غير موجود' });
+        let finalAmount = payrollRound(amount);
+        const qty = quantity !== undefined && quantity !== null ? parseFloat(quantity) : null;
+        if (!(finalAmount > 0) && qty > 0 && type === 'absence') {
+            finalAmount = payrollRound((parseFloat(emp.base_salary) || 0) / 30 * qty);
+        }
+        if (!(finalAmount > 0) && qty > 0 && type === 'overtime') {
+            finalAmount = payrollRound((parseFloat(emp.base_salary) || 0) / 240 * 1.5 * qty);
+        }
+        if (!(finalAmount > 0)) {
+            return res.status(400).json({ success: false, message: 'المبلغ أو الكمية مطلوب' });
+        }
+        const count = type === 'advance' ? Math.max(1, parseInt(installments) || 1) : 1;
+        const first = type === 'advance' ? (validPeriod(first_period) ? first_period : period) : period;
+        const result = await dbRun(
+            `INSERT INTO employee_actions
+             (employee_id, action_type, amount, quantity, period, installments, first_period, note, status, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)`,
+            [employee_id, type, finalAmount, qty, period, count, first, note || null,
+             (req.authUser && req.authUser.username) || null]);
+        const action = await dbGet('SELECT * FROM employee_actions WHERE id = ?',
+            [result.insertId || result.lastID]);
+        res.status(201).json({ success: true, action });
+    } catch (e) {
+        console.error('Create Employee Action Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.get('/api/employee-actions', async (req, res) => {
+    try {
+        const clauses = [], params = [];
+        if (req.query.employee_id) { clauses.push('a.employee_id = ?'); params.push(req.query.employee_id); }
+        if (req.query.period) { clauses.push('a.period = ?'); params.push(req.query.period); }
+        if (req.query.status) { clauses.push('a.status = ?'); params.push(req.query.status); }
+        const actions = await dbAll(
+            `SELECT a.*, e.name AS employee_name FROM employee_actions a
+             JOIN employees e ON e.id = a.employee_id
+             ${clauses.length ? 'WHERE ' + clauses.join(' AND ') : ''}
+             ORDER BY a.id DESC`, params);
+        res.json({ success: true, actions });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/employee-actions/:id/approve', async (req, res) => {
+    try {
+        const action = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [req.params.id]);
+        if (!action) return res.status(404).json({ success: false, message: 'الإجراء غير موجود' });
+        if (action.status !== 'draft') {
+            return res.status(409).json({ success: false, message: 'الإجراء ليس مسودة' });
+        }
+        const actor = (req.authUser && req.authUser.username) || 'admin';
+        let cashEntryId = null, paidAccount = null;
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            if (action.action_type === 'advance') {
+                paidAccount = ['cash', 'bank'].includes(req.body && req.body.account)
+                    ? req.body.account : 'cash';
+                await ensureCashBoxInitialized();
+                cashEntryId = await insertCashEntry({
+                    entry_type: 'advance', payment_method: paidAccount,
+                    signed_amount: -payrollRound(action.amount), account: paidAccount,
+                    category: 'سحبية موظف',
+                    description: `سحبية موظف #${action.employee_id} على ${action.installments} قسط`,
+                    created_by: actor, reference_type: 'employee_action',
+                    reference_id: String(action.id),
+                });
+            }
+            await dbRun(
+                `UPDATE employee_actions SET status = 'approved', approved_by = ?,
+                 approved_at = CURRENT_TIMESTAMP, cash_entry_id = ?, paid_account = ?
+                 WHERE id = ?`,
+                [actor, cashEntryId, paidAccount, action.id]);
+            await cashAudit('employee_action_approve', cashEntryId, paidAccount,
+                action.amount, action.note, `action=${action.id} type=${action.action_type}`, actor);
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            await dbRun('ROLLBACK').catch(() => {});
+            throw txErr;
+        }
+        const updated = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [action.id]);
+        res.json({ success: true, action: updated });
+    } catch (e) {
+        console.error('Approve Employee Action Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/employee-actions/:id/reject', async (req, res) => {
+    try {
+        const action = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [req.params.id]);
+        if (!action) return res.status(404).json({ success: false, message: 'الإجراء غير موجود' });
+        if (action.status !== 'draft') {
+            return res.status(409).json({ success: false, message: 'الإجراء ليس مسودة' });
+        }
+        await dbRun(`UPDATE employee_actions SET status = 'rejected', approved_by = ? WHERE id = ?`,
+            [(req.authUser && req.authUser.username) || 'admin', action.id]);
+        const updated = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [action.id]);
+        res.json({ success: true, action: updated });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+async function computePayrollItems(run) {
+    const employees = await dbAll(
+        'SELECT * FROM employees WHERE is_active = 1 OR is_active IS NULL ORDER BY id');
+    const items = [];
+    for (const emp of employees) {
+        const actions = await dbAll(
+            `SELECT * FROM employee_actions WHERE employee_id = ?
+             AND status IN ('approved', 'posted')`, [emp.id]);
+        let overtime = 0, incentive = 0, absence = 0, deductions = 0, advanceDue = 0;
+        for (const a of actions) {
+            if (a.action_type === 'advance') {
+                advanceDue = payrollRound(advanceDue + installmentDue(a, run.period));
+            } else if (a.period === run.period && !(a.posted_run_id && a.posted_run_id !== run.id)) {
+                if (a.action_type === 'overtime') overtime = payrollRound(overtime + a.amount);
+                if (a.action_type === 'incentive') incentive = payrollRound(incentive + a.amount);
+                if (a.action_type === 'absence') absence = payrollRound(absence + a.amount);
+                if (a.action_type === 'deduction') deductions = payrollRound(deductions + a.amount);
+            }
+        }
+        const techIncome = await technicianNetIncome(emp.id, run.period);
+        const rate = parseFloat(emp.commission_rate) || 0;
+        const commission = payrollRound(techIncome * rate / 100);
+        const base = payrollRound(emp.base_salary);
+        const net = payrollRound(base + overtime + incentive + commission
+            - absence - deductions - advanceDue);
+        items.push({
+            run_id: run.id, employee_id: emp.id, employee_name: emp.name,
+            base_salary: base, overtime, incentive,
+            technician_net_income: techIncome, commission_rate: rate, commission,
+            absence_deduction: absence, deductions,
+            advance_installments: advanceDue, net_salary: net,
+        });
+    }
+    return items;
+}
+
+app.post('/api/payroll-runs', async (req, res) => {
+    try {
+        const period = req.body && req.body.period;
+        if (!validPeriod(period)) {
+            return res.status(400).json({ success: false, message: 'شهر المسيرة (YYYY-MM) مطلوب' });
+        }
+        let run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [period]);
+        if (run && run.status === 'locked') {
+            return res.status(409).json({ success: false, message: 'المسيرة مقفلة' });
+        }
+        if (run) {
+            const paid = await dbGet(
+                'SELECT COUNT(*) AS c FROM payroll_items WHERE run_id = ? AND paid_at IS NOT NULL',
+                [run.id]);
+            if (paid.c > 0) {
+                return res.status(409).json({ success: false, message: 'بدأ صرف المسيرة، لا إعادة حساب' });
+            }
+        } else {
+            const result = await dbRun(
+                `INSERT INTO payroll_runs (period, status, created_by) VALUES (?, 'draft', ?)`,
+                [period, (req.authUser && req.authUser.username) || null]);
+            run = await dbGet('SELECT * FROM payroll_runs WHERE id = ?',
+                [result.insertId || result.lastID]);
+        }
+        const items = await computePayrollItems(run);
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            await dbRun('DELETE FROM payroll_items WHERE run_id = ?', [run.id]);
+            for (const it of items) {
+                await dbRun(
+                    `INSERT INTO payroll_items
+                     (run_id, employee_id, base_salary, overtime, incentive,
+                      technician_net_income, commission_rate, commission,
+                      absence_deduction, deductions, advance_installments, net_salary)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [it.run_id, it.employee_id, it.base_salary, it.overtime, it.incentive,
+                     it.technician_net_income, it.commission_rate, it.commission,
+                     it.absence_deduction, it.deductions, it.advance_installments, it.net_salary]);
+            }
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            await dbRun('ROLLBACK').catch(() => {});
+            throw txErr;
+        }
+        const saved = await dbAll(
+            `SELECT pi.*, e.name AS employee_name FROM payroll_items pi
+             JOIN employees e ON e.id = pi.employee_id WHERE pi.run_id = ? ORDER BY pi.employee_id`,
+            [run.id]);
+        res.status(201).json({ success: true, run, items: saved });
+    } catch (e) {
+        console.error('Payroll Run Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.get('/api/payroll-runs/:period', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        const items = await dbAll(
+            `SELECT pi.*, e.name AS employee_name FROM payroll_items pi
+             JOIN employees e ON e.id = pi.employee_id WHERE pi.run_id = ? ORDER BY pi.employee_id`,
+            [run.id]);
+        res.json({ success: true, run, items });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.get('/api/payroll-runs/:period/items/:employeeId', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        const item = await dbGet(
+            `SELECT pi.*, e.name AS employee_name FROM payroll_items pi
+             JOIN employees e ON e.id = pi.employee_id
+             WHERE pi.run_id = ? AND pi.employee_id = ?`,
+            [run.id, req.params.employeeId]);
+        if (!item) return res.status(404).json({ success: false, message: 'كشف الراتب غير موجود' });
+        res.json({ success: true, run, item });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/payroll-runs/:period/pay', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        if (run.status === 'locked') {
+            return res.status(409).json({ success: false, message: 'المسيرة مقفلة' });
+        }
+        const employeeId = req.body && req.body.employee_id;
+        const item = await dbGet(
+            'SELECT * FROM payroll_items WHERE run_id = ? AND employee_id = ?',
+            [run.id, employeeId]);
+        if (!item) return res.status(404).json({ success: false, message: 'كشف الراتب غير موجود' });
+        if (item.paid_at) {
+            return res.status(409).json({ success: false, message: 'راتب هذا الشهر مصروف لهذا الموظف' });
+        }
+        const account = ['cash', 'bank'].includes(req.body && req.body.account)
+            ? req.body.account : 'cash';
+        const actor = (req.authUser && req.authUser.username) || 'admin';
+        let cashEntryId = null;
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            await ensureCashBoxInitialized();
+            cashEntryId = await insertCashEntry({
+                entry_type: 'salary', payment_method: account,
+                signed_amount: -payrollRound(item.net_salary), account,
+                category: 'رواتب',
+                description: `راتب ${run.period} موظف #${employeeId}`,
+                created_by: actor, reference_type: 'payroll_run',
+                reference_id: String(run.id),
+            });
+            await dbRun(
+                `UPDATE payroll_items SET paid_at = CURRENT_TIMESTAMP,
+                 paid_account = ?, cash_entry_id = ? WHERE id = ?`,
+                [account, cashEntryId, item.id]);
+            await dbRun(
+                `UPDATE employee_actions SET status = 'posted', posted_run_id = ?
+                 WHERE employee_id = ? AND period = ? AND status = 'approved'
+                   AND action_type != 'advance'`,
+                [run.id, employeeId, run.period]);
+            await cashAudit('payroll_pay', cashEntryId, account, item.net_salary,
+                null, `run=${run.id} period=${run.period} employee=${employeeId}`, actor);
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            await dbRun('ROLLBACK').catch(() => {});
+            throw txErr;
+        }
+        const updated = await dbGet('SELECT * FROM payroll_items WHERE id = ?', [item.id]);
+        res.json({ success: true, item: updated });
+    } catch (e) {
+        console.error('Payroll Pay Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post('/api/payroll-runs/:period/lock', async (req, res) => {
+    try {
+        const run = await dbGet('SELECT * FROM payroll_runs WHERE period = ?', [req.params.period]);
+        if (!run) return res.status(404).json({ success: false, message: 'المسيرة غير موجودة' });
+        if (run.status === 'locked') {
+            return res.status(409).json({ success: false, message: 'المسيرة مقفلة أصلًا' });
+        }
+        await dbRun(
+            `UPDATE payroll_runs SET status = 'locked', locked_by = ?,
+             locked_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [(req.authUser && req.authUser.username) || 'admin', run.id]);
+        const updated = await dbGet('SELECT * FROM payroll_runs WHERE id = ?', [run.id]);
+        res.json({ success: true, run: updated });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+// ==========================
+// المرحلة 6: مخزون قطع الغيار وبيع POS.
+// الرصيد محسوب من الحركات المعتمدة فقط، لا تعديل مباشر للرصيد،
+// ولا رصيد سالب: الصرف فوق المتاح يُرفض في الخادم. صرف بلا كرت
+// وتسوية الجرد ينتظران اعتماد المدير (إنشاء المدير نفسه معتمد).
+// بيع POS فاتورة مبسطة مقفلة بنودها parts: تدخل الصندوق وتنقص
+// المخزون ولا تدخل دخل أي فني، وهامشها تقرير منفصل عن الأجور.
+// ==========================
+const stockRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const stockQty = n => Math.round((Number(n) || 0) * 1000) / 1000;
+
+async function partBalance(partId) {
+    const row = await dbGet(
+        `SELECT COALESCE(SUM(signed_quantity), 0) AS total FROM stock_movements
+         WHERE part_id = ? AND status = 'approved'`, [partId]);
+    return stockQty(row && row.total);
+}
+
+async function insertStockMovement(f) {
+    const result = await dbRun(
+        `INSERT INTO stock_movements
+         (part_id, movement_type, quantity, signed_quantity, unit_cost, unit_price, status,
+          inspection_id, inspection_item_id, credit_note_id, counted_quantity, book_quantity,
+          reference, reason, created_by, approved_by, approved_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [f.part_id, f.movement_type, stockQty(Math.abs(f.quantity)), stockQty(f.signed_quantity),
+         stockRound(f.unit_cost), stockRound(f.unit_price), f.status || 'approved',
+         f.inspection_id || null, f.inspection_item_id || null, f.credit_note_id || null,
+         f.counted_quantity != null ? stockQty(f.counted_quantity) : null,
+         f.book_quantity != null ? stockQty(f.book_quantity) : null,
+         f.reference || null, f.reason || null, f.created_by,
+         f.approved_by || null, f.approved_at || null]);
+    return result.lastID || result.insertId;
+}
+
+function partWithBalance(part, balance) {
+    return { ...part, balance, low_stock: balance <= (Number(part.min_stock) || 0) ? 1 : 0 };
+}
+
+app.get('/api/parts', async (req, res) => {
+    try {
+        const search = String(req.query.search || '').trim();
+        const parts = await dbAll(
+            `SELECT p.*, COALESCE(SUM(CASE WHEN sm.status = 'approved' THEN sm.signed_quantity ELSE 0 END), 0) AS balance
+             FROM parts p LEFT JOIN stock_movements sm ON sm.part_id = p.id
+             WHERE p.is_active = 1 ${search ? 'AND (p.sku LIKE ? OR p.name LIKE ? OR p.oem_number LIKE ?)' : ''}
+             GROUP BY p.id ORDER BY p.name`,
+            search ? [`%${search}%`, `%${search}%`, `%${search}%`] : []);
+        res.json(parts.map(p => partWithBalance(p, stockQty(p.balance))));
+    } catch (error) {
+        console.error('List Parts Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب الأصناف: ' + error.message });
+    }
+});
+
+app.post('/api/parts', async (req, res) => {
+    const b = req.body || {};
+    try {
+        const sku = String(b.sku || '').trim();
+        const name = String(b.name || '').trim();
+        if (!sku || !name) return res.status(400).json({ success: false, message: 'رمز الصنف واسمه إلزاميان' });
+        if (parseFloat(b.sale_price) < 0 || parseFloat(b.purchase_price) < 0 || parseFloat(b.min_stock) < 0) {
+            return res.status(400).json({ success: false, message: 'الأسعار والحد الأدنى لا تكون سالبة' });
+        }
+        const dup = await dbGet(`SELECT id FROM parts WHERE sku = ?`, [sku]);
+        if (dup) return res.status(409).json({ success: false, message: `رمز الصنف ${sku} مستخدم أصلًا` });
+        const ins = await dbRun(
+            `INSERT INTO parts (sku, name, oem_number, category, unit, purchase_price, sale_price,
+                                min_stock, supplier_name, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [sku, name, b.oem_number || null, b.category || null, b.unit || 'حبة',
+             stockRound(b.purchase_price), stockRound(b.sale_price), stockQty(b.min_stock),
+             b.supplier_name || null, cashActor(req)]);
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ?`, [ins.lastID || ins.insertId]);
+        await cashAudit('part_create', part.id, null, null, null,
+            `صنف ${sku} ${name} شراء ${part.purchase_price} بيع ${part.sale_price}`, cashActor(req));
+        res.status(201).json({ success: true, part: partWithBalance(part, 0) });
+    } catch (error) {
+        console.error('Create Part Error:', error);
+        res.status(500).json({ message: 'خطأ في إنشاء الصنف: ' + error.message });
+    }
+});
+
+app.put('/api/parts/:id', async (req, res) => {
+    const b = req.body || {};
+    try {
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ?`, [req.params.id]);
+        if (!part) return res.status(404).json({ message: 'الصنف غير موجود' });
+        await dbRun(
+            `UPDATE parts SET name = ?, oem_number = ?, category = ?, unit = ?,
+                    purchase_price = ?, sale_price = ?, min_stock = ?, supplier_name = ?
+             WHERE id = ?`,
+            [String(b.name || part.name).trim(), b.oem_number !== undefined ? b.oem_number : part.oem_number,
+             b.category !== undefined ? b.category : part.category, b.unit || part.unit,
+             b.purchase_price !== undefined ? stockRound(b.purchase_price) : part.purchase_price,
+             b.sale_price !== undefined ? stockRound(b.sale_price) : part.sale_price,
+             b.min_stock !== undefined ? stockQty(b.min_stock) : part.min_stock,
+             b.supplier_name !== undefined ? b.supplier_name : part.supplier_name, part.id]);
+        const updated = await dbGet(`SELECT * FROM parts WHERE id = ?`, [part.id]);
+        res.json({ success: true, part: partWithBalance(updated, await partBalance(part.id)) });
+    } catch (error) {
+        console.error('Update Part Error:', error);
+        res.status(500).json({ message: 'خطأ في تعديل الصنف: ' + error.message });
+    }
+});
+
+app.get('/api/parts/:id/movements', async (req, res) => {
+    try {
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ?`, [req.params.id]);
+        if (!part) return res.status(404).json({ message: 'الصنف غير موجود' });
+        const movements = await dbAll(
+            `SELECT * FROM stock_movements WHERE part_id = ? ORDER BY id`, [part.id]);
+        res.json({ part: partWithBalance(part, await partBalance(part.id)), movements });
+    } catch (error) {
+        console.error('Part Movements Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب الحركات: ' + error.message });
+    }
+});
+
+app.get('/api/stock-movements', async (req, res) => {
+    try {
+        const status = req.query.status;
+        const movements = await dbAll(
+            `SELECT sm.*, p.sku, p.name AS part_name FROM stock_movements sm
+             JOIN parts p ON p.id = sm.part_id
+             ${status ? 'WHERE sm.status = ?' : ''} ORDER BY sm.id DESC LIMIT 300`,
+            status ? [status] : []);
+        res.json(movements);
+    } catch (error) {
+        console.error('Stock Movements Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب حركات المخزون: ' + error.message });
+    }
+});
+
+// حركات يدوية: توريد، صرف لكرت، صرف بلا كرت، إرجاع، جرد.
+// بيع POS ومرتجع الإشعار الدائن حركتان داخليتان من مساريهما فقط.
+app.post('/api/parts/:id/movements', async (req, res) => {
+    const b = req.body || {};
+    const type = String(b.type || '');
+    const actor = cashActor(req);
+    const isAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
+    try {
+        const part = await dbGet(`SELECT * FROM parts WHERE id = ? AND is_active = 1`, [req.params.id]);
+        if (!part) return res.status(404).json({ message: 'الصنف غير موجود' });
+        const balance = await partBalance(part.id);
+        let movement = null;
+
+        if (type === 'purchase') {
+            const qty = stockQty(b.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية التوريد يجب أن تكون أكبر من صفر' });
+            const unitCost = b.unit_cost !== undefined ? stockRound(b.unit_cost) : Number(part.purchase_price) || 0;
+            if (unitCost < 0) return res.status(400).json({ success: false, message: 'تكلفة الشراء لا تكون سالبة' });
+            await dbRun('BEGIN TRANSACTION');
+            try {
+                const id = await insertStockMovement({
+                    part_id: part.id, movement_type: type, quantity: qty, signed_quantity: qty,
+                    unit_cost: unitCost, unit_price: part.sale_price,
+                    reference: b.reference || null, reason: b.reason || null, created_by: actor,
+                    approved_by: actor, approved_at: new Date().toISOString(),
+                });
+                // آخر تكلفة شراء تحدّث بطاقة الصنف (موثقة بالحركة نفسها)
+                await dbRun(`UPDATE parts SET purchase_price = ? WHERE id = ?`, [unitCost, part.id]);
+                await cashAudit('stock_purchase', id, null, stockRound(qty * unitCost), b.reason || null,
+                    `توريد ${qty} × ${part.sku} بتكلفة ${unitCost}`, actor);
+                await dbRun('COMMIT');
+                movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+            } catch (e) { try { await dbRun('ROLLBACK'); } catch (ignored) {} throw e; }
+        } else if (type === 'job_issue') {
+            const qty = stockQty(b.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية الصرف يجب أن تكون أكبر من صفر' });
+            if (!b.inspection_id || !b.inspection_item_id) {
+                return res.status(400).json({ success: false, message: 'صرف الكرت يرتبط بكرت عمل وبند قطع فيه' });
+            }
+            const item = await dbGet(
+                `SELECT * FROM inspection_items WHERE id = ? AND inspection_id = ?`,
+                [b.inspection_item_id, b.inspection_id]);
+            if (!item) return res.status(404).json({ message: 'بند الكرت غير موجود' });
+            if (cleanItemType(item.item_type) !== 'parts') {
+                return res.status(400).json({ success: false, message: 'الصرف لكرت يرتبط ببند قطع فقط' });
+            }
+            if (item.part_id && Number(item.part_id) !== Number(part.id)) {
+                return res.status(400).json({ success: false, message: 'بند الكرت مرتبط بصنف آخر' });
+            }
+            const issuedRow = await dbGet(
+                `SELECT COALESCE(SUM(quantity), 0) AS total FROM stock_movements
+                 WHERE inspection_item_id = ? AND movement_type = 'job_issue' AND status = 'approved'`,
+                [item.id]);
+            const already = stockQty(issuedRow && issuedRow.total);
+            if (qty > stockQty((Number(item.quantity) || 0) - already) + 0.0005) {
+                return res.status(409).json({ success: false, message: `الصرف (${qty}) يتجاوز كمية بند الكرت المتبقية (${stockQty((Number(item.quantity) || 0) - already)})` });
+            }
+            if (qty > balance + 0.0005) {
+                return res.status(409).json({ success: false, message: `الرصيد المتاح ${balance} لا يكفي صرف ${qty}: لا رصيد سالب` });
+            }
+            await dbRun('BEGIN TRANSACTION');
+            try {
+                if (!item.part_id) {
+                    await dbRun(`UPDATE inspection_items SET part_id = ? WHERE id = ?`, [part.id, item.id]);
+                }
+                const id = await insertStockMovement({
+                    part_id: part.id, movement_type: type, quantity: qty, signed_quantity: -qty,
+                    unit_cost: part.purchase_price, unit_price: item.price,
+                    inspection_id: Number(b.inspection_id), inspection_item_id: Number(item.id),
+                    reference: b.reference || `كرت ${b.inspection_id}`, reason: b.reason || null,
+                    created_by: actor, approved_by: actor, approved_at: new Date().toISOString(),
+                });
+                await cashAudit('stock_job_issue', id, null, null, b.reason || null,
+                    `صرف ${qty} × ${part.sku} لكرت ${b.inspection_id}`, actor);
+                await dbRun('COMMIT');
+                movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+            } catch (e) { try { await dbRun('ROLLBACK'); } catch (ignored) {} throw e; }
+        } else if (type === 'issue_no_job' || type === 'count_adjustment') {
+            const reason = String(b.reason || '').trim();
+            if (!reason) return res.status(400).json({ success: false, message: 'السبب إلزامي للصرف بلا كرت وللجرد' });
+            let qty, signed, counted = null;
+            if (type === 'issue_no_job') {
+                qty = stockQty(b.quantity);
+                if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية الصرف يجب أن تكون أكبر من صفر' });
+                signed = -qty;
+            } else {
+                counted = stockQty(b.counted_quantity);
+                if (b.counted_quantity === undefined || counted < 0) {
+                    return res.status(400).json({ success: false, message: 'الكمية المعدودة إلزامية ولا تكون سالبة' });
+                }
+                signed = stockQty(counted - balance);
+                qty = Math.abs(signed);
+                if (qty === 0) return res.status(400).json({ success: false, message: 'لا فرق جرد: المعدود يساوي الدفتري' });
+            }
+            // لا أثر على الرصيد قبل اعتماد المدير؛ إنشاء المدير نفسه معتمد
+            const id = await insertStockMovement({
+                part_id: part.id, movement_type: type, quantity: qty, signed_quantity: signed,
+                unit_cost: part.purchase_price, unit_price: part.sale_price,
+                counted_quantity: counted, book_quantity: balance,
+                reference: b.reference || null, reason,
+                status: isAdmin ? 'approved' : 'pending',
+                created_by: actor,
+                approved_by: isAdmin ? actor : null,
+                approved_at: isAdmin ? new Date().toISOString() : null,
+            });
+            if (isAdmin && balance + signed < -0.0005) {
+                await dbRun(`DELETE FROM stock_movements WHERE id = ?`, [id]);
+                return res.status(409).json({ success: false, message: `الرصيد المتاح ${balance} لا يكفي: لا رصيد سالب` });
+            }
+            await cashAudit('stock_' + type, id, null, null, reason,
+                `${type === 'count_adjustment' ? `جرد دفتري ${balance} معدود ${counted}` : `صرف بلا كرت ${qty}`} × ${part.sku} (${isAdmin ? 'معتمد' : 'بانتظار اعتماد المدير'})`, actor);
+            movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+        } else if (type === 'return_to_stock') {
+            const qty = stockQty(b.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: 'كمية الإرجاع يجب أن تكون أكبر من صفر' });
+            if (!String(b.reason || '').trim() && !b.reference) {
+                return res.status(400).json({ success: false, message: 'سبب أو مرجع الإرجاع إلزامي' });
+            }
+            const id = await insertStockMovement({
+                part_id: part.id, movement_type: type, quantity: qty, signed_quantity: qty,
+                unit_cost: part.purchase_price, unit_price: part.sale_price,
+                inspection_id: b.inspection_id || null, inspection_item_id: b.inspection_item_id || null,
+                reference: b.reference || null, reason: b.reason || null, created_by: actor,
+                approved_by: actor, approved_at: new Date().toISOString(),
+            });
+            await cashAudit('stock_return', id, null, null, b.reason || null,
+                `إرجاع ${qty} × ${part.sku} للمخزن`, actor);
+            movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [id]);
+        } else {
+            return res.status(400).json({ success: false, message: `نوع حركة غير صالح: ${type}` });
+        }
+        res.status(201).json({ success: true, movement, balance: await partBalance(part.id) });
+    } catch (error) {
+        console.error('Stock Movement Error:', error);
+        res.status(500).json({ message: 'خطأ في حركة المخزون: ' + error.message });
+    }
+});
+
+app.post('/api/stock-movements/:id/approve', async (req, res) => {
+    try {
+        const movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [req.params.id]);
+        if (!movement) return res.status(404).json({ message: 'الحركة غير موجودة' });
+        if (movement.status !== 'pending') {
+            return res.status(409).json({ success: false, message: 'الحركة ليست بانتظار الاعتماد' });
+        }
+        const balance = await partBalance(movement.part_id);
+        if (balance + Number(movement.signed_quantity) < -0.0005) {
+            return res.status(409).json({ success: false, message: `الرصيد المتاح ${balance} لا يكفي اعتماد الحركة: لا رصيد سالب` });
+        }
+        const actor = cashActor(req);
+        await dbRun(
+            `UPDATE stock_movements SET status = 'approved', approved_by = ?, approved_at = ?
+             WHERE id = ?`, [actor, new Date().toISOString(), movement.id]);
+        await cashAudit('stock_approve', movement.id, null, null, movement.reason,
+            `اعتماد حركة ${movement.movement_type} للصنف ${movement.part_id}: رصيد ${balance} ← ${stockQty(balance + Number(movement.signed_quantity))}`, actor);
+        const updated = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [movement.id]);
+        res.json({ success: true, movement: updated, balance: await partBalance(movement.part_id) });
+    } catch (error) {
+        console.error('Approve Stock Movement Error:', error);
+        res.status(500).json({ message: 'خطأ في اعتماد الحركة: ' + error.message });
+    }
+});
+
+app.post('/api/stock-movements/:id/reject', async (req, res) => {
+    try {
+        const movement = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [req.params.id]);
+        if (!movement) return res.status(404).json({ message: 'الحركة غير موجودة' });
+        if (movement.status !== 'pending') {
+            return res.status(409).json({ success: false, message: 'الحركة ليست بانتظار الاعتماد' });
+        }
+        const actor = cashActor(req);
+        await dbRun(
+            `UPDATE stock_movements SET status = 'rejected', approved_by = ?, approved_at = ?
+             WHERE id = ?`, [actor, new Date().toISOString(), movement.id]);
+        await cashAudit('stock_reject', movement.id, null, null,
+            String((req.body || {}).reason || movement.reason || ''),
+            `رفض حركة ${movement.movement_type} للصنف ${movement.part_id} دون أثر على الرصيد`, actor);
+        const updated = await dbGet(`SELECT * FROM stock_movements WHERE id = ?`, [movement.id]);
+        res.json({ success: true, movement: updated, balance: await partBalance(movement.part_id) });
+    } catch (error) {
+        console.error('Reject Stock Movement Error:', error);
+        res.status(500).json({ message: 'خطأ في رفض الحركة: ' + error.message });
+    }
+});
+
+// بيع قطع POS: فاتورة مبسطة مقفلة بلا كرت عمل، بنودها parts فقط،
+// تنقص المخزون وتدخل الصندوق Transaction واحدة ولا دخل فني فيها.
+app.post('/api/pos/sales', async (req, res) => {
+    if (await licenseGate(res)) return;
+    const b = req.body || {};
+    try {
+        if (!Array.isArray(b.items) || !b.items.length) {
+            return res.status(400).json({ success: false, message: 'اختر صنفًا واحدًا على الأقل للبيع' });
+        }
+        if (b.received_amount === undefined || b.received_amount === null || b.received_amount === ''
+            || isNaN(parseFloat(b.received_amount)) || parseFloat(b.received_amount) < 0) {
+            return res.status(400).json({ success: false, message: 'المبلغ المستلم إلزامي قبل البيع' });
+        }
+        const received = stockRound(b.received_amount);
+        const payments = b.payments || {};
+        const METHODS = ['cash', 'card', 'transfer', 'tabby', 'credit'];
+        for (const k of Object.keys(payments)) {
+            if (!METHODS.includes(k)) return res.status(400).json({ success: false, message: `طريقة دفع غير صالحة: ${k}` });
+            if (isNaN(parseFloat(payments[k])) || parseFloat(payments[k]) < 0) {
+                return res.status(400).json({ success: false, message: `مبلغ طريقة الدفع ${k} غير صالح` });
+            }
+        }
+        const paidNow = stockRound(['cash', 'card', 'transfer', 'tabby']
+            .reduce((sum, k) => sum + (parseFloat(payments[k]) || 0), 0));
+        if (Math.abs(paidNow - received) > 0.005) {
+            return res.status(400).json({ success: false, message: `توزيع طرق الدفع (${paidNow}) لا يساوي المبلغ المستلم (${received})` });
+        }
+        const lines = [];
+        const seen = new Set();
+        for (const reqLine of b.items) {
+            const part = await dbGet(`SELECT * FROM parts WHERE id = ? AND is_active = 1`,
+                [reqLine && reqLine.part_id]);
+            if (!part) return res.status(400).json({ success: false, message: 'صنف غير موجود في بيع POS' });
+            if (seen.has(part.id)) return res.status(400).json({ success: false, message: 'صنف مكرر في بيع POS' });
+            seen.add(part.id);
+            const qty = stockQty(reqLine.quantity);
+            if (!(qty > 0)) return res.status(400).json({ success: false, message: `كمية «${part.name}» يجب أن تكون أكبر من صفر` });
+            const balance = await partBalance(part.id);
+            if (qty > balance + 0.0005) {
+                return res.status(409).json({ success: false, message: `الرصيد المتاح من «${part.name}» ${balance} لا يكفي بيع ${qty}: لا رصيد سالب` });
+            }
+            const unitPrice = reqLine.unit_price !== undefined
+                ? stockRound(reqLine.unit_price) : Number(part.sale_price) || 0;
+            if (unitPrice < 0) return res.status(400).json({ success: false, message: 'سعر البيع لا يكون سالبًا' });
+            lines.push({ part, qty, unitPrice, total: stockRound(qty * unitPrice) });
+        }
+        const subtotal = stockRound(lines.reduce((s, l) => s + l.total, 0));
+        const vat = stockRound(subtotal * 0.15);
+        const finalAmount = stockRound(subtotal + vat);
+        const applied = Math.min(received, finalAmount);
+        const change = stockRound(received - applied);
+        const credit = stockRound(finalAmount - applied);
+        if (change > 0 && (parseFloat(payments.cash) || 0) < change) {
+            return res.status(400).json({ success: false, message: 'الدفع الزائد عن الإجمالي يكون كاشًا فقط ليُرد الباقي' });
+        }
+        if (credit > 0 && !String(b.credit_reason || '').trim()) {
+            return res.status(400).json({ success: false, message: 'يوجد آجل على العميل: سبب الآجل إلزامي' });
+        }
+        const inspector = await dbGet(
+            `SELECT id FROM employees WHERE is_active = 1 ORDER BY id LIMIT 1`);
+        if (!inspector) return res.status(400).json({ success: false, message: 'لا يوجد موظفون في النظام' });
+
+        await ensureCashBoxInitialized();
+        const establishment = await requireEstablishment(res);
+        if (!establishment) return;
+        const buyerResult = await resolveBuyer(
+            { customer_name: b.customer_name || 'عميل POS', customer_phone: b.customer_phone || '' }, b);
+        if (buyerResult.error) return res.status(400).json({ success: false, message: buyerResult.error });
+        const actor = cashActor(req);
+        const nowIso = new Date().toISOString();
+        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+        let saleId = null, invNum = null, zatcaDoc = null;
+        const margin = stockRound(lines.reduce(
+            (s, l) => s + l.qty * (l.unitPrice - (Number(l.part.purchase_price) || 0)), 0));
+
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            const ins = await dbRun(
+                `INSERT INTO inspections
+                 (inspector_id, customer_name, customer_phone, status, car_status, invoice_kind,
+                  total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
+                  zatca_uuid, zatca_status, invoiced_at, locked_at, closed_by,
+                  received_amount, change_amount, credit_amount, payment_method)
+                 VALUES (?, ?, ?, 'invoiced', 'completed', 'pos', ?, ?, ?, ?, ?, ?, 'not_sent', ?, ?, ?, ?, ?, ?, ?)`,
+                [inspector.id, b.customer_name || 'عميل POS', b.customer_phone || '',
+                 subtotal, vat, finalAmount, applied, credit, zatcaUuid, nowIso, nowIso, actor,
+                 received, change, credit,
+                 METHODS.filter(m => (m === 'credit' ? credit : parseFloat(payments[m]) || 0) > 0).join('+') || 'credit']);
+            saleId = ins.lastID || ins.insertId;
+            zatcaDoc = await archiveZatcaDocument({
+                document_type: buyerResult.buyer.invoice_type === 'standard'
+                    ? 'standard_invoice' : 'simplified_invoice',
+                inspection_id: saleId, uuid: zatcaUuid, issued_at: nowIso,
+                seller: establishment, buyer: buyerResult.buyer,
+                lines: lines.map(l => ({
+                    description: l.part.name, quantity: l.qty, unit_price: l.unitPrice,
+                    net_amount: l.total, vat_category: 'standard',
+                    vat_amount: stockRound(l.total * 0.15),
+                })),
+                amounts: { standard: subtotal, zero: 0, exempt: 0 },
+                subtotal, vat_amount: vat, total_amount: finalAmount,
+                created_by: actor,
+            });
+            invNum = zatcaDoc.document_number;
+            await dbRun(`UPDATE inspections SET invoice_number = ?, zatca_hash = ?,
+                    client_id = ?, customer_type = ?, customer_vat_number = ?,
+                    customer_national_address = ? WHERE id = ?`,
+                [invNum, zatcaDoc.document_hash, buyerResult.buyer.client_id,
+                 buyerResult.buyer.customer_type, buyerResult.buyer.vat_number || null,
+                 buyerResult.buyer.national_address || null, saleId]);
+            for (const l of lines) {
+                const itemIns = await dbRun(
+                    `INSERT INTO inspection_items
+                     (inspection_id, category, service_description, quantity, price, total,
+                      item_type, technician_net_income, part_id)
+                     VALUES (?, ?, ?, ?, ?, ?, 'parts', 0, ?)`,
+                    [saleId, l.part.category || 'قطع غيار', l.part.name, l.qty, l.unitPrice, l.total, l.part.id]);
+                await insertStockMovement({
+                    part_id: l.part.id, movement_type: 'pos_sale', quantity: l.qty,
+                    signed_quantity: -l.qty, unit_cost: l.part.purchase_price, unit_price: l.unitPrice,
+                    inspection_id: saleId, inspection_item_id: itemIns.lastID || itemIns.insertId,
+                    reference: invNum, created_by: actor,
+                    approved_by: actor, approved_at: nowIso,
+                });
+            }
+            const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
+            const appliedPayments = {
+                cash: stockRound((parseFloat(payments.cash) || 0) - change),
+                card: stockRound(payments.card), transfer: stockRound(payments.transfer),
+                tabby: stockRound(payments.tabby), credit,
+            };
+            for (const method of METHODS) {
+                const amount = appliedPayments[method];
+                if (!amount) continue;
+                const cashEntryId = await insertCashEntry({
+                    entry_type: 'receipt', payment_method: method, signed_amount: amount,
+                    account: methodAccount[method], category: 'بيع قطع POS',
+                    description: `فاتورة POS ${invNum} — ${b.customer_name || 'عميل POS'}`,
+                    job_order_id: saleId, created_by: actor,
+                    reference_type: 'pos_invoice', reference_id: invNum,
+                    customer_name: b.customer_name || null, group_id: 'invoice-' + saleId,
+                    settlement_status: (method === 'card' || method === 'tabby') ? 'pending' : null,
+                    note: method === 'credit' ? String(b.credit_reason).trim() : null,
+                });
+                await dbRun(
+                    `INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by)
+                     VALUES (?, ?, ?, ?, ?)`, [saleId, method, amount, cashEntryId, actor]);
+            }
+            await cashAudit('pos_sale', saleId, null, finalAmount,
+                credit > 0 ? String(b.credit_reason).trim() : null,
+                `فاتورة POS ${invNum} مستلم ${received} آجل ${credit} هامش قطع ${margin}`, actor);
+            await dbRun('COMMIT');
+        } catch (e) {
+            try { await dbRun('ROLLBACK'); } catch (ignored) {}
+            throw e;
+        }
+        res.status(201).json({
+            success: true, message: 'تم بيع القطع وإقفال فاتورة POS',
+            id: saleId, invoice_number: invNum, invoice_kind: 'pos', status: 'invoiced',
+            subtotal, vat_amount: vat, final_amount: finalAmount,
+            received_amount: received, change_amount: change, credit_amount: credit,
+            parts_margin: margin, zatca: zatcaDocSummary(zatcaDoc),
+            items: lines.map(l => ({ part_id: l.part.id, sku: l.part.sku, name: l.part.name,
+                quantity: l.qty, unit_price: l.unitPrice, total: l.total })),
+        });
+    } catch (error) {
+        console.error('POS Sale Error:', error);
+        res.status(500).json({ message: 'خطأ في بيع POS: ' + error.message });
+    }
+});
+
+// هامش القطع منفصل عن أجور العمل: بيع POS وصرف كرت مفوتر،
+// مطروحًا منه مرتجعات الإشعارات الدائنة المعادة للمخزن.
+app.get('/api/reports/parts-margin', async (req, res) => {
+    try {
+        const from = req.query.from || '1970-01-01';
+        const to = req.query.to || '2999-12-31';
+        const rows = await dbAll(
+            `SELECT sm.*, p.sku, p.name AS part_name FROM stock_movements sm
+             JOIN parts p ON p.id = sm.part_id
+             LEFT JOIN inspections i ON i.id = sm.inspection_id
+             WHERE sm.status = 'approved'
+               AND (sm.movement_type != 'job_issue' OR i.locked_at IS NOT NULL OR i.status = 'invoiced')
+               AND sm.movement_type IN ('pos_sale', 'job_issue', 'credit_return')
+             ORDER BY sm.id`);
+        const summary = { pos_sales: 0, pos_cost: 0, pos_margin: 0,
+            job_sales: 0, job_cost: 0, job_margin: 0,
+            returns_sales: 0, returns_cost: 0, returns_margin: 0, total_margin: 0 };
+        const byPart = {};
+        for (const r of rows) {
+            const day = String(r.created_at || '').slice(0, 10);
+            if (day < from || day > to) continue;
+            const qty = Number(r.quantity) || 0;
+            const sales = stockRound(qty * (Number(r.unit_price) || 0));
+            const cost = stockRound(qty * (Number(r.unit_cost) || 0));
+            const sign = r.movement_type === 'credit_return' ? -1 : 1;
+            if (r.movement_type === 'pos_sale') {
+                summary.pos_sales = stockRound(summary.pos_sales + sales);
+                summary.pos_cost = stockRound(summary.pos_cost + cost);
+            } else if (r.movement_type === 'job_issue') {
+                summary.job_sales = stockRound(summary.job_sales + sales);
+                summary.job_cost = stockRound(summary.job_cost + cost);
+            } else {
+                summary.returns_sales = stockRound(summary.returns_sales + sales);
+                summary.returns_cost = stockRound(summary.returns_cost + cost);
+            }
+            if (!byPart[r.part_id]) {
+                byPart[r.part_id] = { part_id: r.part_id, sku: r.sku, name: r.part_name,
+                    quantity_sold: 0, sales: 0, cost: 0, margin: 0 };
+            }
+            const bp = byPart[r.part_id];
+            bp.quantity_sold = stockQty(bp.quantity_sold + sign * qty);
+            bp.sales = stockRound(bp.sales + sign * sales);
+            bp.cost = stockRound(bp.cost + sign * cost);
+            bp.margin = stockRound(bp.sales - bp.cost);
+        }
+        summary.pos_margin = stockRound(summary.pos_sales - summary.pos_cost);
+        summary.job_margin = stockRound(summary.job_sales - summary.job_cost);
+        summary.returns_margin = stockRound(summary.returns_sales - summary.returns_cost);
+        summary.total_margin = stockRound(
+            summary.pos_margin + summary.job_margin - summary.returns_margin);
+        res.json({ from, to, summary, parts: Object.values(byPart) });
+    } catch (error) {
+        console.error('Parts Margin Error:', error);
+        res.status(500).json({ message: 'خطأ في تقرير هامش القطع: ' + error.message });
+    }
+});
+
+
+// ==========================================
 // 💰 صندوق المصاريف والإيرادات اليومية (CASH BOX & TREASURY API)
 // ==========================================
 
-// Helper: Ensure cash_box_entries table exists and seed from recent paid job orders if empty
-async function ensureCashBoxInitialized() {
-    try {
-        await dbRun(`CREATE TABLE IF NOT EXISTS cash_box_entries (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            entry_type VARCHAR(20) NOT NULL,
-            payment_method VARCHAR(20) DEFAULT 'cash',
-            amount DOUBLE NOT NULL,
-            category VARCHAR(100) NULL,
-            description TEXT NOT NULL,
-            job_order_id INT NULL,
-            created_by VARCHAR(100) DEFAULT 'admin',
-            balance_before DOUBLE DEFAULT 0,
-            entry_date DATE NULL,
-            entry_time VARCHAR(20) NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`);
-    } catch (e) {
-        try {
-            await dbRun(`CREATE TABLE IF NOT EXISTS cash_box_entries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                entry_type TEXT NOT NULL,
-                payment_method TEXT DEFAULT 'cash',
-                amount REAL NOT NULL,
-                category TEXT,
-                description TEXT NOT NULL,
-                job_order_id INTEGER,
-                created_by TEXT DEFAULT 'admin',
-                balance_before REAL DEFAULT 0,
-                entry_date DATE,
-                entry_time TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );`);
-        } catch (err) {}
-    }
+// المرحلة 2: صندوق بحسابات لا رصيد واحد مختلط.
+// الحسابات: cash (درج) / card_pending (شبكة قيد التسوية) /
+// bank (محصّل) / tabby_receivable + customer_receivable (ذمم).
+// كل حركة سطر واحد بحساب ومبلغ موقّع signed_amount، والرصيد
+// يُعاد حسابه من الحركات وحدها. لا حذف صامت: التصحيح بعكس
+// مرتبط بالأصل وسبب، والافتتاحي يدخله admin ويُعدَّل بقيد موثق.
+const CASH_ACCOUNTS = ['cash', 'card_pending', 'bank', 'tabby_receivable', 'customer_receivable'];
+const CASH_METHOD_ACCOUNT = {
+    cash: 'cash', card: 'card_pending', bank: 'bank', transfer: 'bank',
+    tabby: 'tabby_receivable', credit: 'customer_receivable'
+};
+const cashRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const cashActor = req => (req.authUser && req.authUser.username) || 'admin';
+const cashToday = () => new Date().toISOString().slice(0, 10);
+let cashBoxReady = false;
 
-    try {
-        const countRow = await dbGet('SELECT COUNT(*) as cnt FROM cash_box_entries');
-        if (countRow && (countRow.cnt === 0 || countRow.cnt === '0')) {
-            // Seed recent paid inspections as initial receipts to give immediate realistic data
-            const recentPaid = await dbAll(`
-                SELECT id, customer_name, paid_amount, payment_method, created_at
-                FROM inspections 
-                WHERE paid_amount > 0
-                ORDER BY id DESC LIMIT 15
-            `);
-            let runningBal = 2678580.20; // Default opening base
-            for (const ins of recentPaid.reverse()) {
-                const dateStr = ins.created_at ? new Date(ins.created_at).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-                const timeStr = ins.created_at ? new Date(ins.created_at).toLocaleTimeString('en-US') : '10:00:00 AM';
-                const pMethod = (ins.payment_method && String(ins.payment_method).includes('شبكة')) ? 'card' : 'cash';
-                await dbRun(`
-                    INSERT INTO cash_box_entries (entry_type, payment_method, amount, category, description, job_order_id, created_by, balance_before, entry_date, entry_time)
-                    VALUES (?, ?, ?, 'فاتورة أمر عمل', ?, ?, 'admin', ?, ?, ?)
-                `, [
-                    'receipt',
-                    pMethod,
-                    ins.paid_amount,
-                    `تم إستلام مبلغ قيمة الفاتورة الخاصة بالعميل ${ins.customer_name || 'عميل نقدي'}`,
-                    ins.id,
-                    runningBal,
-                    dateStr,
-                    timeStr
-                ]);
-                runningBal += ins.paid_amount;
-            }
+async function ensureCashBoxInitialized() {
+    if (cashBoxReady) return;
+    // الجداول والأعمدة تُنشأ في db.js؛ هنا ترحيل بيانات قديمة فقط:
+    // اشتقاق الحساب والمبلغ الموقّع لحركات ما قبل المرحلة 2،
+    // وفكّ إيداع بنكي قديم (سطر واحد) إلى سطرَي تحويل كاش/بنك.
+    // الرصيد الافتتاحي الثابت القديم أُلغي: يدخله admin لكل حساب.
+    const legacy = await dbAll(
+        `SELECT * FROM cash_box_entries WHERE account IS NULL OR signed_amount IS NULL ORDER BY id ASC`);
+    for (const e of legacy) {
+        const amt = Math.abs(Number(e.amount) || 0);
+        if (e.entry_type === 'bank_deposit' && !e.group_id) {
+            const groupId = 'legacy-transfer-' + e.id;
+            await dbRun(`UPDATE cash_box_entries SET account = 'bank', signed_amount = ?,
+                entry_type = 'transfer', group_id = ?, entry_date = COALESCE(entry_date, DATE(created_at))
+                WHERE id = ?`, [amt, groupId, e.id]);
+            await dbRun(`INSERT INTO cash_box_entries
+                (entry_type, payment_method, amount, signed_amount, account, category, description,
+                 created_by, entry_date, entry_time, group_id, reference_type, reference_id)
+                VALUES ('transfer', 'cash', ?, ?, 'cash', 'إيداع بنكي', ?, ?, ?, ?, ?, 'legacy_entry', ?)`,
+                [amt, -amt, e.description, e.created_by || 'admin',
+                 e.entry_date || cashToday(), e.entry_time, groupId, String(e.id)]);
+            continue;
         }
-    } catch (seedErr) {
-        console.warn('Cashbox seed note:', seedErr.message);
+        const account = CASH_METHOD_ACCOUNT[e.payment_method] || 'cash';
+        const signed = (e.entry_type === 'expense' || e.entry_type === 'advance' || e.entry_type === 'salary')
+            ? -amt : amt;
+        await dbRun(`UPDATE cash_box_entries SET account = ?, signed_amount = ?,
+            entry_date = COALESCE(entry_date, DATE(created_at)) WHERE id = ?`,
+            [account, signed, e.id]);
     }
+    cashBoxReady = true;
 }
 
-// 1. Get Cash Box Transactions & Realtime Summary
+async function cashBalances() {
+    const rows = await dbAll(
+        `SELECT account, COALESCE(SUM(signed_amount), 0) AS total
+         FROM cash_box_entries GROUP BY account`);
+    const balances = { cash: 0, card_pending: 0, bank: 0, tabby_receivable: 0, customer_receivable: 0, expense: 0 };
+    for (const r of rows) if (r.account in balances) balances[r.account] = cashRound(r.total);
+    return balances;
+}
+
+async function cashAudit(action, entryId, account, amount, reason, details, actor) {
+    await dbRun(`INSERT INTO audit_log (action, entry_id, account, amount, reason, details, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [action, entryId || null, account || null, amount != null ? cashRound(amount) : null,
+         reason || null, details || null, actor]);
+}
+
+async function closedDayRow(dateStr) {
+    return dbGet(`SELECT * FROM cash_day_closes WHERE close_date = ?`, [dateStr]);
+}
+
+async function insertCashEntry(f) {
+    const balances = await cashBalances();
+    const result = await dbRun(`INSERT INTO cash_box_entries
+        (entry_type, payment_method, amount, signed_amount, account, category, description,
+         job_order_id, created_by, balance_before, entry_date, entry_time,
+         reference_type, reference_id, customer_name, note, group_id,
+         reverses_id, reason, settlement_status, expected_settlement_date)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [f.entry_type, f.payment_method || 'cash', Math.abs(cashRound(f.signed_amount)),
+         cashRound(f.signed_amount), f.account, f.category || null, f.description,
+         f.job_order_id || null, f.created_by, balances[f.account] || 0,
+         f.entry_date || cashToday(), f.entry_time || new Date().toLocaleTimeString('en-US'),
+         f.reference_type || null, f.reference_id != null ? String(f.reference_id) : null,
+         f.customer_name || null, f.note || null, f.group_id || null,
+         f.reverses_id || null, f.reason || null, f.settlement_status || null,
+         f.expected_settlement_date || null]);
+    return result.lastID || result.insertId;
+}
+
+// 1. أرصدة حية + حركات (مع فلاتر الفترة/الطريقة/النوع/الحساب)
 app.get('/api/cash-box', async (req, res) => {
     try {
         await ensureCashBoxInitialized();
-        const { start_date, end_date, payment_method, entry_type, search } = req.query;
-
+        const { start_date, end_date, payment_method, entry_type, account, search } = req.query;
         let whereClause = ' WHERE 1=1 ';
         const params = [];
-
-        if (start_date) {
-            whereClause += ' AND (entry_date >= ? OR (entry_date IS NULL AND DATE(created_at) >= ?)) ';
-            params.push(start_date, start_date);
-        }
-        if (end_date) {
-            whereClause += ' AND (entry_date <= ? OR (entry_date IS NULL AND DATE(created_at) <= ?)) ';
-            params.push(end_date, end_date);
-        }
-        if (payment_method && payment_method !== 'all') {
-            whereClause += ' AND payment_method = ? ';
-            params.push(payment_method);
-        }
-        if (entry_type && entry_type !== 'all') {
-            whereClause += ' AND entry_type = ? ';
-            params.push(entry_type);
-        }
+        if (start_date) { whereClause += ' AND entry_date >= ? '; params.push(start_date); }
+        if (end_date) { whereClause += ' AND entry_date <= ? '; params.push(end_date); }
+        if (payment_method && payment_method !== 'all') { whereClause += ' AND payment_method = ? '; params.push(payment_method); }
+        if (entry_type && entry_type !== 'all') { whereClause += ' AND entry_type = ? '; params.push(entry_type); }
+        if (account && account !== 'all') { whereClause += ' AND account = ? '; params.push(account); }
         if (search && search.trim()) {
-            whereClause += ' AND (description LIKE ? OR job_order_id LIKE ? OR created_by LIKE ?) ';
+            whereClause += ' AND (description LIKE ? OR reference_id LIKE ? OR customer_name LIKE ? OR created_by LIKE ?) ';
             const s = `%${search.trim()}%`;
-            params.push(s, s, s);
+            params.push(s, s, s, s);
         }
+        const entries = await dbAll(
+            `SELECT * FROM cash_box_entries ${whereClause} ORDER BY id DESC`, params);
+        const balances = await cashBalances();
+        const openingRows = await dbAll(
+            `SELECT account, COALESCE(SUM(signed_amount), 0) AS total FROM cash_box_entries
+             WHERE entry_type IN ('opening', 'opening_adjustment') GROUP BY account`);
+        const openingBalances = {};
+        let openingTotal = 0;
+        for (const r of openingRows) { openingBalances[r.account] = cashRound(r.total); openingTotal += Number(r.total) || 0; }
 
-        const entries = await dbAll(`
-            SELECT * FROM cash_box_entries 
-            ${whereClause}
-            ORDER BY id DESC
-        `, params);
-
-        // Compute overall and period totals
-        const allEntries = await dbAll(`SELECT * FROM cash_box_entries ORDER BY id ASC`);
-        let totalCashDrawer = 0;
-        let totalCardPos = 0;
-        let totalBankBalance = 0;
-        let periodReceipts = 0;
-        let periodExpenses = 0;
-        let periodBankDeposits = 0;
-
-        for (const e of allEntries) {
-            const amt = Number(e.amount) || 0;
-            if (e.entry_type === 'receipt') {
-                if (e.payment_method === 'card') {
-                    totalCardPos += amt;
-                } else if (e.payment_method === 'bank') {
-                    totalBankBalance += amt;
-                } else {
-                    totalCashDrawer += amt;
-                }
-            } else if (e.entry_type === 'expense') {
-                if (e.payment_method === 'card') {
-                    totalCardPos -= amt;
-                } else if (e.payment_method === 'bank') {
-                    totalBankBalance -= amt;
-                } else {
-                    totalCashDrawer -= amt;
-                }
-            } else if (e.entry_type === 'bank_deposit') {
-                totalCashDrawer -= amt;
-                totalBankBalance += amt;
-            }
-        }
-
+        let periodReceipts = 0, periodExpenses = 0, periodBankDeposits = 0;
         for (const e of entries) {
-            const amt = Number(e.amount) || 0;
-            if (e.entry_type === 'receipt') {
-                periodReceipts += amt;
-            } else if (e.entry_type === 'expense') {
-                periodExpenses += amt;
-            } else if (e.entry_type === 'bank_deposit') {
-                periodBankDeposits += amt;
-            }
+            const amt = Math.abs(Number(e.signed_amount) || 0);
+            if (e.entry_type === 'receipt') periodReceipts += amt;
+            else if (['expense', 'advance', 'salary', 'fee_expense'].includes(e.entry_type)) periodExpenses += amt;
+            else if (e.entry_type === 'transfer' && e.account === 'bank') periodBankDeposits += amt;
         }
-
-        const baseOpening = 2678580.20;
-        const totalCurrentBalance = baseOpening + totalCashDrawer + totalCardPos;
-
+        const dailyCloses = await dbAll(
+            `SELECT * FROM cash_day_closes ORDER BY close_date DESC LIMIT 31`);
         res.json({
             success: true,
             entries,
+            daily_closes: dailyCloses,
             summary: {
-                opening_balance: baseOpening,
-                total_current_balance: +totalCurrentBalance.toFixed(2),
-                total_cash_drawer: +totalCashDrawer.toFixed(2),
-                total_card_pos: +totalCardPos.toFixed(2),
-                total_bank_balance: +totalBankBalance.toFixed(2),
-                period_receipts: +periodReceipts.toFixed(2),
-                period_expenses: +periodExpenses.toFixed(2),
-                period_bank_deposits: +periodBankDeposits.toFixed(2),
-                net_balance: +(periodReceipts - periodExpenses).toFixed(2),
+                balances,
+                cash_balance: balances.cash,
+                card_pending_balance: balances.card_pending,
+                bank_balance: balances.bank,
+                tabby_receivable_balance: balances.tabby_receivable,
+                customer_receivable_balance: balances.customer_receivable,
+                receivables_balance: cashRound(balances.tabby_receivable + balances.customer_receivable),
+                fees_expense: cashRound(-balances.expense),
+                opening_balance: cashRound(openingTotal),
+                opening_balances: openingBalances,
+                // أسماء قديمة للواجهات/التقارير القائمة
+                total_current_balance: cashRound(balances.cash + balances.card_pending + balances.bank),
+                total_cash_drawer: balances.cash,
+                total_card_pos: balances.card_pending,
+                total_bank_balance: balances.bank,
+                period_receipts: cashRound(periodReceipts),
+                period_expenses: cashRound(periodExpenses),
+                period_bank_deposits: cashRound(periodBankDeposits),
+                net_balance: cashRound(periodReceipts - periodExpenses),
                 transactions_count: entries.length
             }
         });
@@ -4411,101 +7007,328 @@ app.get('/api/cash-box', async (req, res) => {
     }
 });
 
-// 2. Add New Cash Box Transaction (Receipt, Expense, Bank Deposit)
+// 2. حركة جديدة: قبض/مصروف/سحبية/راتب. المنشئ من الجلسة لا من الجسم.
 app.post('/api/cash-box', async (req, res) => {
     try {
         await ensureCashBoxInitialized();
-        const { entry_type, payment_method, amount, category, description, job_order_id, created_by, entry_date, entry_time } = req.body;
-
-        if (!entry_type || !amount || Number(amount) <= 0) {
-            return res.status(400).json({ success: false, message: 'نوع العملية والمبلغ مطلوبان وقيمتهما أكبر من الصفر' });
+        const b = req.body || {};
+        const entryType = b.entry_type;
+        if (!['receipt', 'expense', 'advance', 'salary'].includes(entryType)) {
+            return res.status(400).json({ success: false, message: 'نوع العملية يجب أن يكون receipt أو expense أو advance أو salary' });
         }
-        if (!description || !description.trim()) {
+        const amount = Number(b.amount);
+        if (!amount || amount <= 0) {
+            return res.status(400).json({ success: false, message: 'المبلغ مطلوب وأكبر من الصفر' });
+        }
+        if (!b.description || !String(b.description).trim()) {
             return res.status(400).json({ success: false, message: 'بيان العملية مطلوب' });
         }
-
-        const dateStr = entry_date || new Date().toISOString().slice(0, 10);
-        const timeStr = entry_time || new Date().toLocaleTimeString('en-US');
-        const numAmt = Number(amount);
-
-        // Get last balance
-        const lastEntry = await dbGet('SELECT balance_before, amount, entry_type FROM cash_box_entries ORDER BY id DESC LIMIT 1');
-        let currentBal = 2678580.20;
-        if (lastEntry) {
-            currentBal = Number(lastEntry.balance_before) || currentBal;
-            if (lastEntry.entry_type === 'receipt') currentBal += Number(lastEntry.amount);
-            else currentBal -= Number(lastEntry.amount);
+        const paymentMethod = b.payment_method || 'cash';
+        const account = b.account || CASH_METHOD_ACCOUNT[paymentMethod];
+        if (!CASH_ACCOUNTS.includes(account)) {
+            return res.status(400).json({ success: false, message: 'طريقة دفع/حساب غير معروف: ' + paymentMethod });
         }
-
-        const result = await dbRun(`
-            INSERT INTO cash_box_entries (entry_type, payment_method, amount, category, description, job_order_id, created_by, balance_before, entry_date, entry_time)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, [
-            entry_type,
-            payment_method || 'cash',
-            numAmt,
-            category || (entry_type === 'receipt' ? 'إيراد متنوع' : 'مصروف عام'),
-            description.trim(),
-            job_order_id || null,
-            created_by || 'admin',
-            currentBal,
-            dateStr,
-            timeStr
-        ]);
-
-        res.json({
-            success: true,
-            id: result.lastID || result.insertId,
-            message: 'تم تسجيل العملية في الصندوق بنجاح'
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED',
+                message: 'هذا اليوم مقفل؛ سجّل القيد بتاريخ اليوم مع مرجع لليوم المقفل' });
+        }
+        const signed = entryType === 'receipt' ? amount : -amount;
+        const id = await insertCashEntry({
+            entry_type: entryType, payment_method: paymentMethod, signed_amount: signed,
+            account, category: b.category || (entryType === 'receipt' ? 'إيراد متنوع' : 'مصروف عام'),
+            description: String(b.description).trim(), job_order_id: b.job_order_id || null,
+            created_by: cashActor(req), entry_date: dateStr, entry_time: b.entry_time,
+            reference_type: b.reference_type, reference_id: b.reference_id,
+            customer_name: b.customer_name, note: b.note,
+            settlement_status: entryType === 'receipt' && ['card_pending', 'tabby_receivable'].includes(account)
+                ? 'pending' : null,
+            expected_settlement_date: b.expected_settlement_date
         });
+        res.json({ success: true, id, message: 'تم تسجيل العملية في الصندوق بنجاح' });
     } catch (error) {
         console.error('Add Cash Box Entry Error:', error);
         res.status(500).json({ success: false, message: 'خطأ في حفظ قيد الصندوق: ' + error.message });
     }
 });
 
-// 3. Delete Cash Box Transaction
-app.delete('/api/cash-box/:id', async (req, res) => {
+// 3. رصيد افتتاحي لكل حساب (admin فقط عبر مصفوفة المرحلة 1).
+// أول إدخال = opening، وأي تعديل لاحق = قيد opening_adjustment
+// بالفرق مع سبب إلزامي، وكلاهما في Audit Trail.
+app.post('/api/cash-box/opening', async (req, res) => {
     try {
-        const { id } = req.params;
-        await dbRun('DELETE FROM cash_box_entries WHERE id = ?', [id]);
-        res.json({ success: true, message: 'تم حذف القيد من الصندوق' });
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        if (!CASH_ACCOUNTS.includes(b.account)) {
+            return res.status(400).json({ success: false, message: 'حساب غير معروف: ' + b.account });
+        }
+        const amount = Number(b.amount);
+        if (!Number.isFinite(amount)) {
+            return res.status(400).json({ success: false, message: 'مبلغ الرصيد الافتتاحي مطلوب' });
+        }
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل' });
+        }
+        const row = await dbGet(
+            `SELECT COALESCE(SUM(signed_amount), 0) AS total, COUNT(*) AS cnt FROM cash_box_entries
+             WHERE account = ? AND entry_type IN ('opening', 'opening_adjustment')`, [b.account]);
+        const isFirst = !row || Number(row.cnt) === 0;
+        const current = cashRound(row ? row.total : 0);
+        if (!isFirst && (!b.reason || !String(b.reason).trim())) {
+            return res.status(400).json({ success: false, message: 'تعديل الرصيد الافتتاحي يتطلب سببًا موثقًا' });
+        }
+        const delta = isFirst ? amount : cashRound(amount - current);
+        if (!isFirst && delta === 0) {
+            return res.status(400).json({ success: false, message: 'لا تغيير عن الرصيد الافتتاحي الحالي' });
+        }
+        const id = await insertCashEntry({
+            entry_type: isFirst ? 'opening' : 'opening_adjustment',
+            payment_method: b.account === 'cash' ? 'cash' : 'bank',
+            signed_amount: delta, account: b.account, category: 'رصيد افتتاحي',
+            description: isFirst ? `رصيد افتتاحي ${b.account}` : `تعديل رصيد افتتاحي ${b.account}: ${current} ← ${cashRound(amount)}`,
+            created_by: cashActor(req), entry_date: dateStr,
+            reason: b.reason ? String(b.reason).trim() : 'إدخال أولي'
+        });
+        await cashAudit(isFirst ? 'opening' : 'opening_adjustment', id, b.account, amount,
+            b.reason ? String(b.reason).trim() : 'إدخال أولي',
+            isFirst ? `افتتاحي ${cashRound(amount)}` : `${current} ← ${cashRound(amount)} (فرق ${delta})`,
+            cashActor(req));
+        res.json({ success: true, id, account: b.account, opening_balance: cashRound(amount),
+            message: isFirst ? 'تم إدخال الرصيد الافتتاحي' : 'تم تعديل الرصيد الافتتاحي بقيد موثق' });
     } catch (error) {
-        console.error('Delete Cash Box Entry Error:', error);
-        res.status(500).json({ success: false, message: 'خطأ في حذف القيد: ' + error.message });
+        console.error('Cash Opening Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في الرصيد الافتتاحي: ' + error.message });
     }
 });
 
-// 4. Bank Transfer from Cash Drawer
+// 4. لا حذف صامت إطلاقًا: يُرفض ويُوجَّه للعكس، والمحاولة تُوثق.
+app.delete('/api/cash-box/:id', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        await cashAudit('delete_refused', Number(req.params.id) || null, null, null,
+            'محاولة حذف حركة صندوق رُفضت', null, cashActor(req));
+    } catch (e) { /* الرفض نفسه هو الجواب */ }
+    res.status(405).json({ success: false, code: 'NO_DELETE',
+        message: 'حذف حركات الصندوق ممنوع؛ صحّح بقيد عكسي مرتبط بالأصل مع سبب' });
+});
+
+// 5. عكس حركة (أو مجموعة تحويل/تسوية كاملة) بقيد مرتبط وسبب.
+app.post('/api/cash-box/:id/reverse', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        if (!b.reason || !String(b.reason).trim()) {
+            return res.status(400).json({ success: false, message: 'سبب العكس مطلوب' });
+        }
+        const original = await dbGet(`SELECT * FROM cash_box_entries WHERE id = ?`, [req.params.id]);
+        if (!original) return res.status(404).json({ success: false, message: 'الحركة غير موجودة' });
+        if (original.reversed_by_id) {
+            return res.status(409).json({ success: false, message: 'هذه الحركة معكوسة أصلًا' });
+        }
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED',
+                message: 'تاريخ العكس في يوم مقفل؛ اعكس بتاريخ اليوم مع مرجع' });
+        }
+        const legs = original.group_id
+            ? await dbAll(`SELECT * FROM cash_box_entries WHERE group_id = ? AND reversed_by_id IS NULL ORDER BY id ASC`, [original.group_id])
+            : [original];
+        const groupId = 'reversal-' + Date.now() + '-' + original.id;
+        const reversalIds = [];
+        for (const leg of legs) {
+            const rid = await insertCashEntry({
+                entry_type: 'reversal', payment_method: leg.payment_method,
+                signed_amount: -Number(leg.signed_amount), account: leg.account,
+                category: leg.category, description: `عكس قيد #${leg.id}: ${leg.description}`,
+                job_order_id: leg.job_order_id, created_by: cashActor(req), entry_date: dateStr,
+                reference_type: leg.reference_type, reference_id: leg.reference_id,
+                customer_name: leg.customer_name, group_id: groupId,
+                reverses_id: leg.id, reason: String(b.reason).trim()
+            });
+            await dbRun(`UPDATE cash_box_entries SET reversed_by_id = ?,
+                settlement_status = CASE WHEN account = 'tabby_receivable' AND entry_type = 'receipt'
+                    THEN 'returned' ELSE settlement_status END WHERE id = ?`, [rid, leg.id]);
+            reversalIds.push(rid);
+        }
+        await cashAudit('reversal', original.id, original.account, original.amount,
+            String(b.reason).trim(), `قيود عكسية: ${reversalIds.join(', ')}`, cashActor(req));
+        res.json({ success: true, id: reversalIds[0], reversal_ids: reversalIds,
+            message: 'تم عكس الحركة بقيد مرتبط بالأصل' });
+    } catch (error) {
+        console.error('Cash Reverse Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في عكس الحركة: ' + error.message });
+    }
+});
+
+// 6. تسوية شبكة/تابي: إطفاء قيد التسوية/الذمة بالإجمالي،
+// بنك محصّل بالصافي، ورسوم مصروف منفصل ظاهر لا خصم خفي.
+app.post('/api/cash-box/settle', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        const source = { card: 'card_pending', card_pending: 'card_pending',
+            tabby: 'tabby_receivable', tabby_receivable: 'tabby_receivable' }[b.source];
+        if (!source) return res.status(400).json({ success: false, message: 'مصدر التسوية يجب أن يكون card_pending أو tabby_receivable' });
+        const gross = Number(b.gross_amount), net = Number(b.net_amount);
+        const fee = b.fee_amount != null ? Number(b.fee_amount) : cashRound(gross - net);
+        if (!(gross > 0) || !(net >= 0) || !(fee >= 0) || Math.abs(cashRound(net + fee) - cashRound(gross)) > 0.01) {
+            return res.status(400).json({ success: false, message: 'الصافي + الرسوم يجب أن يساوي الإجمالي' });
+        }
+        const balances = await cashBalances();
+        if (gross > balances[source] + 0.01) {
+            return res.status(400).json({ success: false,
+                message: `إجمالي التسوية ${cashRound(gross)} أكبر من رصيد ${source} الحالي ${balances[source]}` });
+        }
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل' });
+        }
+        const label = source === 'card_pending' ? 'تسوية شبكة' : 'تسوية تابي';
+        const groupId = 'settlement-' + Date.now();
+        const common = { category: label, created_by: cashActor(req), entry_date: dateStr,
+            reference_type: 'settlement', reference_id: b.reference_id || null, group_id: groupId };
+        const ids = [];
+        ids.push(await insertCashEntry({ ...common, entry_type: 'settlement',
+            payment_method: source === 'card_pending' ? 'card' : 'tabby',
+            signed_amount: -gross, account: source,
+            description: `${label}: إطفاء ${cashRound(gross)} قيد التسوية` }));
+        ids.push(await insertCashEntry({ ...common, entry_type: 'settlement', payment_method: 'bank',
+            signed_amount: net, account: 'bank',
+            description: `${label}: صافي محصّل في البنك ${cashRound(net)}` }));
+        if (fee > 0) {
+            ids.push(await insertCashEntry({ ...common, entry_type: 'fee_expense', payment_method: 'bank',
+                signed_amount: -fee, account: 'expense',
+                description: `رسوم ${source === 'card_pending' ? 'شبكة' : 'تابي'} ${cashRound(fee)}` }));
+        }
+        // تعليم مقبوضات المصدر المعلقة FIFO بقدر الإجمالي المسوّى
+        const pending = await dbAll(
+            `SELECT id, amount FROM cash_box_entries WHERE account = ? AND entry_type = 'receipt'
+             AND settlement_status = 'pending' AND reversed_by_id IS NULL ORDER BY id ASC`, [source]);
+        let remaining = cashRound(gross);
+        for (const p of pending) {
+            if (cashRound(p.amount) <= remaining + 0.01) {
+                await dbRun(`UPDATE cash_box_entries SET settlement_status = 'settled', settled_at = ? WHERE id = ?`,
+                    [dateStr, p.id]);
+                remaining = cashRound(remaining - Number(p.amount));
+            }
+        }
+        await cashAudit('settlement', ids[0], source, gross, b.reason || null,
+            `إجمالي ${cashRound(gross)} صافي ${cashRound(net)} رسوم ${cashRound(fee)}`, cashActor(req));
+        res.json({ success: true, ids, message: `تمت ${label}: بنك +${cashRound(net)} ورسوم ${cashRound(fee)}` });
+    } catch (error) {
+        console.error('Cash Settle Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في التسوية: ' + error.message });
+    }
+});
+
+// 7. تحويل كاش إلى بنك: سطرا تحويل، لا إيراد ولا مصروف.
 app.post('/api/cash-box/bank-transfer', async (req, res) => {
     try {
         await ensureCashBoxInitialized();
-        const { amount, bank_name, notes, created_by, entry_date } = req.body;
-        const numAmt = Number(amount);
-        if (!numAmt || numAmt <= 0) {
+        const b = req.body || {};
+        const amount = Number(b.amount);
+        if (!amount || amount <= 0) {
             return res.status(400).json({ success: false, message: 'مبلغ التحويل غير صحيح' });
         }
-
-        const dateStr = entry_date || new Date().toISOString().slice(0, 10);
-        const timeStr = new Date().toLocaleTimeString('en-US');
-        const bankTitle = bank_name || 'الحساب البنكي الرئيسي';
-
-        await dbRun(`
-            INSERT INTO cash_box_entries (entry_type, payment_method, amount, category, description, created_by, entry_date, entry_time)
-            VALUES (?, 'bank', ?, 'إيداع بنكي', ?, ?, ?, ?)
-        `, [
-            'bank_deposit',
-            numAmt,
-            `سحب نقدي من الدرج وإيداع في ${bankTitle} ${notes ? ' - ' + notes : ''}`,
-            created_by || 'admin',
-            dateStr,
-            timeStr
-        ]);
-
-        res.json({ success: true, message: `تم إيداع مبلغ ${numAmt} ﷼ في ${bankTitle} بنجاح` });
+        const dateStr = b.entry_date || cashToday();
+        if (await closedDayRow(dateStr)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل' });
+        }
+        const bankTitle = b.bank_name || 'الحساب البنكي الرئيسي';
+        const groupId = 'transfer-' + Date.now();
+        const common = { entry_type: 'transfer', category: 'إيداع بنكي',
+            description: `تحويل كاش إلى بنك (${bankTitle})${b.notes ? ' - ' + b.notes : ''}`,
+            created_by: cashActor(req), entry_date: dateStr, group_id: groupId,
+            reference_type: 'bank_transfer', reference_id: b.reference_id || null, note: b.notes || null };
+        const outId = await insertCashEntry({ ...common, payment_method: 'cash',
+            signed_amount: -amount, account: 'cash' });
+        const inId = await insertCashEntry({ ...common, payment_method: 'bank',
+            signed_amount: amount, account: 'bank' });
+        res.json({ success: true, ids: [outId, inId],
+            message: `تم تحويل ${cashRound(amount)} ﷼ من الكاش إلى ${bankTitle}` });
     } catch (error) {
         console.error('Bank Transfer Error:', error);
-        res.status(500).json({ success: false, message: 'خطأ في إجراء الإيداع: ' + error.message });
+        res.status(500).json({ success: false, message: 'خطأ في إجراء التحويل: ' + error.message });
+    }
+});
+
+// 8. إغلاق يومي: عدّ كاش فعلي مقابل الدفتري والفرق ظاهر.
+// ترحيل الفرق قيدًا باعتماد admin فقط (approve_difference).
+app.post('/api/cash-box/daily-close', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const b = req.body || {};
+        const closeDate = b.close_date || cashToday();
+        const counted = Number(b.counted_cash);
+        if (!Number.isFinite(counted) || counted < 0) {
+            return res.status(400).json({ success: false, message: 'العدّ الفعلي للكاش مطلوب' });
+        }
+        if (await closedDayRow(closeDate)) {
+            return res.status(409).json({ success: false, code: 'DAY_CLOSED', message: 'هذا اليوم مقفل أصلًا' });
+        }
+        const row = await dbGet(
+            `SELECT COALESCE(SUM(signed_amount), 0) AS total FROM cash_box_entries
+             WHERE account = 'cash' AND entry_date <= ?`, [closeDate]);
+        const book = cashRound(row ? row.total : 0);
+        const difference = cashRound(counted - book);
+        let adjustmentId = null;
+        if (b.approve_difference && difference !== 0) {
+            if (normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
+                return res.status(403).json({ success: false, message: 'ترحيل فرق العدّ باعتماد admin فقط' });
+            }
+            adjustmentId = await insertCashEntry({
+                entry_type: 'cash_difference', payment_method: 'cash', signed_amount: difference,
+                account: 'cash', category: 'فرق عدّ كاش',
+                description: `فرق إغلاق يومي ${closeDate}: دفتري ${book} فعلي ${cashRound(counted)}`,
+                created_by: cashActor(req), entry_date: closeDate,
+                reason: b.note || 'اعتماد فرق عدّ' });
+        }
+        const result = await dbRun(
+            `INSERT INTO cash_day_closes (close_date, book_cash, counted_cash, difference, note, created_by)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [closeDate, book, cashRound(counted), difference, b.note || null, cashActor(req)]);
+        await cashAudit('daily_close', result.lastID || result.insertId, 'cash', difference,
+            b.note || null, `يوم ${closeDate}: دفتري ${book} فعلي ${cashRound(counted)} فرق ${difference}`,
+            cashActor(req));
+        res.json({ success: true, close_date: closeDate, book_cash: book,
+            counted_cash: cashRound(counted), difference, adjustment_id: adjustmentId,
+            message: difference === 0 ? 'أُقفل اليوم والعدّ مطابق' : `أُقفل اليوم بفرق ${difference} ﷼ ظاهر للمراجعة` });
+    } catch (error) {
+        console.error('Daily Close Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في الإغلاق اليومي: ' + error.message });
+    }
+});
+
+// 9. تقرير عملاء تابي: قيد التسوية / سُوّيت / مرتجعة بتواريخها.
+app.get('/api/cash-box/tabby-report', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const rows = await dbAll(
+            `SELECT * FROM cash_box_entries WHERE account = 'tabby_receivable'
+             AND entry_type = 'receipt' ORDER BY id DESC`);
+        const entries = rows.map(e => ({
+            ...e,
+            settlement_status: e.reversed_by_id ? 'returned' : (e.settlement_status || 'pending')
+        }));
+        const totals = { pending: 0, settled: 0, returned: 0 };
+        for (const e of entries) totals[e.settlement_status] = cashRound((totals[e.settlement_status] || 0) + Number(e.amount));
+        res.json({ success: true, entries, totals });
+    } catch (error) {
+        console.error('Tabby Report Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في تقرير تابي: ' + error.message });
+    }
+});
+
+// 10. Audit Trail للمدير فقط (مصفوفة المرحلة 1).
+app.get('/api/cash-box/audit', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const entries = await dbAll(`SELECT * FROM audit_log ORDER BY id DESC LIMIT 200`);
+        res.json({ success: true, entries });
+    } catch (error) {
+        console.error('Cash Audit Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في سجل التدقيق: ' + error.message });
     }
 });
 
@@ -4875,6 +7698,8 @@ const ALLOWED_API_TABLES = [
     'banks',
     'services',
     'cash_box_entries',
+    'credit_notes',
+    'credit_note_items',
     'entries',
     'withdrawals',
     'absences',
@@ -4990,7 +7815,7 @@ apiRouter.get(['/ping', '/info'], async (req, res) => {
             status: 'online',
             message: 'Workshop Manager Android REST API is operational',
             timestamp: new Date().toISOString(),
-            app_name: appNameRow ? appNameRow.value : 'Atenza App',
+            app_name: appNameRow ? appNameRow.value : 'نظام إدارة الورشة',
             workshop_name: workshopNameRow ? workshopNameRow.value : 'Workshop',
             version: '2.0.0',
             database_engine: isMySQL ? 'MySQL' : 'SQLite',
@@ -5097,9 +7922,9 @@ async function buildDynamicAiGuideMarkdown() {
     const apiKeyRow = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_key'`).catch(() => null);
     const apiEnabledRow = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_enabled'`).catch(() => null);
 
-    const appName = appNameRow?.value || 'Atenza Workshop Manager';
+    const appName = appNameRow?.value || 'نظام إدارة الورشة';
     const workshopName = workshopNameRow?.value || 'مركز صيانة وفحص المركبات';
-    const activeApiKey = apiKeyRow?.value || 'atenza_mobile_secret_key';
+    const activeApiKey = apiKeyRow?.value || '';
     const isApiEnabled = apiEnabledRow ? apiEnabledRow.value !== 'false' : true;
 
     const tableSchemas = [];

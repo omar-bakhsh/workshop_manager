@@ -14,6 +14,43 @@
 (function (global) {
     'use strict';
 
+    // 🔐 إرفاق Token الجلسة تلقائيًا بكل نداءات API من أي صفحة تحمّل هذا الملف،
+    // وتحويل المستخدم لصفحة الدخول عند انتهاء الجلسة (401).
+    (function installAuthFetch() {
+        if (typeof window === 'undefined' || !window.fetch || window.__authFetchInstalled) return;
+        window.__authFetchInstalled = true;
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = async function (input, init) {
+            let url = '';
+            try { url = typeof input === 'string' ? input : (input && input.url) || ''; } catch (e) { }
+            let pathname = url;
+            try { pathname = new URL(url, window.location.href).pathname; } catch (e) { }
+            const isApi = pathname.startsWith('/api/');
+            const isLogin = pathname === '/api/login';
+            if (isApi && !isLogin) {
+                const token = localStorage.getItem('token');
+                if (token && token !== 'authenticated') {
+                    const headers = new Headers((init && init.headers) || (typeof input !== 'string' && input.headers) || {});
+                    if (!headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + token);
+                    if (typeof input !== 'string' && typeof Request !== 'undefined' && input instanceof Request) {
+                        input = new Request(input, { headers });
+                    } else {
+                        init = Object.assign({}, init, { headers });
+                    }
+                }
+            }
+            const response = await originalFetch(input, init);
+            if (response.status === 401 && isApi && !isLogin &&
+                pathname !== '/api/settings' && !pathname.startsWith('/api/track/') &&
+                !/login\.html$/.test(window.location.pathname)) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = 'login.html';
+            }
+            return response;
+        };
+    })();
+
     const APP_CONFIG = {
         // 🌟 Default System Branding (Single source of truth)
         DEFAULT_APP_NAME: 'Atenza App',
@@ -392,7 +429,7 @@
                         <span><i class="fa-solid fa-car"></i></span> <span>${jobTitle}</span>
                     </a>
                     <a href="sticker.html" class="nav-bar-link ${activePage === 'sticker.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-tag"></i></span> <span>ستيكر الصيانة</span>
+                        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg></span> <span>ستيكر الصيانة</span>
                     </a>
                 `;
             }
@@ -408,9 +445,6 @@
                     </a>
                     <a href="employees_manager.html" class="nav-bar-link ${activePage === 'employees_manager.html' ? 'active' : ''}">
                         <span><i class="fa-solid fa-user-tie"></i></span> <span>الموظفين</span>
-                    </a>
-                    <a href="hr_manager.html" class="nav-bar-link ${activePage === 'hr_manager.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-user-shield"></i></span> <span>الانضباط و HR</span>
                     </a>
                     <a href="services_manager.html" class="nav-bar-link ${activePage === 'services_manager.html' ? 'active' : ''}">
                         <span><i class="fa-solid fa-screwdriver-wrench"></i></span> <span>الخدمات</span>
@@ -447,8 +481,8 @@
                                 <span class="atenza-user-name">${userName}</span>
                                 <span class="atenza-user-role">${userRoleName}</span>
                             </div>
-                            <button type="button" class="atenza-nav-btn atenza-btn-back" onclick="APP_NAV.goBack()" title="الرجوع للصفحة السابقة">
-                                <span><i class="fa-solid fa-arrow-right"></i></span> <span>رجوع</span>
+                            <button type="button" class="atenza-nav-btn atenza-btn-back" onclick="APP_NAV.goBack()" title="الرجوع للصفحة السابقة دون الخروج من البرنامج">
+                                <span>🔙</span> <span>رجوع</span>
                             </button>
                             <button type="button" class="atenza-nav-btn atenza-btn-logout" onclick="APP_NAV.logout()" title="تسجيل الخروج">
                                 <span><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
@@ -493,9 +527,7 @@
                 alert('يرجى التأكد من إدخال رقم جوال العميل أولاً');
                 return;
             }
-            // تنظيف أي وسوم HTML لضمان ظهور الرسالة بشكل سليم في الواتساب
-            const sanitizedMessage = (message || '').replace(/<[^>]*>?/gm, '').trim();
-            const encodedText = encodeURIComponent(sanitizedMessage);
+            const encodedText = encodeURIComponent(message);
             const url = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`;
             window.open(url, '_blank');
         },
@@ -507,7 +539,7 @@
             const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
             const total = cust.final_amount || cust.total_amount || 0;
 
-            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'} 🌹\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n💰 *إجمالي التسعيرة:* ${total} ريال\n\n📋 *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
+            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'} 🌹\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n<i class="fa-solid fa-sack-dollar"></i> *إجمالي التسعيرة:* ${total} ريال\n\n<i class="fa-solid fa-clipboard-list"></i> *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -517,7 +549,7 @@
             const car = `${cust.car_type || ''} ${cust.car_model || ''}`.trim() || 'السيارة';
             const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
 
-            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'} ⚙️\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n🚗 *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
+            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'} <i class="fa-solid fa-gear"></i>\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n<i class="fa-solid fa-car"></i> *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -528,7 +560,7 @@
             const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
             const remaining = cust.remaining_amount !== undefined ? cust.remaining_amount : (cust.final_amount || 0);
 
-            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* ✅ في *${appName}*.\n\n💵 *المبلغ المتبقي:* ${remaining} ريال\n\n📄 *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! 🚗💨`;
+            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* <i class="fa-solid fa-circle-check"></i> في *${appName}*.\n\n<i class="fa-solid fa-money-bill"></i> *المبلغ المتبقي:* ${remaining} ريال\n\n<i class="fa-solid fa-file-lines"></i> *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! <i class="fa-solid fa-car"></i><i class="fa-solid fa-wind"></i>`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -662,7 +694,7 @@
                         // Show Toast Alert
                         if (typeof Toast !== 'undefined' && Toast.show) {
                             Toast.show({
-                                title: newest.title || 'إشعار جديد',
+                                title: newest.title || 'إشعار جديد <i class="fa-solid fa-bell"></i>',
                                 message: newest.message || '',
                                 type: newest.type || 'info',
                                 duration: 8000

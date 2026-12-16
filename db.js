@@ -70,9 +70,6 @@ function normalizeQuery(sql) {
         // تأمين الكلمة المحجوزة key في جدول settings
         normalized = normalized.replace(/\bsettings\s*\(\s*key\s*,\s*value\s*\)/gi, 'settings (`key`, `value`)');
         normalized = normalized.replace(/\bWHERE\s+key\s*=/gi, 'WHERE `key` =');
-        normalized = normalized.replace(/\bWHERE\s+key\s+IN\b/gi, 'WHERE `key` IN');
-        normalized = normalized.replace(/\bAND\s+key\s*=/gi, 'AND `key` =');
-        normalized = normalized.replace(/\bAND\s+key\s+IN\b/gi, 'AND `key` IN');
         normalized = normalized.replace(/\bSET\s+key\s*=/gi, 'SET `key` =');
 
         // استبدال دوال التواريخ الخاصة بـ SQLite
@@ -520,68 +517,170 @@ async function initDatabase() {
             entry_time VARCHAR(20) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
-
-        `CREATE TABLE IF NOT EXISTS employee_biometric_map (
+        `CREATE TABLE IF NOT EXISTS audit_log (
             id INT AUTO_INCREMENT PRIMARY KEY,
-            biometric_code VARCHAR(100) NULL,
-            biometric_name VARCHAR(191) NOT NULL,
-            employee_id INT NOT NULL,
-            department_name VARCHAR(191) NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
-
-        `CREATE TABLE IF NOT EXISTS hr_disciplinary_records (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            employee_id INT NOT NULL,
-            record_type VARCHAR(50) NOT NULL DEFAULT 'warning',
-            severity VARCHAR(20) DEFAULT 'medium',
-            title VARCHAR(255) NOT NULL,
+            action VARCHAR(50) NOT NULL,
+            entry_id INT NULL,
+            account VARCHAR(30) NULL,
+            amount DOUBLE NULL,
             reason TEXT NULL,
-            action_taken TEXT NULL,
-            incident_date DATE NULL,
-            created_by VARCHAR(100) DEFAULT 'المدير العام',
-            acknowledged TINYINT DEFAULT 0,
-            acknowledged_at DATETIME NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
-
-        `CREATE TABLE IF NOT EXISTS hr_announcements (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            title VARCHAR(255) NOT NULL,
-            body TEXT NOT NULL,
-            target_section_id INT NULL,
-            priority VARCHAR(20) DEFAULT 'normal',
-            created_by VARCHAR(100) DEFAULT 'الإدارة',
-            is_active TINYINT DEFAULT 1,
+            details TEXT NULL,
+            created_by VARCHAR(100) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
-
-        `CREATE TABLE IF NOT EXISTS hr_announcement_reads (
+        `CREATE TABLE IF NOT EXISTS cash_day_closes (
             id INT AUTO_INCREMENT PRIMARY KEY,
-            announcement_id INT NOT NULL,
-            employee_id INT NOT NULL,
-            read_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uk_ann_emp (announcement_id, employee_id),
-            FOREIGN KEY (announcement_id) REFERENCES hr_announcements(id) ON DELETE CASCADE,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+            close_date DATE NOT NULL UNIQUE,
+            book_cash DOUBLE NOT NULL,
+            counted_cash DOUBLE NOT NULL,
+            difference DOUBLE NOT NULL,
+            note TEXT NULL,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
-
-        `CREATE TABLE IF NOT EXISTS hr_custody_items (
+        `CREATE TABLE IF NOT EXISTS invoice_payments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            inspection_id INT NOT NULL,
+            method VARCHAR(30) NOT NULL,
+            amount DOUBLE NOT NULL,
+            cash_entry_id INT NULL,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS credit_notes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            note_number VARCHAR(50) UNIQUE NOT NULL,
+            note_type VARCHAR(10) NOT NULL DEFAULT 'credit',
+            inspection_id INT NOT NULL,
+            original_invoice_number VARCHAR(100) NULL,
+            reason TEXT NOT NULL,
+            subtotal DOUBLE NOT NULL DEFAULT 0,
+            vat_amount DOUBLE NOT NULL DEFAULT 0,
+            total_amount DOUBLE NOT NULL DEFAULT 0,
+            zatca_uuid VARCHAR(100) NULL,
+            zatca_status VARCHAR(50) DEFAULT 'not_sent',
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS credit_note_items (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            credit_note_id INT NOT NULL,
+            inspection_item_id INT NOT NULL,
+            item_type VARCHAR(20) NULL,
+            work_type VARCHAR(30) NULL,
+            technician_id INT NULL,
+            amount_ex_vat DOUBLE NOT NULL DEFAULT 0,
+            vat_amount DOUBLE NOT NULL DEFAULT 0,
+            total_amount DOUBLE NOT NULL DEFAULT 0,
+            technician_income_reversal DOUBLE NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS zatca_documents (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            sequence_number INT UNIQUE NOT NULL,
+            document_type VARCHAR(30) NOT NULL,
+            document_number VARCHAR(50) UNIQUE NOT NULL,
+            inspection_id INT NULL,
+            credit_note_id INT NULL,
+            uuid VARCHAR(100) UNIQUE NOT NULL,
+            previous_hash TEXT NOT NULL,
+            document_hash TEXT NOT NULL,
+            zatca_status VARCHAR(50) NOT NULL DEFAULT 'not_sent',
+            subtotal DOUBLE NOT NULL DEFAULT 0,
+            standard_amount DOUBLE NOT NULL DEFAULT 0,
+            zero_amount DOUBLE NOT NULL DEFAULT 0,
+            exempt_amount DOUBLE NOT NULL DEFAULT 0,
+            vat_amount DOUBLE NOT NULL DEFAULT 0,
+            total_amount DOUBLE NOT NULL DEFAULT 0,
+            xml_content LONGTEXT NOT NULL,
+            qr_payload TEXT NOT NULL,
+            issued_at DATETIME NULL,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS employee_actions (
             id INT AUTO_INCREMENT PRIMARY KEY,
             employee_id INT NOT NULL,
-            item_name VARCHAR(255) NOT NULL,
-            item_category VARCHAR(50) DEFAULT 'tools',
-            serial_number VARCHAR(100) NULL,
-            condition_note VARCHAR(255) NULL,
-            handed_date DATE NULL,
-            returned_date DATE NULL,
-            status VARCHAR(30) DEFAULT 'assigned',
-            notes TEXT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+            action_type VARCHAR(20) NOT NULL,
+            amount DOUBLE NOT NULL DEFAULT 0,
+            quantity DOUBLE NULL,
+            period VARCHAR(7) NOT NULL,
+            installments INT NOT NULL DEFAULT 1,
+            first_period VARCHAR(7) NULL,
+            note TEXT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'draft',
+            created_by VARCHAR(100) NULL,
+            approved_by VARCHAR(100) NULL,
+            approved_at DATETIME NULL,
+            cash_entry_id INT NULL,
+            paid_account VARCHAR(30) NULL,
+            posted_run_id INT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS payroll_runs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            period VARCHAR(7) NOT NULL UNIQUE,
+            status VARCHAR(20) NOT NULL DEFAULT 'draft',
+            created_by VARCHAR(100) NULL,
+            locked_by VARCHAR(100) NULL,
+            locked_at DATETIME NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS payroll_items (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            run_id INT NOT NULL,
+            employee_id INT NOT NULL,
+            base_salary DOUBLE NOT NULL DEFAULT 0,
+            overtime DOUBLE NOT NULL DEFAULT 0,
+            incentive DOUBLE NOT NULL DEFAULT 0,
+            technician_net_income DOUBLE NOT NULL DEFAULT 0,
+            commission_rate DOUBLE NOT NULL DEFAULT 0,
+            commission DOUBLE NOT NULL DEFAULT 0,
+            absence_deduction DOUBLE NOT NULL DEFAULT 0,
+            deductions DOUBLE NOT NULL DEFAULT 0,
+            advance_installments DOUBLE NOT NULL DEFAULT 0,
+            net_salary DOUBLE NOT NULL DEFAULT 0,
+            paid_at DATETIME NULL,
+            paid_account VARCHAR(30) NULL,
+            cash_entry_id INT NULL,
+            UNIQUE KEY uniq_run_employee (run_id, employee_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
+,
+        `CREATE TABLE IF NOT EXISTS parts (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            sku VARCHAR(100) UNIQUE NOT NULL,
+            name VARCHAR(191) NOT NULL,
+            oem_number VARCHAR(100) NULL,
+            category VARCHAR(100) NULL,
+            unit VARCHAR(50) DEFAULT 'حبة',
+            purchase_price DOUBLE NOT NULL DEFAULT 0,
+            sale_price DOUBLE NOT NULL DEFAULT 0,
+            min_stock DOUBLE NOT NULL DEFAULT 0,
+            supplier_name VARCHAR(191) NULL,
+            is_active TINYINT DEFAULT 1,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS stock_movements (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            part_id INT NOT NULL,
+            movement_type VARCHAR(30) NOT NULL,
+            quantity DOUBLE NOT NULL,
+            signed_quantity DOUBLE NOT NULL DEFAULT 0,
+            unit_cost DOUBLE NOT NULL DEFAULT 0,
+            unit_price DOUBLE NOT NULL DEFAULT 0,
+            status VARCHAR(20) NOT NULL DEFAULT 'approved',
+            inspection_id INT NULL,
+            inspection_item_id INT NULL,
+            credit_note_id INT NULL,
+            counted_quantity DOUBLE NULL,
+            book_quantity DOUBLE NULL,
+            reference VARCHAR(191) NULL,
+            reason TEXT NULL,
+            created_by VARCHAR(100) NULL,
+            approved_by VARCHAR(100) NULL,
+            approved_at DATETIME NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`
     ];
 
@@ -682,11 +781,10 @@ async function initDatabase() {
             FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
         )`,
         `CREATE TABLE IF NOT EXISTS branch_shifts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            start_time TEXT NOT NULL,
-            end_time TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            day_of_week INTEGER PRIMARY KEY,
+            shift_start TEXT DEFAULT '08:00',
+            shift_end TEXT DEFAULT '18:00',
+            is_closed INTEGER DEFAULT 0
         )`,
         `CREATE TABLE IF NOT EXISTS attendance (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -778,6 +876,7 @@ async function initDatabase() {
         `CREATE TABLE IF NOT EXISTS inspection_bundles (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
+            icon TEXT,
             category TEXT,
             description TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -879,67 +978,171 @@ async function initDatabase() {
         `CREATE INDEX IF NOT EXISTS idx_promo_code ON promo_codes(code)`,
         `CREATE INDEX IF NOT EXISTS idx_doc_emp ON employee_documents(employee_id)`,
         `CREATE INDEX IF NOT EXISTS idx_cash_box_date ON cash_box_entries(entry_date)`,
-        `CREATE TABLE IF NOT EXISTS employee_biometric_map (
+        `CREATE TABLE IF NOT EXISTS audit_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            biometric_code TEXT,
-            biometric_name TEXT NOT NULL,
-            employee_id INTEGER NOT NULL,
-            department_name TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
-        )`,
-        `CREATE TABLE IF NOT EXISTS hr_disciplinary_records (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            employee_id INTEGER NOT NULL,
-            record_type TEXT NOT NULL DEFAULT 'warning',
-            severity TEXT DEFAULT 'medium',
-            title TEXT NOT NULL,
+            action TEXT NOT NULL,
+            entry_id INTEGER,
+            account TEXT,
+            amount REAL,
             reason TEXT,
-            action_taken TEXT,
-            incident_date DATE,
-            created_by TEXT DEFAULT 'المدير العام',
-            acknowledged INTEGER DEFAULT 0,
-            acknowledged_at DATETIME,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
-        )`,
-        `CREATE TABLE IF NOT EXISTS hr_announcements (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            body TEXT NOT NULL,
-            target_section_id INTEGER,
-            priority TEXT DEFAULT 'normal',
-            created_by TEXT DEFAULT 'الإدارة',
-            is_active INTEGER DEFAULT 1,
+            details TEXT,
+            created_by TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`,
-        `CREATE TABLE IF NOT EXISTS hr_announcement_reads (
+        `CREATE TABLE IF NOT EXISTS cash_day_closes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            announcement_id INTEGER NOT NULL,
-            employee_id INTEGER NOT NULL,
-            read_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(announcement_id, employee_id),
-            FOREIGN KEY (announcement_id) REFERENCES hr_announcements(id) ON DELETE CASCADE,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+            close_date DATE NOT NULL UNIQUE,
+            book_cash REAL NOT NULL,
+            counted_cash REAL NOT NULL,
+            difference REAL NOT NULL,
+            note TEXT,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`,
-        `CREATE TABLE IF NOT EXISTS hr_custody_items (
+        `CREATE TABLE IF NOT EXISTS invoice_payments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            inspection_id INTEGER NOT NULL,
+            method TEXT NOT NULL,
+            amount REAL NOT NULL,
+            cash_entry_id INTEGER,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS credit_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            note_number TEXT UNIQUE NOT NULL,
+            note_type TEXT NOT NULL DEFAULT 'credit',
+            inspection_id INTEGER NOT NULL,
+            original_invoice_number TEXT,
+            reason TEXT NOT NULL,
+            subtotal REAL NOT NULL DEFAULT 0,
+            vat_amount REAL NOT NULL DEFAULT 0,
+            total_amount REAL NOT NULL DEFAULT 0,
+            zatca_uuid TEXT,
+            zatca_status TEXT DEFAULT 'not_sent',
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS credit_note_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            credit_note_id INTEGER NOT NULL,
+            inspection_item_id INTEGER NOT NULL,
+            item_type TEXT,
+            work_type TEXT,
+            technician_id INTEGER,
+            amount_ex_vat REAL NOT NULL DEFAULT 0,
+            vat_amount REAL NOT NULL DEFAULT 0,
+            total_amount REAL NOT NULL DEFAULT 0,
+            technician_income_reversal REAL NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS zatca_documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sequence_number INTEGER UNIQUE NOT NULL,
+            document_type TEXT NOT NULL,
+            document_number TEXT UNIQUE NOT NULL,
+            inspection_id INTEGER,
+            credit_note_id INTEGER,
+            uuid TEXT UNIQUE NOT NULL,
+            previous_hash TEXT NOT NULL,
+            document_hash TEXT NOT NULL,
+            zatca_status TEXT NOT NULL DEFAULT 'not_sent',
+            subtotal REAL NOT NULL DEFAULT 0,
+            standard_amount REAL NOT NULL DEFAULT 0,
+            zero_amount REAL NOT NULL DEFAULT 0,
+            exempt_amount REAL NOT NULL DEFAULT 0,
+            vat_amount REAL NOT NULL DEFAULT 0,
+            total_amount REAL NOT NULL DEFAULT 0,
+            xml_content TEXT NOT NULL,
+            qr_payload TEXT NOT NULL,
+            issued_at DATETIME,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS employee_actions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             employee_id INTEGER NOT NULL,
-            item_name TEXT NOT NULL,
-            item_category TEXT DEFAULT 'tools',
-            serial_number TEXT,
-            condition_note TEXT,
-            handed_date DATE,
-            returned_date DATE,
-            status TEXT DEFAULT 'assigned',
-            notes TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+            action_type TEXT NOT NULL,
+            amount REAL NOT NULL DEFAULT 0,
+            quantity REAL,
+            period TEXT NOT NULL,
+            installments INTEGER NOT NULL DEFAULT 1,
+            first_period TEXT,
+            note TEXT,
+            status TEXT NOT NULL DEFAULT 'draft',
+            created_by TEXT,
+            approved_by TEXT,
+            approved_at DATETIME,
+            cash_entry_id INTEGER,
+            paid_account TEXT,
+            posted_run_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`,
-        `CREATE INDEX IF NOT EXISTS idx_bio_map_code ON employee_biometric_map(biometric_code)`,
-        `CREATE INDEX IF NOT EXISTS idx_hr_disc_emp ON hr_disciplinary_records(employee_id)`,
-        `CREATE INDEX IF NOT EXISTS idx_hr_cust_emp ON hr_custody_items(employee_id)`
+        `CREATE TABLE IF NOT EXISTS payroll_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            period TEXT NOT NULL UNIQUE,
+            status TEXT NOT NULL DEFAULT 'draft',
+            created_by TEXT,
+            locked_by TEXT,
+            locked_at DATETIME,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS payroll_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id INTEGER NOT NULL,
+            employee_id INTEGER NOT NULL,
+            base_salary REAL NOT NULL DEFAULT 0,
+            overtime REAL NOT NULL DEFAULT 0,
+            incentive REAL NOT NULL DEFAULT 0,
+            technician_net_income REAL NOT NULL DEFAULT 0,
+            commission_rate REAL NOT NULL DEFAULT 0,
+            commission REAL NOT NULL DEFAULT 0,
+            absence_deduction REAL NOT NULL DEFAULT 0,
+            deductions REAL NOT NULL DEFAULT 0,
+            advance_installments REAL NOT NULL DEFAULT 0,
+            net_salary REAL NOT NULL DEFAULT 0,
+            paid_at DATETIME,
+            paid_account TEXT,
+            cash_entry_id INTEGER,
+            UNIQUE(run_id, employee_id)
+        )`,
+        `CREATE TABLE IF NOT EXISTS parts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sku TEXT UNIQUE NOT NULL,
+            name TEXT NOT NULL,
+            oem_number TEXT,
+            category TEXT,
+            unit TEXT DEFAULT 'حبة',
+            purchase_price REAL NOT NULL DEFAULT 0,
+            sale_price REAL NOT NULL DEFAULT 0,
+            min_stock REAL NOT NULL DEFAULT 0,
+            supplier_name TEXT,
+            is_active INTEGER DEFAULT 1,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        `CREATE TABLE IF NOT EXISTS stock_movements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            part_id INTEGER NOT NULL,
+            movement_type TEXT NOT NULL,
+            quantity REAL NOT NULL,
+            signed_quantity REAL NOT NULL DEFAULT 0,
+            unit_cost REAL NOT NULL DEFAULT 0,
+            unit_price REAL NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'approved',
+            inspection_id INTEGER,
+            inspection_item_id INTEGER,
+            credit_note_id INTEGER,
+            counted_quantity REAL,
+            book_quantity REAL,
+            reference TEXT,
+            reason TEXT,
+            created_by TEXT,
+            approved_by TEXT,
+            approved_at DATETIME,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`
+
     ];
 
     const tablesToRun = isMySQL ? mysqlTables : sqliteTables;
@@ -960,6 +1163,24 @@ async function initDatabase() {
 
     if (isMySQL) {
         await pool.query('SET FOREIGN_KEY_CHECKS = 1');
+    }
+
+    // إصلاح جدول branch_shifts في قواعد SQLite القديمة: تعريفه السابق
+    // (name/start_time/end_time) لا يطابق أي استعلام أو بذر في الكود،
+    // فكان البذر يفشل قبل إنشاء الرافعات الافتراضية.
+    if (!isMySQL) {
+        const shiftCols = await dbAll(`PRAGMA table_info(branch_shifts)`);
+        const colNames = shiftCols.map(c => c.name);
+        if (colNames.includes('name') && !colNames.includes('day_of_week')) {
+            await dbRun(`DROP TABLE branch_shifts`);
+            await dbRun(`CREATE TABLE branch_shifts (
+                day_of_week INTEGER PRIMARY KEY,
+                shift_start TEXT DEFAULT '08:00',
+                shift_end TEXT DEFAULT '18:00',
+                is_closed INTEGER DEFAULT 0
+            )`);
+            console.log('🔧 تم إصلاح جدول branch_shifts إلى تعريف day_of_week الموحد.');
+        }
     }
 
     // migrations للأعمدة الإضافية
@@ -988,10 +1209,6 @@ async function initDatabase() {
     await safeAddColumn('attendance', 'total_hours', "DOUBLE DEFAULT 0");
     await safeAddColumn('attendance', 'shift_start', "VARCHAR(20) NULL");
     await safeAddColumn('attendance', 'shift_end', "VARCHAR(20) NULL");
-    await safeAddColumn('attendance', 'source', "VARCHAR(50) DEFAULT 'manual'");
-    await safeAddColumn('attendance', 'notes', "TEXT NULL");
-    await safeAddColumn('attendance', 'biometric_code', "VARCHAR(50) NULL");
-    await safeAddColumn('employee_documents', 'expiry_date', "DATE NULL");
     await safeAddColumn('inspections', 'status', "VARCHAR(50) DEFAULT 'new'");
     await safeAddColumn('inspections', 'car_status', "VARCHAR(50) DEFAULT 'in_progress'");
     await safeAddColumn('inspections', 'assigned_technician_id', "INT NULL");
@@ -1014,6 +1231,58 @@ async function initDatabase() {
     await safeAddColumn('inspection_items', 'completed_by', "VARCHAR(191) NULL");
     await safeAddColumn('leave_requests', 'attachment_path', "VARCHAR(255) NULL");
     await safeAddColumn('leave_requests', 'attachment_name', "VARCHAR(255) NULL");
+    await safeAddColumn('users', 'must_change_password', "TINYINT DEFAULT 0");
+    await safeAddColumn('inspection_bundles', 'icon', "VARCHAR(50) NULL");
+
+    // المرحلة 2: صندوق بحسابات (كاش/شبكة قيد تسوية/بنك/ذمم) دون حذف صامت
+    await safeAddColumn('cash_box_entries', 'account', "VARCHAR(30) NULL");
+    await safeAddColumn('cash_box_entries', 'signed_amount', "DOUBLE NULL");
+    await safeAddColumn('cash_box_entries', 'reference_type', "VARCHAR(50) NULL");
+    await safeAddColumn('cash_box_entries', 'reference_id', "VARCHAR(100) NULL");
+    await safeAddColumn('cash_box_entries', 'customer_name', "VARCHAR(191) NULL");
+    await safeAddColumn('cash_box_entries', 'note', "TEXT NULL");
+    await safeAddColumn('cash_box_entries', 'group_id', "VARCHAR(64) NULL");
+    await safeAddColumn('cash_box_entries', 'reverses_id', "INT NULL");
+    await safeAddColumn('cash_box_entries', 'reversed_by_id', "INT NULL");
+    await safeAddColumn('cash_box_entries', 'reason', "TEXT NULL");
+    await safeAddColumn('cash_box_entries', 'settlement_status', "VARCHAR(20) NULL");
+    await safeAddColumn('cash_box_entries', 'expected_settlement_date', "DATE NULL");
+    await safeAddColumn('cash_box_entries', 'settled_at', "DATE NULL");
+
+    // المرحلة 3: تصنيف البنود والفني المصنف وقفل الفاتورة
+    await safeAddColumn('employees', 'specialty', "VARCHAR(30) NULL");
+    // المرحلة 5: نسبة عمولة الفني، افتراضيها صفر ولا تُخترع نسبة
+    await safeAddColumn('employees', 'commission_rate', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspection_items', 'item_type', "VARCHAR(20) DEFAULT 'labor'");
+    await safeAddColumn('inspection_items', 'work_type', "VARCHAR(30) NULL");
+    await safeAddColumn('inspection_items', 'technician_id', "INT NULL");
+    await safeAddColumn('inspection_items', 'technician_net_income', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspection_items', 'line_discount', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspections', 'locked_at', "DATETIME NULL");
+    await safeAddColumn('inspections', 'closed_by', "VARCHAR(100) NULL");
+    await safeAddColumn('inspections', 'received_amount', "DOUBLE NULL");
+    await safeAddColumn('inspections', 'change_amount', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspections', 'credit_amount', "DOUBLE DEFAULT 0");
+    // المرحلة 6: ربط بند القطع بصنف المخزون وفاتورة POS المبسطة
+    await safeAddColumn('inspection_items', 'part_id', "INT NULL");
+    await safeAddColumn('inspections', 'invoice_kind', "VARCHAR(20) DEFAULT 'job'");
+    await safeAddColumn('credit_note_items', 'quantity', "DOUBLE NULL");
+    await safeAddColumn('credit_note_items', 'part_id', "INT NULL");
+    await safeAddColumn('credit_note_items', 'restocked', "TINYINT DEFAULT 0");
+    // المرحلة 7: تهيئة ZATCA دون ربط فعلي
+    await safeAddColumn('clients', 'vat_number', "VARCHAR(15) NULL");
+    await safeAddColumn('clients', 'national_address', "TEXT NULL");
+    await safeAddColumn('clients', 'customer_type', "VARCHAR(10) DEFAULT 'b2c'");
+    await safeAddColumn('inspections', 'client_id', "INT NULL");
+    await safeAddColumn('inspections', 'customer_type', "VARCHAR(10) NULL");
+    await safeAddColumn('inspections', 'customer_vat_number', "VARCHAR(15) NULL");
+    await safeAddColumn('inspections', 'customer_national_address', "TEXT NULL");
+    await safeAddColumn('inspection_items', 'vat_category', "VARCHAR(20) DEFAULT 'standard'");
+    await safeAddColumn('inspection_items', 'vat_exemption_reason', "TEXT NULL");
+    await safeAddColumn('credit_notes', 'sequence_number', "INT NULL");
+    await safeAddColumn('credit_notes', 'document_hash', "TEXT NULL");
+    await safeAddColumn('credit_notes', 'previous_hash', "TEXT NULL");
+
 
     // تحقق من الهجرة التلقائية الأولى إذا كانت قاعدة MySQL فارغة تماماً
     if (isMySQL) {
@@ -1140,12 +1409,12 @@ async function autoMigrateFromSqliteIfEmpty() {
 async function seedInitialData() {
     try {
         // الإعدادات
-        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('app_name', 'Atenza App')`);
-        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('workshop_name', 'Atenza App')`);
+        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('app_name', 'نظام إدارة الورشة')`);
+        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('workshop_name', 'نظام إدارة الورشة')`);
         await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('max_withdrawal_limit', '500')`);
 
         // المستخدم المدير الافتراضي
-        await dbRun(`INSERT IGNORE INTO users (username, password, role) VALUES (?, ?, ?)`,
+        await dbRun(`INSERT IGNORE INTO users (username, password, role, must_change_password) VALUES (?, ?, ?, 1)`,
             ['admin', 'admin123', 'admin']
         );
 
@@ -1248,7 +1517,7 @@ async function seedInitialData() {
             const defaultBundles = [
                 {
                     name: "نظام الصوف",
-                    icon: "🛠️",
+                    icon: "wrench",
                     items: [
                         { service: "فك جربكس غيار صوفة المحرك الخلفية", category: "نظام صوف" },
                         { service: "غيار صوفة الجربكس امامية", category: "نظام صوف" },
@@ -1259,7 +1528,7 @@ async function seedInitialData() {
                 },
                 {
                     name: "نظام الكمبروسر",
-                    icon: "❄️",
+                    icon: "snowflake",
                     items: [
                         { service: "غيار كمبروسر", category: "كهرباء وتكييف" },
                         { service: "غيار رديتر المكيف", category: "كهرباء وتكييف" },
@@ -1272,7 +1541,7 @@ async function seedInitialData() {
                 },
                 {
                     name: "نظام التصفية",
-                    icon: "✅",
+                    icon: "check",
                     items: [
                         { service: "غيار بواجي , فلتر هواء ,فلتر مكيف", category: "نظام التصفية" },
                         { service: "غيار فلتر بنزين + صفاية صغيرة", category: "نظام التصفية" },
@@ -1347,7 +1616,11 @@ async function seedInitialData() {
             console.warn('⚠️ تنبيه أثناء تنظيف تكرار الموظفين:', dupErr.message);
         }
     } catch (seedErr) {
+        // لا نبتلع الخطأ: يجب ألا تعلن التهيئة نجاحها وبذرها فاشل.
+        // الخادم يواصل الإقلاع (initDatabase().catch في server.js يسجل الخطأ)
+        // لكن رسالة النجاح لا تُطبع، فيظهر العطل بدل أن يصمت.
         console.error('❌ خطأ في بذر البيانات الافتراضية:', seedErr.message);
+        throw seedErr;
     }
 }
 
@@ -1381,6 +1654,17 @@ async function exportDatabaseJson() {
         'work_schedule',
         'promo_codes',
         'cash_box_entries',
+        'audit_log',
+        'cash_day_closes',
+        'invoice_payments',
+        'credit_notes',
+        'credit_note_items',
+        'zatca_documents',
+        'employee_actions',
+        'payroll_runs',
+        'payroll_items',
+        'parts',
+        'stock_movements',
         'leave_requests',
         'employee_documents'
     ];
