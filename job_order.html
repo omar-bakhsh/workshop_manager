@@ -536,7 +536,13 @@
         <button class="btn btn-primary" style="background:#b45309" onclick="submitCreditNote()">إصدار الإشعار</button>
         <div id="creditNoteList" style="margin-top:14px; font-size:13px;"></div>
     </div>
-    <div id="lockedInvoiceNote" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fef3c7; border:1px solid #f59e0b; border-radius:12px; padding:14px; font-weight:700;">الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن.</div>
+    <div id="lockedInvoiceNote" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fef3c7; border:1px solid #f59e0b; border-radius:12px; padding:14px; font-weight:700;">الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن.
+        <span style="display:inline-flex;gap:8px;margin-inline-start:10px;">
+            <button class="btn btn-primary" onclick="downloadZatcaXml()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> XML</button>
+            <button class="btn btn-primary" onclick="showZatcaQr()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg> QR</button>
+        </span>
+        <div id="zatcaQrBox" style="display:none;margin-top:8px;font-weight:400;word-break:break-all;"></div>
+    </div>
 
     <div class="print-actions no-print">
         <button class="btn btn-secondary" onclick="APP_NAV.goBack('job_orders_list.html')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> رجوع</button>
@@ -1749,6 +1755,32 @@
                 ? '<strong>إشعارات سابقة:</strong><br>' + notes.map(n =>
                     `${escapeHtml(n.note_number)} (${n.note_type === 'debit' ? 'مدين' : 'دائن'}) — إجمالي ${Number(n.total_amount).toFixed(2)}، ضريبة ${Number(n.vat_amount).toFixed(2)}، السبب: ${escapeHtml(n.reason || '')}`).join('<br>')
                 : 'لا إشعارات سابقة على هذه الفاتورة.';
+        }
+        async function zatcaDocumentId() {
+            const res = await fetch(`/api/inspections/${currentInspection.id}/zatca-document`);
+            if (!res.ok) { alert('لا مستند ZATCA مؤرشف لهذه الفاتورة بعد'); return null; }
+            const doc = await res.json();
+            return doc.id;
+        }
+        async function downloadZatcaXml() {
+            const docId = await zatcaDocumentId();
+            if (!docId) return;
+            const res = await fetch(`/api/zatca/documents/${docId}/xml`);
+            const blob = await res.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'invoice.xml';
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+        async function showZatcaQr() {
+            const docId = await zatcaDocumentId();
+            if (!docId) return;
+            const res = await fetch(`/api/zatca/documents/${docId}/qr`);
+            const data = await res.json();
+            const box = document.getElementById('zatcaQrBox');
+            box.style.display = 'block';
+            box.textContent = 'QR (Base64 TLV) — ' + data.document_number + ' — الحالة: ' + data.zatca_status + ' — ' + data.qr_payload;
         }
         async function submitCreditNote() {
             const items = [...document.querySelectorAll('.cn-item:checked')].map(cb => {

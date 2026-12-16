@@ -7,13 +7,13 @@
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Atenza App" />
+  <meta name="apple-mobile-web-app-title" content="نظام إدارة الورشة" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-  <title>تسجيل الدخول - Atenza App</title>
+  <title>تسجيل الدخول - نظام إدارة الورشة</title>
   <script src="public/js/motion.js"></script>
   <script src="public/js/motion-ui.js"></script>
   <script src="public/js/app-config.js"></script>
@@ -227,7 +227,7 @@
   <div class="login-container">
     <div class="logo-container">
       <div class="logo"><i class="fa-solid fa-wrench"></i></div>
-      <h1 class="app-name-text">Atenza App</h1>
+      <h1 class="app-name-text">نظام إدارة الورشة</h1>
       <p class="subtitle">مرحباً بك! الرجاء تسجيل الدخول للمتابعة</p>
     </div>
 
@@ -247,7 +247,7 @@
       </button>
 
       <button type="button" class="btn install-btn" id="installBtn">
-        📲 تحميل التطبيق
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> تحميل التطبيق
       </button>
 
       <div class="loading" id="loading">
@@ -259,7 +259,7 @@
     </form>
 
     <div class="footer">
-      <span class="app-name-text">Atenza App</span> - نظام إدارة الورشة والموظفين
+      <span class="app-name-text">نظام إدارة الورشة</span> - نظام إدارة الورشة والموظفين
     </div>
   </div>
 
@@ -297,7 +297,7 @@
 
     installBtn.addEventListener('click', () => {
       if (isIos()) {
-        alert('لتثبيت التطبيق على iPhone:\n\n1. اضغط على زر المشاركة 📤\n2. اختر "إضافة إلى الشاشة الرئيسية" \n3. اضغط "إضافة" ');
+        alert('لتثبيت التطبيق على iPhone:\n\n1. اضغط على زر المشاركة <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>\n2. اختر "إضافة إلى الشاشة الرئيسية" \n3. اضغط "إضافة" ');
       } else if (deferredPrompt) {
         installBtn.style.display = 'none';
         deferredPrompt.prompt();
@@ -415,6 +415,10 @@
       });
     }
   </script>
+<script>
+// المرحلة 8: تثبيت جديد يذهب لمعالج أول تشغيل قبل الدخول
+fetch('/api/setup/status').then(r=>r.json()).then(s=>{ if(s.setup_required) location.href='setup.html'; }).catch(()=>{});
+</script>
 </body>
 
 </html>

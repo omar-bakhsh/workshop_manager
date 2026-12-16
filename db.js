@@ -575,6 +575,29 @@ async function initDatabase() {
             technician_income_reversal DOUBLE NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+        `CREATE TABLE IF NOT EXISTS zatca_documents (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            sequence_number INT UNIQUE NOT NULL,
+            document_type VARCHAR(30) NOT NULL,
+            document_number VARCHAR(50) UNIQUE NOT NULL,
+            inspection_id INT NULL,
+            credit_note_id INT NULL,
+            uuid VARCHAR(100) UNIQUE NOT NULL,
+            previous_hash TEXT NOT NULL,
+            document_hash TEXT NOT NULL,
+            zatca_status VARCHAR(50) NOT NULL DEFAULT 'not_sent',
+            subtotal DOUBLE NOT NULL DEFAULT 0,
+            standard_amount DOUBLE NOT NULL DEFAULT 0,
+            zero_amount DOUBLE NOT NULL DEFAULT 0,
+            exempt_amount DOUBLE NOT NULL DEFAULT 0,
+            vat_amount DOUBLE NOT NULL DEFAULT 0,
+            total_amount DOUBLE NOT NULL DEFAULT 0,
+            xml_content LONGTEXT NOT NULL,
+            qr_payload TEXT NOT NULL,
+            issued_at DATETIME NULL,
+            created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
         `CREATE TABLE IF NOT EXISTS employee_actions (
             id INT AUTO_INCREMENT PRIMARY KEY,
             employee_id INT NOT NULL,
@@ -1013,6 +1036,29 @@ async function initDatabase() {
             technician_income_reversal REAL NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`,
+        `CREATE TABLE IF NOT EXISTS zatca_documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sequence_number INTEGER UNIQUE NOT NULL,
+            document_type TEXT NOT NULL,
+            document_number TEXT UNIQUE NOT NULL,
+            inspection_id INTEGER,
+            credit_note_id INTEGER,
+            uuid TEXT UNIQUE NOT NULL,
+            previous_hash TEXT NOT NULL,
+            document_hash TEXT NOT NULL,
+            zatca_status TEXT NOT NULL DEFAULT 'not_sent',
+            subtotal REAL NOT NULL DEFAULT 0,
+            standard_amount REAL NOT NULL DEFAULT 0,
+            zero_amount REAL NOT NULL DEFAULT 0,
+            exempt_amount REAL NOT NULL DEFAULT 0,
+            vat_amount REAL NOT NULL DEFAULT 0,
+            total_amount REAL NOT NULL DEFAULT 0,
+            xml_content TEXT NOT NULL,
+            qr_payload TEXT NOT NULL,
+            issued_at DATETIME,
+            created_by TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
         `CREATE TABLE IF NOT EXISTS employee_actions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             employee_id INTEGER NOT NULL,
@@ -1223,6 +1269,20 @@ async function initDatabase() {
     await safeAddColumn('credit_note_items', 'quantity', "DOUBLE NULL");
     await safeAddColumn('credit_note_items', 'part_id', "INT NULL");
     await safeAddColumn('credit_note_items', 'restocked', "TINYINT DEFAULT 0");
+    // المرحلة 7: تهيئة ZATCA دون ربط فعلي
+    await safeAddColumn('clients', 'vat_number', "VARCHAR(15) NULL");
+    await safeAddColumn('clients', 'national_address', "TEXT NULL");
+    await safeAddColumn('clients', 'customer_type', "VARCHAR(10) DEFAULT 'b2c'");
+    await safeAddColumn('inspections', 'client_id', "INT NULL");
+    await safeAddColumn('inspections', 'customer_type', "VARCHAR(10) NULL");
+    await safeAddColumn('inspections', 'customer_vat_number', "VARCHAR(15) NULL");
+    await safeAddColumn('inspections', 'customer_national_address', "TEXT NULL");
+    await safeAddColumn('inspection_items', 'vat_category', "VARCHAR(20) DEFAULT 'standard'");
+    await safeAddColumn('inspection_items', 'vat_exemption_reason', "TEXT NULL");
+    await safeAddColumn('credit_notes', 'sequence_number', "INT NULL");
+    await safeAddColumn('credit_notes', 'document_hash', "TEXT NULL");
+    await safeAddColumn('credit_notes', 'previous_hash', "TEXT NULL");
+
 
     // تحقق من الهجرة التلقائية الأولى إذا كانت قاعدة MySQL فارغة تماماً
     if (isMySQL) {
@@ -1349,8 +1409,8 @@ async function autoMigrateFromSqliteIfEmpty() {
 async function seedInitialData() {
     try {
         // الإعدادات
-        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('app_name', 'Atenza App')`);
-        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('workshop_name', 'Atenza App')`);
+        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('app_name', 'نظام إدارة الورشة')`);
+        await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('workshop_name', 'نظام إدارة الورشة')`);
         await dbRun(`INSERT IGNORE INTO settings (\`key\`, \`value\`) VALUES ('max_withdrawal_limit', '500')`);
 
         // المستخدم المدير الافتراضي
@@ -1457,7 +1517,7 @@ async function seedInitialData() {
             const defaultBundles = [
                 {
                     name: "نظام الصوف",
-                    icon: "🛠️",
+                    icon: "wrench",
                     items: [
                         { service: "فك جربكس غيار صوفة المحرك الخلفية", category: "نظام صوف" },
                         { service: "غيار صوفة الجربكس امامية", category: "نظام صوف" },
@@ -1468,7 +1528,7 @@ async function seedInitialData() {
                 },
                 {
                     name: "نظام الكمبروسر",
-                    icon: "❄️",
+                    icon: "snowflake",
                     items: [
                         { service: "غيار كمبروسر", category: "كهرباء وتكييف" },
                         { service: "غيار رديتر المكيف", category: "كهرباء وتكييف" },
@@ -1481,7 +1541,7 @@ async function seedInitialData() {
                 },
                 {
                     name: "نظام التصفية",
-                    icon: "✅",
+                    icon: "check",
                     items: [
                         { service: "غيار بواجي , فلتر هواء ,فلتر مكيف", category: "نظام التصفية" },
                         { service: "غيار فلتر بنزين + صفاية صغيرة", category: "نظام التصفية" },
@@ -1599,6 +1659,7 @@ async function exportDatabaseJson() {
         'invoice_payments',
         'credit_notes',
         'credit_note_items',
+        'zatca_documents',
         'employee_actions',
         'payroll_runs',
         'payroll_items',

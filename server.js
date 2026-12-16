@@ -213,6 +213,8 @@ function isAdminOnlyRoute(req) {
     const p = req.path;
     if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
     if (p === '/cash-box/opening' || p === '/cash-box/audit') return true; // افتتاحي وتدقيق: admin فقط
+    if (p.startsWith('/zatca/settings')) return true;
+    if (p.startsWith('/license') || p.startsWith('/system/')) return true; // المرحلة 8: ترخيص وتحديث للمدير فقط // المرحلة 7: إعدادات ZATCA وخانات CSID للمدير فقط
     // المرحلة 5: اعتماد الإجراءات ورفضها وقفل مسيرة الرواتب للمدير فقط
     // (لا أثر مالي قبل اعتماد المدير، كما في حاتم)؛ الاستقبال/المحاسب
     // ينشئ ويدير ويصرف، والمدير يعتمد ويقفل.
@@ -235,7 +237,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos'
+    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca'
 ];
 
 function authorizeRole(req) {
@@ -329,6 +331,10 @@ function isPublicApiRoute(req) {
     if (req.method === 'POST' && req.path === '/login') return true;
     if (req.method === 'GET' && /^\/track\/[^/]+$/.test(req.path)) return true;
     if (req.method === 'GET' && req.path === '/settings') return true;
+    // المرحلة 8: حالة الإعداد الأول وإكماله قبل وجود حساب مدير فعّال
+    // (المعالج نفسه يرفض العمل إن وجدت بيانات تشغيلية أو اكتمل الإعداد)
+    if (req.method === 'GET' && req.path === '/setup/status') return true;
+    if (req.method === 'POST' && req.path === '/setup/complete') return true;
     return false;
 }
 
@@ -381,6 +387,390 @@ app.use('/api', async (req, res, next) => {
         return next();
     }
     return res.status(401).json({ success: false, message: 'غير مصرح: يلزم تسجيل الدخول' });
+});
+
+
+// ==========================
+// المرحلة 8: تجهيز بيع نسخة مستقلة لكل ورشة
+// معالج أول تشغيل + ترخيص محلي موقّع + نسخ احتياطي مؤرشف ببصمة
+// + جدولة نسخ داخلية + فحص تحديث دون تحديث صامت.
+// ==========================
+const APP_VERSION = (() => {
+    try { return require('./package.json').version || '0.0.0'; } catch (e) { return '0.0.0'; }
+})();
+
+async function getSettingValue(key) {
+    try {
+        const row = await dbGet(`SELECT value FROM settings WHERE key = ?`, [key]);
+        return row ? row.value : null;
+    } catch (e) { return null; }
+}
+async function setSettingValue(key, value) {
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [key, String(value)]);
+}
+
+// تثبيت قائم فيه بيانات تشغيلية لا يُفتح له المعالج أبدًا (حماية من
+// الاستيلاء على حساب المدير): يُعلَّم مكتملًا تلقائيًا كتثبيت قديم.
+async function setupRequired() {
+    if ((await getSettingValue('setup_completed')) === '1') return false;
+    for (const table of ['inspections', 'clients', 'employees']) {
+        try {
+            const row = await dbGet(`SELECT COUNT(*) AS cnt FROM ${table}`);
+            if (row && Number(row.cnt) > 0) {
+                await setSettingValue('setup_completed', '1');
+                if (!(await getSettingValue('setup_completed_at'))) {
+                    await setSettingValue('setup_completed_at', new Date().toISOString());
+                }
+                await setSettingValue('setup_legacy_install', '1');
+                return false;
+            }
+        } catch (e) { /* جدول غير موجود بعد: تثبيت جديد */ }
+    }
+    return true;
+}
+
+// --- الترخيص: مفتاح موقّع Ed25519 يصدره البائع بمفتاحه الخاص خارج
+// السيستم (tools/issue-license.mjs)، والتحقق محلي بالمفتاح العام في
+// LICENSE_PUBLIC_KEY (PEM أو Base64 لـ PEM). حدود الحماية بصدق: من يملك
+// كود السيستم يستطيع تعديله لتجاوز الفحص؛ الترخيص رادع وتنظيم للبيع
+// والدعم، لا حماية مطلقة. لا خادم ترخيص ولا اتصال خارجي.
+function licensePublicKey() {
+    let raw = process.env.LICENSE_PUBLIC_KEY || '';
+    if (!raw && process.env.LICENSE_PUBLIC_KEY_FILE) {
+        try { raw = fs.readFileSync(process.env.LICENSE_PUBLIC_KEY_FILE, 'utf8'); } catch (e) { raw = ''; }
+    }
+    raw = String(raw).trim();
+    if (!raw) return null;
+    if (!raw.includes('BEGIN')) {
+        try { raw = Buffer.from(raw, 'base64').toString('utf8'); } catch (e) { return null; }
+    }
+    try { return authCrypto.createPublicKey(raw.replace(/\\n/g, '\n')); } catch (e) { return null; }
+}
+function verifyLicenseKey(key) {
+    const parts = String(key || '').trim().split('.');
+    if (parts.length !== 2) return { ok: false, message: 'صيغة مفتاح الترخيص غير صالحة' };
+    const pub = licensePublicKey();
+    if (!pub) return { ok: false, message: 'مفتاح التحقق من الترخيص غير مضبوط في هذا التثبيت (LICENSE_PUBLIC_KEY)' };
+    let payload;
+    try {
+        payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    } catch (e) { return { ok: false, message: 'محتوى مفتاح الترخيص غير صالح' }; }
+    let valid = false;
+    try {
+        valid = authCrypto.verify(null, Buffer.from(parts[0]), pub, Buffer.from(parts[1], 'base64url'));
+    } catch (e) { valid = false; }
+    if (!valid) return { ok: false, message: 'توقيع مفتاح الترخيص غير صالح' };
+    if (!payload.org || !payload.exp || isNaN(Date.parse(payload.exp))) {
+        return { ok: false, message: 'مفتاح الترخيص ناقص (منشأة/تاريخ انتهاء)' };
+    }
+    return { ok: true, payload };
+}
+async function licenseStatus() {
+    const key = await getSettingValue('license_key');
+    const today = new Date().toISOString().slice(0, 10);
+    if (key) {
+        const v = verifyLicenseKey(key);
+        if (!v.ok) {
+            return { status: 'invalid', issuance_allowed: false, message: v.message };
+        }
+        const exp = String(v.payload.exp).slice(0, 10);
+        const expired = exp < today;
+        return {
+            status: expired ? 'expired' : 'active',
+            issuance_allowed: !expired,
+            org: v.payload.org, expires_at: exp, plan: v.payload.plan || 'standalone',
+            message: expired
+                ? 'انتهى الترخيص: إصدار مستندات جديدة موقوف، والمعاينة والتصدير متاحان'
+                : 'الترخيص ساري'
+        };
+    }
+    // بلا مفتاح: فترة تجريبية 30 يومًا من إكمال المعالج أو أول فحص
+    // لتثبيت قائم، حتى لا ينكسر تشغيل عميل حالي فجأة عند التحديث.
+    let start = await getSettingValue('license_trial_start')
+        || await getSettingValue('setup_completed_at');
+    if (!start) {
+        start = new Date().toISOString();
+        await setSettingValue('license_trial_start', start);
+    }
+    const expDate = new Date(new Date(start).getTime() + 30 * 24 * 60 * 60 * 1000);
+    const exp = expDate.toISOString().slice(0, 10);
+    const expired = exp < today;
+    return {
+        status: expired ? 'expired' : 'trial',
+        issuance_allowed: !expired,
+        expires_at: exp,
+        message: expired
+            ? 'انتهت الفترة التجريبية: أدخل مفتاح ترخيص من الإعدادات لاستئناف الإصدار'
+            : 'فترة تجريبية: أدخل مفتاح الترخيص من الإعدادات قبل انتهائها'
+    };
+}
+async function licenseGate(res) {
+    const st = await licenseStatus();
+    if (st.issuance_allowed) return false;
+    res.status(403).json({
+        success: false, code: 'LICENSE_EXPIRED',
+        message: st.message + ' — بياناتك محفوظة والمعاينة والتصدير متاحان'
+    });
+    return true;
+}
+
+app.get('/api/setup/status', async (req, res) => {
+    try {
+        const required = await setupRequired();
+        const lic = required ? null : await licenseStatus();
+        res.json({
+            success: true, setup_required: required, version: APP_VERSION,
+            workshop_name: await getSettingValue('workshop_name'),
+            license: lic ? { status: lic.status, expires_at: lic.expires_at || null } : null
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, message: 'خطأ في حالة الإعداد: ' + e.message });
+    }
+});
+
+app.post('/api/setup/complete', async (req, res) => {
+    try {
+        if (!(await setupRequired())) {
+            return res.status(409).json({ success: false, message: 'الإعداد الأول مكتمل أصلًا؛ عدّل من الإعدادات بحساب المدير' });
+        }
+        const b = req.body || {};
+        const est = b.establishment || {};
+        const name = String(est.workshop_name || '').trim();
+        const vat = String(est.vat_number || '').trim();
+        const cr = String(est.commercial_register || '').trim();
+        const address = String(est.national_address || '').trim();
+        if (!name) return res.status(400).json({ success: false, message: 'اسم المنشأة مطلوب' });
+        if (!/^\d{15}$/.test(vat)) return res.status(400).json({ success: false, message: 'الرقم الضريبي يجب أن يكون 15 رقمًا بالضبط' });
+        if (!cr) return res.status(400).json({ success: false, message: 'رقم السجل التجاري مطلوب' });
+        if (!address) return res.status(400).json({ success: false, message: 'العنوان الوطني مطلوب' });
+        const password = String((b.admin && b.admin.password) || '');
+        if (password.length < 10 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+            return res.status(400).json({ success: false, message: 'كلمة مرور المدير 10 أحرف على الأقل وتشمل حرفًا ورقمًا' });
+        }
+        const liftsCount = Math.max(1, Math.min(30, parseInt(b.lifts, 10) || 0));
+        if (!parseInt(b.lifts, 10)) return res.status(400).json({ success: false, message: 'عدد الرافعات مطلوب' });
+        const opening = b.opening || {};
+        const openingCash = Number(opening.cash || 0);
+        const openingBank = Number(opening.bank || 0);
+        if (!Number.isFinite(openingCash) || !Number.isFinite(openingBank) || openingCash < 0 || openingBank < 0) {
+            return res.status(400).json({ success: false, message: 'الأرصدة الافتتاحية أرقام غير سالبة' });
+        }
+        const services = Array.isArray(b.services) ? b.services : null;
+
+        await dbRun('BEGIN TRANSACTION');
+        try {
+            await setSettingValue('workshop_name', name);
+            await setSettingValue('app_name', name);
+            await setSettingValue('vat_number', vat);
+            await setSettingValue('commercial_register', cr);
+            await setSettingValue('national_address', address);
+            if (est.phone) await setSettingValue('workshop_phone', String(est.phone).trim());
+            if (est.email) await setSettingValue('workshop_email', String(est.email).trim());
+            // حساب المدير بكلمة يختارها المالك: الافتراضية تموت هنا
+            const hashed = bcrypt.hashSync(password, 10);
+            const adminRow = await dbGet(`SELECT id FROM users WHERE username = 'admin'`);
+            if (adminRow) {
+                await dbRun(`UPDATE users SET password = ?, role = 'admin', must_change_password = 0 WHERE id = ?`,
+                    [hashed, adminRow.id]);
+            } else {
+                await dbRun(`INSERT INTO users (username, password, role, must_change_password) VALUES ('admin', ?, 'admin', 0)`,
+                    [hashed]);
+            }
+            await dbRun(`DELETE FROM workshop_lifts`);
+            for (let i = 1; i <= liftsCount; i++) {
+                await dbRun(`INSERT INTO workshop_lifts (id, name, status) VALUES (?, ?, 'idle')`,
+                    ['L' + i, 'رافعة ' + i]);
+            }
+            if (services) {
+                await dbRun(`DELETE FROM services`);
+                for (const s of services.slice(0, 200)) {
+                    if (!s || !String(s.service_name || '').trim()) continue;
+                    await dbRun(`INSERT INTO services (category, service_name, price) VALUES (?, ?, ?)`,
+                        [String(s.category || 'عام').trim(), String(s.service_name).trim(),
+                         Math.max(0, Number(s.price) || 0)]);
+                }
+            }
+            await setSettingValue('setup_completed', '1');
+            await setSettingValue('setup_completed_at', new Date().toISOString());
+            await dbRun('COMMIT');
+        } catch (txErr) {
+            try { await dbRun('ROLLBACK'); } catch (e) { }
+            throw txErr;
+        }
+        // الأرصدة الافتتاحية بقيود الصندوق الموثقة نفسها (المرحلة 2)
+        await ensureCashBoxInitialized();
+        for (const [account, amount] of [['cash', openingCash], ['bank', openingBank]]) {
+            if (!amount) continue;
+            const id = await insertCashEntry({
+                entry_type: 'opening', payment_method: account === 'cash' ? 'cash' : 'bank',
+                signed_amount: amount, account, category: 'رصيد افتتاحي',
+                description: `رصيد افتتاحي ${account} من معالج أول تشغيل`,
+                created_by: 'setup-wizard', entry_date: cashToday(), reason: 'إدخال أولي'
+            });
+            await cashAudit('opening', id, account, amount, 'إدخال أولي من معالج أول تشغيل', null, 'setup-wizard');
+        }
+        res.json({ success: true, message: 'اكتمل الإعداد الأول؛ سجّل الدخول بحساب المدير وكلمتك الجديدة' });
+    } catch (e) {
+        console.error('Setup Complete Error:', e);
+        res.status(500).json({ success: false, message: 'خطأ في إكمال الإعداد: ' + e.message });
+    }
+});
+
+app.get('/api/license', async (req, res) => {
+    try { res.json({ success: true, ...(await licenseStatus()) }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/license', async (req, res) => {
+    try {
+        const key = String((req.body && req.body.key) || '').trim();
+        const v = verifyLicenseKey(key);
+        if (!v.ok) return res.status(400).json({ success: false, message: v.message });
+        const org = String(await getSettingValue('workshop_name') || '').trim();
+        if (org && org !== 'نظام إدارة الورشة' && String(v.payload.org).trim() !== org) {
+            return res.status(400).json({
+                success: false,
+                message: `مفتاح الترخيص لمنشأة أخرى (${v.payload.org}) لا تطابق منشأة هذا التثبيت (${org})`
+            });
+        }
+        await setSettingValue('license_key', key);
+        res.json({ success: true, ...(await licenseStatus()) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+// --- نسخ احتياطي مؤرشف: قاعدة + ملفات الرفع + بصمة سلامة ---
+const backupsDir = path.join(__dirname, 'backups');
+function collectUploadFiles(dir, base, out, budget) {
+    if (!fs.existsSync(dir) || budget.bytes <= 0) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        const rel = base ? base + '/' + entry.name : entry.name;
+        if (entry.isDirectory()) collectUploadFiles(full, rel, out, budget);
+        else if (entry.isFile()) {
+            const size = fs.statSync(full).size;
+            if (size > budget.bytes) continue;
+            budget.bytes -= size;
+            out.push({ path: rel, content_base64: fs.readFileSync(full).toString('base64') });
+        }
+    }
+}
+async function buildBackupArchive() {
+    const backup = await exportDatabaseJson();
+    const files = [];
+    collectUploadFiles(uploadsDir, '', files, { bytes: 50 * 1024 * 1024 });
+    const counts = {};
+    for (const [t, rows] of Object.entries(backup.tables || {})) counts[t] = Array.isArray(rows) ? rows.length : 0;
+    return {
+        manifest: {
+            format: 'workshop-backup-archive', version: APP_VERSION,
+            created_at: new Date().toISOString(),
+            sha256: authCrypto.createHash('sha256').update(JSON.stringify(backup)).digest('hex'),
+            table_counts: counts, files_count: files.length
+        },
+        backup, files
+    };
+}
+async function writeBackupArchiveFile(prefix) {
+    if (!fs.existsSync(backupsDir)) fs.mkdirSync(backupsDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const name = `${prefix}-${stamp}.json`;
+    const archive = await buildBackupArchive();
+    fs.writeFileSync(path.join(backupsDir, name), JSON.stringify(archive));
+    return name;
+}
+app.get('/api/backup/archive', async (req, res) => {
+    try {
+        const archive = await buildBackupArchive();
+        const date = new Date().toISOString().split('T')[0];
+        res.setHeader('Content-disposition', `attachment; filename=workshop_backup_${date}.json`);
+        res.setHeader('Content-type', 'application/json; charset=utf-8');
+        res.send(JSON.stringify(archive));
+    } catch (e) {
+        res.status(500).json({ success: false, message: 'خطأ في النسخ الاحتياطي: ' + e.message });
+    }
+});
+app.get('/api/backup/list', async (req, res) => {
+    try {
+        const files = fs.existsSync(backupsDir)
+            ? fs.readdirSync(backupsDir).filter(f => f.endsWith('.json')).sort().reverse()
+                .map(name => ({ name, size: fs.statSync(path.join(backupsDir, name)).size }))
+            : [];
+        res.json({ success: true, files });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/backup/run-now', async (req, res) => {
+    try {
+        const name = await writeBackupArchiveFile('backup');
+        res.json({ success: true, file: name, message: 'تم إنشاء نسخة احتياطية مؤرشفة على الخادم' });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/backup/schedule', async (req, res) => {
+    res.json({
+        success: true,
+        enabled: (await getSettingValue('backup_schedule_enabled')) === '1',
+        hour: parseInt(await getSettingValue('backup_schedule_hour'), 10) || 2,
+        retention: parseInt(await getSettingValue('backup_retention'), 10) || 14,
+        last_run_date: await getSettingValue('backup_last_run_date')
+    });
+});
+app.put('/api/backup/schedule', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const hour = Math.max(0, Math.min(23, parseInt(b.hour, 10) || 0));
+        const retention = Math.max(1, Math.min(90, parseInt(b.retention, 10) || 14));
+        await setSettingValue('backup_schedule_enabled', b.enabled ? '1' : '0');
+        await setSettingValue('backup_schedule_hour', String(hour));
+        await setSettingValue('backup_retention', String(retention));
+        res.json({ success: true, enabled: !!b.enabled, hour, retention });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// جدولة داخلية: فحص كل نصف ساعة، نسخة يومية في الساعة المضبوطة،
+// وتنظيف ما زاد عن الاحتفاظ. بلا أي خدمة خارجية.
+async function runScheduledBackupIfDue() {
+    try {
+        if ((await getSettingValue('backup_schedule_enabled')) !== '1') return;
+        const hour = parseInt(await getSettingValue('backup_schedule_hour'), 10) || 2;
+        const now = new Date();
+        const today = now.toISOString().slice(0, 10);
+        if (now.getHours() < hour) return;
+        if ((await getSettingValue('backup_last_run_date')) === today) return;
+        await writeBackupArchiveFile('backup');
+        await setSettingValue('backup_last_run_date', today);
+        const retention = parseInt(await getSettingValue('backup_retention'), 10) || 14;
+        const files = fs.readdirSync(backupsDir)
+            .filter(f => f.startsWith('backup-') && f.endsWith('.json')).sort().reverse();
+        for (const old of files.slice(retention)) {
+            try { fs.unlinkSync(path.join(backupsDir, old)); } catch (e) { }
+        }
+    } catch (e) { console.warn('Scheduled backup failed:', e.message); }
+}
+setInterval(runScheduledBackupIfDue, 30 * 60 * 1000);
+
+// --- تحديث آمن: فحص ومقارنة وخطوات فقط، لا تحديث صامت أبدًا ---
+function compareVersions(a, b) {
+    const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0) ? -1 : 1;
+    }
+    return 0;
+}
+app.post('/api/system/update-check', async (req, res) => {
+    const available = String((req.body && req.body.available_version) || '').trim();
+    if (!/^\d+\.\d+\.\d+$/.test(available)) {
+        return res.status(400).json({ success: false, message: 'رقم الإصدار المتاح بصيغة x.y.z مطلوب' });
+    }
+    const updateAvailable = compareVersions(APP_VERSION, available) < 0;
+    res.json({
+        success: true, current_version: APP_VERSION, available_version: available,
+        update_available: updateAvailable,
+        steps: updateAvailable ? [
+            'خذ نسخة احتياطية مؤرشفة كاملة من الإعدادات وتأكد من تنزيلها خارج الجهاز',
+            'أوقف التشغيل خارج وقت العمل، ثم استبدل ملفات الإصدار الجديد دون لمس قاعدة البيانات وملفات الرفع',
+            'شغّل السيستم وراقب سجل التهيئة: ترحيلات القاعدة تعمل تلقائيًا عند الإقلاع',
+            'اختبر الدخول وفاتورة تجريبية والصندوق قبل استئناف العمل',
+            'عند أي مشكلة: أعد ملفات الإصدار السابق واستعد النسخة الاحتياطية'
+        ] : []
+    });
 });
 
 // مسار مزامنة واسترجاع البيانات الأولية (الموظفين والعملاء والخدمات) من ملف SQLite
@@ -2435,12 +2825,13 @@ app.get('/api/settings', async (req, res) => {
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
         const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
         // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
-        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'invoice_stamp', 'quotation_stamp', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
         const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
             if (req.authUser && !isAdmin && !STAFF_SETTING_KEYS.includes(s.key)) return;
             if (s.key === 'mobile_api_key' && !isAdmin) return;
+            if (s.key === 'license_key') return; // حالة الترخيص من /api/license فقط
             settingsObj[s.key] = s.value;
         });
         res.json(settingsObj);
@@ -2451,6 +2842,12 @@ app.get('/api/settings', async (req, res) => {
 
 app.post('/api/settings', async (req, res) => {
     try {
+        // المرحلة 7: الرقم الضريبي للمنشأة 15 رقمًا بالضبط أينما حُفظ
+        const vatCandidate = req.body && (req.body.key === 'vat_number' ? req.body.value : req.body.vat_number);
+        if (vatCandidate !== undefined && vatCandidate !== null && String(vatCandidate).trim()
+            && !/^\d{15}$/.test(String(vatCandidate).trim())) {
+            return res.status(400).json({ success: false, message: 'الرقم الضريبي يجب أن يكون 15 رقمًا بالضبط' });
+        }
         if (req.body.key && req.body.value !== undefined) {
             await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [req.body.key, String(req.body.value)]);
         } else if (typeof req.body === 'object' && req.body !== null) {
@@ -2828,12 +3225,13 @@ const lockedResponse = res => res.status(409).json({ success: false, code: 'INVO
 async function insertInspectionItem(inspectionId, item) {
     await dbRun(`
         INSERT INTO inspection_items (inspection_id, category, service_description, quantity, price, total,
-            item_type, work_type, technician_id, line_discount, part_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            item_type, work_type, technician_id, line_discount, part_id, vat_category, vat_exemption_reason)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [inspectionId, item.category || 'عام', item.service_description, item.quantity || 1,
         item.price || 0, item.total || 0, cleanItemType(item.item_type), cleanWorkType(item.work_type),
         item.technician_id || null, parseFloat(item.line_discount) || 0,
-        cleanItemType(item.item_type) === 'parts' && item.part_id ? Number(item.part_id) : null]);
+        cleanItemType(item.item_type) === 'parts' && item.part_id ? Number(item.part_id) : null,
+        cleanVatCategory(item.vat_category), item.vat_exemption_reason || null]);
     await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
 }
 
@@ -3193,6 +3591,444 @@ app.delete('/api/inspections/photos/:photo_id', async (req, res) => {
 });
 
 // ==========================
+// المرحلة 7: تهيئة ZATCA دون ربط فعلي بمنصة فاتورة.
+// مستندات مقفلة برقم تسلسلي بلا فجوات وUUID وبصمة مرتبطة بالسابق
+// وXML UBL 2.1 وQR يولدان محليًا ويؤرشفان؛ الحالة دائمًا not_sent
+// ولا ادعاء cleared/reported. التفعيل الفعلي لاحقًا يتطلب CSR وOTP
+// وCSID/PCSID من فاتورة واختبار مطابقة، ثم يضاف الإرسال فقط.
+// ==========================
+const zatcaRound = n => Math.round((Number(n) || 0) * 100) / 100;
+const ZATCA_GENESIS_HASH = authCrypto.createHash('sha256').update('0').digest('base64');
+function isValidVatNumber(v) { return /^\d{15}$/.test(String(v || '').trim()); }
+function cleanVatCategory(v) {
+    const c = String(v || 'standard').toLowerCase();
+    return ['standard', 'zero', 'exempt'].includes(c) ? c : 'standard';
+}
+function vatRateFor(category) { return cleanVatCategory(category) === 'standard' ? 0.15 : 0; }
+function xmlEsc(v) {
+    return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+const money2 = n => zatcaRound(n).toFixed(2);
+
+async function getSettingsMap() {
+    const rows = await dbAll(`SELECT key, value FROM settings`);
+    const map = {};
+    for (const r of rows) map[r.key] = r.value;
+    return map;
+}
+function establishmentFromSettings(s) {
+    const est = {
+        name: String(s.workshop_name || '').trim(),
+        vat_number: String(s.vat_number || '').trim(),
+        commercial_register: String(s.commercial_register || '').trim(),
+        national_address: String(s.national_address || '').trim(),
+    };
+    est.missing = [];
+    if (!est.name) est.missing.push('اسم المنشأة');
+    if (!isValidVatNumber(est.vat_number)) est.missing.push('الرقم الضريبي (15 رقمًا)');
+    if (!est.commercial_register) est.missing.push('السجل التجاري/الهوية');
+    if (!est.national_address) est.missing.push('العنوان الوطني');
+    est.complete = est.missing.length === 0;
+    return est;
+}
+async function requireEstablishment(res) {
+    const est = establishmentFromSettings(await getSettingsMap());
+    if (!est.complete) {
+        res.status(400).json({
+            success: false,
+            message: 'بيانات المنشأة لتهيئة ZATCA غير مكتملة: ' + est.missing.join('، ')
+                + ' — أكملها من إعدادات ZATCA قبل إغلاق الفاتورة',
+        });
+        return null;
+    }
+    return est;
+}
+// حل بيانات المشتري: صريح في الطلب، أو عميل مرتبط، أو لقطة الكرت،
+// أو عميل بنفس الجوال. B2B يشترط رقمًا ضريبيًا صالحًا وعنوانًا.
+async function resolveBuyer(insp, body) {
+    let client = null;
+    if (body.client_id) client = await dbGet(`SELECT * FROM clients WHERE id = ?`, [body.client_id]);
+    if (!client && insp.customer_phone) {
+        client = await dbGet(`SELECT * FROM clients WHERE phone = ? ORDER BY id DESC`, [insp.customer_phone]);
+    }
+    const buyer = {
+        client_id: client ? client.id : (body.client_id || insp.client_id || null),
+        name: String(body.customer_name || insp.customer_name || (client && client.name) || 'عميل').trim(),
+        customer_type: String(body.customer_type || insp.customer_type
+            || (client && client.customer_type) || 'b2c').toLowerCase() === 'b2b' ? 'b2b' : 'b2c',
+        vat_number: String(body.customer_vat_number || insp.customer_vat_number
+            || (client && client.vat_number) || '').trim(),
+        national_address: String(body.customer_national_address || insp.customer_national_address
+            || (client && client.national_address) || '').trim(),
+    };
+    if (buyer.vat_number && !isValidVatNumber(buyer.vat_number)) {
+        return { error: 'الرقم الضريبي للعميل يجب أن يكون 15 رقمًا بالضبط' };
+    }
+    if (buyer.customer_type === 'b2b' && (!buyer.vat_number || !buyer.national_address)) {
+        return { error: 'فاتورة B2B تشترط الرقم الضريبي للعميل (15 رقمًا) وعنوانه الوطني' };
+    }
+    buyer.invoice_type = buyer.customer_type === 'b2b' ? 'standard' : 'simplified';
+    if (body.invoice_type === 'standard' && !buyer.vat_number) {
+        return { error: 'الفاتورة الضريبية القياسية تشترط رقمًا ضريبيًا للعميل' };
+    }
+    if (body.invoice_type === 'standard' || body.invoice_type === 'simplified') {
+        buyer.invoice_type = body.invoice_type;
+    }
+    return { buyer };
+}
+
+function zatcaQrPayload({ sellerName, sellerVat, issuedAt, total, vat, documentHash }) {
+    const tags = [
+        [1, sellerName], [2, sellerVat], [3, issuedAt],
+        [4, money2(total)], [5, money2(vat)], [6, documentHash],
+    ];
+    const parts = [];
+    for (const [tag, value] of tags) {
+        const buf = Buffer.from(String(value), 'utf8');
+        parts.push(Buffer.from([tag, buf.length]), buf);
+    }
+    return Buffer.concat(parts).toString('base64');
+}
+
+// XML UBL 2.1 محلي. البصمة تحسب على XML قبل إدراج مرجع QR
+// (كما تستثنى التوقيعات من بصمة المستند)، والتحقق يزيل مرجع QR.
+function buildZatcaXml(doc) {
+    const typeCode = doc.document_type === 'credit_note' ? '381'
+        : doc.document_type === 'debit_note' ? '383' : '388';
+    const subtype = doc.document_type === 'simplified_invoice' ? '0200000' : '0100000';
+    const [issueDate, issueTimeRaw] = String(doc.issued_at).split('T');
+    const issueTime = (issueTimeRaw || '00:00:00').replace(/\..*$/, '').replace(/Z$/, '');
+    const catCode = { standard: 'S', zero: 'Z', exempt: 'E' };
+    const subtotals = ['standard', 'zero', 'exempt']
+        .filter(c => doc.amounts[c] > 0 || c === 'standard')
+        .map(c => `    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="SAR">${money2(doc.amounts[c])}</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="SAR">${money2(c === 'standard' ? doc.vat_amount : 0)}</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>${catCode[c]}</cbc:ID>
+        <cbc:Percent>${c === 'standard' ? '15' : '0'}</cbc:Percent>${c === 'exempt' && doc.exemption_reason ? `
+        <cbc:TaxExemptionReason>${xmlEsc(doc.exemption_reason)}</cbc:TaxExemptionReason>` : ''}
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>`).join('\n');
+    const lines = doc.lines.map((l, i) => `  <cac:InvoiceLine>
+    <cbc:ID>${i + 1}</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="PCE">${Number(l.quantity) || 1}</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="SAR">${money2(l.net_amount)}</cbc:LineExtensionAmount>
+    <cac:TaxTotal>
+      <cbc:TaxAmount currencyID="SAR">${money2(l.vat_amount)}</cbc:TaxAmount>
+      <cbc:RoundingAmount currencyID="SAR">${money2(l.net_amount + l.vat_amount)}</cbc:RoundingAmount>
+    </cac:TaxTotal>
+    <cac:Item>
+      <cbc:Name>${xmlEsc(l.description)}</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>${catCode[cleanVatCategory(l.vat_category)]}</cbc:ID>
+        <cbc:Percent>${cleanVatCategory(l.vat_category) === 'standard' ? '15' : '0'}</cbc:Percent>
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="SAR">${money2(l.unit_price)}</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>`).join('\n');
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ProfileID>reporting:1.0</cbc:ProfileID>
+  <cbc:ID>${xmlEsc(doc.document_number)}</cbc:ID>
+  <cbc:UUID>${xmlEsc(doc.uuid)}</cbc:UUID>
+  <cbc:IssueDate>${issueDate}</cbc:IssueDate>
+  <cbc:IssueTime>${issueTime}</cbc:IssueTime>
+  <cbc:InvoiceTypeCode name="${subtype}">${typeCode}</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>SAR</cbc:DocumentCurrencyCode>
+  <cbc:TaxCurrencyCode>SAR</cbc:TaxCurrencyCode>${doc.original_number ? `
+  <cac:BillingReference>
+    <cac:InvoiceDocumentReference>
+      <cbc:ID>${xmlEsc(doc.original_number)}</cbc:ID>
+    </cac:InvoiceDocumentReference>
+  </cac:BillingReference>` : ''}
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>ICV</cbc:ID>
+    <cbc:UUID>${doc.sequence_number}</cbc:UUID>
+  </cac:AdditionalDocumentReference>
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>PIH</cbc:ID>
+    <cac:Attachment>
+      <cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">${xmlEsc(doc.previous_hash)}</cbc:EmbeddedDocumentBinaryObject>
+    </cac:Attachment>
+  </cac:AdditionalDocumentReference>${doc.reason ? `
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>10</cbc:PaymentMeansCode>
+    <cbc:InstructionNote>${xmlEsc(doc.reason)}</cbc:InstructionNote>
+  </cac:PaymentMeans>` : ''}
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cac:PartyIdentification>
+        <cbc:ID schemeID="CRN">${xmlEsc(doc.seller.commercial_register)}</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PostalAddress>
+        <cbc:StreetName>${xmlEsc(doc.seller.national_address)}</cbc:StreetName>
+        <cac:Country><cbc:IdentificationCode>SA</cbc:IdentificationCode></cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>${xmlEsc(doc.seller.vat_number)}</cbc:CompanyID>
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>${xmlEsc(doc.seller.name)}</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>${doc.buyer.national_address ? `
+      <cac:PostalAddress>
+        <cbc:StreetName>${xmlEsc(doc.buyer.national_address)}</cbc:StreetName>
+        <cac:Country><cbc:IdentificationCode>SA</cbc:IdentificationCode></cac:Country>
+      </cac:PostalAddress>` : ''}${doc.buyer.vat_number ? `
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>${xmlEsc(doc.buyer.vat_number)}</cbc:CompanyID>
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:PartyTaxScheme>` : ''}
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>${xmlEsc(doc.buyer.name)}</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="SAR">${money2(doc.vat_amount)}</cbc:TaxAmount>
+${subtotals}
+  </cac:TaxTotal>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="SAR">${money2(doc.vat_amount)}</cbc:TaxAmount>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="SAR">${money2(doc.subtotal)}</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="SAR">${money2(doc.subtotal)}</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="SAR">${money2(doc.total_amount)}</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="SAR">${money2(doc.total_amount)}</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+${lines}
+</Invoice>`;
+}
+function zatcaHashOf(previousHash, xmlCore) {
+    return authCrypto.createHash('sha256').update(previousHash + '|' + xmlCore).digest('base64');
+}
+function stripQrReference(xml) {
+    return String(xml).replace(/\n  <cac:AdditionalDocumentReference>\n    <cbc:ID>QR<\/cbc:ID>[\s\S]*?<\/cac:AdditionalDocumentReference>/, '');
+}
+
+// أرشفة مستند داخل Transaction الإصدار نفسها: تسلسل بلا فجوات
+// (MAX+1 داخل المعاملة) وبصمة مرتبطة بالسابق. لا اتصال خارجي.
+async function archiveZatcaDocument(input) {
+    const last = await dbGet(
+        `SELECT sequence_number, document_hash FROM zatca_documents ORDER BY sequence_number DESC LIMIT 1`);
+    const sequence = (last ? Number(last.sequence_number) : 0) + 1;
+    const previousHash = last ? last.document_hash : ZATCA_GENESIS_HASH;
+    const prefix = input.document_type === 'credit_note' ? 'CN'
+        : input.document_type === 'debit_note' ? 'DN' : 'INV';
+    const documentNumber = `${prefix}-${String(sequence).padStart(6, '0')}`;
+    const doc = { ...input, sequence_number: sequence, document_number: documentNumber, previous_hash: previousHash };
+    const xmlCore = buildZatcaXml(doc);
+    doc.document_hash = zatcaHashOf(previousHash, xmlCore);
+    doc.qr_payload = zatcaQrPayload({
+        sellerName: doc.seller.name, sellerVat: doc.seller.vat_number,
+        issuedAt: doc.issued_at, total: doc.total_amount, vat: doc.vat_amount,
+        documentHash: doc.document_hash,
+    });
+    doc.xml_content = xmlCore.replace('</Invoice>',
+        `  <cac:AdditionalDocumentReference>\n    <cbc:ID>QR</cbc:ID>\n    <cac:Attachment>\n      <cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">${doc.qr_payload}</cbc:EmbeddedDocumentBinaryObject>\n    </cac:Attachment>\n  </cac:AdditionalDocumentReference>\n</Invoice>`);
+    const ins = await dbRun(
+        `INSERT INTO zatca_documents
+         (sequence_number, document_type, document_number, inspection_id, credit_note_id,
+          uuid, previous_hash, document_hash, zatca_status, subtotal,
+          standard_amount, zero_amount, exempt_amount, vat_amount, total_amount,
+          xml_content, qr_payload, issued_at, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'not_sent', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [sequence, doc.document_type, documentNumber, doc.inspection_id || null,
+         doc.credit_note_id || null, doc.uuid, previousHash, doc.document_hash,
+         doc.subtotal, doc.amounts.standard, doc.amounts.zero, doc.amounts.exempt,
+         doc.vat_amount, doc.total_amount, doc.xml_content, doc.qr_payload,
+         doc.issued_at, doc.created_by || null]);
+    doc.id = ins.lastID || ins.insertId;
+    doc.zatca_status = 'not_sent';
+    return doc;
+}
+function zatcaDocSummary(doc) {
+    if (!doc) return null;
+    return {
+        id: doc.id, sequence_number: doc.sequence_number,
+        document_type: doc.document_type, document_number: doc.document_number,
+        uuid: doc.uuid, previous_hash: doc.previous_hash,
+        document_hash: doc.document_hash, zatca_status: 'not_sent',
+        qr_payload: doc.qr_payload,
+    };
+}
+
+// إعدادات ZATCA للمدير فقط: بيانات منشأة وخانات CSR/CSID/PCSID
+// وبيئة sandbox/production جاهزة دون توليد شهادات أو اتصال خارجي.
+// الأسرار لا تعاد كاملة أبدًا؛ يظهر أنها مضبوطة وآخر 4 أحرف فقط.
+const ZATCA_SETTING_KEYS = ['workshop_name', 'vat_number', 'commercial_register',
+    'national_address', 'zatca_environment', 'zatca_csr', 'zatca_csid', 'zatca_pcsid'];
+app.get('/api/zatca/settings', async (req, res) => {
+    try {
+        const s = await getSettingsMap();
+        const est = establishmentFromSettings(s);
+        const mask = v => v ? '****' + String(v).slice(-4) : '';
+        res.json({
+            workshop_name: est.name, vat_number: est.vat_number,
+            commercial_register: est.commercial_register,
+            national_address: est.national_address,
+            establishment_complete: est.complete, missing: est.missing,
+            zatca_environment: s.zatca_environment || 'sandbox',
+            zatca_csr_configured: !!s.zatca_csr, zatca_csr_masked: mask(s.zatca_csr),
+            zatca_csid_configured: !!s.zatca_csid, zatca_csid_masked: mask(s.zatca_csid),
+            zatca_pcsid_configured: !!s.zatca_pcsid, zatca_pcsid_masked: mask(s.zatca_pcsid),
+            zatca_status: 'not_sent',
+            note: 'تهيئة دون ربط فعلي: التفعيل يتطلب CSR وOTP وCSID/PCSID من منصة فاتورة واختبار مطابقة',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب إعدادات ZATCA: ' + error.message });
+    }
+});
+app.put('/api/zatca/settings', async (req, res) => {
+    try {
+        const body = req.body || {};
+        if (body.vat_number !== undefined && String(body.vat_number).trim()
+            && !isValidVatNumber(body.vat_number)) {
+            return res.status(400).json({ success: false, message: 'الرقم الضريبي للمنشأة يجب أن يكون 15 رقمًا بالضبط' });
+        }
+        if (body.zatca_environment !== undefined
+            && !['sandbox', 'production'].includes(String(body.zatca_environment))) {
+            return res.status(400).json({ success: false, message: 'بيئة ZATCA إما sandbox أو production' });
+        }
+        for (const key of ZATCA_SETTING_KEYS) {
+            if (body[key] !== undefined && body[key] !== null) {
+                await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
+                    [key, String(body[key]).trim()]);
+            }
+        }
+        const est = establishmentFromSettings(await getSettingsMap());
+        res.json({
+            success: true, message: 'حُفظت إعدادات تهيئة ZATCA (دون ربط فعلي)',
+            establishment_complete: est.complete, missing: est.missing,
+            zatca_status: 'not_sent',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في حفظ إعدادات ZATCA: ' + error.message });
+    }
+});
+
+app.get('/api/zatca/documents', async (req, res) => {
+    try {
+        const docs = await dbAll(
+            `SELECT id, sequence_number, document_type, document_number, inspection_id,
+                    credit_note_id, uuid, previous_hash, document_hash, zatca_status,
+                    subtotal, standard_amount, zero_amount, exempt_amount,
+                    vat_amount, total_amount, issued_at, created_by
+             FROM zatca_documents ORDER BY sequence_number`);
+        res.json({ documents: docs, zatca_status: 'not_sent' });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب مستندات ZATCA: ' + error.message });
+    }
+});
+app.get('/api/zatca/documents/:id/xml', async (req, res) => {
+    try {
+        const doc = await dbGet(`SELECT * FROM zatca_documents WHERE id = ?`, [req.params.id]);
+        if (!doc) return res.status(404).json({ message: 'المستند غير موجود' });
+        res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${doc.document_number}.xml"`);
+        res.send(doc.xml_content);
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في تنزيل XML: ' + error.message });
+    }
+});
+app.get('/api/zatca/documents/:id/qr', async (req, res) => {
+    try {
+        const doc = await dbGet(`SELECT * FROM zatca_documents WHERE id = ?`, [req.params.id]);
+        if (!doc) return res.status(404).json({ message: 'المستند غير موجود' });
+        res.json({
+            document_number: doc.document_number, qr_payload: doc.qr_payload,
+            document_hash: doc.document_hash, zatca_status: 'not_sent',
+            note: 'QR محلي بالوسوم 1-6؛ وسوم التوقيع تضاف بعد CSID عند الربط الفعلي',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب QR: ' + error.message });
+    }
+});
+// مستند فاتورة/إشعار من شاشة كرت العمل
+app.get('/api/inspections/:id/zatca-document', async (req, res) => {
+    try {
+        const doc = await dbGet(
+            `SELECT id, sequence_number, document_type, document_number, uuid,
+                    previous_hash, document_hash, zatca_status, qr_payload, issued_at
+             FROM zatca_documents WHERE inspection_id = ? AND credit_note_id IS NULL
+             ORDER BY sequence_number DESC LIMIT 1`, [req.params.id]);
+        if (!doc) return res.status(404).json({ message: 'لا مستند ZATCA مؤرشف لهذه الفاتورة بعد' });
+        res.json(doc);
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب مستند الفاتورة: ' + error.message });
+    }
+});
+// التحقق المحلي من سلسلة البصمات: كسر أو عبث بالأرشيف يُكشف برقم التسلسل
+app.get('/api/zatca/chain/verify', async (req, res) => {
+    try {
+        const docs = await dbAll(`SELECT * FROM zatca_documents ORDER BY sequence_number`);
+        let previousHash = ZATCA_GENESIS_HASH;
+        for (let i = 0; i < docs.length; i++) {
+            const doc = docs[i];
+            const expectedSeq = i + 1;
+            if (Number(doc.sequence_number) !== expectedSeq
+                || doc.previous_hash !== previousHash
+                || zatcaHashOf(doc.previous_hash, stripQrReference(doc.xml_content)) !== doc.document_hash) {
+                return res.json({
+                    ok: false, documents: docs.length,
+                    broken_at_sequence: Number(doc.sequence_number),
+                    message: `سلسلة البصمات مكسورة عند التسلسل ${doc.sequence_number}`,
+                });
+            }
+            previousHash = doc.document_hash;
+        }
+        res.json({ ok: true, documents: docs.length, zatca_status: 'not_sent' });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في التحقق من السلسلة: ' + error.message });
+    }
+});
+// تقرير VAT للفترة من المستندات المقفلة المؤرشفة فقط
+app.get('/api/reports/vat', async (req, res) => {
+    try {
+        const from = req.query.from || '1970-01-01';
+        const to = req.query.to || '2999-12-31';
+        const docs = await dbAll(`SELECT * FROM zatca_documents ORDER BY sequence_number`);
+        const inPeriod = docs.filter(d => {
+            const day = String(d.issued_at || d.created_at || '').slice(0, 10);
+            return day >= from && day <= to;
+        });
+        const sum = (list, key) => zatcaRound(list.reduce((s, d) => s + (Number(d[key]) || 0), 0));
+        const invoices = inPeriod.filter(d => d.document_type === 'standard_invoice'
+            || d.document_type === 'simplified_invoice');
+        const credits = inPeriod.filter(d => d.document_type === 'credit_note');
+        const debits = inPeriod.filter(d => d.document_type === 'debit_note');
+        const outputVat = zatcaRound(sum(invoices, 'vat_amount') + sum(debits, 'vat_amount'));
+        const creditVat = sum(credits, 'vat_amount');
+        res.json({
+            from, to,
+            standard_sales: zatcaRound(sum(invoices, 'standard_amount') + sum(debits, 'standard_amount')),
+            zero_rated_sales: zatcaRound(sum(invoices, 'zero_amount') + sum(debits, 'zero_amount')),
+            exempt_sales: zatcaRound(sum(invoices, 'exempt_amount') + sum(debits, 'exempt_amount')),
+            returns_standard: sum(credits, 'standard_amount'),
+            returns_zero: sum(credits, 'zero_amount'),
+            returns_exempt: sum(credits, 'exempt_amount'),
+            output_vat: outputVat, credit_vat: creditVat,
+            net_vat_due: zatcaRound(outputVat - creditVat),
+            documents: inPeriod.length, zatca_status: 'not_sent',
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في تقرير VAT: ' + error.message });
+    }
+});
+
+// ==========================
 // 🧾 مسارات الفواتير الضريبية وتحويل المستندات (Tax Invoices & ZATCA Integration)
 // ==========================
 
@@ -3200,6 +4036,7 @@ app.delete('/api/inspections/photos/:photo_id', async (req, res) => {
 // مبلغ مستلم إلزامي موزع على طرق دفع، قفل، وقيود صندوق — Transaction واحدة.
 // convert-to-invoice اسم قديم لنفس الإغلاق حتى لا يوجد مسار التفاف.
 async function closeInvoiceHandler(req, res) {
+    if (await licenseGate(res)) return;
     const { id } = req.params;
     const body = req.body || {};
     const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -3259,18 +4096,40 @@ async function closeInvoiceHandler(req, res) {
             }
         }
 
-        // المجاميع من البنود في الخادم، لا من الواجهة
+        // المرحلة 7: لا إغلاق قبل اكتمال بيانات المنشأة، والمشتري B2B
+        // برقم ضريبي وعنوان؛ الرقم التسلسلي يخصصه الخادم بلا فجوات
+        const establishment = await requireEstablishment(res);
+        if (!establishment) return;
+        const buyerResult = await resolveBuyer(insp, body);
+        if (buyerResult.error) return res.status(400).json({ success: false, message: buyerResult.error });
+        const buyer = buyerResult.buyer;
+
+        // المجاميع من البنود في الخادم، لا من الواجهة؛ VAT بحسب تصنيف
+        // كل بند (خاضعة 15% / صفرية / معفاة بسبب)
         let subtotal = 0;
         for (const item of items) {
             const gross = Number(item.total) || (Number(item.quantity) || 1) * (Number(item.price) || 0);
             item._net = round2(Math.max(0, gross - (parseFloat(item.line_discount) || 0)));
+            item._vat_category = cleanVatCategory(
+                (body.item_vat_categories && body.item_vat_categories[item.id]) || item.vat_category);
+            item._vat_exemption_reason = (body.item_vat_exemption_reasons
+                && body.item_vat_exemption_reasons[item.id]) || item.vat_exemption_reason || null;
+            if (item._vat_category === 'exempt' && !String(item._vat_exemption_reason || '').trim()) {
+                return res.status(400).json({ success: false, message: `بند «${item.service_description}» معفى: سبب الإعفاء إلزامي` });
+            }
             subtotal = round2(subtotal + item._net);
         }
         const generalDiscount = round2(Math.min(subtotal, Math.max(0, parseFloat(insp.discount_amount) || 0)));
         const taxable = round2(subtotal - generalDiscount);
-        const vat = round2(taxable * 0.15);
-        const finalAmount = round2(taxable + vat);
         const discountRatio = subtotal > 0 ? generalDiscount / subtotal : 0;
+        const vatAmounts = { standard: 0, zero: 0, exempt: 0 };
+        for (const item of items) {
+            item._net_after_discount = round2(item._net * (1 - discountRatio));
+            item._vat_amount = round2(item._net_after_discount * vatRateFor(item._vat_category));
+            vatAmounts[item._vat_category] = round2(vatAmounts[item._vat_category] + item._net_after_discount);
+        }
+        const vat = round2(items.reduce((sum, i) => sum + i._vat_amount, 0));
+        const finalAmount = round2(taxable + vat);
 
         const applied = Math.min(received, finalAmount);
         const change = round2(received - applied);
@@ -3286,10 +4145,12 @@ async function closeInvoiceHandler(req, res) {
         }
 
         await ensureCashBoxInitialized();
-        const invNum = body.invoice_number || insp.invoice_number || `INV-${String(id).padStart(5, '0')}`;
+        // الرقم اليدوي في الطلب يُتجاهل: التسلسل من الخادم فقط بلا فجوات
+        let invNum = null;
+        let zatcaDoc = null;
         const nowIso = new Date().toISOString();
-        const zatcaUuid = insp.zatca_uuid || ((typeof crypto !== 'undefined' && crypto.randomUUID)
-            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`);
+        const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
         const actor = cashActor(req);
         const groupId = 'invoice-' + id;
         const incomeByTech = {};
@@ -3314,6 +4175,21 @@ async function closeInvoiceHandler(req, res) {
 
         await dbRun('BEGIN TRANSACTION');
         try {
+            zatcaDoc = await archiveZatcaDocument({
+                document_type: buyer.invoice_type === 'standard' ? 'standard_invoice' : 'simplified_invoice',
+                inspection_id: Number(id), uuid: zatcaUuid, issued_at: nowIso,
+                seller: establishment, buyer,
+                lines: items.map(item => ({
+                    description: item.service_description, quantity: Number(item.quantity) || 1,
+                    unit_price: Number(item.price) || 0, net_amount: item._net_after_discount,
+                    vat_category: item._vat_category, vat_amount: item._vat_amount,
+                })),
+                amounts: vatAmounts, subtotal: taxable, vat_amount: vat,
+                total_amount: finalAmount,
+                exemption_reason: (items.find(i => i._vat_category === 'exempt') || {})._vat_exemption_reason || null,
+                created_by: actor,
+            });
+            invNum = zatcaDoc.document_number;
             for (const item of items) {
                 if (item._stock_to_issue > 0) {
                     const partRow = await dbGet(`SELECT * FROM parts WHERE id = ?`, [item.part_id]);
@@ -3328,8 +4204,8 @@ async function closeInvoiceHandler(req, res) {
                 }
                 const isLabor = cleanItemType(item.item_type) === 'labor';
                 const netIncome = isLabor ? round2(item._net * (1 - discountRatio)) : 0;
-                await dbRun(`UPDATE inspection_items SET item_type = ?, technician_id = ?, work_type = ?, technician_net_income = ? WHERE id = ?`,
-                    [cleanItemType(item.item_type), isLabor ? item._technician_id : null, isLabor ? item._work_type : cleanWorkType(item.work_type), netIncome, item.id]);
+                await dbRun(`UPDATE inspection_items SET item_type = ?, technician_id = ?, work_type = ?, technician_net_income = ?, vat_category = ?, vat_exemption_reason = ? WHERE id = ?`,
+                    [cleanItemType(item.item_type), isLabor ? item._technician_id : null, isLabor ? item._work_type : cleanWorkType(item.work_type), netIncome, item._vat_category, item._vat_exemption_reason, item.id]);
                 if (isLabor) {
                     const key = item._technician_id;
                     if (!incomeByTech[key]) incomeByTech[key] = { technician_id: Number(key), technician_name: item._tech.name, work_type: item._work_type, net_income: 0 };
@@ -3363,12 +4239,16 @@ async function closeInvoiceHandler(req, res) {
                 UPDATE inspections
                 SET status = 'invoiced', invoice_number = ?, invoiced_at = COALESCE(invoiced_at, ?),
                     payment_method = ?, zatca_uuid = ?, zatca_status = 'not_sent',
+                    zatca_hash = ?, client_id = ?, customer_type = ?,
+                    customer_vat_number = ?, customer_national_address = ?,
                     total_amount = ?, vat_amount = ?, final_amount = ?,
                     paid_amount = ?, remaining_amount = ?,
                     locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?
                 WHERE id = ?`,
                 [invNum, nowIso, METHODS.filter(m => appliedPayments[m] > 0).join('+') || 'credit',
-                 zatcaUuid, taxable, vat, finalAmount, applied, credit,
+                 zatcaUuid, zatcaDoc.document_hash, buyer.client_id, buyer.customer_type,
+                 buyer.vat_number || null, buyer.national_address || null,
+                 taxable, vat, finalAmount, applied, credit,
                  nowIso, actor, received, change, credit, id]);
             await cashAudit('invoice_close', Number(id), null, finalAmount,
                 credit > 0 ? String(body.credit_reason).trim() : null,
@@ -3388,6 +4268,7 @@ async function closeInvoiceHandler(req, res) {
             received_amount: received, paid_amount: applied,
             change_amount: change, credit_amount: credit, remaining_amount: credit,
             technician_income: Object.values(incomeByTech),
+            zatca: zatcaDocSummary(zatcaDoc),
         });
     } catch (error) {
         console.error("Close Invoice Error:", error);
@@ -3448,6 +4329,7 @@ app.get('/api/inspections/:id/credit-notes', async (req, res) => {
 });
 
 app.post('/api/inspections/:id/credit-notes', async (req, res) => {
+    if (await licenseGate(res)) return;
     const { id } = req.params;
     const body = req.body || {};
     const noteType = body.note_type === 'debit' ? 'debit' : 'credit';
@@ -3475,13 +4357,14 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
             if (seen.has(item.id)) return res.status(400).json({ success: false, message: 'بند مكرر في الإشعار' });
             seen.add(item.id);
             let amount;
-            if (reqLine.amount === undefined || reqLine.amount === null || reqLine.amount === '') {
+            const reqAmount = reqLine.amount !== undefined ? reqLine.amount : reqLine.amount_ex_vat;
+            if (reqAmount === undefined || reqAmount === null || reqAmount === '') {
                 if (noteType === 'debit') {
                     return res.status(400).json({ success: false, message: `مبلغ الزيادة إلزامي لبند «${item.service_description}» في الإشعار المدين` });
                 }
                 amount = item._remaining;
             } else {
-                amount = noteRound(reqLine.amount);
+                amount = noteRound(reqAmount);
             }
             if (!(amount > 0)) {
                 return res.status(400).json({ success: false, message: `مبلغ بند «${item.service_description}» يجب أن يكون أكبر من صفر` });
@@ -3526,10 +4409,11 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
                     return res.status(409).json({ success: false, message: `كمية مرتجع بند «${item.service_description}» (${restockQty}) تتجاوز المصروف غير المرتجع (${returnable})` });
                 }
             }
+            const lineVat = noteRound(amount * vatRateFor(item.vat_category));
             lines.push({
                 item, amount_ex_vat: amount,
-                vat_amount: noteRound(amount * 0.15),
-                total_amount: noteRound(amount * 1.15),
+                vat_amount: lineVat,
+                total_amount: noteRound(amount + lineVat),
                 technician_income_reversal: noteType === 'credit' ? incomeShare : -incomeShare,
                 restock_quantity: restockQty,
             });
@@ -3577,11 +4461,15 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
         }
 
         await ensureCashBoxInitialized();
+        const establishment = await requireEstablishment(res);
+        if (!establishment) return;
+        const buyerResult = await resolveBuyer(insp, {});
+        if (buyerResult.error) return res.status(400).json({ success: false, message: buyerResult.error });
         const actor = cashActor(req);
-        const countRow = await dbGet(
-            `SELECT COUNT(*) AS cnt FROM credit_notes WHERE note_type = ?`, [noteType]);
-        const noteNumber = (noteType === 'credit' ? 'CN-' : 'DN-')
-            + String((Number(countRow && countRow.cnt) || 0) + 1).padStart(5, '0');
+        // رقم الإشعار من تسلسل مستندات ZATCA الموحد بلا فجوات
+        let noteNumber = null;
+        let zatcaDoc = null;
+        const nowIso = new Date().toISOString();
         const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
             ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
         const sign = noteType === 'credit' ? -1 : 1;
@@ -3594,9 +4482,35 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
                  (note_number, note_type, inspection_id, original_invoice_number, reason,
                   subtotal, vat_amount, total_amount, zatca_uuid, zatca_status, created_by)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_sent', ?)`,
-                [noteNumber, noteType, id, insp.invoice_number || null, reason,
+                ['PENDING-' + zatcaUuid, noteType, id, insp.invoice_number || null, reason,
                  subtotal, vatAmount, totalAmount, zatcaUuid, actor]);
             noteId = ins.lastID || ins.insertId;
+            const noteVatAmounts = { standard: 0, zero: 0, exempt: 0 };
+            for (const l of lines) {
+                const c = cleanVatCategory(l.item.vat_category);
+                noteVatAmounts[c] = noteRound(noteVatAmounts[c] + l.amount_ex_vat);
+            }
+            zatcaDoc = await archiveZatcaDocument({
+                document_type: noteType === 'credit' ? 'credit_note' : 'debit_note',
+                inspection_id: Number(id), credit_note_id: noteId,
+                uuid: zatcaUuid, issued_at: nowIso,
+                seller: establishment, buyer: buyerResult.buyer,
+                lines: lines.map(l => ({
+                    description: l.item.service_description, quantity: 1,
+                    unit_price: l.amount_ex_vat, net_amount: l.amount_ex_vat,
+                    vat_category: cleanVatCategory(l.item.vat_category),
+                    vat_amount: l.vat_amount,
+                })),
+                amounts: noteVatAmounts, subtotal, vat_amount: vatAmount,
+                total_amount: totalAmount, original_number: insp.invoice_number || null,
+                reason, created_by: actor,
+            });
+            noteNumber = zatcaDoc.document_number;
+            await dbRun(
+                `UPDATE credit_notes SET note_number = ?, sequence_number = ?,
+                        document_hash = ?, previous_hash = ? WHERE id = ?`,
+                [noteNumber, zatcaDoc.sequence_number, zatcaDoc.document_hash,
+                 zatcaDoc.previous_hash, noteId]);
             for (const l of lines) {
                 await dbRun(
                     `INSERT INTO credit_note_items
@@ -3669,6 +4583,8 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
             success: true,
             message: noteType === 'credit' ? 'تم إصدار الإشعار الدائن' : 'تم إصدار الإشعار المدين',
             note, refund_split: split,
+            subtotal, vat_amount: vatAmount, total_amount: totalAmount,
+            zatca: zatcaDocSummary(zatcaDoc),
         });
     } catch (error) {
         console.error('Credit Note Error:', error);
@@ -4339,13 +5255,41 @@ const handleDbRestore = async (req, res) => {
             }
             if (fileContentSample.startsWith('{') && fileContentSample.endsWith('}')) {
                 jsonData = JSON.parse(fileContentSample);
-                isJson = Boolean(jsonData && jsonData.tables);
+                isJson = Boolean(jsonData && (jsonData.tables || (jsonData.manifest && jsonData.backup)));
             }
         } catch (e) { }
 
         if (isJson) {
-            console.log('🔄 جاري استعادة البيانات من ملف JSON...');
-            const { totalRestored, tableStats } = await restoreDatabaseFromJson(jsonData);
+            // المرحلة 8: أرشيف مؤرشف ببصمة: تحقق من السلامة قبل أي
+            // استبدال، ونسخة قبل الاستعادة دائمًا حتى يمكن الرجوع.
+            let restorePayload = jsonData;
+            let archiveFiles = [];
+            if (jsonData.manifest && jsonData.backup) {
+                const sum = authCrypto.createHash('sha256')
+                    .update(JSON.stringify(jsonData.backup)).digest('hex');
+                if (jsonData.manifest.format !== 'workshop-backup-archive' || sum !== jsonData.manifest.sha256) {
+                    if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
+                    return res.status(400).json({ success: false, message: 'بصمة سلامة النسخة الاحتياطية لا تطابق محتواها؛ رُفضت الاستعادة ولم تتغير البيانات' });
+                }
+                restorePayload = jsonData.backup;
+                archiveFiles = Array.isArray(jsonData.files) ? jsonData.files : [];
+            }
+            if (!restorePayload.tables || typeof restorePayload.tables !== 'object'
+                || !Array.isArray(restorePayload.tables.settings) || !Array.isArray(restorePayload.tables.users)) {
+                if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
+                return res.status(400).json({ success: false, message: 'ملف النسخة الاحتياطية ناقص الجداول الأساسية؛ رُفضت الاستعادة' });
+            }
+            const preRestoreSnapshot = await writeBackupArchiveFile('pre-restore');
+            console.log('جاري استعادة البيانات من ملف JSON...');
+            const { totalRestored, tableStats } = await restoreDatabaseFromJson(restorePayload);
+            for (const f of archiveFiles) {
+                const rel = String(f.path || '').replace(/\\/g, '/');
+                if (!rel || rel.includes('..') || path.isAbsolute(rel)) continue;
+                const dest = path.join(uploadsDir, rel);
+                if (!dest.startsWith(uploadsDir)) continue;
+                fs.mkdirSync(path.dirname(dest), { recursive: true });
+                fs.writeFileSync(dest, Buffer.from(String(f.content_base64 || ''), 'base64'));
+            }
             if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
 
             const tableCount = Object.keys(tableStats || {}).length;
@@ -4357,7 +5301,8 @@ const handleDbRestore = async (req, res) => {
                     ? `تمت استعادة قاعدة البيانات بنجاح! تم استيراد وتحديث ${totalRestored} سجل في ${tableCount} جدولاً 🚀`
                     : "تم فحص الملف ولكن لم يتم العثور على سجلات جديدة لتحديثها.",
                 stats: tableStats,
-                total: totalRestored
+                total: totalRestored,
+                pre_restore_snapshot: preRestoreSnapshot
             });
         }
 
@@ -4373,7 +5318,8 @@ const handleDbRestore = async (req, res) => {
             return res.status(400).json({ message: "الملف المرفوع ليس ملف قاعدة بيانات صالح (.json أو .sqlite أو .db)!" });
         }
 
-        console.log('🔄 جاري استعادة وتحديث البيانات من ملف SQLite...');
+        const preRestoreSnapshot = await writeBackupArchiveFile('pre-restore');
+        console.log('جاري استعادة وتحديث البيانات من ملف SQLite...');
         const { totalRestored, tableStats } = await restoreFromSqliteDatabase(uploadedPath);
         if (fs.existsSync(uploadedPath)) fs.unlinkSync(uploadedPath);
 
@@ -4386,7 +5332,8 @@ const handleDbRestore = async (req, res) => {
                 ? `تمت استعادة كافة البيانات بنجاح! تم استيراد وتحديث ${totalRestored} سجل في ${tableCount} جدولاً 🚀`
                 : "تم فحص ملف SQLite ولكن لم يتم العثور على سجلات مطابقة لترحيلها.",
             stats: tableStats,
-            total: totalRestored
+            total: totalRestored,
+            pre_restore_snapshot: preRestoreSnapshot
         });
     } catch (error) {
         console.error("Restore DB Error:", error);
@@ -4556,6 +5503,16 @@ app.get('/api/clients', async (req, res) => {
 app.post('/api/clients', async (req, res) => {
     try {
         const { id, name, phone, intl_phone, notes } = req.body;
+        // المرحلة 7: بيانات عميل B2B مع تحقق الرقم الضريبي
+        const customerType = String(req.body.customer_type || 'b2c').toLowerCase() === 'b2b' ? 'b2b' : 'b2c';
+        const clientVat = String(req.body.vat_number || '').trim();
+        const clientAddress = String(req.body.national_address || '').trim();
+        if (clientVat && !/^\d{15}$/.test(clientVat)) {
+            return res.status(400).json({ message: 'الرقم الضريبي للعميل يجب أن يكون 15 رقمًا بالضبط' });
+        }
+        if (customerType === 'b2b' && (!clientVat || !clientAddress)) {
+            return res.status(400).json({ message: 'عميل B2B يشترط الرقم الضريبي (15 رقمًا) والعنوان الوطني' });
+        }
         if (!name && !phone) {
             return res.status(400).json({ message: "يجب إدخال اسم العميل أو رقم الجوال." });
         }
@@ -4564,16 +5521,20 @@ app.post('/api/clients', async (req, res) => {
 
         if (id) {
             await dbRun(`
-                UPDATE clients 
-                SET name = ?, phone = ?, intl_phone = ?, notes = ?, updated_at = CURRENT_TIMESTAMP 
+                UPDATE clients
+                SET name = ?, phone = ?, intl_phone = ?, notes = ?,
+                    customer_type = ?, vat_number = ?, national_address = ?,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '', id]);
+            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '',
+                customerType, clientVat || null, clientAddress || null, id]);
             res.json({ success: true, message: "تم تحديث بيانات العميل بنجاح." });
         } else {
             const result = await dbRun(`
-                INSERT INTO clients (name, phone, intl_phone, notes)
-                VALUES (?, ?, ?, ?)
-            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '']);
+                INSERT INTO clients (name, phone, intl_phone, notes, customer_type, vat_number, national_address)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            `, [name ? name.trim() : 'عميل غير مسجل', cleanPhone || '', autoIntl || '', notes || '',
+                customerType, clientVat || null, clientAddress || null]);
             res.status(201).json({ success: true, message: "تمت إضافة العميل بنجاح.", id: result.lastID });
         }
     } catch (error) {
@@ -5658,6 +6619,7 @@ app.post('/api/stock-movements/:id/reject', async (req, res) => {
 // بيع قطع POS: فاتورة مبسطة مقفلة بلا كرت عمل، بنودها parts فقط،
 // تنقص المخزون وتدخل الصندوق Transaction واحدة ولا دخل فني فيها.
 app.post('/api/pos/sales', async (req, res) => {
+    if (await licenseGate(res)) return;
     const b = req.body || {};
     try {
         if (!Array.isArray(b.items) || !b.items.length) {
@@ -5717,11 +6679,16 @@ app.post('/api/pos/sales', async (req, res) => {
         if (!inspector) return res.status(400).json({ success: false, message: 'لا يوجد موظفون في النظام' });
 
         await ensureCashBoxInitialized();
+        const establishment = await requireEstablishment(res);
+        if (!establishment) return;
+        const buyerResult = await resolveBuyer(
+            { customer_name: b.customer_name || 'عميل POS', customer_phone: b.customer_phone || '' }, b);
+        if (buyerResult.error) return res.status(400).json({ success: false, message: buyerResult.error });
         const actor = cashActor(req);
         const nowIso = new Date().toISOString();
         const zatcaUuid = (typeof crypto !== 'undefined' && crypto.randomUUID)
             ? crypto.randomUUID() : `urn:uuid:${Date.now()}-${Math.floor(Math.random() * 100000)}`;
-        let saleId = null, invNum = null;
+        let saleId = null, invNum = null, zatcaDoc = null;
         const margin = stockRound(lines.reduce(
             (s, l) => s + l.qty * (l.unitPrice - (Number(l.part.purchase_price) || 0)), 0));
 
@@ -5739,8 +6706,27 @@ app.post('/api/pos/sales', async (req, res) => {
                  received, change, credit,
                  METHODS.filter(m => (m === 'credit' ? credit : parseFloat(payments[m]) || 0) > 0).join('+') || 'credit']);
             saleId = ins.lastID || ins.insertId;
-            invNum = `POS-${String(saleId).padStart(5, '0')}`;
-            await dbRun(`UPDATE inspections SET invoice_number = ? WHERE id = ?`, [invNum, saleId]);
+            zatcaDoc = await archiveZatcaDocument({
+                document_type: buyerResult.buyer.invoice_type === 'standard'
+                    ? 'standard_invoice' : 'simplified_invoice',
+                inspection_id: saleId, uuid: zatcaUuid, issued_at: nowIso,
+                seller: establishment, buyer: buyerResult.buyer,
+                lines: lines.map(l => ({
+                    description: l.part.name, quantity: l.qty, unit_price: l.unitPrice,
+                    net_amount: l.total, vat_category: 'standard',
+                    vat_amount: stockRound(l.total * 0.15),
+                })),
+                amounts: { standard: subtotal, zero: 0, exempt: 0 },
+                subtotal, vat_amount: vat, total_amount: finalAmount,
+                created_by: actor,
+            });
+            invNum = zatcaDoc.document_number;
+            await dbRun(`UPDATE inspections SET invoice_number = ?, zatca_hash = ?,
+                    client_id = ?, customer_type = ?, customer_vat_number = ?,
+                    customer_national_address = ? WHERE id = ?`,
+                [invNum, zatcaDoc.document_hash, buyerResult.buyer.client_id,
+                 buyerResult.buyer.customer_type, buyerResult.buyer.vat_number || null,
+                 buyerResult.buyer.national_address || null, saleId]);
             for (const l of lines) {
                 const itemIns = await dbRun(
                     `INSERT INTO inspection_items
@@ -5792,7 +6778,7 @@ app.post('/api/pos/sales', async (req, res) => {
             id: saleId, invoice_number: invNum, invoice_kind: 'pos', status: 'invoiced',
             subtotal, vat_amount: vat, final_amount: finalAmount,
             received_amount: received, change_amount: change, credit_amount: credit,
-            parts_margin: margin,
+            parts_margin: margin, zatca: zatcaDocSummary(zatcaDoc),
             items: lines.map(l => ({ part_id: l.part.id, sku: l.part.sku, name: l.part.name,
                 quantity: l.qty, unit_price: l.unitPrice, total: l.total })),
         });
@@ -6829,7 +7815,7 @@ apiRouter.get(['/ping', '/info'], async (req, res) => {
             status: 'online',
             message: 'Workshop Manager Android REST API is operational',
             timestamp: new Date().toISOString(),
-            app_name: appNameRow ? appNameRow.value : 'Atenza App',
+            app_name: appNameRow ? appNameRow.value : 'نظام إدارة الورشة',
             workshop_name: workshopNameRow ? workshopNameRow.value : 'Workshop',
             version: '2.0.0',
             database_engine: isMySQL ? 'MySQL' : 'SQLite',
@@ -6936,9 +7922,9 @@ async function buildDynamicAiGuideMarkdown() {
     const apiKeyRow = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_key'`).catch(() => null);
     const apiEnabledRow = await dbGet(`SELECT value FROM settings WHERE key = 'mobile_api_enabled'`).catch(() => null);
 
-    const appName = appNameRow?.value || 'Atenza Workshop Manager';
+    const appName = appNameRow?.value || 'نظام إدارة الورشة';
     const workshopName = workshopNameRow?.value || 'مركز صيانة وفحص المركبات';
-    const activeApiKey = apiKeyRow?.value || 'atenza_mobile_secret_key';
+    const activeApiKey = apiKeyRow?.value || '';
     const isApiEnabled = apiEnabledRow ? apiEnabledRow.value !== 'false' : true;
 
     const tableSchemas = [];
