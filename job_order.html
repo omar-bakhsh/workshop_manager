@@ -515,6 +515,7 @@
             <label>كاش<input id="payCash" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>شبكة<input id="payCard" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>تحويل بنكي<input id="payTransfer" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>منه عربون مدفوع<input id="closeDeposit" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>تابي<input id="payTabby" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         </div>
         <label style="display:block; margin-top:10px;">سبب الآجل (إلزامي عند وجود متبقٍ)
@@ -786,6 +787,7 @@
                 <div><span>رقم أمر العمل Job Ref:</span> <b id="invJobRef">#00001</b></div>
                 <div><span>تاريخ ووقت الإصدار Date:</span> <b id="invIssueDate" style="direction:ltr; display:inline-block;"></b></div>
                 <div><span>طريقة الدفع Payment:</span> <b id="invPaymentMethod">نقدي / كاش</b></div>
+                <div><span>نسخة رقم Copy No:</span> <b id="invCopyNo">1</b></div>
             </div>
 
             <!-- Customer & Vehicle Info Table -->
@@ -796,6 +798,12 @@
                         <td class="val" id="invCustName">---</td>
                         <td class="lbl">رقم الجوال Mobile No</td>
                         <td class="val" id="invCustPhone" style="direction:ltr;">---</td>
+                    </tr>
+                    <tr id="invBuyerRow" style="display:none;">
+                        <td class="lbl">الرقم الضريبي للعميل</td>
+                        <td class="val" id="invBuyerVat">---</td>
+                        <td class="lbl">السجل التجاري / العنوان</td>
+                        <td class="val" id="invBuyerCrAddress">---</td>
                     </tr>
                     <tr>
                         <td class="lbl">نوع وطراز السيارة Car Model</td>
@@ -835,11 +843,11 @@
             <!-- إجماليات كل قسم -->
             <table class="inv-totals-table" id="invGroupTotals" style="margin-bottom:8px;">
                 <thead><tr>
-                    <th>إجمالي قطع الغيار</th><th>إجمالي المحاليل</th><th>إجمالي المخارط والخارجي</th>
+                    <th>إجمالي قطع الغيار الخارجية</th><th>إجمالي قطع غيار الوكالة</th><th>إجمالي المحاليل</th><th>إجمالي المخارط والخارجي</th>
                     <th>إجمالي مبلغ الميكانيكا</th><th>إجمالي مبلغ الكهرباء</th><th>إجمالي مبلغ الكشف</th>
                 </tr></thead>
                 <tbody><tr>
-                    <td id="invPartsTotalVal">0.00</td><td id="invFluidsTotalVal">0.00</td><td id="invExternalTotalVal">0.00</td>
+                    <td id="invPartsTotalVal">0.00</td><td id="invAgencyPartsTotalVal">0.00</td><td id="invFluidsTotalVal">0.00</td><td id="invExternalTotalVal">0.00</td>
                     <td id="invMechTotalVal">0.00</td><td id="invElecTotalVal">0.00</td><td id="invInspectTotalVal">0.00</td>
                 </tr></tbody>
             </table>
@@ -864,6 +872,14 @@
                         <td id="invVatVal">0.00</td>
                         <td id="invPaidVal">0.00</td>
                         <td id="invRemainingVal">0.00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">إجمالي الخدمات Total Services</td><td id="invServicesTotalVal">0.00</td>
+                        <td colspan="1">إجمالي القطع المصروفة من المستودع</td><td id="invWarehousePartsVal">0.00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">عربون مدفوع Deposit</td><td id="invDepositVal">0.00</td>
+                        <td colspan="2" id="invAmountWords" style="font-weight:800;"></td>
                     </tr>
                     <tr>
                         <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight:900; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
@@ -914,10 +930,10 @@
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
                     <div style="margin-top:10px;">
-                        <span style="font-weight:800;">توقيع واستلام العميل:</span>
+                        <span style="font-weight:800;">المستلم: <span id="invReceiverName"></span></span>
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
-                    <div style="font-size:10.5px; color:#64748b; margin-top:6px;">المستخدم: <b id="invUserName">ADMIN</b></div>
+                    <div style="font-size:10.5px; color:#64748b; margin-top:6px;">مدير المركز: ................................... &nbsp; المستخدم: <b id="invUserName">ADMIN</b></div>
                 </div>
             </div>
 
@@ -1305,7 +1321,7 @@
                 tbody.innerHTML = '';
                 let rawSubtotal = 0;
                 let count = 0;
-                const groupTotals = { parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0 };
+                const groupTotals = { parts: 0, agency_parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0, services: 0, warehouse_parts: 0 };
                 const catTotals = {};
 
                 // A) From currentInspection.items
@@ -1326,10 +1342,12 @@
 
                             rawSubtotal += total;
                             const netLine = total - (parseFloat(item.line_discount) || 0);
-                            if (item.item_type === 'labor') groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine;
+                            if (item.item_type === 'labor') { groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine; groupTotals.services += netLine; }
                             else if (item.item_type === 'external') groupTotals.external += netLine;
+                            else if (/وكالة/.test(String(cat) + service)) groupTotals.agency_parts += netLine;
                             else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(service)) groupTotals.fluids += netLine;
                             else groupTotals.parts += netLine;
+                            if (item.inventory_item_id) groupTotals.warehouse_parts += netLine;
                             catTotals[cat] = (catTotals[cat] || 0) + total;
 
                             const rowTr = document.createElement('tr');
@@ -1373,10 +1391,12 @@
                             count++;
                             rawSubtotal += total;
                             const netLine = total - (parseFloat(item.line_discount) || 0);
-                            if (item.item_type === 'labor') groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine;
+                            if (item.item_type === 'labor') { groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine; groupTotals.services += netLine; }
                             else if (item.item_type === 'external') groupTotals.external += netLine;
+                            else if (/وكالة/.test(String(cat) + service)) groupTotals.agency_parts += netLine;
                             else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(service)) groupTotals.fluids += netLine;
                             else groupTotals.parts += netLine;
+                            if (item.inventory_item_id) groupTotals.warehouse_parts += netLine;
                             catTotals[cat] = (catTotals[cat] || 0) + total;
 
                             const rowTr = document.createElement('tr');
@@ -1549,6 +1569,39 @@
         }
 
 
+
+        function amountInWordsAr(amount) {
+            const ones = ['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+            const tens = ['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+            const hundreds = ['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+            function under1000(n) {
+                const parts = [];
+                if (Math.floor(n / 100)) parts.push(hundreds[Math.floor(n / 100)]);
+                const rest = n % 100;
+                if (rest) {
+                    if (rest < 20) parts.push(ones[rest]);
+                    else {
+                        const o = rest % 10, t = Math.floor(rest / 10);
+                        parts.push(o ? ones[o] + ' و' + tens[t] : tens[t]);
+                    }
+                }
+                return parts.join(' و');
+            }
+            const total = Math.round((Number(amount) || 0) * 100) / 100;
+            const riyals = Math.floor(total);
+            const halalas = Math.round((total - riyals) * 100);
+            if (!riyals && !halalas) return 'صفر ريال سعودي فقط لا غير';
+            const parts = [];
+            const millions = Math.floor(riyals / 1000000);
+            const thousands = Math.floor((riyals % 1000000) / 1000);
+            const rest = riyals % 1000;
+            if (millions) parts.push(millions === 1 ? 'مليون' : millions === 2 ? 'مليونان' : under1000(millions) + ' مليون');
+            if (thousands) parts.push(thousands === 1 ? 'ألف' : thousands === 2 ? 'ألفان' : under1000(thousands) + ' ألف');
+            if (rest) parts.push(under1000(rest));
+            let text = parts.join(' و') + ' ريال سعودي';
+            if (halalas) text += ' و' + under1000(halalas) + ' هللة';
+            return text + ' فقط لا غير';
+        }
         function prepareTaxInvoiceSheet() {
             const sheet = document.getElementById('officialTaxInvoicePrintSheet');
             if (!sheet) return;
@@ -1630,7 +1683,7 @@
                 tbody.innerHTML = '';
                 let rawSubtotal = 0;
                 let count = 0;
-                const groupTotals = { parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0 };
+                const groupTotals = { parts: 0, agency_parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0, services: 0, warehouse_parts: 0 };
 
                 const items = currentInspection?.items || [];
                 if (Array.isArray(items) && items.length > 0) {
@@ -1644,10 +1697,12 @@
                             const total = parseFloat(item.total) || (qty * price);
                             rawSubtotal += total;
                             const netLine = total - (parseFloat(item.line_discount) || 0);
-                            if (item.item_type === 'labor') groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine;
+                            if (item.item_type === 'labor') { groupTotals[item.work_type || 'mechanic'] = (groupTotals[item.work_type || 'mechanic'] || 0) + netLine; groupTotals.services += netLine; }
                             else if (item.item_type === 'external') groupTotals.external += netLine;
+                            else if (/وكالة/.test(String(cat) + service)) groupTotals.agency_parts += netLine;
                             else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(service)) groupTotals.fluids += netLine;
                             else groupTotals.parts += netLine;
+                            if (item.inventory_item_id) groupTotals.warehouse_parts += netLine;
 
                             const itemTax = +(total * 0.15).toFixed(2);
                             const itemTotalWithVat = +(total + itemTax).toFixed(2);
@@ -1673,6 +1728,10 @@
                 const remaining = Math.max(0, grandTotal - paid);
 
                 document.getElementById('invPartsTotalVal').textContent = groupTotals.parts.toFixed(2);
+                document.getElementById('invAgencyPartsTotalVal').textContent = groupTotals.agency_parts.toFixed(2);
+                document.getElementById('invServicesTotalVal').textContent = groupTotals.services.toFixed(2);
+                document.getElementById('invWarehousePartsVal').textContent = groupTotals.warehouse_parts.toFixed(2);
+                document.getElementById('invDepositVal').textContent = (parseFloat(currentInspection?.deposit_amount) || 0).toFixed(2);
                 document.getElementById('invFluidsTotalVal').textContent = groupTotals.fluids.toFixed(2);
                 document.getElementById('invExternalTotalVal').textContent = groupTotals.external.toFixed(2);
                 document.getElementById('invMechTotalVal').textContent = (groupTotals.mechanic || 0).toFixed(2);
@@ -1685,6 +1744,18 @@
                 document.getElementById('invPaidVal').textContent = paid.toFixed(2);
                 document.getElementById('invRemainingVal').textContent = remaining.toFixed(2);
                 document.getElementById('invGrandTotalCell').textContent = grandTotal.toFixed(2) + ' ﷼';
+                document.getElementById('invAmountWords').textContent = amountInWordsAr(grandTotal);
+                const copyKey = 'inv_copy_' + docId;
+                const copyNo = (parseInt(localStorage.getItem(copyKey) || '0', 10) || 0) + 1;
+                localStorage.setItem(copyKey, String(copyNo));
+                document.getElementById('invCopyNo').textContent = copyNo;
+                document.getElementById('invReceiverName').textContent = currentInspection?.customer_name || '';
+                if (currentInspection?.customer_vat_number || currentInspection?.customer_type === 'business') {
+                    document.getElementById('invBuyerRow').style.display = '';
+                    document.getElementById('invBuyerVat').textContent = currentInspection.customer_vat_number || '---';
+                    document.getElementById('invBuyerCrAddress').textContent =
+                        [currentInspection.customer_cr_number, currentInspection.customer_national_address].filter(Boolean).join(' — ') || '---';
+                }
 
                 // ZATCA QR Code Generation
                 const qrContainer = document.getElementById('invZatcaQrContainer');
@@ -1796,6 +1867,7 @@
                     tabby: parseFloat(document.getElementById('payTabby').value) || 0,
                 },
                 credit_reason: document.getElementById('closeCreditReason').value,
+                deposit_amount: parseFloat(document.getElementById('closeDeposit')?.value) || 0,
                 item_types: Object.fromEntries([...document.querySelectorAll('.close-item-type')].map(sel => [sel.dataset.item, sel.value])),
                 assignments: assignments.filter(a => document.querySelector(`.close-item-type[data-item="${a.item_id}"]`)?.value === 'labor'),
             };

@@ -70,7 +70,8 @@
         }).join('');
         var g = d.groups || {};
         document.getElementById('groupTotals').innerHTML =
-          '<tr><td colspan="3">إجمالي قطع الغيار</td><td>' + money(g.parts) + '</td></tr>'
+          "'<tr><td colspan=\"3\">إجمالي قطع الغيار الخارجية</td><td>' + money(g.parts) + '</td></tr>'"
+          + '<tr><td colspan="3">إجمالي قطع غيار الوكالة</td><td>' + money(g.agency_parts) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي المحاليل</td><td>' + money(g.fluids) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي المخارط والخارجي</td><td>' + money(g.external) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي مبلغ الميكانيكا</td><td>' + money(g.mechanic) + '</td></tr>'
@@ -86,6 +87,9 @@
           '<tr><td colspan="3">المجموع قبل الضريبة</td><td>' + money(inv.total_amount) + '</td></tr>'
           + '<tr><td colspan="3">ضريبة القيمة المضافة</td><td>' + money(inv.vat_amount) + '</td></tr>'
           + '<tr><td colspan="3">الإجمالي شامل الضريبة</td><td>' + money(inv.final_amount) + ' ريال</td></tr>'
+          + "'<tr><td colspan=\"3\">إجمالي الخدمات</td><td>' + money(g.services) + '</td></tr>'"
+          + '<tr><td colspan="3">إجمالي القطع المصروفة من المستودع</td><td>' + money(g.warehouse_parts) + '</td></tr>'
+          + '<tr><td colspan="3">عربون مدفوع</td><td>' + money(inv.deposit_amount) + '</td></tr>'
           + '<tr><td colspan="3">المدفوع</td><td>' + money(inv.paid_amount) + '</td></tr>'
           + '<tr><td colspan="3">المتبقي</td><td>' + money(inv.remaining_amount) + '</td></tr>';
         if (d.signed) {

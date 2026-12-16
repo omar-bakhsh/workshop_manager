@@ -1336,6 +1336,15 @@
 
             <!-- Button to add more rows on mobile -->
             <div class="no-print" style="margin-bottom: 12px; text-align: left;">
+                <select id="warrantyTemplate" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;max-width:320px;">
+                    <option value="">عبارات ضمان جاهزة (بند صفري)</option>
+                    <option>الضمان على الصيانة لمدة أسبوع، ولا يشمل قطع الغيار</option>
+                    <option>لا يوجد ضمان على الجيربوكس والقطع التجارية</option>
+                    <option>لا يوجد ضمان على غيار زيت الجيربوكس</option>
+                    <option>ضمان بطيخة الجيربوكس شهر من تاريخ الفاتورة</option>
+                    <option>لا يوجد ضمان على الصوفة</option>
+                </select>
+                <button type="button" class="btn-action-top" onclick="addWarrantyNote()">إضافة عبارة الضمان</button>
                 <button type="button" class="btn-action-top btn-primary-top" onclick="addNewRow()">
                     <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 5v14M5 12h14"/></svg> إضافة سطر جديد</span>
                 </button>
@@ -2195,6 +2204,15 @@
             return s;
         }
 
+        function addWarrantyNote() {
+            const sel = document.getElementById('warrantyTemplate');
+            if (!sel.value) { alert('اختر عبارة الضمان أولًا'); return; }
+            const tr = addNewRow();
+            tr.querySelector('.service-input').value = sel.value;
+            tr.querySelector('.price-input').value = 0;
+            if (typeof calculateRow === 'function') calculateRow(tr.querySelector('.price-input'));
+            sel.value = '';
+        }
         function addNewRow() {
             const tbody = document.getElementById('tableBody');
             const rowCount = tbody.rows.length + 1;

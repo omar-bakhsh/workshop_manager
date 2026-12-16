@@ -4317,13 +4317,13 @@ async function closeInvoiceHandler(req, res) {
                     customer_vat_number = ?, customer_national_address = ?,
                     total_amount = ?, vat_amount = ?, final_amount = ?,
                     paid_amount = ?, remaining_amount = ?,
-                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?
+                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?, deposit_amount = ?
                 WHERE id = ?`,
                 [invNum, nowIso, METHODS.filter(m => appliedPayments[m] > 0).join('+') || 'credit',
                  zatcaUuid, zatcaDoc.document_hash, buyer.client_id, buyer.customer_type,
                  buyer.vat_number || null, buyer.national_address || null,
                  taxable, vat, finalAmount, applied, credit,
-                 nowIso, actor, received, change, credit, id]);
+                 nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), id]);
             await cashAudit('invoice_close', Number(id), null, finalAmount,
                 credit > 0 ? String(body.credit_reason).trim() : null,
                 `فاتورة ${invNum} مستلم ${received} آجل ${credit} باقي ${change}`, actor);
@@ -4382,19 +4382,21 @@ app.get('/api/public/invoice/:token', async (req, res) => {
         if (!payload) return res.status(401).json({ message: 'رابط المعاينة غير صالح أو منتهٍ' });
         const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model,
             plate_number, invoice_number, status, total_amount, vat_amount, final_amount,
-            paid_amount, remaining_amount, invoiced_at, customer_signed_at, customer_sign_method
+            paid_amount, remaining_amount, invoiced_at, customer_signed_at, customer_sign_method, deposit_amount, customer_type, customer_vat_number, customer_national_address, customer_cr_number
             FROM inspections WHERE id = ?`, [payload.insp]);
         if (!insp) return res.status(404).json({ message: 'الفاتورة غير موجودة' });
-        const items = await dbAll(`SELECT service_description, quantity, price, total, item_type, work_type, line_discount
+        const items = await dbAll(`SELECT service_description, quantity, price, total, item_type, work_type, line_discount, category, inventory_item_id
             FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [payload.insp]);
         const settings = await getSettingsMap().catch(() => ({}));
-        const groups = { parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0 };
+        const groups = { parts: 0, agency_parts: 0, fluids: 0, external: 0, mechanic: 0, electrical: 0, inspection: 0, services: 0, warehouse_parts: 0 };
         for (const item of items) {
             const net = (Number(item.total) || 0) - (parseFloat(item.line_discount) || 0);
-            if (item.item_type === 'labor') groups[item.work_type || 'mechanic'] = (groups[item.work_type || 'mechanic'] || 0) + net;
+            if (item.item_type === 'labor') { groups[item.work_type || 'mechanic'] = (groups[item.work_type || 'mechanic'] || 0) + net; groups.services += net; }
             else if (item.item_type === 'external') groups.external += net;
+            else if (/وكالة/.test(String(item.category || '') + String(item.service_description || ''))) groups.agency_parts += net;
             else if (/زيت|محلول|محاليل|سائل|coolant|oil/i.test(String(item.service_description || ''))) groups.fluids += net;
             else groups.parts += net;
+            if (item.inventory_item_id) groups.warehouse_parts += net;
         }
         Object.keys(groups).forEach(k => groups[k] = Math.round(groups[k] * 100) / 100);
         res.json({ invoice: insp, items, groups,
