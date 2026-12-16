@@ -890,9 +890,16 @@
         }
 
         // Excel Export
-        function exportToExcel() {
-            if (window.showInfoToast) showInfoToast('جاري إنشاء ملف الإكسل وتنزيله... ⏳');
-            window.location.href = '/api/clients/export';
+        async function exportToExcel() {
+            if (window.showInfoToast) showInfoToast('جاري إنشاء ملف الإكسل وتنزيله...');
+            const res = await fetch('/api/clients/export');
+            if (!res.ok) { if (window.showErrorToast) showErrorToast('تعذر تصدير العملاء'); return; }
+            const blob = await res.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'clients.xlsx';
+            a.click();
+            URL.revokeObjectURL(a.href);
         }
 
         // Import Excel Modal Handlers

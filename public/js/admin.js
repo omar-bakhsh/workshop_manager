@@ -219,7 +219,7 @@ function renderSections() {
         card.innerHTML = `
         <div class="section-header" onclick="toggleSection('section-${section.id}')">
             <div class="section-info">
-                <div class="section-icon"><i class="fa-solid fa-folder"></i></div>
+                <div class="section-icon">📂</div>
                 <div class="section-title-group" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <h2 style="margin:0;">${section.name}</h2>
                     ${shiftBadge}
@@ -282,7 +282,6 @@ function renderSections() {
                                     <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap;">
                                         <button class="action-btn-pill" style="background:#f0fdf4; color:var(--success);" onclick="openIncomeModal(${emp.id})" title="إيداع دخل"><i class="fa-solid fa-sack-dollar"></i></button>
                                         <button class="action-btn-pill" style="background:#fffbeb; color:var(--warning);" onclick="openWithdrawalModal(${emp.id})" title="تسجيل سحب"><i class="fa-solid fa-credit-card"></i></button>
-                                        <a class="action-btn-pill" style="background:#eef2ff; color:var(--primary); text-decoration:none; display:inline-flex; align-items:center; justify-content:center;" href="hr_manager.html?employee_id=${emp.id}" title="ملف الموظف والانضباط (HR)"><i class="fa-solid fa-id-badge"></i></a>
                                         <button class="action-btn-pill" style="background:#f0f9ff; color:var(--primary);" onclick="openEditModal(${emp.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
                                         <button class="action-btn-pill" style="background:#fef2f2; color:var(--danger);" onclick="deleteEmployee(${emp.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
                                     </div>
@@ -461,35 +460,17 @@ function renderIncomeChart(data) {
     if(!el) return;
     const ctx = el.getContext('2d');
     if (charts.income) charts.income.destroy();
-    const isDark = document.body.classList.contains('dark-mode');
     charts.income = new Chart(ctx, {
         type: 'doughnut',
         data: {
             labels: data.map(d => d.name),
             datasets: [{
                 data: data.map(d => d.income),
-                backgroundColor: ['#1d4ed8', '#16a34a', '#d97706', '#dc2626', '#0d9488', '#7c3aed', '#ea580c', '#0284c7'],
-                borderWidth: 2,
-                borderColor: isDark ? '#19191b' : '#ffffff'
+                backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899', '#8b5cf6'],
+                borderWidth: 2, borderColor: '#fff'
             }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '64%',
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        usePointStyle: true,
-                        pointStyle: 'circle',
-                        padding: 14,
-                        color: isDark ? '#ededed' : '#171717',
-                        font: { family: 'IBM Plex Sans Arabic', size: 12, weight: '500' }
-                    }
-                }
-            }
-        }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '65%' }
     });
 }
 
@@ -502,9 +483,9 @@ function renderAchievementChart(data) {
         type: 'bar',
         data: {
             labels: data.map(d => d.name),
-            datasets: [{ label: 'الإنجاز %', data: data.map(d => d.percent), backgroundColor: '#1d4ed8', borderRadius: 6, maxBarThickness: 40 }]
+            datasets: [{ label: 'الإنجاز %', data: data.map(d => d.percent), backgroundColor: '#6366f1', borderRadius: 8 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 100, grid: { color: 'rgba(23,23,23,0.06)' }, ticks: { font: { family: 'IBM Plex Mono' } } } } }
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
     });
 }
 
@@ -535,7 +516,7 @@ function openEditModal(empId) {
     document.getElementById('editEmpTarget').value = emp.target || emp.target_amount || 0;
     document.getElementById('editEmpBaseSalary').value = emp.base_salary || 0;
     document.getElementById('editEmpUsername').value = emp.username || '';
-    document.getElementById('editEmpPassword').value = '';
+    document.getElementById('editEmpPassword').value = emp.password || '1234';
     
     if(document.getElementById('editEmpBank')) {
         document.getElementById('editEmpBank').value = emp.bank_name || (banks[0]?.name || 'كاش');
@@ -577,18 +558,15 @@ async function handleAddEmployee(e) {
 async function handleEditEmployee(e) {
     e.preventDefault();
     const id = document.getElementById('editEmpId').value;
-    const rawPassword = document.getElementById('editEmpPassword').value.trim();
     const payload = {
         name: document.getElementById('editEmpName').value.trim(),
         section_id: document.getElementById('editEmpSection').value,
         base_salary: parseFloat(document.getElementById('editEmpBaseSalary').value) || 0,
         target: parseFloat(document.getElementById('editEmpTarget').value) || 0,
         bank_name: document.getElementById('editEmpBank').value,
-        username: document.getElementById('editEmpUsername').value.trim() || undefined
+        username: document.getElementById('editEmpUsername').value.trim() || undefined,
+        password: document.getElementById('editEmpPassword').value || undefined
     };
-    if (rawPassword) {
-        payload.password = rawPassword;
-    }
 
     try {
         const res = await fetch(`/api/employees/${id}`, { 
@@ -668,7 +646,7 @@ async function handleAddWithdrawal(e) {
 }
 
 function deleteEmployee(id) {
-    if (!confirm('هل أنت متأكد من حذف هذا الموظف نهائياً؟')) return;
+    if (!confirm('🚮 هل أنت متأكد من حذف هذا الموظف نهائياً؟')) return;
     fetch(`/api/employees/${id}`, { method: 'DELETE' }).then(res => res.ok ? loadData() : alert('فشل الحذف'));
 }
 
@@ -760,28 +738,13 @@ async function loadAttendanceReport(type = 'range') {
         let totalOvertimeMinutes = 0;
         let totalDelayDeduction = 0;
         let totalOvertimeBonus = 0;
-        let totalAbsentDays = 0;
 
         tbody.innerHTML = currentAttendanceData.map(row => {
-            const isAbsent = row.status === 'absent' || (!row.check_in && !row.check_out && row.status !== 'leave');
-            const isLeave = row.status === 'leave';
-            const isIncomplete = row.status === 'incomplete';
-            if (isAbsent) totalAbsentDays++;
-
             const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
             const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-            const cleanDate = row.date ? String(row.date).split('T')[0].split(' ')[0] : '---';
-
-            let delayMin = (isAbsent || isLeave) ? 0 : (parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0));
-            const overtimeMin = (isAbsent || isLeave) ? 0 : parseFloat(row.overtime_minutes || 0);
-
-            // احتساب التأخير من وقت الحضور والوردية في حال لم تكن مسجلة
-            if (!isAbsent && !isLeave && delayMin === 0 && checkIn !== '---' && row.shift_start) {
-                const [ch, cm] = checkIn.split(':').map(Number);
-                const [sh, sm] = String(row.shift_start).split(':').map(Number);
-                const diff = (ch * 60 + cm) - (sh * 60 + sm);
-                if (diff > 5) delayMin = diff;
-            }
+            
+            const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
+            const overtimeMin = parseFloat(row.overtime_minutes || 0);
             
             totalDelayMinutes += delayMin;
             totalOvertimeMinutes += overtimeMin;
@@ -791,55 +754,41 @@ async function loadAttendanceReport(type = 'range') {
             const hourlyRate = salary > 0 ? (salary / 240) : 0;
             
             const delayDeduction = (delayMin / 60) * hourlyRate;
-            const overtimeBonus = (overtimeMin / 60) * hourlyRate * 1.5;
+            const overtimeBonus = (overtimeMin / 60) * hourlyRate;
             const netFinancial = overtimeBonus - delayDeduction;
 
             totalDelayDeduction += delayDeduction;
             totalOvertimeBonus += overtimeBonus;
 
-            let netBadge = '<span style="color:#64748b; font-weight:600;">-</span>';
-            if (isAbsent) {
-                netBadge = '<span style="color:#dc2626; font-weight:600;">غياب</span>';
-            } else if (isLeave) {
-                netBadge = '<span style="color:#1d4ed8; font-weight:600;">إجازة</span>';
-            } else if (salary > 0) {
+            let netBadge = '<span style="color:#64748b; font-weight:700;">-</span>';
+            if (salary > 0) {
                 if (netFinancial > 0.5) {
-                    netBadge = `<span style="color:#16a34a; font-weight:600;">+${netFinancial.toFixed(1)} ﷼</span>`;
+                    netBadge = `<span style="color:#16a34a; font-weight:800;">+${netFinancial.toFixed(1)} ﷼</span>`;
                 } else if (netFinancial < -0.5) {
-                    netBadge = `<span style="color:#dc2626; font-weight:600;">-${Math.abs(netFinancial).toFixed(1)} ﷼</span>`;
+                    netBadge = `<span style="color:#dc2626; font-weight:800;">-${Math.abs(netFinancial).toFixed(1)} ﷼</span>`;
                 } else {
-                    netBadge = `<span style="color:#0284c7; font-weight:600;">0.0 ﷼</span>`;
+                    netBadge = `<span style="color:#0284c7; font-weight:700;">0.0 ﷼</span>`;
                 }
             } else {
                 netBadge = '<span style="color:#94a3b8; font-size:11px;">(راتب غير محدد)</span>';
             }
 
-            const statusBadge = isAbsent
-                ? '<span class="badge-status badge-status-danger">غائب</span>'
-                : isLeave
-                    ? '<span class="badge-status badge-status-info">إجازة معتمدة</span>'
-                    : isIncomplete
-                        ? `<span class="badge-status badge-status-warning" title="${row.notes || 'بصمة ناقصة'}">بصمة ناقصة</span>`
-                        : delayMin > 0
-                            ? '<span class="badge-status badge-status-warning">متأخر</span>'
-                            : '<span class="badge-status badge-status-success">حاضر</span>';
-
             return `
-                <tr style="${isAbsent ? 'background:rgba(220,38,38,0.04);' : ''}">
-                    <td style="font-weight:600;">${cleanDate}</td>
-                    <td style="font-weight:600; color:var(--text-dark);">${row.employee_name}</td>
-                    <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:600; color:#475569;">${row.section_name || 'عام'}</span></td>
-                    <td style="font-size:11px; color:#64748b;">${row.shift_start || '08:30'}-${row.shift_end || '17:30'}</td>
-                    <td dir="ltr" style="font-weight:600; color:${row.check_in ? '#059669' : '#dc2626'}">${checkIn}</td>
-                    <td dir="ltr" style="font-weight:600; color:#475569;">${checkOut}</td>
-                    <td style="color:${delayMin > 0 ? '#dc2626' : '#64748b'}; font-weight:600;">${(delayMin/60).toFixed(1)} س</td>
-                    <td style="color:${overtimeMin > 0 ? '#16a34a' : '#64748b'}; font-weight:600;">${(overtimeMin/60).toFixed(1)} س</td>
+                <tr>
+                    <td style="font-weight:700;">${row.date}</td>
+                    <td style="font-weight:800; color:#1e293b;">${row.employee_name}</td>
+                    <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700; color:#475569;">${row.section_name || 'عام'}</span></td>
+                    <td style="font-size:11px; color:#64748b;">${row.shift_start || '08:00'}-${row.shift_end || '18:00'}</td>
+                    <td dir="ltr" style="font-weight:700; color:${row.check_in ? '#059669' : '#dc2626'}">${checkIn}</td>
+                    <td dir="ltr" style="font-weight:700; color:#475569;">${checkOut}</td>
+                    <td style="color:${delayMin > 0 ? '#dc2626' : '#64748b'}; font-weight:700;">${(delayMin/60).toFixed(1)} س</td>
+                    <td style="color:${overtimeMin > 0 ? '#16a34a' : '#64748b'}; font-weight:700;">${(overtimeMin/60).toFixed(1)} س</td>
                     <td>${netBadge}</td>
-                    <td>${statusBadge}</td>
+                    <td><span class="badge-status badge-status-${row.check_in ? 'success' : 'danger'}">${row.check_in ? 'حاضر' : 'غائب'}</span></td>
                 </tr>`;
         }).join('');
 
-        updateAttendanceSummaryCards(totalDelayMinutes, totalOvertimeMinutes, totalDelayDeduction, totalOvertimeBonus, totalAbsentDays);
+        updateAttendanceSummaryCards(totalDelayMinutes, totalOvertimeMinutes, totalDelayDeduction, totalOvertimeBonus);
 
     } catch (e) { 
         console.error(e);
@@ -847,14 +796,11 @@ async function loadAttendanceReport(type = 'range') {
     }
 }
 
-function updateAttendanceSummaryCards(delayMin, overtimeMin, delayDeduction, overtimeBonus, absentDays = 0) {
+function updateAttendanceSummaryCards(delayMin, overtimeMin, delayDeduction, overtimeBonus) {
     const delayHours = (delayMin / 60);
     const overtimeHours = (overtimeMin / 60);
     const netHours = overtimeHours - delayHours;
     const netFinancial = overtimeBonus - delayDeduction;
-
-    const elAbs = document.getElementById('attStatAbsences');
-    if (elAbs) elAbs.textContent = `${absentDays} يوم`;
 
     const elDelayH = document.getElementById('attStatDelayHours');
     const elDelayD = document.getElementById('attStatDelayDeduction');
@@ -882,7 +828,7 @@ function updateAttendanceSummaryCards(delayMin, overtimeMin, delayDeduction, ove
 
     if (elNetImpact) {
         elNetImpact.textContent = `${netFinancial > 0 ? '+' : ''}${netFinancial.toFixed(1)} ﷼`;
-        elNetImpact.style.color = netFinancial > 0 ? '#16a34a' : netFinancial < 0 ? '#dc2626' : '#1d4ed8';
+        elNetImpact.style.color = netFinancial > 0 ? '#16a34a' : netFinancial < 0 ? '#dc2626' : '#7c3aed';
     }
 }
 
@@ -906,31 +852,21 @@ function exportAttendanceToExcel() {
     const exportRows = currentAttendanceData.map((row, idx) => {
         const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
         const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-        const cleanDate = row.date ? String(row.date).split('T')[0].split(' ')[0] : '---';
-
-        let delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
+        const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
         const overtimeMin = parseFloat(row.overtime_minutes || 0);
-
-        if (delayMin === 0 && checkIn !== '---' && row.shift_start) {
-            const [ch, cm] = checkIn.split(':').map(Number);
-            const [sh, sm] = String(row.shift_start).split(':').map(Number);
-            const diff = (ch * 60 + cm) - (sh * 60 + sm);
-            if (diff > 0) delayMin = diff;
-        }
-
         const salary = parseFloat(row.base_salary) || 0;
         const hourlyRate = salary > 0 ? (salary / 240) : 0;
         const delayDeduction = (delayMin / 60) * hourlyRate;
-        const overtimeBonus = (overtimeMin / 60) * hourlyRate * 1.5;
+        const overtimeBonus = (overtimeMin / 60) * hourlyRate;
         const netImpact = overtimeBonus - delayDeduction;
 
         return {
             'م': idx + 1,
-            'التاريخ': cleanDate,
+            'التاريخ': row.date,
             'اسم الموظف': row.employee_name,
             'القسم': row.section_name || 'عام',
             'الراتب الأساسي': salary,
-            'الوردية': `${row.shift_start || '08:30'} - ${row.shift_end || '17:30'}`,
+            'الوردية': `${row.shift_start || '08:00'} - ${row.shift_end || '18:00'}`,
             'وقت الحضور': checkIn,
             'وقت الانصراف': checkOut,
             'ساعات التأخير': (delayMin / 60).toFixed(2),
@@ -969,22 +905,12 @@ function printAttendanceReport() {
     const rowsHtml = currentAttendanceData.map((row, idx) => {
         const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
         const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-        const cleanDate = row.date ? String(row.date).split('T')[0].split(' ')[0] : '---';
-
-        let delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
+        const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
         const overtimeMin = parseFloat(row.overtime_minutes || 0);
-
-        if (delayMin === 0 && checkIn !== '---' && row.shift_start) {
-            const [ch, cm] = checkIn.split(':').map(Number);
-            const [sh, sm] = String(row.shift_start).split(':').map(Number);
-            const diff = (ch * 60 + cm) - (sh * 60 + sm);
-            if (diff > 0) delayMin = diff;
-        }
-
         const salary = parseFloat(row.base_salary) || 0;
         const hourlyRate = salary > 0 ? (salary / 240) : 0;
         const delayDeduction = (delayMin / 60) * hourlyRate;
-        const overtimeBonus = (overtimeMin / 60) * hourlyRate * 1.5;
+        const overtimeBonus = (overtimeMin / 60) * hourlyRate;
         const netImpact = overtimeBonus - delayDeduction;
 
         totalDelayMin += delayMin;
@@ -995,7 +921,7 @@ function printAttendanceReport() {
         return `
             <tr>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center;">${idx + 1}</td>
-                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${cleanDate}</td>
+                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${row.date}</td>
                 <td style="padding:6px; border:1px solid #ccc; font-weight:bold;">${row.employee_name}</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center;">${row.section_name || 'عام'}</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center;" dir="ltr">${checkIn}</td>
@@ -1059,7 +985,7 @@ function printAttendanceReport() {
                 </div>
                 <div class="stat-card" style="background:#faf5ff;">
                     <div>صافي الأثر المالي</div>
-                    <b style="color:#1d4ed8;">${netTotal > 0 ? '+' : ''}${netTotal.toFixed(1)} ﷼</b>
+                    <b style="color:#7c3aed;">${netTotal > 0 ? '+' : ''}${netTotal.toFixed(1)} ﷼</b>
                     <small>محسوب على أساس الراتب</small>
                 </div>
             </div>
@@ -1199,7 +1125,7 @@ async function loadPendingRequests() {
                 </button>` : '';
 
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);"><i class="fa-solid fa-umbrella-beach"></i></div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);">🏖️</div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
                 <div style="font-weight:700;">${l.employee_name}</div>
                 <div class="stat-value" style="font-size:20px;">${l.days_count} يوم</div>
                 <div class="stat-label">${l.leave_type} (${l.start_date} - ${l.end_date})</div>
@@ -1216,7 +1142,7 @@ async function loadPendingRequests() {
             card.className = 'stat-card';
             card.style.borderRight = '4px solid var(--primary)';
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);"><i class="fa-solid fa-folder-open"></i></div><span class="badge-status badge-status-warning">مستند معلق</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);">📁</div><span class="badge-status badge-status-warning">مستند معلق</span></div>
                 <div style="font-weight:700;">${d.employee_name}</div>
                 <div class="stat-value" style="font-size:16px; font-weight:800; color:var(--text-dark);">${d.title}</div>
                 <div class="stat-label">${d.document_type} • ${d.notes || 'بدون تفاصيل'}</div>
@@ -1319,7 +1245,7 @@ async function updateChatEmployeeSelect() {
     const current = s.value;
     s.innerHTML = '<option value="">-- اختر موظفاً لبدء المحادثة --</option>' + employees.map(e => {
         const ur = unreadCounts[e.id] || 0;
-        return `<option value="${e.id}">${e.name} ${ur > 0 ? `(${ur} جديد)` : ''}</option>`;
+        return `<option value="${e.id}">${e.name} ${ur > 0 ? `(🔴 ${ur} جديد)` : ''}</option>`;
     }).join('');
     s.value = current;
 }
@@ -1508,7 +1434,7 @@ async function loadAllLeaveRequests(filterStatus = '') {
         }).join('');
     } catch(e) {
         console.error('Error loading leave requests:', e);
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">تعذر تحميل البيانات</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">❌ تعذر تحميل البيانات</td></tr>';
     }
 }
 
@@ -1556,12 +1482,12 @@ async function loadAdminDocuments() {
         }
 
         const docTypesMap = {
-            'sick_leave': { label: 'إجازة مرضية / سكليف', icon: '<i class="fa-solid fa-notes-medical"></i>', color: '#dc2626' },
-            'national_id': { label: 'هوية / إقامة', icon: '<i class="fa-solid fa-id-card"></i>', color: '#1d4ed8' },
-            'driving_license': { label: 'رخصة قيادة', icon: '<i class="fa-solid fa-car"></i>', color: '#16a34a' },
-            'expense_invoice': { label: 'فاتورة / مصروفات', icon: '<i class="fa-solid fa-receipt"></i>', color: '#b45309' },
-            'certificate': { label: 'شهادة تدريبية', icon: '<i class="fa-solid fa-certificate"></i>', color: '#525252' },
-            'other': { label: 'مستند رسمي', icon: '<i class="fa-solid fa-file-lines"></i>', color: '#525252' }
+            'sick_leave': { label: 'إجازة مرضية / سكليف', icon: '🩺', color: '#ef4444' },
+            'national_id': { label: 'هوية / إقامة', icon: '🪪', color: '#3b82f6' },
+            'driving_license': { label: 'رخصة قيادة', icon: '🚗', color: '#10b981' },
+            'expense_invoice': { label: 'فاتورة / مصروفات', icon: '🧾', color: '#f59e0b' },
+            'certificate': { label: 'شهادة تدريبية', icon: '📜', color: '#8b5cf6' },
+            'other': { label: 'مستند رسمي', icon: '📝', color: '#64748b' }
         };
 
         tbody.innerHTML = docs.map(d => {
@@ -1610,7 +1536,7 @@ async function loadAdminDocuments() {
 
     } catch (e) {
         console.error('Error loading admin docs:', e);
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">تعذر تحميل المستندات</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">❌ تعذر تحميل المستندات</td></tr>';
     }
 }
 
@@ -1667,7 +1593,16 @@ function previewAdminDoc(filePath, title, mimeType) {
     openModal('docAdminPreviewModal');
 }
 function backupDatabase() { openModal('backupModal'); }
-function downloadDbBackup() { window.location.href = '/api/backup'; }
+async function downloadDbBackup() {
+    const res = await fetch('/api/backup');
+    if (!res.ok) { alert('تعذر تنزيل النسخة الاحتياطية'); return; }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'workshop-backup.db';
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
 
 async function uploadAndRestoreDatabase(input) {
     const file = input.files[0];
@@ -1689,7 +1624,7 @@ async function uploadAndRestoreDatabase(input) {
         });
         const result = await res.json();
         if (res.ok) {
-            alert( result.message);
+            alert('🎉 ' + result.message);
             closeModal('backupModal');
             location.reload();
         } else {
@@ -1893,7 +1828,7 @@ async function importSalariesFromExcel(input) {
                     </div>`;
             }
             if (typeof smartAlert === 'function') {
-                smartAlert( (result.message || 'تم استيراد مسير الرواتب بنجاح'));
+                smartAlert('✅ ' + (result.message || 'تم استيراد مسير الرواتب بنجاح'));
             }
             loadData();
         } else {
@@ -2057,14 +1992,14 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
             localStorage.setItem('adminPrivacyBlurPermanent', 'disabled');
             clearInterval(privacyCountdownInterval);
             updatePrivacyButtonUI(false, false);
-            if (typeof smartAlert === 'function') smartAlert('تم إلغاء التغبيش بشكل دائم');
+            if (typeof smartAlert === 'function') smartAlert('🔓 تم إلغاء التغبيش بشكل دائم');
         } else {
             privacyBlurActive = true;
             document.body.classList.add('privacy-blur-active');
             localStorage.removeItem('adminPrivacyBlurPermanent');
             clearInterval(privacyCountdownInterval);
             updatePrivacyButtonUI(true, false);
-            if (typeof smartAlert === 'function') smartAlert('تم تفعيل التغبيش الدائم لحماية الخصوصية');
+            if (typeof smartAlert === 'function') smartAlert('🔒 تم تفعيل التغبيش الدائم لحماية الخصوصية');
         }
         return;
     }
@@ -2091,13 +2026,13 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
                 document.body.classList.add('privacy-blur-active');
                 updatePrivacyButtonUI(true, false);
                 if (typeof smartAlert === 'function') {
-                    smartAlert('تم إعادة تفعيل التغبيش التلقائي لحماية الخصوصية (مرور 5 دقائق)');
+                    smartAlert('🔒 تم إعادة تفعيل التغبيش التلقائي لحماية الخصوصية (مرور 5 دقائق)');
                 }
             }
         }, 1000);
 
         if (typeof smartAlert === 'function') {
-            smartAlert('تم إظهار الأرقام (سيعاد التغبيش تلقائياً بعد 5 دقائق)');
+            smartAlert('👁️ تم إظهار الأرقام (سيعاد التغبيش تلقائياً بعد 5 دقائق)');
         }
     } else {
         // إعادة التفعيل الفوري
@@ -2107,7 +2042,7 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
         localStorage.removeItem('adminPrivacyBlurPermanent');
         updatePrivacyButtonUI(true, false);
         if (typeof smartAlert === 'function') {
-            smartAlert('تم تفعيل تغبيش المعلومات الحساسة');
+            smartAlert('🔒 تم تفعيل تغبيش المعلومات الحساسة');
         }
     }
 }
@@ -2147,33 +2082,6 @@ function toggleAdminDarkMode() {
 window.togglePrivacyBlur = togglePrivacyBlur;
 window.toggleAdminDarkMode = toggleAdminDarkMode;
 
-async function loadHrAlertBadge() {
-    try {
-        const res = await fetch('/api/hr/summary');
-        if (!res.ok) return;
-        const d = await res.json();
-        const badge = document.getElementById('hrAlertBadge');
-        if (badge) {
-            const cnt = Number(d.alerts_total || 0);
-            badge.textContent = cnt;
-            badge.style.display = cnt > 0 ? 'inline-block' : 'none';
-        }
-    } catch (_) {}
-}
-
-function openHrA4AttendanceReport() {
-    const params = new URLSearchParams({ tab: 'report' });
-    const empId = document.getElementById('attendanceEmployeeFilter')?.value;
-    const fromDate = document.getElementById('attendanceFromDate')?.value;
-    const toDate = document.getElementById('attendanceToDate')?.value;
-    if (empId && empId !== 'all') params.set('employee_id', empId);
-    if (fromDate) params.set('start_date', fromDate);
-    if (toDate) params.set('end_date', toDate);
-    window.location.href = `hr_manager.html?${params.toString()}`;
-}
-window.openHrA4AttendanceReport = openHrA4AttendanceReport;
-
 // Initialize!
 init();
-loadHrAlertBadge();
 
