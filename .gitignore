@@ -1,15 +1,44 @@
+# تبعيات وسجلات
 node_modules/
-uploads/*
-!uploads/branding/
-!uploads/branding/*
-.env
 *.log
 .DS_Store
 scratch/
+
+# أسرار وبيئة — لا تُرفع أبدًا
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+license-private*
+*secret*
+
+# قواعد بيانات ونسخ احتياطية — بيانات تشغيل لا كود
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+backups/
+backup_*.json
+workshop_backup*.json
+pre-restore-*.json
 workshop_deploy.zip
-backup_*.sqlite
+*.zip
+
+# ملفات تشغيل حساسة (رواتب/عملاء) — مكانها خارج المستودع
+*.xlsx
+*.xls
+Salaries*.pdf
+
+# ملفات مرفوعة من المستخدمين
+uploads/
+!uploads/.gitkeep
+
+# مخلفات محلية سابقة
 fix_*.js
 refactor_icons.js
 scratch_found*.txt
 employees_manager_*.html
 ~$*
+debug_*.txt
+gitoutput.txt

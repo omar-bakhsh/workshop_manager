@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إجراءات الموظف والرواتب</title>
+<script src="public/js/app-config.js"></script>
+<style>
+  :root { --primary:#0f766e; --bg:#f4f6f8; --card:#fff; --text:#14202b; --muted:#63707c; }
+  * { box-sizing:border-box; font-family:'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; background:var(--card); border-bottom:1px solid #e3e8ec; }
+  header h1 { font-size:20px; margin:0; display:flex; gap:10px; align-items:center; }
+  header a { color:var(--primary); text-decoration:none; }
+  main { max-width:1080px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  section { background:var(--card); border:1px solid #e3e8ec; border-radius:16px; padding:20px; }
+  h2 { margin:0 0 14px; font-size:17px; display:flex; gap:8px; align-items:center; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  input, select { font-size:15px; padding:10px; border:1px solid #d5dde3; border-radius:8px; }
+  button { font-size:15px; padding:10px 18px; border:0; border-radius:8px; background:var(--primary); color:#fff; cursor:pointer; }
+  button.secondary { background:#e8eef1; color:var(--text); }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:14px; }
+  th, td { border-bottom:1px solid #e3e8ec; padding:8px; text-align:right; }
+  .hint { color:var(--muted); font-size:13px; margin-top:8px; }
+  #msg { min-height:20px; color:var(--primary); font-weight:600; }
+  @media print { header, #actionForm, .noprint { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+  إجراءات الموظف والرواتب</h1>
+  <a href="reception.html">الاستقبال</a>
+</header>
+<main>
+  <div id="msg"></div>
+
+  <section id="actionForm">
+    <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    إجراء جديد</h2>
+    <div class="row">
+      <label>الموظف <select id="emp"></select></label>
+      <label>النوع <select id="type">
+        <option value="advance">سحبية / سلفة</option>
+        <option value="deduction">حسمية</option>
+        <option value="absence">غياب (أيام)</option>
+        <option value="overtime">خارج دوام</option>
+        <option value="incentive">حوافز</option>
+      </select></label>
+      <label>المبلغ <input id="amount" type="number" step="0.01" min="0"></label>
+      <label>أيام / ساعات <input id="quantity" type="number" step="0.5" min="0"></label>
+      <label>شهر الاستحقاق <input id="period" type="month"></label>
+      <label>عدد الأقساط <input id="installments" type="number" min="1" value="1"></label>
+      <label>أول قسط <input id="firstPeriod" type="month"></label>
+      <label>ملاحظة <input id="note" type="text"></label>
+      <button id="addBtn" type="button">حفظ مسودة</button>
+    </div>
+    <p class="hint">لا أثر مالي قبل اعتماد المدير. الغياب = الأساسي ÷ 30 × أيام، وخارج الدوام بالساعات = الأساسي ÷ 240 × 1.5 × ساعات، ما لم يُدخل مبلغ صريح. السحبية المعتمدة حركة صندوق وذمة تُستقطع أقساطًا.</p>
+    <table><thead><tr><th>الموظف</th><th>النوع</th><th>المبلغ</th><th>الشهر</th><th>الأقساط</th><th>الحالة</th><th>أنشأ</th><th>اعتمد</th><th></th></tr></thead>
+    <tbody id="actionsBody"></tbody></table>
+  </section>
+
+  <section>
+    <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg>
+    مسيرة الرواتب الشهرية</h2>
+    <div class="row noprint">
+      <label>الشهر <input id="runPeriod" type="month"></label>
+      <button id="runBtn" type="button">إنشاء / إعادة حساب</button>
+      <button id="lockBtn" type="button" class="secondary">قفل المسيرة (مدير)</button>
+      <button type="button" class="secondary" onclick="window.print()">طباعة الكشوف</button>
+    </div>
+    <p class="hint">الصافي = أساسي + خارج دوام + حوافز + عمولة − غياب − حسميات − أقساط سحبيات. صافي دخل الفني بند معلوماتي، والعمولة نسبة يضبطها المدير وافتراضيها صفر.</p>
+    <table><thead><tr><th>الموظف</th><th>أساسي</th><th>إضافي</th><th>حوافز</th><th>دخل فني</th><th>عمولة</th><th>غياب</th><th>حسميات</th><th>أقساط</th><th>الصافي</th><th>الحالة</th><th class="noprint"></th></tr></thead>
+    <tbody id="itemsBody"></tbody></table>
+  </section>
+</main>
+<script>
+(function () {
+  var user = {};
+  try { user = JSON.parse(localStorage.getItem('user') || '{}'); } catch (e) {}
+  if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
+  var isTech = user.role === 'technician' || user.role === 'employee';
+  var myId = user.employee_id || user.id;
+  var TYPE_AR = { advance:'سحبية', deduction:'حسمية', absence:'غياب', overtime:'خارج دوام', incentive:'حوافز' };
+  var STATUS_AR = { draft:'مسودة', approved:'معتمد', posted:'مرحّل للراتب', rejected:'مرفوض' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function msg(t) { document.getElementById('msg').textContent = t || ''; }
+  function thisMonth() { return new Date().toISOString().slice(0, 7); }
+  ['period','firstPeriod','runPeriod'].forEach(function (id) {
+    document.getElementById(id).value = thisMonth();
+  });
+
+  async function loadEmployees() {
+    var sel = document.getElementById('emp');
+    if (isTech) {
+      sel.innerHTML = '<option value="' + myId + '">' + esc(user.employee_name || user.username || 'أنا') + '</option>';
+      sel.disabled = true;
+      document.getElementById('type').innerHTML = '<option value="advance">طلب سحبية</option>';
+      return;
+    }
+    var r = await fetch('/api/employees');
+    var data = await r.json();
+    var list = Array.isArray(data) ? data : (data.employees || []);
+    sel.innerHTML = list.map(function (e) {
+      return '<option value="' + e.id + '">' + esc(e.name) + '</option>';
+    }).join('');
+  }
+
+  async function loadActions() {
+    var q = isTech ? ('?employee_id=' + myId) : '';
+    var r = await fetch('/api/employee-actions' + q);
+    var data = await r.json();
+    var list = data.actions || [];
+    document.getElementById('actionsBody').innerHTML = list.map(function (a) {
+      var btns = '';
+      if (a.status === 'draft' && user.role === 'admin') {
+        btns = '<button type="button" data-approve="' + a.id + '">اعتماد</button> '
+             + '<button type="button" class="secondary" data-reject="' + a.id + '">رفض</button>';
+      }
+      return '<tr><td>' + esc(a.employee_name) + '</td><td>' + (TYPE_AR[a.action_type] || a.action_type)
+        + '</td><td>' + Number(a.amount).toFixed(2) + '</td><td>' + esc(a.period)
+        + '</td><td>' + (a.action_type === 'advance' ? a.installments + ' من ' + esc(a.first_period || a.period) : '—')
+        + '</td><td>' + (STATUS_AR[a.status] || a.status) + '</td><td>' + esc(a.created_by || '')
+        + '</td><td>' + esc(a.approved_by || '') + '</td><td>' + btns + '</td></tr>';
+    }).join('');
+    document.querySelectorAll('[data-approve]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var account = window.prompt('حساب صرف السحبية: cash أو bank', 'cash') || 'cash';
+        var r = await fetch('/api/employee-actions/' + b.dataset.approve + '/approve', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ account: account }) });
+        var d = await r.json();
+        msg(r.ok ? 'تم الاعتماد' : (d.message || 'تعذر الاعتماد'));
+        loadActions();
+      });
+    });
+    document.querySelectorAll('[data-reject]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var r = await fetch('/api/employee-actions/' + b.dataset.reject + '/reject', { method: 'POST' });
+        msg(r.ok ? 'تم الرفض' : 'تعذر الرفض');
+        loadActions();
+      });
+    });
+  }
+
+  document.getElementById('addBtn').addEventListener('click', async function () {
+    var body = {
+      employee_id: Number(document.getElementById('emp').value),
+      type: document.getElementById('type').value,
+      amount: parseFloat(document.getElementById('amount').value) || undefined,
+      quantity: parseFloat(document.getElementById('quantity').value) || undefined,
+      period: document.getElementById('period').value,
+      installments: parseInt(document.getElementById('installments').value) || 1,
+      first_period: document.getElementById('firstPeriod').value || undefined,
+      note: document.getElementById('note').value || undefined
+    };
+    var r = await fetch('/api/employee-actions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body) });
+    var d = await r.json();
+    msg(r.ok ? 'حُفظت المسودة بانتظار اعتماد المدير' : (d.message || 'تعذر الحفظ'));
+    loadActions();
+  });
+
+  function renderItems(items) {
+    document.getElementById('itemsBody').innerHTML = items.map(function (i) {
+      var pay = (!i.paid_at && !isTech)
+        ? '<button type="button" data-pay="' + i.employee_id + '">صرف</button>' : '';
+      return '<tr><td>' + esc(i.employee_name) + '</td><td>' + Number(i.base_salary).toFixed(2)
+        + '</td><td>' + Number(i.overtime).toFixed(2) + '</td><td>' + Number(i.incentive).toFixed(2)
+        + '</td><td>' + Number(i.technician_net_income).toFixed(2)
+        + '</td><td>' + Number(i.commission).toFixed(2) + ' (' + Number(i.commission_rate) + '%)'
+        + '</td><td>' + Number(i.absence_deduction).toFixed(2)
+        + '</td><td>' + Number(i.deductions).toFixed(2)
+        + '</td><td>' + Number(i.advance_installments).toFixed(2)
+        + '</td><td><strong>' + Number(i.net_salary).toFixed(2) + '</strong>'
+        + '</td><td>' + (i.paid_at ? 'مصروف' : 'غير مصروف') + '</td><td class="noprint">' + pay + '</td></tr>';
+    }).join('');
+    document.querySelectorAll('[data-pay]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var account = window.prompt('حساب صرف الراتب: cash أو bank', 'cash') || 'cash';
+        var period = document.getElementById('runPeriod').value;
+        var r = await fetch('/api/payroll-runs/' + period + '/pay', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employee_id: Number(b.dataset.pay), account: account }) });
+        var d = await r.json();
+        msg(r.ok ? 'تم الصرف من الصندوق' : (d.message || 'تعذر الصرف'));
+        loadRun();
+      });
+    });
+  }
+
+  async function loadRun() {
+    var period = document.getElementById('runPeriod').value;
+    if (isTech) {
+      var r = await fetch('/api/payroll-runs/' + period + '/items/' + myId);
+      var d = await r.json();
+      renderItems(r.ok && d.item ? [d.item] : []);
+      if (!r.ok) msg(d.message || 'لا كشف راتب لهذا الشهر بعد');
+      return;
+    }
+    var r2 = await fetch('/api/payroll-runs/' + period);
+    var d2 = await r2.json();
+    renderItems(d2.items || []);
+  }
+
+  document.getElementById('runBtn').addEventListener('click', async function () {
+    if (isTech) { loadRun(); return; }
+    var r = await fetch('/api/payroll-runs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ period: document.getElementById('runPeriod').value }) });
+    var d = await r.json();
+    msg(r.ok ? 'تم حساب المسيرة' : (d.message || 'تعذر الحساب'));
+    renderItems(d.items || []);
+  });
+  document.getElementById('lockBtn').addEventListener('click', async function () {
+    var period = document.getElementById('runPeriod').value;
+    var r = await fetch('/api/payroll-runs/' + period + '/lock', { method: 'POST' });
+    var d = await r.json();
+    msg(r.ok ? 'قُفلت المسيرة' : (d.message || 'تعذر القفل'));
+  });
+  document.getElementById('runPeriod').addEventListener('change', loadRun);
+
+  loadEmployees().then(loadActions).then(loadRun);
+})();
+</script>
+</body>
+</html>

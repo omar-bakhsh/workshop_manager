@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مخزون قطع الغيار وبيع POS</title>
+<script src="public/js/app-config.js"></script>
+<style>
+  :root { --primary:#0f766e; --bg:#f4f6f8; --card:#fff; --text:#14202b; --muted:#63707c; --warn:#b45309; }
+  * { box-sizing:border-box; font-family:'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; background:var(--card); border-bottom:1px solid #e3e8ec; }
+  header h1 { font-size:20px; margin:0; display:flex; gap:10px; align-items:center; }
+  header a { color:var(--primary); text-decoration:none; }
+  main { max-width:1080px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  section { background:var(--card); border:1px solid #e3e8ec; border-radius:16px; padding:20px; }
+  h2 { margin:0 0 14px; font-size:17px; display:flex; gap:8px; align-items:center; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  input, select { font-size:15px; padding:10px; border:1px solid #d5dde3; border-radius:8px; }
+  button { font-size:15px; padding:10px 18px; border:0; border-radius:8px; background:var(--primary); color:#fff; cursor:pointer; }
+  button.secondary { background:#e8eef1; color:var(--text); }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:14px; }
+  th, td { border-bottom:1px solid #e3e8ec; padding:8px; text-align:right; }
+  .hint { color:var(--muted); font-size:13px; margin-top:8px; }
+  .low { color:var(--warn); font-weight:700; }
+  #msg { min-height:20px; color:var(--primary); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+  مخزون قطع الغيار وبيع POS</h1>
+  <a href="reception.html">الاستقبال</a>
+</header>
+<main>
+  <div id="msg"></div>
+
+  <section>
+    <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    بطاقة صنف جديدة</h2>
+    <div class="row">
+      <label>الرمز <input id="sku" type="text"></label>
+      <label>الاسم <input id="name" type="text"></label>
+      <label>رقم مصنعي / بديل <input id="oem" type="text"></label>
+      <label>التصنيف <input id="category" type="text"></label>
+      <label>الوحدة <input id="unit" type="text" value="حبة"></label>
+      <label>سعر الشراء <input id="purchasePrice" type="number" step="0.01" min="0"></label>
+      <label>سعر البيع <input id="salePrice" type="number" step="0.01" min="0"></label>
+      <label>حد التنبيه <input id="minStock" type="number" step="1" min="0" value="0"></label>
+      <button id="addPartBtn" type="button">حفظ الصنف</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label>بحث <input id="search" type="search" placeholder="رمز أو اسم أو رقم مصنعي"></label>
+      <button id="searchBtn" type="button" class="secondary">بحث</button>
+    </div>
+    <table><thead><tr><th>الرمز</th><th>الاسم</th><th>مصنعي</th><th>شراء</th><th>بيع</th><th>الرصيد</th><th>حد التنبيه</th></tr></thead>
+    <tbody id="partsBody"></tbody></table>
+    <p class="hint">الرصيد محسوب من الحركات المعتمدة فقط، ولا تعديل مباشر له. التنبيه عند بلوغ حد التنبيه أو النزول عنه.</p>
+  </section>
+
+  <section>
+    <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>
+    حركة مخزون</h2>
+    <div class="row">
+      <label>الصنف <select id="movePart"></select></label>
+      <label>النوع <select id="moveType">
+        <option value="purchase">توريد / شراء</option>
+        <option value="job_issue">صرف لكرت عمل</option>
+        <option value="issue_no_job">صرف بلا كرت (اعتماد مدير)</option>
+        <option value="return_to_stock">إرجاع للمخزن</option>
+        <option value="count_adjustment">جرد وتسوية فرق (اعتماد مدير)</option>
+      </select></label>
+      <label>الكمية <input id="moveQty" type="number" step="1" min="0"></label>
+      <label>المعدود (جرد) <input id="countedQty" type="number" step="1" min="0"></label>
+      <label>تكلفة الوحدة (توريد) <input id="moveCost" type="number" step="0.01" min="0"></label>
+      <label>رقم الكرت <input id="moveJob" type="number" min="1"></label>
+      <label>رقم بند الكرت <input id="moveItem" type="number" min="1"></label>
+      <label>مرجع <input id="moveRef" type="text"></label>
+      <label>سبب <input id="moveReason" type="text"></label>
+      <button id="moveBtn" type="button">تنفيذ الحركة</button>
+    </div>
+    <p class="hint">الصرف فوق المتاح يُرفض. الصرف بلا كرت وتسوية الجرد لا يؤثران على الرصيد قبل اعتماد المدير.</p>
+    <table><thead><tr><th>الصنف</th><th>النوع</th><th>الكمية</th><th>الحالة</th><th>أنشأ</th><th>اعتمد</th><th>السبب / المرجع</th><th></th></tr></thead>
+    <tbody id="pendingBody"></tbody></table>
+  </section>
+
+  <section>
+    <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    بيع قطع POS</h2>
+    <div class="row">
+      <label>الصنف <select id="posPart"></select></label>
+      <label>الكمية <input id="posQty" type="number" step="1" min="1" value="1"></label>
+      <label>اسم العميل <input id="posCustomer" type="text"></label>
+      <label>المستلم <input id="posReceived" type="number" step="0.01" min="0"></label>
+      <label>طريقة الدفع <select id="posMethod">
+        <option value="cash">كاش</option><option value="card">شبكة</option>
+        <option value="transfer">تحويل</option><option value="tabby">تابي</option>
+      </select></label>
+      <button id="posBtn" type="button">بيع وإقفال فاتورة مبسطة</button>
+    </div>
+    <p class="hint">فاتورة POS مقفلة تدخل الصندوق وتنقص المخزون، ولا تدخل دخل أي فني. المستلم يشمل VAT ‏15%.</p>
+    <div id="marginBox" class="hint"></div>
+  </section>
+</main>
+<script>
+(function () {
+  var user = {};
+  try { user = JSON.parse(localStorage.getItem('user') || '{}'); } catch (e) {}
+  var msg = document.getElementById('msg');
+  var TYPE_AR = { purchase:'توريد', job_issue:'صرف لكرت', issue_no_job:'صرف بلا كرت',
+    return_to_stock:'إرجاع للمخزن', count_adjustment:'جرد', pos_sale:'بيع POS', credit_return:'مرتجع إشعار دائن' };
+  function show(t) { msg.textContent = t; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  async function api(method, path, body) {
+    var r = await fetch(path, { method: method,
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.message || ('خطأ ' + r.status));
+    return d;
+  }
+  var parts = [];
+  async function loadParts() {
+    var q = document.getElementById('search').value.trim();
+    parts = await api('GET', '/api/parts' + (q ? '?search=' + encodeURIComponent(q) : ''));
+    document.getElementById('partsBody').innerHTML = parts.map(function (p) {
+      return '<tr><td>' + esc(p.sku) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.oem_number || '')
+        + '</td><td>' + p.purchase_price + '</td><td>' + p.sale_price + '</td><td class="'
+        + (p.low_stock ? 'low' : '') + '">' + p.balance + ' ' + esc(p.unit || '')
+        + '</td><td>' + p.min_stock + '</td></tr>';
+    }).join('');
+    var opts = parts.map(function (p) {
+      return '<option value="' + p.id + '">' + esc(p.sku) + ' — ' + esc(p.name)
+        + ' (متاح ' + p.balance + ')</option>';
+    }).join('');
+    document.getElementById('movePart').innerHTML = opts;
+    document.getElementById('posPart').innerHTML = opts;
+  }
+  async function loadPending() {
+    var rows = await api('GET', '/api/stock-movements?status=pending');
+    document.getElementById('pendingBody').innerHTML = rows.map(function (m) {
+      var btns = user.role === 'admin'
+        ? '<button type="button" data-approve="' + m.id + '">اعتماد</button> '
+          + '<button type="button" class="secondary" data-reject="' + m.id + '">رفض</button>' : '';
+      return '<tr><td>' + esc(m.sku) + ' ' + esc(m.part_name) + '</td><td>'
+        + esc(TYPE_AR[m.movement_type] || m.movement_type) + '</td><td>' + m.signed_quantity
+        + '</td><td>بانتظار اعتماد المدير</td><td>' + esc(m.created_by || '') + '</td><td>'
+        + esc(m.approved_by || '') + '</td><td>' + esc(m.reason || m.reference || '')
+        + '</td><td>' + btns + '</td></tr>';
+    }).join('') || '<tr><td colspan="8">لا حركات بانتظار الاعتماد</td></tr>';
+    document.querySelectorAll('[data-approve]').forEach(function (b) {
+      b.onclick = function () { decide(b.getAttribute('data-approve'), 'approve'); };
+    });
+    document.querySelectorAll('[data-reject]').forEach(function (b) {
+      b.onclick = function () { decide(b.getAttribute('data-reject'), 'reject'); };
+    });
+  }
+  async function loadMargin() {
+    var d = await api('GET', '/api/reports/parts-margin');
+    var s = d.summary || {};
+    document.getElementById('marginBox').textContent =
+      'هامش قطع POS: ' + s.pos_margin + ' | هامش قطع الكروت: ' + s.job_margin
+      + ' | مرتجعات: ' + s.returns_margin + ' | الصافي: ' + s.total_margin
+      + ' (منفصل عن أجور العمل ودخل الفنيين)';
+  }
+  async function refresh() {
+    try { await loadParts(); await loadPending(); await loadMargin(); }
+    catch (e) { show(e.message); }
+  }
+  async function decide(id, action) {
+    try {
+      await api('POST', '/api/stock-movements/' + id + '/' + action, {});
+      show(action === 'approve' ? 'تم الاعتماد وتحديث الرصيد' : 'تم الرفض دون أثر على الرصيد');
+      refresh();
+    } catch (e) { show(e.message); }
+  }
+  document.getElementById('addPartBtn').onclick = async function () {
+    try {
+      await api('POST', '/api/parts', {
+        sku: document.getElementById('sku').value, name: document.getElementById('name').value,
+        oem_number: document.getElementById('oem').value, category: document.getElementById('category').value,
+        unit: document.getElementById('unit').value,
+        purchase_price: parseFloat(document.getElementById('purchasePrice').value) || 0,
+        sale_price: parseFloat(document.getElementById('salePrice').value) || 0,
+        min_stock: parseFloat(document.getElementById('minStock').value) || 0,
+      });
+      show('تم حفظ الصنف'); refresh();
+    } catch (e) { show(e.message); }
+  };
+  document.getElementById('searchBtn').onclick = refresh;
+  document.getElementById('moveBtn').onclick = async function () {
+    try {
+      var type = document.getElementById('moveType').value;
+      var body = { type: type,
+        quantity: parseFloat(document.getElementById('moveQty').value) || 0,
+        counted_quantity: document.getElementById('countedQty').value === '' ? undefined
+          : parseFloat(document.getElementById('countedQty').value),
+        unit_cost: document.getElementById('moveCost').value === '' ? undefined
+          : parseFloat(document.getElementById('moveCost').value),
+        inspection_id: document.getElementById('moveJob').value || undefined,
+        inspection_item_id: document.getElementById('moveItem').value || undefined,
+        reference: document.getElementById('moveRef').value,
+        reason: document.getElementById('moveReason').value };
+      var d = await api('POST', '/api/parts/' + document.getElementById('movePart').value + '/movements', body);
+      show(d.movement && d.movement.status === 'pending'
+        ? 'سُجلت الحركة بانتظار اعتماد المدير، والرصيد لم يتغير'
+        : 'تم تنفيذ الحركة، الرصيد الآن ' + d.balance);
+      refresh();
+    } catch (e) { show(e.message); }
+  };
+  document.getElementById('posBtn').onclick = async function () {
+    try {
+      var received = parseFloat(document.getElementById('posReceived').value) || 0;
+      var payments = {}; payments[document.getElementById('posMethod').value] = received;
+      var d = await api('POST', '/api/pos/sales', {
+        customer_name: document.getElementById('posCustomer').value,
+        items: [{ part_id: Number(document.getElementById('posPart').value),
+                  quantity: parseFloat(document.getElementById('posQty').value) || 0 }],
+        received_amount: received, payments: payments,
+      });
+      show('فاتورة POS ' + d.invoice_number + ' إجماليها ' + d.final_amount + ' وهامشها ' + d.parts_margin);
+      refresh();
+    } catch (e) { show(e.message); }
+  };
+  refresh();
+})();
+</script>
+</body>
+</html>

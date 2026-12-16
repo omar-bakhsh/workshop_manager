@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إعدادات النظام - Atenza App</title>
+    <title>إعدادات النظام - نظام إدارة الورشة</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap"
@@ -528,7 +528,7 @@
             <div class="form-grid-2">
                 <div class="form-group">
                     <label><i class="fa-solid fa-mobile-screen"></i> اسم التطبيق العام (App Name)</label>
-                    <input type="text" id="appName" placeholder="Atenza App">
+                    <input type="text" id="appName" placeholder="نظام إدارة الورشة">
                     <small class="form-hint">يظهر هذا الاسم في عناوين الصفحات، شاشات الدخول، الشريط الجانبي وتثبيت
                         التطبيق.</small>
                 </div>
@@ -544,7 +544,7 @@
                 <div class="form-group">
                     <label><i class="fa-solid fa-building"></i> اسم الورشة / المؤسسة (للفواتير والكشوفات
                         والطباعة)</label>
-                    <input type="text" id="workshopName" placeholder="Atenza App">
+                    <input type="text" id="workshopName" placeholder="نظام إدارة الورشة">
                 </div>
                 <div class="form-group">
                     <label><i class="fa-solid fa-wrench"></i> وصف النشاط</label>
@@ -558,8 +558,49 @@
                     <input type="text" id="workshopPhone" placeholder="05xxxxxxxx">
                 </div>
                 <div class="form-group">
-                    <label><i class="fa-solid fa-receipt"></i> الرقم الضريبي</label>
-                    <input type="text" id="vatNumber" placeholder="30xxxxxxxxxxxxx">
+                    <label><i class="fa-solid fa-receipt"></i> الرقم الضريبي (15 رقمًا)</label>
+                    <input type="text" id="vatNumber" placeholder="3xxxxxxxxxxxxx3" maxlength="15">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> السجل التجاري / الهوية</label>
+                    <input type="text" id="commercialRegister" placeholder="1010xxxxxx">
+                </div>
+                <div class="form-group">
+                    <label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> العنوان الوطني</label>
+                    <input type="text" id="nationalAddress" placeholder="المبنى، الشارع، الحي، المدينة، الرمز البريدي">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> بيئة ZATCA</label>
+                    <select id="zatcaEnvironment">
+                        <option value="sandbox">Sandbox (تجريبية)</option>
+                        <option value="production">Production (إنتاج)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> حالة الربط</label>
+                    <input type="text" value="تهيئة دون ربط فعلي — not_sent" readonly>
+                    <small class="form-hint">التفعيل يتطلب CSR وOTP وCSID/PCSID من منصة فاتورة واختبار مطابقة.</small>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> CSR</label>
+                    <input type="password" id="zatcaCsr" placeholder="يُدخل عند الربط الفعلي" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> CSID</label>
+                    <input type="password" id="zatcaCsid" placeholder="يُدخل عند الربط الفعلي" autocomplete="off">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> PCSID</label>
+                    <input type="password" id="zatcaPcsid" placeholder="يُدخل عند الربط الفعلي" autocomplete="off">
+                    <small class="form-hint">الخانات جاهزة للمدير فقط؛ القيم المحفوظة لا تُعرض كاملة أبدًا.</small>
                 </div>
             </div>
         </div>
@@ -1461,7 +1502,7 @@ export const AtenzaApi = {
     </div>
 
     <!-- ========================================== -->
-    <!-- 🔄 Database Restore Progress & Result Modal -->
+    <!-- <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg> Database Restore Progress & Result Modal -->
     <!-- ========================================== -->
     <style>
         @keyframes restoreModalPopIn {
@@ -1752,12 +1793,24 @@ export const AtenzaApi = {
             try {
                 const res = await fetch('/api/settings');
                 const settings = await res.json();
-                document.getElementById('appName').value = settings.app_name || 'Atenza App';
+                document.getElementById('appName').value = settings.app_name || 'نظام إدارة الورشة';
                 document.getElementById('publicAppUrl').value = settings.public_app_url || '';
-                document.getElementById('workshopName').value = settings.workshop_name || 'Atenza App';
+                document.getElementById('workshopName').value = settings.workshop_name || 'نظام إدارة الورشة';
                 if (settings.workshop_desc) document.getElementById('workshopDesc').value = settings.workshop_desc;
                 if (settings.workshop_phone) document.getElementById('workshopPhone').value = settings.workshop_phone;
                 if (settings.vat_number) document.getElementById('vatNumber').value = settings.vat_number;
+                try {
+                    const zres = await fetch('/api/zatca/settings');
+                    if (zres.ok) {
+                        const z = await zres.json();
+                        document.getElementById('commercialRegister').value = z.commercial_register || '';
+                        document.getElementById('nationalAddress').value = z.national_address || '';
+                        document.getElementById('zatcaEnvironment').value = z.zatca_environment || 'sandbox';
+                        if (z.zatca_csr_configured) document.getElementById('zatcaCsr').placeholder = 'محفوظ ' + z.zatca_csr_masked;
+                        if (z.zatca_csid_configured) document.getElementById('zatcaCsid').placeholder = 'محفوظ ' + z.zatca_csid_masked;
+                        if (z.zatca_pcsid_configured) document.getElementById('zatcaPcsid').placeholder = 'محفوظ ' + z.zatca_pcsid_masked;
+                    }
+                } catch (e) {}
 
                 // Geofence Settings
                 document.getElementById('workshopLatitude').value = settings.workshop_latitude || '';
@@ -2062,6 +2115,23 @@ export const AtenzaApi = {
                     body: JSON.stringify(settings)
                 });
 
+                // Save ZATCA readiness settings (admin only, no live connection)
+                const zatcaBody = {
+                    workshop_name: document.getElementById('workshopName').value,
+                    vat_number: document.getElementById('vatNumber').value.trim(),
+                    commercial_register: document.getElementById('commercialRegister').value.trim(),
+                    national_address: document.getElementById('nationalAddress').value.trim(),
+                    zatca_environment: document.getElementById('zatcaEnvironment').value,
+                };
+                if (document.getElementById('zatcaCsr').value) zatcaBody.zatca_csr = document.getElementById('zatcaCsr').value;
+                if (document.getElementById('zatcaCsid').value) zatcaBody.zatca_csid = document.getElementById('zatcaCsid').value;
+                if (document.getElementById('zatcaPcsid').value) zatcaBody.zatca_pcsid = document.getElementById('zatcaPcsid').value;
+                await fetch('/api/zatca/settings', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(zatcaBody)
+                });
+
                 // Save Terms
                 const resTerms = await fetch('/api/terms', {
                     method: 'POST',
@@ -2162,7 +2232,7 @@ export const AtenzaApi = {
             const isJson = file.name.toLowerCase().endsWith('.json');
             const fileTypeLabel = isJson ? 'ملف JSON' : 'ملف قاعدة بيانات SQLite';
 
-            if (!confirm(`⚠️ تأكيد هام لاستعادة البيانات:\n\nأنت على وشك استعادة وتحديث قاعدة البيانات من:\n"${file.name}" (${fileTypeLabel})\n\nسيتم دمج وتحديث السجلات في قاعدة البيانات. هل تود المتابعة؟`)) {
+            if (!confirm(`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 4L2 20h20zM12 10v4M12 17.5v.5"/></svg> تأكيد هام لاستعادة البيانات:\n\nأنت على وشك استعادة وتحديث قاعدة البيانات من:\n"${file.name}" (${fileTypeLabel})\n\nسيتم دمج وتحديث السجلات في قاعدة البيانات. هل تود المتابعة؟`)) {
                 input.value = '';
                 return;
             }
@@ -2213,6 +2283,7 @@ export const AtenzaApi = {
 
             const xhr = new XMLHttpRequest();
             xhr.open('POST', '/api/backup/restore-file', true);
+            xhr.setRequestHeader('Authorization', 'Bearer ' + (localStorage.getItem('token') || ''));
 
             let secondsElapsed = 0;
 
@@ -2229,7 +2300,7 @@ export const AtenzaApi = {
                         iconContainer.style.background = '#f5f3ff';
                         iconContainer.style.color = '#7c3aed';
                         iconContainer.innerHTML = '<i class="fa-solid fa-database fa-spin"></i>';
-                        titleEl.innerHTML = 'تم رفع الملف بنجاح! 🚀';
+                        titleEl.innerHTML = 'تم رفع الملف بنجاح! <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>';
                         subtitleEl.innerHTML = 'جاري الآن قراءة الجداول واستيراد وتحديث السجلات في قاعدة البيانات...<br><strong style="color: #4f46e5;">يرجى عدم إغلاق الصفحة</strong>';
                         progressBar.style.background = 'linear-gradient(90deg, #7c3aed, #a855f7, #ec4899)';
                         progressBar.style.width = '100%';
@@ -2266,7 +2337,7 @@ export const AtenzaApi = {
                     iconContainer.style.background = '#dcfce7';
                     iconContainer.style.color = '#16a34a';
                     iconContainer.innerHTML = '<i class="fa-solid fa-circle-check" style="font-size: 38px;"></i>';
-                    titleEl.innerHTML = 'تمت استعادة وتحديث البيانات بنجاح! 🎉';
+                    titleEl.innerHTML = 'تمت استعادة وتحديث البيانات بنجاح! <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>';
                     subtitleEl.textContent = 'تم نقل ومعالجة كافة سجلات النسخة الاحتياطية وتحديث قاعدة البيانات بنجاح.';
 
                     progressSection.style.display = 'none';
@@ -2344,7 +2415,7 @@ export const AtenzaApi = {
         }
 
         async function syncDefaultSeedData() {
-            if (!confirm('⚠️ تنبيه هام:\nهذا الخيار مخصص فقط في حال كانت قاعدة البيانات فارغة تماماً لملئها ببيانات أولية تجريبية.\nإذا قمت برفع واستعادة نسختك الاحتياطية بالفعل، فأنت لست بحاجة للضغط هنا.\n\nهل تريد المتابعة واستيراد البيانات الأولية؟')) return;
+            if (!confirm('<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 4L2 20h20zM12 10v4M12 17.5v.5"/></svg> تنبيه هام:\nهذا الخيار مخصص فقط في حال كانت قاعدة البيانات فارغة تماماً لملئها ببيانات أولية تجريبية.\nإذا قمت برفع واستعادة نسختك الاحتياطية بالفعل، فأنت لست بحاجة للضغط هنا.\n\nهل تريد المتابعة واستيراد البيانات الأولية؟')) return;
             try {
                 const res = await fetch('/api/backup/sync-seed', { method: 'POST' });
                 const result = await res.json();
@@ -2867,6 +2938,102 @@ export const AtenzaApi = {
 
         loadSettings();
     </script>
+
+<!-- المرحلة 8: الترخيص والنسخ الاحتياطي المؤرشف والتحديث الآمن -->
+<div id="phase8Card" style="max-width:900px;margin:24px auto;background:#1e293b;color:#e2e8f0;border-radius:16px;padding:24px;font-family:system-ui,Tahoma,sans-serif">
+  <h3 style="margin:0 0 12px;display:flex;align-items:center;gap:8px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    الترخيص والنسخ الاحتياطي والتحديث</h3>
+  <p id="licenseStatus" style="color:#94a3b8">جاري قراءة حالة الترخيص...</p>
+  <label style="display:block;font-size:13px;margin:8px 0 4px">مفتاح الترخيص</label>
+  <textarea id="licenseKey" rows="2" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></textarea>
+  <button onclick="saveLicense()" style="margin-top:8px;padding:10px 18px;border:0;border-radius:8px;background:#0284c7;color:#fff;cursor:pointer">حفظ الترخيص</button>
+  <hr style="border-color:#334155;margin:20px 0">
+  <p style="color:#94a3b8">نسخة مؤرشفة كاملة (قاعدة + ملفات + بصمة سلامة)، واستعادة تتحقق من البصمة وتأخذ نسخة قبلها تلقائيًا من قسم الاستعادة أعلاه.</p>
+  <button onclick="downloadArchive()" style="padding:10px 18px;border:0;border-radius:8px;background:#0369a1;color:#fff;cursor:pointer">تنزيل نسخة مؤرشفة</button>
+  <button onclick="runBackupNow()" style="padding:10px 18px;border:0;border-radius:8px;background:#334155;color:#fff;cursor:pointer">نسخة فورية على الخادم</button>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px">
+    <input type="checkbox" id="backupEnabled"> نسخ احتياطي يومي تلقائي على الخادم
+  </label>
+  <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+    <label style="font-size:13px">الساعة <input id="backupHour" type="number" min="0" max="23" value="2" style="width:70px;padding:6px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></label>
+    <label style="font-size:13px">الاحتفاظ بعدد نسخ <input id="backupRetention" type="number" min="1" max="90" value="14" style="width:70px;padding:6px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></label>
+    <button onclick="saveBackupSchedule()" style="padding:8px 16px;border:0;border-radius:8px;background:#0284c7;color:#fff;cursor:pointer">حفظ الجدولة</button>
+  </div>
+  <p id="backupList" style="color:#94a3b8;font-size:13px"></p>
+  <hr style="border-color:#334155;margin:20px 0">
+  <p id="versionInfo" style="color:#94a3b8"></p>
+  <label style="display:block;font-size:13px;margin:8px 0 4px">رقم أحدث إصدار متاح لديك (x.y.z) لفحص التحديث</label>
+  <input id="availableVersion" style="width:200px;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0">
+  <button onclick="checkUpdate()" style="padding:10px 18px;border:0;border-radius:8px;background:#0369a1;color:#fff;cursor:pointer">فحص التحديث</button>
+  <ol id="updateSteps" style="color:#cbd5e1;font-size:14px"></ol>
+  <p id="phase8Msg" style="font-size:14px"></p>
+</div>
+<script>
+async function phase8Json(url, opts) {
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || 'فشل الطلب');
+  return data;
+}
+function phase8Msg(t) { document.getElementById('phase8Msg').textContent = t; }
+async function loadPhase8() {
+  try {
+    const lic = await phase8Json('/api/license');
+    document.getElementById('licenseStatus').textContent =
+      'حالة الترخيص: ' + lic.status + (lic.expires_at ? ' — ينتهي ' + lic.expires_at : '') + ' — ' + (lic.message || '');
+    const sch = await phase8Json('/api/backup/schedule');
+    document.getElementById('backupEnabled').checked = !!sch.enabled;
+    document.getElementById('backupHour').value = sch.hour;
+    document.getElementById('backupRetention').value = sch.retention;
+    const list = await phase8Json('/api/backup/list');
+    document.getElementById('backupList').textContent = list.files.length
+      ? 'نسخ على الخادم: ' + list.files.map(f => f.name).join('، ') : 'لا نسخ على الخادم بعد';
+    const st = await phase8Json('/api/setup/status');
+    document.getElementById('versionInfo').textContent = 'إصدار السيستم الحالي: ' + st.version;
+  } catch (e) { phase8Msg(e.message); }
+}
+async function saveLicense() {
+  try {
+    const r = await phase8Json('/api/license', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: document.getElementById('licenseKey').value }) });
+    phase8Msg('حُفظ الترخيص: ' + r.status + ' حتى ' + (r.expires_at || ''));
+    loadPhase8();
+  } catch (e) { phase8Msg(e.message); }
+}
+async function downloadArchive() {
+  const res = await fetch('/api/backup/archive');
+  if (!res.ok) { phase8Msg('فشل تنزيل النسخة'); return; }
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'workshop_backup.json';
+  a.click();
+}
+async function runBackupNow() {
+  try { const r = await phase8Json('/api/backup/run-now', { method: 'POST' }); phase8Msg(r.message + ': ' + r.file); loadPhase8(); }
+  catch (e) { phase8Msg(e.message); }
+}
+async function saveBackupSchedule() {
+  try {
+    await phase8Json('/api/backup/schedule', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: document.getElementById('backupEnabled').checked,
+        hour: Number(document.getElementById('backupHour').value),
+        retention: Number(document.getElementById('backupRetention').value) }) });
+    phase8Msg('حُفظت جدولة النسخ الاحتياطي');
+  } catch (e) { phase8Msg(e.message); }
+}
+async function checkUpdate() {
+  try {
+    const r = await phase8Json('/api/system/update-check', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ available_version: document.getElementById('availableVersion').value }) });
+    document.getElementById('updateSteps').innerHTML =
+      (r.steps || []).map(s => '<li>' + s + '</li>').join('');
+    phase8Msg(r.update_available ? 'يوجد تحديث أحدث: اتبع الخطوات بالترتيب' : 'أنت على أحدث إصدار');
+  } catch (e) { phase8Msg(e.message); }
+}
+loadPhase8();
+</script>
 </body>
 
 </html>

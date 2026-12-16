@@ -7,13 +7,13 @@
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Atenza App" />
+  <meta name="apple-mobile-web-app-title" content="نظام إدارة الورشة" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-  <title>تسجيل الدخول - Atenza App</title>
+  <title>تسجيل الدخول - نظام إدارة الورشة</title>
   <script src="public/js/motion.js"></script>
   <script src="public/js/motion-ui.js"></script>
   <script src="public/js/app-config.js"></script>
@@ -227,7 +227,7 @@
   <div class="login-container">
     <div class="logo-container">
       <div class="logo"><i class="fa-solid fa-wrench"></i></div>
-      <h1 class="app-name-text">Atenza App</h1>
+      <h1 class="app-name-text">نظام إدارة الورشة</h1>
       <p class="subtitle">مرحباً بك! الرجاء تسجيل الدخول للمتابعة</p>
     </div>
 
@@ -247,7 +247,7 @@
       </button>
 
       <button type="button" class="btn install-btn" id="installBtn">
-        📲 تحميل التطبيق
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> تحميل التطبيق
       </button>
 
       <div class="loading" id="loading">
@@ -259,7 +259,7 @@
     </form>
 
     <div class="footer">
-      <span class="app-name-text">Atenza App</span> - نظام إدارة الورشة والموظفين
+      <span class="app-name-text">نظام إدارة الورشة</span> - نظام إدارة الورشة والموظفين
     </div>
   </div>
 
@@ -297,7 +297,7 @@
 
     installBtn.addEventListener('click', () => {
       if (isIos()) {
-        alert('لتثبيت التطبيق على iPhone:\n\n1. اضغط على زر المشاركة 📤\n2. اختر "إضافة إلى الشاشة الرئيسية" \n3. اضغط "إضافة" ');
+        alert('لتثبيت التطبيق على iPhone:\n\n1. اضغط على زر المشاركة <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>\n2. اختر "إضافة إلى الشاشة الرئيسية" \n3. اضغط "إضافة" ');
       } else if (deferredPrompt) {
         installBtn.style.display = 'none';
         deferredPrompt.prompt();
@@ -347,14 +347,45 @@
           throw new Error(data.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');
         }
 
-        // Save auth data
-        localStorage.setItem('token', 'authenticated');
+        // Save auth data (real session token issued by the server)
+        if (!data.token) {
+          throw new Error('لم يصدر الخادم رمز جلسة، حدّث الصفحة وحاول مجددًا');
+        }
+        localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data));
+
+        // إجبار تغيير كلمة المرور الافتراضية عند أول دخول
+        if (data.must_change_password) {
+          const newPassword = window.prompt('لأمان النظام، عيّن كلمة مرور جديدة (8 أحرف على الأقل):');
+          const confirmPassword = newPassword ? window.prompt('أعد إدخال كلمة المرور الجديدة للتأكيد:') : null;
+          if (!newPassword || newPassword.trim().length < 8 || newPassword !== confirmPassword) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            throw new Error('يجب تعيين كلمة مرور جديدة مطابقة (8 أحرف على الأقل) قبل الدخول');
+          }
+          const changeRes = await fetch('/api/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + data.token },
+            body: JSON.stringify({ current_password: password, new_password: newPassword.trim() })
+          });
+          const changeData = await changeRes.json();
+          if (!changeRes.ok || !changeData.token) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            throw new Error(changeData.message || 'تعذر تغيير كلمة المرور');
+          }
+          data.token = changeData.token;
+          data.must_change_password = 0;
+          localStorage.setItem('token', changeData.token);
+          localStorage.setItem('user', JSON.stringify(data));
+        }
 
         // Redirect based on role
         if (data.role === 'admin') {
           window.location.href = 'admin.html';
-        } else if (data.role === 'employee') {
+        } else if (data.role === 'reception') {
+          window.location.href = 'reception.html';
+        } else if (data.role === 'technician' || data.role === 'employee') {
           window.location.href = `employee.html?id=${data.employee_id || data.id}`;
         } else {
           throw new Error('نوع المستخدم غير معروف');
@@ -384,6 +415,10 @@
       });
     }
   </script>
+<script>
+// المرحلة 8: تثبيت جديد يذهب لمعالج أول تشغيل قبل الدخول
+fetch('/api/setup/status').then(r=>r.json()).then(s=>{ if(s.setup_required) location.href='setup.html'; }).catch(()=>{});
+</script>
 </body>
 
 </html>
