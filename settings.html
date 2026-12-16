@@ -2232,7 +2232,7 @@ export const AtenzaApi = {
             const isJson = file.name.toLowerCase().endsWith('.json');
             const fileTypeLabel = isJson ? 'ملف JSON' : 'ملف قاعدة بيانات SQLite';
 
-            if (!confirm(`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 4L2 20h20zM12 10v4M12 17.5v.5"/></svg> تأكيد هام لاستعادة البيانات:\n\nأنت على وشك استعادة وتحديث قاعدة البيانات من:\n"${file.name}" (${fileTypeLabel})\n\nسيتم دمج وتحديث السجلات في قاعدة البيانات. هل تود المتابعة؟`)) {
+            if (!confirm(`تأكيد هام لاستعادة البيانات:\n\nأنت على وشك استعادة وتحديث قاعدة البيانات من:\n"${file.name}" (${fileTypeLabel})\n\nسيتم دمج وتحديث السجلات في قاعدة البيانات. هل تود المتابعة؟`)) {
                 input.value = '';
                 return;
             }
@@ -2415,7 +2415,7 @@ export const AtenzaApi = {
         }
 
         async function syncDefaultSeedData() {
-            if (!confirm('<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 4L2 20h20zM12 10v4M12 17.5v.5"/></svg> تنبيه هام:\nهذا الخيار مخصص فقط في حال كانت قاعدة البيانات فارغة تماماً لملئها ببيانات أولية تجريبية.\nإذا قمت برفع واستعادة نسختك الاحتياطية بالفعل، فأنت لست بحاجة للضغط هنا.\n\nهل تريد المتابعة واستيراد البيانات الأولية؟')) return;
+            if (!confirm('تنبيه هام:\nهذا الخيار مخصص فقط في حال كانت قاعدة البيانات فارغة تماماً لملئها ببيانات أولية تجريبية.\nإذا قمت برفع واستعادة نسختك الاحتياطية بالفعل، فأنت لست بحاجة للضغط هنا.\n\nهل تريد المتابعة واستيراد البيانات الأولية؟')) return;
             try {
                 const res = await fetch('/api/backup/sync-seed', { method: 'POST' });
                 const result = await res.json();
