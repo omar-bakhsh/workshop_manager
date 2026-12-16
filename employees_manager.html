@@ -1455,8 +1455,10 @@
 
         async function loadEmployees() {
             try {
-                const res = await fetch('/api/employees');
-                allEmployees = await res.json();
+                const res = await fetch('/api/employees', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+                const data = await res.json();
+                if (!res.ok || !Array.isArray(data)) throw new Error((data && data.message) || 'تعذر تحميل بيانات الموظفين');
+                allEmployees = data;
                 
                 updateKpis();
                 renderEmployeesTable(allEmployees);
@@ -1493,7 +1495,7 @@
             }
 
             tbody.innerHTML = list.map(emp => {
-                const initials = emp.name.trim().split(' ').map(n => n[0]).slice(0, 2).join('') || '--';
+                const initials = String(emp.name || 'موظف').trim().split(' ').map(n => n[0]).slice(0, 2).join('') || '--';
                 const section = allSections.find(s => s.id == emp.section_id);
                 const shiftTime = (section && section.shift_start) ? `${section.shift_start} - ${section.shift_end}` : 'غير محدد';
                 const isActive = emp.is_active !== 0;
@@ -1507,9 +1509,6 @@
                                     <div class="emp-name-text">${emp.name}</div>
                                     <div class="emp-user-text" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
                                         <span>@${emp.username || 'بدون حساب'}</span>
-                                        <span class="badge-pill" style="background:#eef2ff; color:#4f46e5; font-size:11px; font-weight:700; padding:1px 6px; border:1px solid #c7d2fe;" title="رمز الدخول">
-                                            <i class="fa-solid fa-key" style="font-size:9px;"></i> ${emp.password || '1234'}
-                                        </span>
                                     </div>
                                 </div>
                                 <span class="badge-pill mobile-status-badge ${isActive ? 'badge-active' : 'badge-inactive'}">
