@@ -77,13 +77,13 @@
           + '<tr><td colspan="3">إجمالي مبلغ الميكانيكا</td><td>' + money(g.mechanic) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي مبلغ الكهرباء</td><td>' + money(g.electrical) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي مبلغ الكشف</td><td>' + money(g.inspection) + '</td></tr>';
-        var stamps = d.stamps || {};
+        var stamps = d.stamps || {}; var chosen = (new URLSearchParams(location.search).get('stamps') || '').split(',');
         document.getElementById('stamps').innerHTML =
           (stamps.invoice ? '<img src="/' + esc(stamps.invoice) + '" alt="ختم الفاتورة" style="max-height:95px;max-width:170px;object-fit:contain;">' : '')
-          + (stamps.warranty ? '<img src="/' + esc(stamps.warranty) + '" alt="ختم الضمان" style="max-height:95px;max-width:170px;object-fit:contain;">'
-              : '<span style="display:inline-block;border:2.5px solid #1d4ed8;color:#1d4ed8;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(-3deg);">' + esc(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار') + '</span>')
-          + (stamps.extra ? '<img src="/' + esc(stamps.extra) + '" alt="ختم إضافي" style="max-height:95px;max-width:170px;object-fit:contain;">'
-              : '<span style="display:inline-block;border:2.5px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(2deg);">' + esc(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس') + '</span>');
+          + (chosen.includes('warranty') && stamps.warranty ? '<img src="/' + esc(stamps.warranty) + '" alt="ختم الضمان" style="max-height:95px;max-width:170px;object-fit:contain;">'
+              : chosen.includes('warranty') ? '<span style="display:inline-block;border:2.5px solid #1d4ed8;color:#1d4ed8;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(-3deg);">' + esc(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار') + '</span>' : '')
+          + (chosen.includes('extra') && stamps.extra ? '<img src="/' + esc(stamps.extra) + '" alt="ختم إضافي" style="max-height:95px;max-width:170px;object-fit:contain;">'
+              : chosen.includes('extra') ? '<span style="display:inline-block;border:2.5px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(2deg);">' + esc(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس') + '</span>' : '');
         document.getElementById('totals').innerHTML =
           '<tr><td colspan="3">المجموع قبل الضريبة</td><td>' + money(inv.total_amount) + '</td></tr>'
           + '<tr><td colspan="3">ضريبة القيمة المضافة</td><td>' + money(inv.vat_amount) + '</td></tr>'

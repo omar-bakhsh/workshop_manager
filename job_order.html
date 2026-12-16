@@ -556,6 +556,8 @@
         <button class="btn btn-primary" onclick="saveOrder()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2ZM17 21v-8H7v8M7 3v5h8"/></svg> حفظ التغييرات</button>
         <button class="btn btn-primary" style="background:#0284c7" onclick="doPrint()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة كرت العمل</button>
         <button class="btn btn-primary" style="background:#059669" onclick="convertToTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 7h8M8 11h8M8 15h5"/></svg> إغلاق الفاتورة</button>
+        <label style="display:inline-flex;gap:6px;align-items:center;font-weight:700;"><input type="checkbox" id="showWarrantyStamp"> ختم ضمان الصيانة</label>
+        <label style="display:inline-flex;gap:6px;align-items:center;font-weight:700;"><input type="checkbox" id="showExtraStamp"> ختم لا ضمان على الجيربوكس</label>
         <button class="btn btn-primary" style="background:#4f46e5" onclick="printTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة الفاتورة</button>
     </div>
 
@@ -909,14 +911,14 @@
                     </div>
                 </div>
 
-                <div class="inv-stamp-card">
+                <div class="inv-stamp-card" id="invWarrantyStampCard" style="display:none;">
                     <span style="font-size:11px; font-weight:800; color:#475569;">ختم الضمان Warranty</span>
                     <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invWarrantyStampImg" src="" alt="ختم الضمان" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(-3deg); display:none;">
                         <span id="invWarrantyStampText" style="display:inline-block;border:2.5px solid #1d4ed8;color:#1d4ed8;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:900;transform:rotate(-3deg);text-align:center;">ضمان الصيانة أسبوع دون قطع الغيار</span>
                     </div>
                 </div>
-                <div class="inv-stamp-card" id="invExtraStampCard">
+                <div class="inv-stamp-card" id="invExtraStampCard" style="display:none;">
                     <span style="font-size:11px; font-weight:800; color:#475569;">ختم إضافي</span>
                     <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invExtraStampImg" src="" alt="ختم إضافي" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(2deg); display:none;">
@@ -1780,6 +1782,10 @@
                         stampContainer.style.display = 'none';
                     }
                 }
+                document.getElementById('invWarrantyStampCard').style.display =
+                    document.getElementById('showWarrantyStamp')?.checked ? '' : 'none';
+                document.getElementById('invExtraStampCard').style.display =
+                    document.getElementById('showExtraStamp')?.checked ? '' : 'none';
                 document.getElementById('invWarrantyStampText').textContent =
                     appSettings?.warranty_stamp_text || window.APP_CONFIG?.settings?.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار';
                 document.getElementById('invExtraStampText').textContent =
@@ -1919,7 +1925,9 @@
             const res = await fetch(`/api/inspections/${orderId}/sign-link`, { method: 'POST' });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) { alert(data.message || 'تعذر إنشاء رابط التوقيع'); return; }
-            const url = location.origin + data.path;
+            const stampChoice = [document.getElementById('showWarrantyStamp')?.checked ? 'warranty' : '',
+                document.getElementById('showExtraStamp')?.checked ? 'extra' : ''].filter(Boolean).join(',');
+            const url = location.origin + data.path + (stampChoice ? '&stamps=' + stampChoice : '');
             if (copyOnly) {
                 try { await navigator.clipboard.writeText(url); alert('نُسخ رابط معاينة وتوقيع العميل. أرسله له واتساب أو رسالة، وصلاحيته 7 أيام.'); }
                 catch (e) { window.prompt('رابط توقيع العميل:', url); }
