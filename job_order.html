@@ -2052,7 +2052,11 @@
             }
         })();
 
-        loadOrder();
+        loadOrder().then(function () {
+            if (new URLSearchParams(window.location.search).get('close') === '1') {
+                setTimeout(function () { convertToTaxInvoice(); }, 300);
+            }
+        });
     </script>
 </body>
 </html>
