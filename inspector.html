@@ -1716,19 +1716,14 @@
                     } catch (e) { console.error(e); }
                 }
             } else if (currentDocType === 'job_order') {
-                if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canEditJobOrder(currentUser)) {
-                    if (typeof showError === 'function') showError('عذراً، إصدار الفواتير متاح فقط لموظفي الإدارة.');
+                // التحويل لفاتورة يتم من كرت العمل: اختيار فني لكل خدمة
+                // وتوزيع الدفع ثم الإغلاق والقفل، لا تغيير عنوان فقط.
+                if (!currentInspectionId) {
+                    if (typeof showError === 'function') showError('احفظ أمر العمل أولًا ثم حوّله إلى فاتورة.');
                     return;
                 }
-                changeDocType('tax_invoice');
-                if (typeof showSuccess === 'function') {
-                    showSuccess('تم تحويل المستند إلى فاتورة ضريبية مبسطة معتمدة <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21zM9 8h6M9 12h6"/></svg>.');
-                }
-                if (currentInspectionId) {
-                    try {
-                        await fetch(`/api/inspections/${currentInspectionId}/convert-to-invoice`, { method: 'POST' });
-                    } catch (e) { console.error(e); }
-                }
+                window.location.href = 'job_order.html?id=' + currentInspectionId + '&close=1';
+                return;
             } else {
                 if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canEditJobOrder(currentUser)) {
                     if (typeof showError === 'function') showError('عذراً، تعديل وتحويل أوامر العمل متاح فقط لموظفي الإدارة.');
@@ -1751,26 +1746,11 @@
         }
 
         async function convertToTaxInvoice() {
-            if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canEditJobOrder(currentUser)) {
-                if (typeof showError === 'function') showError('عذراً، إصدار الفواتير متاح فقط لموظفي الإدارة.');
+            if (!currentInspectionId) {
+                if (typeof showError === 'function') showError('احفظ أمر العمل أولًا ثم حوّله إلى فاتورة.');
                 return;
             }
-            changeDocType('tax_invoice');
-            if (currentInspectionId) {
-                try {
-                    const res = await fetch(`/api/inspections/${currentInspectionId}/convert-to-invoice`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ payment_method: 'نقدي (Cash)' })
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (typeof showSuccess === 'function') {
-                            showSuccess(`تم إصدار الفاتورة الضريبية #${data.invoice_number} بنجاح <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21zM9 8h6M9 12h6"/></svg>`);
-                        }
-                    }
-                } catch (e) { console.error(e); }
-            }
+            window.location.href = 'job_order.html?id=' + currentInspectionId + '&close=1';
         }
 
         
@@ -3444,10 +3424,11 @@
         }
 
         function printTaxInvoice() {
-            prepareDispatchPrint('invoice');
-            setTimeout(function() {
-                window.print();
-            }, 60);
+            if (currentInspectionId) {
+                window.location.href = 'job_order.html?id=' + currentInspectionId + '&close=1';
+                return;
+            }
+            if (typeof showError === 'function') showError('احفظ أمر العمل وحوّله إلى فاتورة أولًا من كرت العمل.');
         }
 
         // ==========================================
