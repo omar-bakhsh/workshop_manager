@@ -3920,6 +3920,43 @@ app.put('/api/zatca/settings', async (req, res) => {
     }
 });
 
+// صفحة إرسال الفواتير للهيئة: مهيأة بالكامل دون ربط فعلي الآن.
+// الحالة الحقيقية لكل مستند not_sent حتى تفعيل CSID والربط، وزر الإرسال
+// اليدوي يرفض صراحة ولا يدّعي إرسالًا لم يحدث.
+app.get('/api/zatca/send-list', async (req, res) => {
+    try {
+        const { from, to, type, status, search, mine } = req.query;
+        let where = []; let params = [];
+        if (from) { where.push('date(issued_at) >= date(?)'); params.push(from); }
+        if (to) { where.push('date(issued_at) <= date(?)'); params.push(to); }
+        if (type && type !== 'all') { where.push('document_type = ?'); params.push(type); }
+        if (status && status !== 'all') { where.push('zatca_status = ?'); params.push(status); }
+        if (search) { where.push('(document_number LIKE ? OR CAST(inspection_id AS CHAR) LIKE ?)'); params.push('%' + search + '%', '%' + search + '%'); }
+        if (mine === '1' && req.authUser) { where.push('created_by = ?'); params.push(String(req.authUser.username || '')); }
+        const docs = await dbAll(
+            `SELECT id, sequence_number, document_type, document_number, inspection_id,
+                    credit_note_id, zatca_status, http_status, xml_accepted, device_number,
+                    invoice_type_code, error_message, sent_at, send_attempts,
+                    total_amount, issued_at, created_by
+             FROM zatca_documents ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+             ORDER BY sequence_number DESC`, params);
+        res.json({ documents: docs, connected: false, zatca_status: 'not_sent',
+            note: 'الربط بالهيئة غير مفعل بعد؛ كل المستندات بانتظار الإرسال' });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب قائمة إرسال ZATCA: ' + error.message });
+    }
+});
+app.post('/api/zatca/documents/:id/send', async (req, res) => {
+    try {
+        const doc = await dbGet(`SELECT id, document_number, zatca_status FROM zatca_documents WHERE id = ?`, [req.params.id]);
+        if (!doc) return res.status(404).json({ message: 'المستند غير موجود' });
+        return res.status(409).json({ success: false, connected: false,
+            message: 'الربط بالهيئة غير مفعل بعد: الصفحة مهيأة والإرسال يبدأ بعد شهادات CSID وتفعيل الربط',
+            document_number: doc.document_number, zatca_status: doc.zatca_status || 'not_sent' });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في إرسال ZATCA: ' + error.message });
+    }
+});
 app.get('/api/zatca/documents', async (req, res) => {
     try {
         const docs = await dbAll(

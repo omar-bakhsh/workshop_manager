@@ -1233,6 +1233,14 @@ async function initDatabase() {
     await safeAddColumn('leave_requests', 'attachment_name', "VARCHAR(255) NULL");
     await safeAddColumn('users', 'must_change_password', "TINYINT DEFAULT 0");
     await safeAddColumn('inspection_bundles', 'icon', "VARCHAR(50) NULL");
+    // صفحة إرسال ZATCA: حقول حالة الإرسال مهيأة دون ربط فعلي الآن
+    await safeAddColumn('zatca_documents', 'http_status', "INT NULL");
+    await safeAddColumn('zatca_documents', 'xml_accepted', "TINYINT NULL");
+    await safeAddColumn('zatca_documents', 'device_number', "VARCHAR(50) NULL");
+    await safeAddColumn('zatca_documents', 'invoice_type_code', "VARCHAR(10) NULL");
+    await safeAddColumn('zatca_documents', 'error_message', "TEXT NULL");
+    await safeAddColumn('zatca_documents', 'sent_at', "DATETIME NULL");
+    await safeAddColumn('zatca_documents', 'send_attempts', "INT DEFAULT 0");
 
     // المرحلة 2: صندوق بحسابات (كاش/شبكة قيد تسوية/بنك/ذمم) دون حذف صامت
     await safeAddColumn('cash_box_entries', 'account', "VARCHAR(30) NULL");

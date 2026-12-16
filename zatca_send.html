@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إرسال الفواتير للهيئة ZATCA</title>
+<script src="public/js/app-config.js"></script>
+<style>
+  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text)}
+  header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:var(--card);border-bottom:1px solid var(--border)}
+  header h1{font-size:20px;margin:0}
+  header a{color:var(--primary);text-decoration:none;font-weight:700}
+  main{max-width:1400px;margin:0 auto;padding:20px}
+  .notice{background:#fff7e6;border:1px solid #f0d9a8;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px}
+  .filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+  .filters input,.filters select{padding:10px;border:1px solid #d5dde3;border-radius:8px;font-size:15px}
+  .filters button{padding:11px 22px;border:0;border-radius:8px;background:var(--primary);color:#fff;cursor:pointer;font-size:15px}
+  .tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:1150px}
+  th,td{border-bottom:1px solid var(--border);padding:10px 8px;text-align:center;font-size:14px;white-space:nowrap}
+  th{background:#f8fafb;color:var(--muted);font-weight:700}
+  .sendbtn{padding:8px 18px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);cursor:pointer;font-weight:700}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#fff7e6;color:#8a6d1a;font-size:12px;font-weight:700}
+  .empty{padding:28px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>إرسال الفواتير للهيئة ZATCA</h1>
+  <a href="reception.html">الرجوع للاستقبال</a>
+</header>
+<main>
+  <div class="notice" id="notice">الصفحة مهيأة لعرض حالة إرسال كل فاتورة وإرسالها يدويًا عند الحاجة، والربط بالهيئة غير مفعل بعد؛ كل المستندات حالتها «بانتظار الإرسال» حتى تفعيل شهادات CSID والربط الفعلي.</div>
+
+  <div class="filters">
+    <label>من تاريخ<input type="date" id="fromDate"></label>
+    <label>إلى تاريخ<input type="date" id="toDate"></label>
+    <label>نوع الفاتورة
+      <select id="typeSel">
+        <option value="all">الكل</option>
+        <option value="invoice">فاتورة</option>
+        <option value="credit_note">إشعار دائن</option>
+        <option value="debit_note">إشعار مدين</option>
+      </select>
+    </label>
+    <label>الحالة
+      <select id="statusSel">
+        <option value="all">الكل</option>
+        <option value="not_sent">بانتظار الإرسال</option>
+        <option value="sent">تم الإرسال</option>
+        <option value="accepted">مقبولة</option>
+        <option value="rejected">مرفوضة</option>
+      </select>
+    </label>
+    <label>البحث برقم الفاتورة<input type="search" id="searchInput" placeholder="رقم الفاتورة أو كرت العمل"></label>
+    <label><span><input type="checkbox" id="mineChk"> فواتيري</span></label>
+    <button id="searchBtn" type="button">بحث</button>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>رقم الفاتورة الأساسي</th>
+          <th>رقم كرت العمل أو رقم النظام</th>
+          <th>تسلسل الإرسال</th>
+          <th>كود الفاتورة</th>
+          <th>نوع الفاتورة</th>
+          <th>تاريخ الفاتورة</th>
+          <th>وقت الفاتورة</th>
+          <th>تم القبول 200 or 202</th>
+          <th>هل تم قبول الزكاة والدخل ملف الـ xml أم لا</th>
+          <th>رقم الجهاز</th>
+          <th>كود نوع الفاتورة سيبعث أي فاتورة</th>
+          <th>نص رسالة الخطأ</th>
+          <th>الحالة</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>لا مستندات في هذه الفترة. تظهر هنا الفواتير المقفلة بعد إغلاقها من كرت العمل.</div>
+  </div>
+</main>
+<script>
+  (function () {
+    if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
+    var today = new Date();
+    var iso = function (d) { return d.toISOString().slice(0, 10); };
+    document.getElementById('fromDate').value = iso(today);
+    var tomorrow = new Date(today.getTime() + 86400000);
+    document.getElementById('toDate').value = iso(tomorrow);
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function typeLabel(t) {
+      return t === 'credit_note' ? 'إشعار دائن' : t === 'debit_note' ? 'إشعار مدين' : 'inv';
+    }
+    function typeCode(d) {
+      if (d.invoice_type_code) return d.invoice_type_code;
+      return d.document_type === 'credit_note' ? '381' : d.document_type === 'debit_note' ? '383' : '388';
+    }
+    function statusLabel(s) {
+      return s === 'accepted' ? 'مقبولة' : s === 'sent' ? 'تم الإرسال' : s === 'rejected' ? 'مرفوضة' : 'بانتظار الإرسال';
+    }
+
+    async function load() {
+      var q = new URLSearchParams({
+        from: document.getElementById('fromDate').value,
+        to: document.getElementById('toDate').value,
+        type: document.getElementById('typeSel').value,
+        status: document.getElementById('statusSel').value,
+        search: document.getElementById('searchInput').value.trim(),
+        mine: document.getElementById('mineChk').checked ? '1' : '0'
+      });
+      var tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+      try {
+        var res = await fetch('/api/zatca/send-list?' + q.toString(),
+          { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+        var data = await res.json();
+        var docs = data.documents || [];
+        document.getElementById('empty').hidden = docs.length > 0;
+        tbody.innerHTML = docs.map(function (d) {
+          var issued = d.issued_at ? new Date(d.issued_at.replace(' ', 'T')) : null;
+          var date = issued && !isNaN(issued) ? issued.toISOString().slice(0, 10) : esc(d.issued_at || '');
+          var time = issued && !isNaN(issued) ? issued.toTimeString().slice(0, 8) : '';
+          return '<tr>'
+            + '<td><button class="sendbtn" data-send="' + d.id + '">إرسال</button></td>'
+            + '<td>' + esc(d.document_number) + '</td>'
+            + '<td>' + esc(d.inspection_id || '') + '</td>'
+            + '<td>' + esc(d.sequence_number) + '</td>'
+            + '<td>101</td>'
+            + '<td>' + esc(typeLabel(d.document_type)) + '</td>'
+            + '<td>' + esc(date) + '</td>'
+            + '<td>' + esc(time) + '</td>'
+            + '<td>' + esc(d.http_status || '') + '</td>'
+            + '<td>' + (d.xml_accepted == null ? '' : d.xml_accepted ? 'نعم' : 'لا') + '</td>'
+            + '<td>' + esc(d.device_number || 1) + '</td>'
+            + '<td>' + esc(typeCode(d)) + '</td>'
+            + '<td>' + esc(d.error_message || '') + '</td>'
+            + '<td><span class="badge">' + esc(statusLabel(d.zatca_status)) + '</span></td>'
+            + '</tr>';
+        }).join('');
+        tbody.querySelectorAll('[data-send]').forEach(function (btn) {
+          btn.addEventListener('click', function () { sendOne(btn.getAttribute('data-send')); });
+        });
+      } catch (e) {
+        document.getElementById('empty').hidden = false;
+        document.getElementById('empty').textContent = 'تعذر جلب قائمة الإرسال، حدّث الصفحة وحاول مجددًا.';
+      }
+    }
+
+    async function sendOne(id) {
+      var res = await fetch('/api/zatca/documents/' + id + '/send', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') }
+      });
+      var data = await res.json().catch(function () { return {}; });
+      alert(data.message || 'الربط بالهيئة غير مفعل بعد.');
+      load();
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', load);
+    document.getElementById('searchInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') load();
+    });
+    load();
+  })();
+</script>
+</body>
+</html>
