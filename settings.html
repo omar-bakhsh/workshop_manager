@@ -771,10 +771,11 @@
                         <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">يظهر في الفاتورة المطبوعة مكان نص الضمان</div>
                         <div class="upload-drop-zone">
                             <img id="warrantyStampPreviewImg" src="" alt="ختم الضمان" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
-                            <span id="warrantyStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">لا يوجد ختم الضمان</span>
+                            <span id="warrantyStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px;">
+                        <input type="text" id="warrantyStampText" value="ضمان الصيانة أسبوع دون قطع الغيار" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-weight:700;">
                         <input type="file" id="warrantyStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('warranty_stamp', this)">
                         <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('warrantyStampFileInput').click()">رفع ختم الضمان</button>
                         <button type="button" id="deleteWarrantyStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;" onclick="deleteBrandingFile('warranty_stamp')">حذف</button>
@@ -787,10 +788,11 @@
                         <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">ختم ثانٍ يظهر في الفاتورة المطبوعة عند رفعه</div>
                         <div class="upload-drop-zone">
                             <img id="extraStampPreviewImg" src="" alt="ختم إضافي" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
-                            <span id="extraStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">لا يوجد ختم إضافي</span>
+                            <span id="extraStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px;">
+                        <input type="text" id="extraStampText" value="لا يوجد ضمان على الجيربوكس" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-weight:700;">
                         <input type="file" id="extraStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('extra_stamp', this)">
                         <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('extraStampFileInput').click()">رفع ختم إضافي</button>
                         <button type="button" id="deleteExtraStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;" onclick="deleteBrandingFile('extra_stamp')">حذف</button>
@@ -1829,6 +1831,8 @@ export const AtenzaApi = {
                 document.getElementById('appName').value = settings.app_name || 'نظام إدارة الورشة';
                 document.getElementById('publicAppUrl').value = settings.public_app_url || '';
                 document.getElementById('workshopName').value = settings.workshop_name || 'نظام إدارة الورشة';
+                if (document.getElementById('warrantyStampText')) document.getElementById('warrantyStampText').value = settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار';
+                if (document.getElementById('extraStampText')) document.getElementById('extraStampText').value = settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس';
                 if (settings.workshop_desc) document.getElementById('workshopDesc').value = settings.workshop_desc;
                 if (settings.workshop_phone) document.getElementById('workshopPhone').value = settings.workshop_phone;
                 if (settings.vat_number) document.getElementById('vatNumber').value = settings.vat_number;
@@ -2133,6 +2137,8 @@ export const AtenzaApi = {
                 workshop_name: document.getElementById('workshopName').value,
                 workshop_desc: document.getElementById('workshopDesc').value,
                 workshop_phone: document.getElementById('workshopPhone').value,
+                warranty_stamp_text: document.getElementById('warrantyStampText')?.value || 'ضمان الصيانة أسبوع دون قطع الغيار',
+                extra_stamp_text: document.getElementById('extraStampText')?.value || 'لا يوجد ضمان على الجيربوكس',
                 vat_number: document.getElementById('vatNumber').value,
                 workshop_latitude: document.getElementById('workshopLatitude').value.trim(),
                 workshop_longitude: document.getElementById('workshopLongitude').value.trim(),

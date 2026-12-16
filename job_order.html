@@ -913,13 +913,14 @@
                     <span style="font-size:11px; font-weight:800; color:#475569;">ختم الضمان Warranty</span>
                     <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invWarrantyStampImg" src="" alt="ختم الضمان" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(-3deg); display:none;">
-                        <span id="invWarrantyStampText" style="font-size:12px;color:#64748b;">الضمان على الصيانة أسبوع من تاريخ الاستلام</span>
+                        <span id="invWarrantyStampText" style="display:inline-block;border:2.5px solid #1d4ed8;color:#1d4ed8;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:900;transform:rotate(-3deg);text-align:center;">ضمان الصيانة أسبوع دون قطع الغيار</span>
                     </div>
                 </div>
-                <div class="inv-stamp-card" id="invExtraStampCard" style="display:none;">
+                <div class="inv-stamp-card" id="invExtraStampCard">
                     <span style="font-size:11px; font-weight:800; color:#475569;">ختم إضافي</span>
                     <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
-                        <img id="invExtraStampImg" src="" alt="ختم إضافي" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(2deg);">
+                        <img id="invExtraStampImg" src="" alt="ختم إضافي" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(2deg); display:none;">
+                        <span id="invExtraStampText" style="display:inline-block;border:2.5px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:900;transform:rotate(2deg);text-align:center;">لا يوجد ضمان على الجيربوكس</span>
                     </div>
                 </div>
 
@@ -1779,6 +1780,10 @@
                         stampContainer.style.display = 'none';
                     }
                 }
+                document.getElementById('invWarrantyStampText').textContent =
+                    appSettings?.warranty_stamp_text || window.APP_CONFIG?.settings?.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار';
+                document.getElementById('invExtraStampText').textContent =
+                    appSettings?.extra_stamp_text || window.APP_CONFIG?.settings?.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس';
                 const warrantySrc = appSettings?.warranty_stamp || window.APP_CONFIG?.settings?.warranty_stamp;
                 const warrantyImg = document.getElementById('invWarrantyStampImg');
                 if (warrantyImg && warrantySrc) {
@@ -1790,7 +1795,8 @@
                 const extraImg = document.getElementById('invExtraStampImg');
                 if (extraImg && extraSrc) {
                     extraImg.src = extraSrc.startsWith('/') ? extraSrc : '/' + extraSrc;
-                    document.getElementById('invExtraStampCard').style.display = '';
+                    extraImg.style.display = 'block';
+                    document.getElementById('invExtraStampText').style.display = 'none';
                 }
             }
         }

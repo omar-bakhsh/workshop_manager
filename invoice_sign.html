@@ -81,8 +81,9 @@
         document.getElementById('stamps').innerHTML =
           (stamps.invoice ? '<img src="/' + esc(stamps.invoice) + '" alt="ختم الفاتورة" style="max-height:95px;max-width:170px;object-fit:contain;">' : '')
           + (stamps.warranty ? '<img src="/' + esc(stamps.warranty) + '" alt="ختم الضمان" style="max-height:95px;max-width:170px;object-fit:contain;">'
-              : '<span class="muted">الضمان على الصيانة أسبوع من تاريخ الاستلام</span>')
-          + (stamps.extra ? '<img src="/' + esc(stamps.extra) + '" alt="ختم إضافي" style="max-height:95px;max-width:170px;object-fit:contain;">' : '');
+              : '<span style="display:inline-block;border:2.5px solid #1d4ed8;color:#1d4ed8;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(-3deg);">' + esc(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار') + '</span>')
+          + (stamps.extra ? '<img src="/' + esc(stamps.extra) + '" alt="ختم إضافي" style="max-height:95px;max-width:170px;object-fit:contain;">'
+              : '<span style="display:inline-block;border:2.5px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(2deg);">' + esc(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس') + '</span>');
         document.getElementById('totals').innerHTML =
           '<tr><td colspan="3">المجموع قبل الضريبة</td><td>' + money(inv.total_amount) + '</td></tr>'
           + '<tr><td colspan="3">ضريبة القيمة المضافة</td><td>' + money(inv.vat_amount) + '</td></tr>'

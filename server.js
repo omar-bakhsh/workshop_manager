@@ -2827,7 +2827,7 @@ app.get('/api/settings', async (req, res) => {
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
         const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
         // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
-        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit'];
         const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
@@ -4400,7 +4400,7 @@ app.get('/api/public/invoice/:token', async (req, res) => {
         }
         Object.keys(groups).forEach(k => groups[k] = Math.round(groups[k] * 100) / 100);
         res.json({ invoice: insp, items, groups,
-            stamps: { invoice: settings.invoice_stamp || null, warranty: settings.warranty_stamp || null, extra: settings.extra_stamp || null },
+            stamps: { invoice: settings.invoice_stamp || null, warranty: settings.warranty_stamp || null, extra: settings.extra_stamp || null, warranty_text: settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار', extra_text: settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس' },
             workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
             signed: !!insp.customer_signed_at });
     } catch (error) { res.status(500).json({ message: error.message }); }
