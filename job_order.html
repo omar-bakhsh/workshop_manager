@@ -1870,6 +1870,9 @@
                     work_type: document.querySelector(`.close-work-type[data-item="${sel.dataset.item}"]`)?.value,
                 };
             });
+            const paySum = ['payCash','payCard','payTransfer','payTabby']
+                .reduce((sum, id) => sum + (parseFloat(document.getElementById(id).value) || 0), 0);
+            if (paySum > 0) document.getElementById('closeReceived').value = paySum.toFixed(2);
             const receivedRaw = document.getElementById('closeReceived').value;
             const body = {
                 received_amount: receivedRaw === '' ? null : parseFloat(receivedRaw),

@@ -1302,6 +1302,9 @@ async function initDatabase() {
     await safeAddColumn('inspections', 'customer_type', "VARCHAR(10) NULL");
     await safeAddColumn('inspections', 'customer_vat_number', "VARCHAR(15) NULL");
     await safeAddColumn('inspections', 'customer_national_address', "TEXT NULL");
+    await safeAddColumn('inspections', 'deposit_amount', "DOUBLE NULL");
+    await safeAddColumn('inspections', 'points_redeemed', "INT NULL");
+    await safeAddColumn('inspections', 'customer_cr_number', "VARCHAR(30) NULL");
     await safeAddColumn('inspection_items', 'vat_category', "VARCHAR(20) DEFAULT 'standard'");
     await safeAddColumn('inspection_items', 'vat_exemption_reason', "TEXT NULL");
     await safeAddColumn('credit_notes', 'sequence_number', "INT NULL");
