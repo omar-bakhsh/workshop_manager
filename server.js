@@ -238,7 +238,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes'
+    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts'
 ];
 
 function authorizeRole(req) {
@@ -7794,6 +7794,33 @@ async function ensureSupplierTables() {
         price DECIMAL(12,2) NOT NULL, valid_until DATE NULL, notes TEXT NULL,
         created_by VARCHAR(100) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
 }
+app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res) => {
+    try {
+        if (!req.file) return res.status(400).json({ success: false, message: 'اختر صورة الإيصال' });
+        await dbRun(`CREATE TABLE IF NOT EXISTS receipt_uploads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, file_path VARCHAR(255) NOT NULL,
+            receipt_type VARCHAR(100) NULL, title VARCHAR(191) NULL, amount DECIMAL(12,2) NULL,
+            cash_entry_id INTEGER NULL, ocr_text TEXT NULL, created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+        const filePath = 'uploads/documents/' + req.file.filename;
+        const r = await dbRun(`INSERT INTO receipt_uploads (file_path, receipt_type, title, amount, cash_entry_id, ocr_text, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [filePath, req.body.receipt_type || null, req.body.title || null,
+             Number(req.body.amount) || null, req.body.cash_entry_id || null,
+             req.body.ocr_text || null, cashActor(req)]);
+        res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/receipts', async (req, res) => {
+    try {
+        await dbRun(`CREATE TABLE IF NOT EXISTS receipt_uploads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, file_path VARCHAR(255) NOT NULL,
+            receipt_type VARCHAR(100) NULL, title VARCHAR(191) NULL, amount DECIMAL(12,2) NULL,
+            cash_entry_id INTEGER NULL, ocr_text TEXT NULL, created_by VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+        res.json({ receipts: await dbAll(`SELECT * FROM receipt_uploads ORDER BY id DESC LIMIT 200`) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 app.get('/api/suppliers', async (req, res) => {
     try { await ensureSupplierTables(); res.json({ suppliers: await dbAll(`SELECT * FROM suppliers ORDER BY name`) }); }
     catch (e) { res.status(500).json({ success: false, message: e.message }); }

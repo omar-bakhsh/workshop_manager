@@ -434,8 +434,9 @@
 
         async function fetchServices() {
             try {
-                const response = await fetch('/api/services');
-                allServices = await response.json();
+                const response = await fetch('/api/services', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } });
+                const data = await response.json();
+                allServices = Array.isArray(data) ? data : (data.services || data.data || []);
                 
                 // Extract unique categories
                 categories = [...new Set(allServices.map(s => s.category))].sort();

@@ -176,15 +176,19 @@ async function ocrDocument(input,type){const file=input.files[0];if(!file)return
  if(file.type.startsWith('image/')){image=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(file)});
   try{if(window.Tesseract){const r=await Tesseract.recognize(file,'ara+eng');text=r.data.text||''}}catch(e){}}
  const amount=(text.match(/\d+(?:\.\d{1,2})?/g)||[]).map(Number).sort((a,b)=>b-a)[0]||'';
+ if(amount && $('payAmount'))$('payAmount').value=amount;
+ window._lastReceiptFile=file;window._lastReceiptOcr=text;
  const list=requests();list.unshift({type,title:file.name,amount,notes:'',ocr:text,image:file.size<900000?image:'',date:new Date().toLocaleString('ar-SA')});
  localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();
  document.querySelector('[data-tab="requests"]').click();$('msg').textContent='حُفظت الصورة مسودة طلب، راجع مبلغها وتفاصيلها قبل الاعتماد';input.value=''}
 window.ocrDocument=ocrDocument;
 $('savePaymentBtn').onclick=async()=>{try{
  const amount=+$('payAmount').value||0;if(amount<=0)return alert('أدخل مبلغ الإيصال');
- await api('POST','/api/cash-box',{entry_type:'expense',payment_method:$('payMethod').value,amount,category:$('payType').value,description:$('payTitle').value||$('payType').value,approved_by:$('payApprover').value||undefined,notes:$('payNotes').value});
+ const cash=await api('POST','/api/cash-box',{entry_type:'expense',payment_method:$('payMethod').value,amount,category:$('payType').value,description:$('payTitle').value||$('payType').value,approved_by:$('payApprover').value||undefined,notes:$('payNotes').value});
  const list=requests();list.unshift({type:$('payType').value,title:$('payTitle').value||$('payType').value,amount,notes:($('payNotes').value||'')+' | معتمد: '+$('payApprover').value,date:new Date().toLocaleString('ar-SA')});
  localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();renderPayments();
+ if(window._lastReceiptFile){const fd=new FormData();fd.append('file',window._lastReceiptFile);fd.append('receipt_type',$('payType').value);fd.append('title',$('payTitle').value);fd.append('amount',amount);fd.append('cash_entry_id',cash.id||'');fd.append('ocr_text',window._lastReceiptOcr||'');
+  await fetch('/api/receipts/upload',{method:'POST',headers:{'Authorization':'Bearer '+localStorage.getItem('token')},body:fd});window._lastReceiptFile=null}
  $('msg').textContent='حُفظ الإيصال وسُجل مصروفًا بالصندوق';
 }catch(e){$('msg').textContent=e.message}};
 function renderPayments(){const rows=requests().filter(r=>/إيصال|مستلزمات|قطع غيار|محاليل|وقود|صيانة|ضيافة/.test(r.type||''));
