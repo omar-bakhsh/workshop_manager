@@ -1264,6 +1264,7 @@ async function initDatabase() {
     await safeAddColumn('cash_box_entries', 'customer_name', "VARCHAR(191) NULL");
     await safeAddColumn('cash_box_entries', 'note', "TEXT NULL");
     await safeAddColumn('cash_box_entries', 'group_id', "VARCHAR(64) NULL");
+    await safeAddColumn('cash_box_entries', 'approved_by', "VARCHAR(100) NULL");
     await safeAddColumn('cash_box_entries', 'reverses_id', "INT NULL");
     await safeAddColumn('cash_box_entries', 'reversed_by_id', "INT NULL");
     await safeAddColumn('cash_box_entries', 'reason', "TEXT NULL");

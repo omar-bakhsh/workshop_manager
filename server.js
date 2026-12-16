@@ -7071,8 +7071,8 @@ async function insertCashEntry(f) {
         (entry_type, payment_method, amount, signed_amount, account, category, description,
          job_order_id, created_by, balance_before, entry_date, entry_time,
          reference_type, reference_id, customer_name, note, group_id,
-         reverses_id, reason, settlement_status, expected_settlement_date)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         reverses_id, reason, settlement_status, expected_settlement_date, approved_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [f.entry_type, f.payment_method || 'cash', Math.abs(cashRound(f.signed_amount)),
          cashRound(f.signed_amount), f.account, f.category || null, f.description,
          f.job_order_id || null, f.created_by, balances[f.account] || 0,
@@ -7080,7 +7080,7 @@ async function insertCashEntry(f) {
          f.reference_type || null, f.reference_id != null ? String(f.reference_id) : null,
          f.customer_name || null, f.note || null, f.group_id || null,
          f.reverses_id || null, f.reason || null, f.settlement_status || null,
-         f.expected_settlement_date || null]);
+         f.expected_settlement_date || null, f.approved_by || f.created_by || null]);
     return result.lastID || result.insertId;
 }
 
@@ -7184,7 +7184,7 @@ app.post('/api/cash-box', async (req, res) => {
             entry_type: entryType, payment_method: paymentMethod, signed_amount: signed,
             account, category: b.category || (entryType === 'receipt' ? 'إيراد متنوع' : 'مصروف عام'),
             description: String(b.description).trim(), job_order_id: b.job_order_id || null,
-            created_by: cashActor(req), entry_date: dateStr, entry_time: b.entry_time,
+            created_by: cashActor(req), approved_by: b.approved_by || cashActor(req), entry_date: dateStr, entry_time: b.entry_time,
             reference_type: b.reference_type, reference_id: b.reference_id,
             customer_name: b.customer_name, note: b.note,
             settlement_status: entryType === 'receipt' && ['card_pending', 'tabby_receivable'].includes(account)
@@ -7481,6 +7481,102 @@ app.get('/api/cash-box/audit', async (req, res) => {
 // ==========================================
 // 📊 شاشة التقارير الشاملة (COMPREHENSIVE WORKSHOP REPORTS API)
 // ==========================================
+// الكرت اليومي القابل للطباعة: فواتير اليوم ومحاليل وقطع ومخارط ودخل كل
+// فني لكل فاتورة وطرق الدفع ورسوم تابي ومصاريف اليوم بمعتمدها والإجماليات.
+app.get('/api/reports/daily-card', async (req, res) => {
+    try {
+        const date = String(req.query.date || cashToday()).slice(0, 10);
+        const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+        const invoices = await dbAll(
+            `SELECT * FROM inspections WHERE (locked_at IS NOT NULL OR status = 'invoiced')
+             AND date(COALESCE(invoiced_at, locked_at)) = date(?) ORDER BY id`, [date]);
+        const rows = [];
+        const totals = { mech: 0, electrical: 0, inspection: 0, parts: 0, external: 0, fluids: 0,
+            cash: 0, card: 0, transfer: 0, tabby: 0, credit: 0, grand: 0, vat: 0, ex_vat: 0 };
+        const techDay = {};
+        for (const inv of invoices) {
+            const items = await dbAll(`SELECT * FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [inv.id]);
+            const row = { id: inv.id, invoice_number: inv.invoice_number, customer_name: inv.customer_name,
+                car_type: [inv.car_type, inv.car_model].filter(Boolean).join(' '), plate_number: inv.plate_number,
+                mech: 0, electrical: 0, inspection: 0, parts: 0, external: 0, fluids: 0,
+                parts_detail: [], technicians: [], payments: { cash: 0, card: 0, transfer: 0, tabby: 0, credit: 0 },
+                vat: r2(inv.vat_amount), grand: r2(inv.final_amount) };
+            for (const item of items) {
+                const net = r2((Number(item.total) || 0) - (parseFloat(item.line_discount) || 0));
+                const type = cleanItemType(item.item_type);
+                const desc = String(item.service_description || '');
+                const isFluid = /زيت|محلول|محاليل|سائل|coolant|oil/i.test(desc);
+                if (type === 'labor') {
+                    const wt = cleanWorkType(item.work_type) || 'mechanic';
+                    if (wt === 'electrical') row.electrical = r2(row.electrical + net);
+                    else if (wt === 'inspection') row.inspection = r2(row.inspection + net);
+                    else row.mech = r2(row.mech + net);
+                } else if (type === 'external') { row.external = r2(row.external + net); row.parts_detail.push(desc + ' = ' + net); }
+                else if (isFluid) { row.fluids = r2(row.fluids + net); row.parts_detail.push(desc + ' = ' + net); }
+                else { row.parts = r2(row.parts + net); row.parts_detail.push(desc + ' = ' + net); }
+            }
+            const splits = await dbAll(
+                `SELECT iit.technician_id, iit.work_type, iit.net_income, e.name
+                 FROM inspection_item_technicians iit LEFT JOIN employees e ON e.id = iit.technician_id
+                 WHERE iit.inspection_id = ?`, [inv.id]).catch(() => []);
+            if (splits.length) {
+                for (const sp of splits) {
+                    row.technicians.push({ name: sp.name, work_type: sp.work_type, income: r2(sp.net_income) });
+                    const k = sp.technician_id;
+                    if (!techDay[k]) techDay[k] = { technician_id: Number(k), name: sp.name, income: 0, invoices: 0 };
+                    techDay[k].income = r2(techDay[k].income + Number(sp.net_income));
+                }
+            } else {
+                for (const item of items.filter(i => cleanItemType(i.item_type) === 'labor' && i.technician_id)) {
+                    const tech = await dbGet(`SELECT name FROM employees WHERE id = ?`, [item.technician_id]);
+                    row.technicians.push({ name: tech && tech.name, work_type: item.work_type, income: r2(item.technician_net_income) });
+                    const k = item.technician_id;
+                    if (!techDay[k]) techDay[k] = { technician_id: Number(k), name: tech && tech.name, income: 0, invoices: 0 };
+                    techDay[k].income = r2(techDay[k].income + Number(item.technician_net_income || 0));
+                }
+            }
+            const seenTech = new Set(row.technicians.map(t => t.name));
+            seenTech.forEach(n => { const t = Object.values(techDay).find(x => x.name === n); if (t) t.invoices++; });
+            const pays = await dbAll(`SELECT method, COALESCE(SUM(amount),0) AS total FROM invoice_payments
+                WHERE inspection_id = ? GROUP BY method`, [inv.id]);
+            for (const p of pays) if (row.payments[p.method] !== undefined) row.payments[p.method] = r2(p.total);
+            for (const k of ['mech','electrical','inspection','parts','external','fluids']) totals[k] = r2(totals[k] + row[k]);
+            for (const k of Object.keys(row.payments)) totals[k] = r2(totals[k] + row.payments[k]);
+            totals.grand = r2(totals.grand + row.grand);
+            totals.vat = r2(totals.vat + row.vat);
+            totals.ex_vat = r2(totals.ex_vat + Number(inv.total_amount || 0));
+            rows.push(row);
+        }
+        const expenses = await dbAll(
+            `SELECT id, description, category, payment_method, account, signed_amount, amount,
+                    created_by, approved_by, entry_date, note
+             FROM cash_box_entries
+             WHERE entry_type IN ('expense','advance','salary','fee_expense')
+               AND date(COALESCE(entry_date, created_at)) = date(?)
+             ORDER BY id`, [date]).catch(() => []);
+        const tabbyFees = r2(expenses.filter(e => e.entry_type === 'fee_expense' || /تابي|tabby/i.test(String(e.description || '') + String(e.category || '')))
+            .reduce((sum, e) => sum + Math.abs(Number(e.signed_amount) || Number(e.amount) || 0), 0));
+        const expenseTotals = { cash: 0, card: 0, transfer: 0, tabby: 0, total: 0 };
+        for (const e of expenses) {
+            const amt = Math.abs(Number(e.signed_amount) || Number(e.amount) || 0);
+            const method = e.payment_method === 'card' ? 'card' : e.payment_method === 'transfer' ? 'transfer'
+                : e.payment_method === 'tabby' ? 'tabby' : 'cash';
+            expenseTotals[method] = r2(expenseTotals[method] + amt);
+            expenseTotals.total = r2(expenseTotals.total + amt);
+        }
+        const balances = await cashBalances().catch(() => ({}));
+        res.json({ date, rows, totals, technicians: Object.values(techDay),
+            expenses: expenses.map(e => ({ ...e, amount_abs: Math.abs(Number(e.signed_amount) || Number(e.amount) || 0) })),
+            expense_totals: expenseTotals, tabby_fees: tabbyFees,
+            remaining: { cash: r2(totals.cash - expenseTotals.cash),
+                bank: r2(totals.transfer - expenseTotals.transfer),
+                card: r2(totals.card - expenseTotals.card),
+                tabby: r2(totals.tabby - tabbyFees) },
+            balances });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في الكرت اليومي: ' + error.message });
+    }
+});
 app.get('/api/reports/comprehensive', async (req, res) => {
     try {
         const { type, start_date, end_date, extra_filter } = req.query;

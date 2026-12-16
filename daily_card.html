@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الكرت اليومي</title>
+<script src="public/js/app-config.js?v=20261216b"></script>
+<style>
+  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#d8dee3}
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text)}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border)}
+  header h1{font-size:19px;margin:0}
+  .tools{display:flex;gap:10px;align-items:center}
+  .tools input{padding:9px;border:1px solid #d5dde3;border-radius:8px}
+  .tools button{padding:10px 20px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+  main{max-width:1500px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
+  h2{font-size:16px;margin:0 0 12px}
+  table{border-collapse:collapse;width:100%;min-width:1250px}
+  th,td{border:1px solid var(--border);padding:7px 6px;text-align:center;font-size:13px;vertical-align:top}
+  th{background:#f0f7f5}
+  tfoot td{font-weight:800;background:#f8fafb}
+  .detail{text-align:right;font-size:12px;min-width:220px}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .sumbox{border:1px solid var(--border);border-radius:10px;padding:12px}
+  .sumbox .label{color:var(--muted);font-size:13px}
+  .sumbox .value{font-size:20px;font-weight:800;margin-top:4px}
+  @media print{
+    @page{size:A4 landscape;margin:8mm}
+    body{background:#fff} header .tools{display:none} header{border:0;padding:0 0 8px}
+    main{padding:0;max-width:none} .card{border:0;padding:0 0 12px;overflow:visible}
+    table{min-width:0} th,td{font-size:10.5px;padding:4px 3px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>الكرت اليومي <span id="dateLabel"></span></h1>
+  <div class="tools">
+    <input type="date" id="dateInput">
+    <button type="button" onclick="load()">عرض</button>
+    <button type="button" onclick="window.print()">طباعة الكرت اليومي</button>
+    <a href="reception.html" style="color:var(--primary);font-weight:700;text-decoration:none;">الاستقبال</a>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h2>فواتير عملاء اليوم</h2>
+    <table>
+      <thead><tr>
+        <th>م</th><th>رقم الفاتورة / الكرت</th><th>اسم العميل</th><th>نوع السيارة</th>
+        <th>أجور ميكانيكا</th><th>أجور كهرباء</th><th>أجور كشف</th>
+        <th>قطع ومخارط ومحاليل</th><th>الفنيون ودخل كل فني دون ضريبة</th>
+        <th>كاش</th><th>شبكة</th><th>بنك / تحويل</th><th>تابي</th><th>آجل</th>
+        <th>الضريبة</th><th>الإجمالي شامل الضريبة</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot id="rowsFoot"></tfoot>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>دخل كل فني في اليوم (دون ضريبة)</h2>
+    <div class="summary" id="techSummary"></div>
+  </div>
+
+  <div class="card">
+    <h2>مصاريف اليوم ومن وافق على كل بند</h2>
+    <table style="min-width:800px">
+      <thead><tr><th>م</th><th>بند المصروف</th><th>التصنيف</th><th>كاش</th><th>شبكة</th><th>بنك</th><th>تابي</th><th>الإجمالي</th><th>سجّله</th><th>وافق عليه</th></tr></thead>
+      <tbody id="expRows"></tbody>
+      <tfoot id="expFoot"></tfoot>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>إجماليات اليوم والمتبقي</h2>
+    <div class="summary" id="daySummary"></div>
+  </div>
+</main>
+<script>
+  (function () {
+    if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
+    var input = document.getElementById('dateInput');
+    input.value = new Date().toISOString().slice(0, 10);
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function m(n) { return (Number(n) || 0).toFixed(2); }
+    var WT = { mechanic: 'ميكانيكا', electrical: 'كهرباء', inspection: 'كشف' };
+
+    window.load = async function () {
+      var date = input.value;
+      document.getElementById('dateLabel').textContent = date;
+      var res = await fetch('/api/reports/daily-card?date=' + encodeURIComponent(date),
+        { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
+      var d = await res.json();
+      if (!res.ok) { alert(d.message || 'تعذر تحميل الكرت اليومي'); return; }
+      document.getElementById('rows').innerHTML = d.rows.length ? d.rows.map(function (r, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.invoice_number || r.id) + '</td>'
+          + '<td>' + esc(r.customer_name) + '</td><td>' + esc(r.car_type) + '</td>'
+          + '<td>' + m(r.mech) + '</td><td>' + m(r.electrical) + '</td><td>' + m(r.inspection) + '</td>'
+          + '<td class="detail">' + (r.parts_detail.length ? r.parts_detail.map(esc).join('<br>') : '')
+          + '<br><strong>قطع ' + m(r.parts) + ' | مخارط ' + m(r.external) + ' | محاليل ' + m(r.fluids) + '</strong></td>'
+          + '<td class="detail">' + r.technicians.map(function (t) {
+              return esc(t.name || '') + ' (' + (WT[t.work_type] || t.work_type || '') + '): ' + m(t.income);
+            }).join('<br>') + '</td>'
+          + '<td>' + m(r.payments.cash) + '</td><td>' + m(r.payments.card) + '</td>'
+          + '<td>' + m(r.payments.transfer) + '</td><td>' + m(r.payments.tabby) + '</td>'
+          + '<td>' + m(r.payments.credit) + '</td><td>' + m(r.vat) + '</td>'
+          + '<td><strong>' + m(r.grand) + '</strong></td></tr>';
+      }).join('') : '<tr><td colspan="16">لا فواتير مقفلة في هذا اليوم.</td></tr>';
+      var t = d.totals;
+      document.getElementById('rowsFoot').innerHTML =
+        '<tr><td colspan="4">الإجمالي</td><td>' + m(t.mech) + '</td><td>' + m(t.electrical) + '</td><td>' + m(t.inspection) + '</td>'
+        + '<td>قطع ' + m(t.parts) + ' | مخارط ' + m(t.external) + ' | محاليل ' + m(t.fluids) + '</td><td></td>'
+        + '<td>' + m(t.cash) + '</td><td>' + m(t.card) + '</td><td>' + m(t.transfer) + '</td><td>' + m(t.tabby) + '</td>'
+        + '<td>' + m(t.credit) + '</td><td>' + m(t.vat) + '</td><td>' + m(t.grand) + '</td></tr>';
+
+      document.getElementById('techSummary').innerHTML = d.technicians.length ? d.technicians.map(function (x) {
+        return '<div class="sumbox"><div class="label">' + esc(x.name) + ' — ' + x.invoices + ' فاتورة</div>'
+          + '<div class="value">' + m(x.income) + ' ريال</div></div>';
+      }).join('') : '<p>لا دخل فنيين في هذا اليوم.</p>';
+
+      document.getElementById('expRows').innerHTML = d.expenses.length ? d.expenses.map(function (e, i) {
+        var amt = Number(e.amount_abs) || 0;
+        var cell = function (method) { return e.payment_method === method ? m(amt) : '0.00'; };
+        return '<tr><td>' + (i + 1) + '</td><td class="detail">' + esc(e.description) + '</td><td>' + esc(e.category || '') + '</td>'
+          + '<td>' + (['card','transfer','tabby'].includes(e.payment_method) ? '0.00' : m(amt)) + '</td>'
+          + '<td>' + cell('card') + '</td><td>' + cell('transfer') + '</td><td>' + cell('tabby') + '</td>'
+          + '<td><strong>' + m(amt) + '</strong></td><td>' + esc(e.created_by || '') + '</td>'
+          + '<td>' + esc(e.approved_by || e.created_by || '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="10">لا مصاريف مسجلة في هذا اليوم.</td></tr>';
+      var et = d.expense_totals;
+      document.getElementById('expFoot').innerHTML =
+        '<tr><td colspan="3">إجمالي المصاريف</td><td>' + m(et.cash) + '</td><td>' + m(et.card) + '</td><td>'
+        + m(et.transfer) + '</td><td>' + m(et.tabby) + '</td><td>' + m(et.total) + '</td><td colspan="2"></td></tr>';
+
+      var boxes = [
+        ['إجمالي الدخل قبل الضريبة', t.ex_vat], ['ضريبة المبيعات', t.vat],
+        ['إجمالي الدخل مع الضريبة', t.grand],
+        ['إجمالي مدفوع كاش', t.cash], ['إجمالي مدفوع شبكة', t.card],
+        ['إجمالي مدفوع بنك / تحويل', t.transfer], ['إجمالي مدفوع تابي', t.tabby],
+        ['رسوم تابي', d.tabby_fees], ['آجل على العملاء', t.credit],
+        ['إجمالي المصاريف', et.total],
+        ['المتبقي كاش', d.remaining.cash], ['المتبقي شبكة', d.remaining.card],
+        ['المتبقي بنك', d.remaining.bank], ['المتبقي تابي بعد الرسوم', d.remaining.tabby],
+        ['صافي اليوم بعد المصاريف', (t.grand - et.total)]
+      ];
+      document.getElementById('daySummary').innerHTML = boxes.map(function (b) {
+        return '<div class="sumbox"><div class="label">' + b[0] + '</div><div class="value">' + m(b[1]) + ' ريال</div></div>';
+      }).join('');
+    };
+    load();
+  })();
+</script>
+</body>
+</html>
