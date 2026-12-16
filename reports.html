@@ -667,7 +667,9 @@
                     <span style="color:#ef4444; font-weight:800; font-size:12.5px;">* اختر تقريراً للمعاينة</span>
                 </div>
 
-                <div class="rep-radio-list">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;" id="repCategoryChips"></div>
+                <input type="search" id="repSearch" placeholder="ابحث عن تقرير: مرتجعات، تارجت، مواعيد..." style="width:100%;padding:11px;border:1px solid #d5dde3;border-radius:8px;margin-bottom:12px;font-size:15px;">
+                <div class="rep-radio-list" id="repRadioList">
                     <label class="rep-radio-item selected" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="vehicle_entries" checked>
                         <span class="rep-radio-text"><i class="fa-solid fa-car-side" style="color:var(--rep-primary); margin-left:6px;"></i> استطلاع دخول سيارات للمركز (سجل الاستقبال)</span>
@@ -926,6 +928,47 @@
             document.getElementById('repEndDate').value = todayStr;
         }
 
+
+        // تصنيف التقارير لوصول أسرع: شرائح فئات + بحث فوري
+        (function () {
+            var categories = {
+                'الكل': null,
+                'استقبال وتشغيل': ['vehicle_entries','vehicle_deliveries','in_progress_cars','appointments','quotations','repair_description_search'],
+                'مالية وضرائب': ['revenue_by_section','income_expenses_pnl','vat_tax_report','vat_expenses','vat_external_revenue','vat_pos_sales','returns','corporate_accounts'],
+                'موظفون وتارجت': ['technician_performance','employee_income','targets','targets_by_section','employee_actions','employee_attendance','technicians_data'],
+                'مخزون وقطع': ['item_movement','stocktake_form','warehouse_available'],
+                'عملاء ونقاط': ['customers_employees_data','customer_points','corporate_accounts']
+            };
+            var chipsBox = document.getElementById('repCategoryChips');
+            var search = document.getElementById('repSearch');
+            var activeCategory = 'الكل';
+            function applyFilter() {
+                var allowed = categories[activeCategory];
+                var q = (search.value || '').trim();
+                document.querySelectorAll('#repRadioList .rep-radio-item').forEach(function (item) {
+                    var value = item.querySelector('input').value;
+                    var inCategory = !allowed || allowed.includes(value);
+                    var inSearch = !q || item.textContent.includes(q);
+                    item.style.display = inCategory && inSearch ? '' : 'none';
+                });
+            }
+            Object.keys(categories).forEach(function (name) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = name;
+                btn.style.cssText = 'padding:8px 16px;border-radius:999px;border:1px solid #0f766e;cursor:pointer;font-weight:700;background:' + (name === activeCategory ? '#0f766e;color:#fff' : '#fff;color:#0f766e') + ';';
+                btn.onclick = function () {
+                    activeCategory = name;
+                    chipsBox.querySelectorAll('button').forEach(function (b) {
+                        b.style.background = b.textContent === name ? '#0f766e' : '#fff';
+                        b.style.color = b.textContent === name ? '#fff' : '#0f766e';
+                    });
+                    applyFilter();
+                };
+                chipsBox.appendChild(btn);
+            });
+            search.addEventListener('input', applyFilter);
+        })();
         function formatCurrency(val) {
             const num = Number(val);
             if (isNaN(num)) return val || '0.00';
