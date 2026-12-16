@@ -6528,6 +6528,32 @@ app.get('/api/parts', async (req, res) => {
     }
 });
 
+app.post('/api/parts/import', async (req, res) => {
+    try {
+        const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
+        let imported = 0, updated = 0, skipped = 0;
+        for (const row of rows) {
+            const name = String(row.name || row['الصنف'] || '').trim();
+            if (!name) { skipped++; continue; }
+            const sku = String(row.sku || name).trim().slice(0, 60);
+            const purchase = Math.max(0, parseFloat(row.purchase_price ?? row['التكلفة']) || 0);
+            const sale = Math.max(0, parseFloat(row.sale_price ?? row['بيع المقترح بدون.ض']) || 0);
+            const category = row.category || row['نوع الزيت'] || 'محاليل';
+            const existing = await dbGet(`SELECT id FROM parts WHERE sku = ? OR name = ?`, [sku, name]);
+            if (existing) {
+                await dbRun(`UPDATE parts SET purchase_price = ?, sale_price = ?, category = ? WHERE id = ?`,
+                    [purchase, sale, category, existing.id]);
+                updated++;
+            } else {
+                await dbRun(`INSERT INTO parts (sku, name, category, unit, purchase_price, sale_price, min_stock, created_by)
+                    VALUES (?, ?, ?, 'حبة', ?, ?, 0, ?)`,
+                    [sku, name, category, purchase, sale, cashActor(req)]);
+                imported++;
+            }
+        }
+        res.json({ success: true, imported, updated, skipped });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 app.post('/api/parts', async (req, res) => {
     const b = req.body || {};
     try {

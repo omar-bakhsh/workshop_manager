@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>واجهة مندوب القطع والمحاليل</title>
 <script src="public/js/app-config.js?v=20261216b"></script>
+<script src="public/js/import-templates.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   :root { --primary:#0f766e; --bg:#f4f6f8; --card:#fff; --text:#14202b; --muted:#63707c; --warn:#b45309; }
   * { box-sizing:border-box; font-family:'Segoe UI', Tahoma, Arial, sans-serif; }
@@ -65,6 +67,12 @@
     <p class="hint">أصنافك الدائمة من الصور: بخاخ كربريتر 4TTACK PRO، زيت محرك Mobil Super 5W-30، زيت قير Motorcraft Type M، بخاخ Johnsen's، مزيل صدأ K2 07، زيت قير مازدا ATF-FZ الأصلي، منظف بخاخات ABRO Power Flush. أضف كل واحد كبطاقة صنف بتصنيف محاليل مع سعر الشراء والبيع، ثم تابع هنا الرصيد وقيمة المخزون والربح المتوقع. الصرف مع كرت عمل من حركة صرف لكرت، والبيع دون كرت من نقطة بيع القطع بالأسفل.</p>
     <table><thead><tr><th>المحلول</th><th>الرصيد</th><th>شراء</th><th>بيع</th><th>ربح الوحدة</th><th>قيمة المخزون شراء</th><th>ربح متوقع</th></tr></thead>
     <tbody id="fluidsBody"></tbody></table>
+    <div class="row" style="margin-top:14px">
+      <label>استيراد قائمة أسعار Excel <input id="partsImportFile" type="file" accept=".xlsx,.xls,.csv"></label>
+      <button id="partsImportBtn" type="button">استيراد الأصناف والأسعار</button>
+      <button type="button" class="secondary" onclick="ImportTemplates.download('parts')">تحميل نموذج الاستيراد</button>
+      <button type="button" class="secondary" onclick="ImportTemplates.copyPrompt('parts')">نسخ برومبت الذكاء الاصطناعي</button>
+    </div>
     <div id="fluidsTotals" style="font-weight:800;margin-top:10px;"></div>
   </section>
 
@@ -293,6 +301,16 @@
       price: document.getElementById('quotePrice').value,
       valid_until: document.getElementById('quoteValid').value || null }) });
     loadSuppliers();
+  };
+  document.getElementById('partsImportBtn').onclick = async () => {
+    const file = document.getElementById('partsImportFile').files[0];
+    if (!file) { alert('اختر ملف قائمة الأسعار أولًا'); return; }
+    const wb = XLSX.read(await file.arrayBuffer());
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    const r = await fetch('/api/parts/import', { method: 'POST', headers, body: JSON.stringify({ rows }) });
+    const d = await r.json();
+    alert(d.success ? ('استورد ' + d.imported + ' صنفًا وحدث ' + d.updated + ' وتخطى ' + d.skipped) : d.message);
+    loadFluids();
   };
   loadFluids(); loadSuppliers();
 })();
