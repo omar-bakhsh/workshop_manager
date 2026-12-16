@@ -1264,12 +1264,20 @@
 
             <div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
                 <label style="padding:11px 18px;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">
-                    رفع صورة استمارة وتعبئة تلقائية
-                    <input type="file" id="istimaraFile" accept="image/*" style="display:none;" onchange="ocrIstimara(this)">
+                    تصوير استمارة بالجوال وتعبئة تلقائية
+                    <input type="file" id="istimaraFile" accept="image/*" capture="environment" style="display:none;" onchange="ocrIstimara(this)">
                 </label>
                 <label style="padding:11px 18px;border-radius:8px;background:#fff;color:#0f766e;border:1.5px solid #0f766e;font-weight:800;cursor:pointer;">
-                    رفع كشف يدوي وتحويله لبنود
-                    <input type="file" id="manualInspectionFile" accept="image/*" style="display:none;" onchange="ocrManualInspection(this)">
+                    رفع صورة استمارة من الجهاز
+                    <input type="file" accept="image/*" style="display:none;" onchange="ocrIstimara(this)">
+                </label>
+                <label style="padding:11px 18px;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">
+                    تصوير كشف يدوي بالجوال وتحويله لبنود
+                    <input type="file" id="manualInspectionFile" accept="image/*" capture="environment" style="display:none;" onchange="ocrManualInspection(this)">
+                </label>
+                <label style="padding:11px 18px;border-radius:8px;background:#fff;color:#0f766e;border:1.5px solid #0f766e;font-weight:800;cursor:pointer;">
+                    رفع صورة كشف يدوي من الجهاز
+                    <input type="file" accept="image/*" style="display:none;" onchange="ocrManualInspection(this)">
                 </label>
                 <span id="ocrStatus" style="align-self:center;font-weight:700;color:#475569;"></span>
             </div>
