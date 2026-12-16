@@ -2201,6 +2201,16 @@
             const status = document.getElementById('ocrStatus');
             if (!window.Tesseract) { alert('تعذر تحميل قارئ الصور، تحقق من الاتصال'); return ''; }
             status.textContent = 'جاري قراءة الصورة...';
+            // محرك Unlimited-OCR الاختياري: عيّن window.OCR_API_URL
+            // لخادمك المستضاف ذاتيًا، وإلا يعمل Tesseract في المتصفح.
+            if (window.OCR_API_URL) {
+                const form = new FormData();
+                form.append('file', file);
+                const response = await fetch(window.OCR_API_URL, { method: 'POST', body: form });
+                const data = await response.json();
+                status.textContent = '';
+                return data.text || data.markdown || '';
+            }
             const result = await Tesseract.recognize(file, 'ara+eng');
             status.textContent = '';
             return (result.data && result.data.text) || '';
