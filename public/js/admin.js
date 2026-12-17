@@ -1824,12 +1824,22 @@ async function importSalariesFromExcel(input) {
             'الراتب الاساسي': 'base_salary', 'خصم غيابات': 'absence_deduction',
             'ايداع مؤسسة': 'institution_deposit', 'التارقت': 'target_incentive'
         };
-        for (let c = range.s.c + 1; c <= range.e.c; c++) {
-            const name = cell(range.s.r, c) && String(cell(range.s.r, c).v || '').trim();
-            if (!name || name === 'التاريخ') continue;
+        let headerRow = range.s.r;
+        for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 5); r++) {
+            for (let c = range.s.c; c <= range.e.c; c++) {
+                if (String(cell(r, c)?.v || '').trim() === 'التاريخ') { headerRow = r; break; }
+            }
+        }
+        const dateCols = [];
+        for (let c = range.s.c; c <= range.e.c; c++)
+            if (String(cell(headerRow, c)?.v || '').trim() === 'التاريخ') dateCols.push(c);
+        for (let c = range.s.c; c <= range.e.c; c++) {
+            const name = cell(headerRow, c) && String(cell(headerRow, c).v || '').trim();
+            if (!name || name === 'التاريخ' || /^\d+(\.\d+)?$/.test(name)) continue;
+            const dateCol = [...dateCols].reverse().find(d => d < c) ?? range.s.c;
             employees[name] = { name, withdrawals: [], absences: [] };
-            for (let r = range.s.r + 1; r <= range.e.r; r++) {
-                const dateCell = cell(r, range.s.c) || cell(r, 8);
+            for (let r = headerRow + 1; r <= range.e.r; r++) {
+                const dateCell = cell(r, dateCol) || cell(r, range.s.c);
                 const label = dateCell && String(dateCell.v || '').trim();
                 const valueCell = cell(r, c);
                 const value = valueCell ? Number(valueCell.v) : NaN;
@@ -1845,7 +1855,7 @@ async function importSalariesFromExcel(input) {
                 else if (value > 0) employees[name].withdrawals.push({ date, amount: value });
             }
         }
-        const list = Object.values(employees);
+        const list = Object.values(employees).filter(e => e.withdrawals.length || e.absences.length || e.base_salary);
         window._salaryImportPreview = list;
         resultDiv.innerHTML = '<div style="font-weight:800;margin-bottom:10px;">معاينة الاستيراد: راجع ثم أكد الحفظ، واطبع ملخص أي موظف PDF</div>' +
             list.map((e, i) => {
