@@ -3626,7 +3626,7 @@ function xmlEsc(v) {
 const money2 = n => zatcaRound(n).toFixed(2);
 
 async function getSettingsMap() {
-    const rows = await dbAll(`SELECT key, value FROM settings`);
+    const rows = await dbAll('SELECT `key`, `value` FROM settings');
     const map = {};
     for (const r of rows) map[r.key] = r.value;
     return map;

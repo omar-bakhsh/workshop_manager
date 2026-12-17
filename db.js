@@ -71,6 +71,8 @@ function normalizeQuery(sql) {
         normalized = normalized.replace(/\bsettings\s*\(\s*key\s*,\s*value\s*\)/gi, 'settings (`key`, `value`)');
         normalized = normalized.replace(/\bWHERE\s+key\s*=/gi, 'WHERE `key` =');
         normalized = normalized.replace(/\bSET\s+key\s*=/gi, 'SET `key` =');
+        normalized = normalized.replace(/\bSELECT\s+key\s*,\s*value\s+FROM\s+settings\b/gi, 'SELECT `key`, `value` FROM settings');
+        normalized = normalized.replace(/\bWHERE\s+`?key`?\s+IN\b/gi, 'WHERE `key` IN');
 
         // استبدال دوال التواريخ الخاصة بـ SQLite
         normalized = normalized.replace(/strftime\s*\(\s*'%Y-%m'\s*,\s*([a-zA-Z0-9_.]+)\s*\)/gi, "DATE_FORMAT($1, '%Y-%m')");
