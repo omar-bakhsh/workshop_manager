@@ -1812,7 +1812,7 @@ async function importSalariesFromExcel(input) {
     resultDiv.innerHTML = 'جاري قراءة مسير الرواتب بالتواريخ والغيابات الحمراء...';
     try {
         const wb = XLSX.read(await file.arrayBuffer(), { cellStyles: true, cellDates: true });
-        const ws = wb.Sheets[wb.SheetNames[0]];
+        const ws = wb.Sheets[wb.SheetNames.find(n => { const sh = wb.Sheets[n]; return sh && Object.values(sh).some(c => c && String(c.v || '').trim() === 'التاريخ'); }) || wb.SheetNames[0]];
         const range = XLSX.utils.decode_range(ws['!ref']);
         const cell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
         const isRed = c => {
