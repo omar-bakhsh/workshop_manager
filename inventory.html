@@ -33,23 +33,40 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 .card{border:1px solid #e3e8ec;border-radius:12px;padding:12px;margin-top:10px}
 @media(min-width:800px){.kpis{grid-template-columns:repeat(6,1fr)}body{padding-bottom:20px}.tabs{position:static;max-width:1180px;margin:14px auto 0;border:1px solid #dbe3e8;border-radius:14px;overflow:hidden}}
 
-/* Mobile UX */
+/* Mobile UX: cards instead of wide tables, short forms, thumb targets */
 @media(max-width:799px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
  main{padding:10px;gap:12px}section{padding:14px;border-radius:18px}
- button,.filebtn{min-height:56px;font-size:17px;border-radius:14px;width:100%}
- label{flex:1 1 100%}input,select,textarea{min-height:54px;font-size:17px;border-radius:12px}
- .tabs button{min-height:64px;font-size:12px;line-height:1.25}
- .kpis{grid-template-columns:1fr 1fr}.kpi{padding:16px}.kpi b{font-size:26px}
- table{font-size:15px}th,td{padding:10px 8px;white-space:nowrap}
- h2{font-size:19px}header h1{font-size:18px}
+ header{padding:10px 14px}header h1{font-size:17px}header a{padding:12px 4px}
+ h2{font-size:19px}
+ #msg:not(:empty){position:sticky;top:58px;z-index:25;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:12px}
+ .kpis{grid-template-columns:1fr 1fr}.kpi{padding:14px}.kpi:last-child{grid-column:span 2}
+ .kpi b{font-size:clamp(20px,6vw,26px);overflow-wrap:anywhere}
  .row{gap:12px}
+ label{flex:1 1 100%}
+ label:has(>input[type=number]),label:has(>input[type=date]),label:has(>input[type=tel]){flex:1 1 calc(50% - 6px)}
+ input,select,textarea{min-height:54px;font-size:17px;border-radius:12px}
+ button,.filebtn{min-height:56px;font-size:17px;border-radius:14px;width:100%}
+ .filebtn{display:flex;align-items:center;justify-content:center}
+ .row>a{flex:1 1 100%;text-decoration:none}
+ .tabs{padding-bottom:env(safe-area-inset-bottom)}
+ .tabs button{min-height:62px;font-size:13px;line-height:1.25;padding:8px 1px}
+ .tablewrap{overflow:visible}
+ table{font-size:15px}
+ thead{display:none}
+ tbody tr{display:block;border:1px solid #e3e8ec;border-radius:14px;padding:8px 12px;margin-top:10px;background:#fff}
+ tbody td{display:flex;justify-content:space-between;gap:14px;border-bottom:1px dashed #edf1f4;padding:8px 0;text-align:left;overflow-wrap:anywhere}
+ tbody td:last-child{border-bottom:0}
+ tbody td::before{content:attr(data-label);color:var(--muted);font-weight:700;text-align:right;flex:0 0 auto}
+ tbody td[colspan]{display:block;text-align:center}
+ tbody td[colspan]::before{content:""}
 }
 </style>
 </head>
 <body>
 <header><h1>مندوب قطع الغيار والمستودع</h1><a href="reception.html">الاستقبال</a></header>
 <nav class="tabs" id="tabs">
-<button data-tab="home" class="active">الرئيسية</button><button data-tab="stock">المستودع</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">الطلبات والصور</button><button data-tab="payments">المدفوعات والإيصالات</button>
+<button data-tab="home" class="active">الرئيسية</button><button data-tab="stock">المستودع</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">الطلبات</button><button data-tab="payments">الإيصالات</button>
 </nav>
 <main>
 <div id="msg"></div>
@@ -153,17 +170,17 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 const headers={'Authorization':'Bearer '+localStorage.getItem('token'),'Content-Type':'application/json'};
 const $=id=>document.getElementById(id), money=v=>Number(v||0).toLocaleString('ar-SA',{minimumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let parts=[];
+let parts=[];document.querySelectorAll('input[type=number]').forEach(i=>i.setAttribute('inputmode','decimal'));
 async function api(method,path,body){const r=await fetch(path,{method,headers,body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||('خطأ '+r.status));return d}
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));$('tab-'+b.dataset.tab).classList.add('active')});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));$('tab-'+b.dataset.tab).classList.add('active');window.scrollTo({top:0,behavior:'instant'})});
 async function loadParts(){
  const q=$('search').value.trim();const d=await api('GET','/api/parts'+(q?'?search='+encodeURIComponent(q):''));
  parts=Array.isArray(d)?d:(d.parts||d.data||[]);
- $('partsBody').innerHTML=parts.map(p=>`<tr><td>${esc(p.sku)}</td><td>${esc(p.name)}</td><td>${esc(p.category||'')}</td><td class="${p.balance<=0?'out':p.balance<=p.min_stock?'low':''}">${p.balance} ${esc(p.unit||'')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${money(p.sale_price-p.purchase_price)}</td><td>${p.min_stock}</td></tr>`).join('')||'<tr><td colspan="8">لا أصناف بعد: استورد قائمة الأسعار من تبويب المحاليل أو أضف صنفًا</td></tr>';
+ $('partsBody').innerHTML=parts.map(p=>`<tr><td data-label="الرمز">${esc(p.sku)}</td><td data-label="الصنف">${esc(p.name)}</td><td data-label="التصنيف">${esc(p.category||'')}</td><td data-label="الرصيد" class="${p.balance<=0?'out':p.balance<=p.min_stock?'low':''}">${p.balance} ${esc(p.unit||'')}</td><td data-label="شراء">${money(p.purchase_price)}</td><td data-label="بيع">${money(p.sale_price)}</td><td data-label="ربح">${money(p.sale_price-p.purchase_price)}</td><td data-label="حد التنبيه">${p.min_stock}</td></tr>`).join('')||'<tr><td colspan="8">لا أصناف بعد: استورد قائمة الأسعار من تبويب المحاليل أو أضف صنفًا</td></tr>';
  const opts=parts.map(p=>`<option value="${p.id}">${esc(p.name)} (متاح ${p.balance})</option>`).join('');
  $('movePart').innerHTML=opts;$('posPart').innerHTML=opts;
  const fluids=parts.filter(p=>/محاليل|زيت|بخاخ|منظف|محلول|شامبو/.test((p.category||'')+' '+(p.name||'')));
- let fv=0,fp=0;$('fluidsBody').innerHTML=fluids.map(p=>{fv+=p.balance*p.purchase_price;fp+=p.balance*(p.sale_price-p.purchase_price);return `<tr><td>${esc(p.name)}</td><td class="${p.balance<=p.min_stock?'low':''}">${p.balance}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${money(p.sale_price-p.purchase_price)}</td><td>${money(p.balance*p.purchase_price)}</td><td>${money(p.balance*(p.sale_price-p.purchase_price))}</td></tr>`}).join('')||'<tr><td colspan="7">لا محاليل مسجلة بعد</td></tr>';
+ let fv=0,fp=0;$('fluidsBody').innerHTML=fluids.map(p=>{fv+=p.balance*p.purchase_price;fp+=p.balance*(p.sale_price-p.purchase_price);return `<tr><td data-label="المحلول">${esc(p.name)}</td><td data-label="الرصيد" class="${p.balance<=p.min_stock?'low':''}">${p.balance}</td><td data-label="شراء">${money(p.purchase_price)}</td><td data-label="بيع">${money(p.sale_price)}</td><td data-label="ربح الوحدة">${money(p.sale_price-p.purchase_price)}</td><td data-label="قيمة المخزون">${money(p.balance*p.purchase_price)}</td><td data-label="ربح متوقع">${money(p.balance*(p.sale_price-p.purchase_price))}</td></tr>`}).join('')||'<tr><td colspan="7">لا محاليل مسجلة بعد</td></tr>';
  $('fluidsTotals').textContent='قيمة مخزون المحاليل شراء: '+money(fv)+' ريال | ربح متوقع: '+money(fp)+' ريال';
  $('kpiParts').textContent=parts.length;$('kpiLow').textContent=parts.filter(p=>p.balance<=p.min_stock).length;
  $('kpiValue').textContent=money(parts.reduce((a,p)=>a+p.balance*p.purchase_price,0));
@@ -171,12 +188,12 @@ async function loadParts(){
 }
 async function loadPending(){const d=await api('GET','/api/stock-movements?status=pending');const rows=Array.isArray(d)?d:(d.movements||[]);
  $('kpiPending').textContent=rows.length;
- $('pendingBody').innerHTML=rows.map(m=>`<tr><td>${esc(m.part_name||m.sku)}</td><td>${esc(m.movement_type)}</td><td>${m.signed_quantity}</td><td>بانتظار اعتماد المدير</td><td>${esc(m.created_by||'')}</td><td></td></tr>`).join('')||'<tr><td colspan="6">لا حركات بانتظار الاعتماد</td></tr>'}
+ $('pendingBody').innerHTML=rows.map(m=>`<tr><td data-label="الصنف">${esc(m.part_name||m.sku)}</td><td data-label="النوع">${esc(m.movement_type)}</td><td data-label="الكمية">${m.signed_quantity}</td><td data-label="الحالة">بانتظار اعتماد المدير</td><td data-label="بواسطة">${esc(m.created_by||'')}</td></tr>`).join('')||'<tr><td colspan="6">لا حركات بانتظار الاعتماد</td></tr>'}
 async function loadSuppliers(){const d=await api('GET','/api/suppliers');const sup=d.suppliers||[];
  $('quoteSupplier').innerHTML=sup.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
  $('suppliersList').innerHTML=sup.map(s=>`<div class="card"><b>${esc(s.name)}</b> ${esc(s.phone||'')} ${esc(s.notes||'')}</div>`).join('')||'<p class="hint">لا موردين بعد</p>';
  const q=await api('GET','/api/supplier-quotes');
- $('quotesBody').innerHTML=(q.quotes||[]).map(x=>`<tr><td>${esc(x.item_name)}</td><td>${esc(x.supplier_name)}</td><td>${money(x.price)}</td><td>${x.valid_until||'-'}</td></tr>`).join('')||'<tr><td colspan="4">لا تسعيرات بعد</td></tr>'}
+ $('quotesBody').innerHTML=(q.quotes||[]).map(x=>`<tr><td data-label="الصنف">${esc(x.item_name)}</td><td data-label="المورد">${esc(x.supplier_name)}</td><td data-label="السعر">${money(x.price)}</td><td data-label="صالحة حتى">${x.valid_until||'-'}</td></tr>`).join('')||'<tr><td colspan="4">لا تسعيرات بعد</td></tr>'}
 async function loadFinance(){try{const user=JSON.parse(localStorage.getItem('user')||'{}');
  $('myFinance').innerHTML='الموظف: <b>'+esc(user.employee_name||user.username||'')+'</b> | الدور: '+esc(user.role||'')+'<br>رواتبك وسحبياتك وغياباتك وملخصك المالي في صفحتي الرواتب والموظف، ولم تُحذف من هذه الواجهة.';
 }catch(e){}}
