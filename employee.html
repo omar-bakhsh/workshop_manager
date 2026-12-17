@@ -3142,8 +3142,9 @@
       <div id="employeeExtras" style="background:#fff;border:1px solid #e3e8ec;border-radius:18px;padding:16px;margin-bottom:14px">
  <h3 style="margin:0 0 10px">تنبيهاتي وإجازاتي وحضوري</h3><div id="employeeExtrasBody">جاري التحميل...</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
- <button type="button" onclick="window.print()">طباعة ملخص راتبي PDF</button>
- <button type="button" onclick="document.body.style.fontSize=document.body.style.fontSize==='18px'?'':'18px'">خط أكبر</button>
+ <style>body.large-font{zoom:1.12}@media print{body.print-finance-only *{visibility:hidden}body.print-finance-only #myFinanceDetail,body.print-finance-only #myFinanceDetail *{visibility:visible}body.print-finance-only #myFinanceDetail{position:absolute;inset:0}}</style>
+ <button type="button" onclick="document.body.classList.add('print-finance-only');window.print();document.body.classList.remove('print-finance-only')">طباعة ملخص راتبي PDF</button>
+ <button type="button" onclick="var f=document.body.classList.toggle('large-font');localStorage.setItem('emp_large_font',f?'1':'0')">خط أكبر</button>
  </div></div>
  <div id="myFinanceDetail" style="background:#fff;border:1px solid #e3e8ec;border-radius:16px;padding:16px;margin-bottom:14px">
         <h3 style="margin:0 0 10px">سحبياتي بالتاريخ وملخص راتبي</h3>
@@ -5034,17 +5035,20 @@
 }catch(e){}})();
 </script>
 <script>
+(function(){if(localStorage.getItem('emp_large_font')==='1')document.body.classList.add('large-font');})();
 (async function(){try{const user=JSON.parse(localStorage.getItem('user')||'{}');const id=user.employee_id||user.id;if(!id)return;
  const h={'Authorization':'Bearer '+localStorage.getItem('token')};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const [leave,att,notif]=await Promise.all([
   fetch('/api/leave-balance/'+id,{headers:h}).then(r=>r.json()).catch(()=>({})),
   fetch('/api/attendance/status/'+id,{headers:h}).then(r=>r.json()).catch(()=>({})),
   fetch('/api/sys_notifications?recipient_type=employee&recipient_id='+id,{headers:h}).then(r=>r.json()).catch(()=>({}))]);
- const notes=(notif.notifications||notif.data||[]).slice(0,5);
+ const notes=(Array.isArray(notif)?notif:(notif.notifications||notif.data||[])).slice(0,5);
+ const attText=att.checked_in?('حاضر من '+esc(att.check_in_time||'')+(att.checked_out?' إلى '+esc(att.check_out_time||''):'')+(att.delay_minutes?' (تأخير '+esc(att.delay_minutes)+' دقيقة)':'')):'لم يسجل حضور اليوم';
  document.getElementById('employeeExtrasBody').innerHTML=
-  'رصيد إجازاتي: <b>'+(leave.balance??leave.remaining??leave.leave_balance??'—')+'</b> يوم | حالة حضوري اليوم: <b>'+(att.status||att.attendance_status||'لم يسجل')+'</b>'+
-  '<h4>آخر تنبيهاتي</h4>'+(notes.map(n=>'<div style="border-bottom:1px solid #eee;padding:7px 0">'+(n.title||n.message||n.body||'')+' <small>'+String(n.created_at||'').slice(0,10)+'</small></div>').join('')||'لا تنبيهات جديدة')+
-  '<p style="color:#63707c">ترتيبك بين زملاء قسمك يظهر من مؤشر إنجاز التارقت أعلاه دون كشف رواتبهم، ومستنداتك وسكليفاتك ترفعها من تبويب الطلبات.</p>';
+  'رصيد إجازاتي: <b>'+esc(leave.remaining??'—')+'</b> يوم متبقٍ من '+esc(leave.total??'—')+' (المستخدم '+esc(leave.used??'—')+') | حضور اليوم: <b>'+attText+'</b>'+
+  '<h4>آخر تنبيهاتي</h4>'+(notes.map(n=>'<div style="border-bottom:1px solid #eee;padding:7px 0"><b>'+esc(n.title||'')+'</b> '+esc(n.message||'')+' <small>'+esc(String(n.created_at||'').slice(0,10))+'</small></div>').join('')||'لا تنبيهات جديدة')+
+  '<p style="color:#63707c">مستنداتك وسكليفاتك ترفعها من تبويب الطلبات.</p>';
 }catch(e){}})();
 </script>
 </body>
