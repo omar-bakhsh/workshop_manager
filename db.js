@@ -89,6 +89,11 @@ function normalizeQuery(sql) {
         normalized = normalized.replace(/\bAUTOINCREMENT\b/gi, 'AUTO_INCREMENT');
         // GROUP_CONCAT(x, ', ') صيغة SQLite؛ MySQL يحتاج SEPARATOR وإلا لصق الفاصل بكل اسم
         normalized = normalized.replace(/GROUP_CONCAT\(\s*([a-zA-Z0-9_.]+)\s*,\s*('[^']*')\s*\)/gi, 'GROUP_CONCAT($1 SEPARATOR $2)');
+        // CAST(x AS TEXT/INTEGER/REAL/BLOB) صيغ SQLite؛ MySQL يقبل CHAR/SIGNED/DOUBLE/BINARY فقط (بحث الاستقبال)
+        normalized = normalized.replace(/\bCAST\s*\(\s*([^()]+?)\s+AS\s+TEXT\s*\)/gi, 'CAST($1 AS CHAR)');
+        normalized = normalized.replace(/\bCAST\s*\(\s*([^()]+?)\s+AS\s+INTEGER\s*\)/gi, 'CAST($1 AS SIGNED)');
+        normalized = normalized.replace(/\bCAST\s*\(\s*([^()]+?)\s+AS\s+REAL\s*\)/gi, 'CAST($1 AS DOUBLE)');
+        normalized = normalized.replace(/\bCAST\s*\(\s*([^()]+?)\s+AS\s+BLOB\s*\)/gi, 'CAST($1 AS BINARY)');
     } else {
         // تحويل أوامر MySQL إلى صيغ SQLite المتوافقة في البيئة المحلية
         normalized = normalized.replace(/INSERT\s+IGNORE\s+INTO/gi, 'INSERT OR IGNORE INTO');
