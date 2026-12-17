@@ -1129,6 +1129,21 @@
 
     </style>
 <style>@media print{/* grayscale print */*{color:#000!important}body{filter:grayscale(1)}.electrical-row{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+<style>
+/* Inline invoice closing inside the same card (desktop) */
+.col-tech{width:180px;min-width:160px}
+.tech-select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:700}
+.tech-select.missing{border-color:#dc2626;background:#fef2f2}
+#tableBody tr.electrical-row td{background:#f1f5f9}
+.inline-close-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.inline-close-toolbar label{font-size:12px;font-weight:800;color:#334155;display:flex;flex-direction:column;gap:4px}
+.inline-close-toolbar select,.inline-close-toolbar input{padding:9px;border:1px solid #cbd5e1;border-radius:8px;min-width:170px}
+#inlineClosePanel{margin-top:16px;border:2px solid #059669;border-radius:12px;padding:16px;background:#f0fdf4}
+#inlineClosePanel .close-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+#inlineClosePanel label{font-size:12px;font-weight:800;color:#334155;display:flex;flex-direction:column;gap:4px}
+#inlineClosePanel input{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+@media print{#inlineClosePanel,.inline-close-toolbar,.col-tech,.tech-cell{display:none!important}}
+</style>
 </head>
 
 <body>
@@ -1338,6 +1353,14 @@
                 </div>
             </div>
 
+            <div class="inline-close-toolbar no-print">
+                <label>فني كهرباء لكل بنود الكهرباء<select id="bulkElectricalTech"></select></label>
+                <button type="button" class="btn-action-top" onclick="applyBulkTech('electrical')">تطبيق كهرباء</button>
+                <label>فني ميكانيكا لكل بنود الصيانة<select id="bulkMechanicTech"></select></label>
+                <button type="button" class="btn-action-top" onclick="applyBulkTech('mechanic')">تطبيق ميكانيكا</button>
+                <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="اسم كشيف التجربة"></label>
+                <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="اسم الفاحص"></label>
+            </div>
             <!-- Items Table -->
             <div class="table-wrapper">
                 <table>
@@ -1348,6 +1371,7 @@
                             <th>الخدمات / قطع الغيار المطلوبة</th>
                             <th class="col-qty">العدد</th>
                             <th class="col-price">السعر</th>
+                            <th class="col-tech">الفني</th>
                             <th class="col-total">الإجمالي</th>
                         </tr>
                     </thead>
@@ -1418,6 +1442,23 @@
                     <span class="total-label">المتبقي</span>
                     <span class="total-val" id="remainingAmount" style="color:var(--danger)">0.00</span>
                 </div>
+            </div>
+
+            <div id="inlineClosePanel" class="no-print" style="display:none">
+                <h3 style="margin:0 0 6px">تقفيل الفاتورة هنا في نفس الكرت</h3>
+                <p style="margin:0 0 12px;color:#475569;font-size:13px">اختر اسم الفني بجانب سعر كل خدمة في الجدول أعلاه، ثم وزّع المبلغ المستلم واضغط تأكيد التقفيل. لن تنتقل إلى شاشة أخرى.</p>
+                <div class="close-grid">
+                    <label>المبلغ المستلم<input id="inlineReceived" type="number" min="0" step="0.01"></label>
+                    <label>كاش<input id="inlineCash" type="number" min="0" step="0.01" value="0"></label>
+                    <label>شبكة<input id="inlineCard" type="number" min="0" step="0.01" value="0"></label>
+                    <label>تحويل بنكي<input id="inlineTransfer" type="number" min="0" step="0.01" value="0"></label>
+                    <label>تابي<input id="inlineTabby" type="number" min="0" step="0.01" value="0"></label>
+                    <label>منه عربون مدفوع<input id="inlineDeposit" type="number" min="0" step="0.01" value="0"></label>
+                    <label>استبدال نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
+                    <label>سبب الآجل (عند وجود متبقٍ)<input id="inlineCreditReason" type="text"></label>
+                </div>
+                <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div>
+                <button type="button" class="btn-action-top" style="background:#059669;color:#fff;font-weight:900;padding:12px 22px" onclick="submitInlineClose()">تأكيد تقفيل الفاتورة في نفس الكرت</button>
             </div>
 
             <div style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; font-size:11.5px; display:flex; justify-content:space-between; align-items:flex-end; color:#334155; font-weight:700; position:relative; min-height:85px;">
@@ -1721,6 +1762,120 @@
             });
         }
 
+
+        let closeTechniciansCache = [];
+        const TECH_WORK_LABELS = { mechanic: 'ميكانيكا', inspection: 'كشف', electrical: 'كهرباء' };
+        function techOptionsHtml(selectedId) {
+            return '<option value="">اختر الفني</option>' + closeTechniciansCache.map(t =>
+                `<option value="${t.id}" ${String(t.id) === String(selectedId || '') ? 'selected' : ''}>${escapeHtml(t.name)}${t.specialty ? ' (' + (TECH_WORK_LABELS[t.specialty] || t.specialty) + ')' : ''}</option>`).join('');
+        }
+        async function ensureTechnicians() {
+            if (!closeTechniciansCache.length) {
+                try { const r = await fetch('/api/technicians'); if (r.ok) closeTechniciansCache = await r.json(); } catch (e) {}
+            }
+            document.querySelectorAll('.tech-select').forEach(sel => {
+                const row = sel.closest('tr');
+                const keep = sel.value || (row && row.dataset.technicianId) || '';
+                sel.innerHTML = techOptionsHtml(keep); sel.value = keep;
+            });
+            ['bulkElectricalTech','bulkMechanicTech'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.options.length) el.innerHTML = techOptionsHtml('');
+            });
+            shadeElectricalRows();
+        }
+        function rowWorkType(tr) {
+            const cat = tr.querySelector('.cat-select')?.value || '';
+            if (/قطع/.test(cat)) return 'parts';
+            if (/مخارط|خارجي/.test(cat)) return 'external';
+            if (/كهرباء/.test(cat)) return 'electrical';
+            if (/كشف|فحص/.test(cat)) return 'inspection';
+            return 'mechanic';
+        }
+        function shadeElectricalRows() {
+            document.querySelectorAll('#tableBody tr').forEach(tr =>
+                tr.classList.toggle('electrical-row', rowWorkType(tr) === 'electrical'));
+        }
+        function applyBulkTech(workType) {
+            const id = document.getElementById(workType === 'electrical' ? 'bulkElectricalTech' : 'bulkMechanicTech')?.value;
+            if (!id) { alert('اختر الفني أولًا'); return; }
+            document.querySelectorAll('#tableBody tr').forEach(tr => {
+                if (rowWorkType(tr) === workType) {
+                    const sel = tr.querySelector('.tech-select');
+                    if (sel) { sel.value = id; sel.classList.remove('missing'); }
+                }
+            });
+        }
+        async function openInlineClose() {
+            if (currentDocType !== 'job_order') {
+                if (typeof showWarning === 'function') showWarning('حوّل المستند إلى أمر عمل أولًا، ثم قفّل الفاتورة هنا في نفس الكرت.');
+                else alert('حوّل المستند إلى أمر عمل أولًا');
+                return;
+            }
+            await ensureTechnicians();
+            const finalTotal = parseFloat(document.getElementById('finalTotal')?.textContent) || 0;
+            document.getElementById('inlineReceived').value = finalTotal.toFixed(2);
+            document.getElementById('inlineCash').value = finalTotal.toFixed(2);
+            ['inlineCard','inlineTransfer','inlineTabby'].forEach(id => document.getElementById(id).value = '0');
+            document.getElementById('inlineDeposit').value = document.getElementById('paidAmount')?.value || '0';
+            document.getElementById('inlineCloseSummary').textContent =
+                'الإجمالي شامل الضريبة: ' + finalTotal.toFixed(2) + ' ريال. تأكد من اسم الفني بجانب كل خدمة، وعدّل توزيع الدفع إن لزم.';
+            const panel = document.getElementById('inlineClosePanel');
+            panel.style.display = 'block';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        async function submitInlineClose() {
+            const rows = [...document.querySelectorAll('#tableBody tr')]
+                .filter(tr => tr.querySelector('.service-input')?.value.trim());
+            let missing = 0;
+            rows.forEach(tr => {
+                const sel = tr.querySelector('.tech-select');
+                const need = ['mechanic','electrical','inspection'].includes(rowWorkType(tr));
+                if (sel) sel.classList.toggle('missing', need && !sel.value);
+                if (need && sel && !sel.value) missing++;
+            });
+            if (missing) { alert('اختر اسم الفني لكل خدمة أجور قبل التقفيل (' + missing + ' خدمة بلا فني)'); return; }
+            const saved = await saveInspection();
+            if (!saved || !currentInspectionId) return;
+            const res0 = await fetch(`/api/inspections/${currentInspectionId}`);
+            const insp = res0.ok ? await res0.json() : null;
+            const items = (insp && insp.items) || [];
+            if (items.length !== rows.length) { alert('تعذر مطابقة البنود بعد الحفظ، حدّث الصفحة وحاول مجددًا'); return; }
+            const assignments = [], item_types = {};
+            rows.forEach((tr, i) => {
+                const wt = rowWorkType(tr);
+                item_types[items[i].id] = wt === 'parts' ? 'parts' : wt === 'external' ? 'external' : 'labor';
+                if (item_types[items[i].id] === 'labor') assignments.push({
+                    item_id: items[i].id,
+                    technician_id: Number(tr.querySelector('.tech-select').value),
+                    work_type: wt,
+                });
+            });
+            const num = id => parseFloat(document.getElementById(id).value) || 0;
+            const paySum = num('inlineCash') + num('inlineCard') + num('inlineTransfer') + num('inlineTabby');
+            const body = {
+                received_amount: paySum > 0 ? paySum : num('inlineReceived'),
+                payments: { cash: num('inlineCash'), card: num('inlineCard'), transfer: num('inlineTransfer'), tabby: num('inlineTabby') },
+                credit_reason: document.getElementById('inlineCreditReason').value,
+                deposit_amount: num('inlineDeposit'),
+                points_redeemed: parseInt(document.getElementById('inlinePoints').value) || 0,
+                test_driver_name: document.getElementById('testDriverName')?.value || '',
+                fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
+                item_types, assignments,
+            };
+            const res = await fetch(`/api/inspections/${currentInspectionId}/close-invoice`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { alert(data.message || 'فشل تقفيل الفاتورة'); return; }
+            currentInspection = Object.assign({}, currentInspection || {}, { status: 'invoiced', invoice_number: data.invoice_number, locked_at: data.invoiced_at });
+            document.getElementById('inlineCloseSummary').textContent =
+                `أُغلقت الفاتورة ${data.invoice_number} هنا في نفس الكرت: الإجمالي ${Number(data.final_amount).toFixed(2)}، الآجل ${Number(data.credit_amount).toFixed(2)}، الباقي للعميل ${Number(data.change_amount).toFixed(2)}`;
+            if (typeof showSuccess === 'function') showSuccess('تم تقفيل الفاتورة ' + data.invoice_number + ' في نفس الكرت');
+            printTaxInvoice();
+        }
+
+        document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('cat-select')) shadeElectricalRows(); });
         async function toggleConvertDoc() {
             if (currentDocType === 'new') {
                 if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canEditQuotation(currentUser)) {
@@ -1739,11 +1894,7 @@
             } else if (currentDocType === 'job_order') {
                 // التحويل لفاتورة يتم من كرت العمل: اختيار فني لكل خدمة
                 // وتوزيع الدفع ثم الإغلاق والقفل، لا تغيير عنوان فقط.
-                if (!currentInspectionId) {
-                    if (typeof showError === 'function') showError('احفظ أمر العمل أولًا ثم حوّله إلى فاتورة.');
-                    return;
-                }
-                window.location.href = 'job_order.html?id=' + currentInspectionId + '&close=1';
+                await openInlineClose();
                 return;
             } else {
                 if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canEditJobOrder(currentUser)) {
@@ -1766,13 +1917,7 @@
             }
         }
 
-        async function convertToTaxInvoice() {
-            if (!currentInspectionId) {
-                if (typeof showError === 'function') showError('احفظ أمر العمل أولًا ثم حوّله إلى فاتورة.');
-                return;
-            }
-            window.location.href = 'job_order.html?id=' + currentInspectionId + '&close=1';
-        }
+        async function convertToTaxInvoice() { await openInlineClose(); }
 
         
         // ==========================
@@ -1898,6 +2043,7 @@
             initClientAutocomplete();
             updateQuickServices();
             generateRows(30); // Default to 30 clean rows
+            await ensureTechnicians();
             setupEnterNavigation();
             await loadBundles();
 
@@ -2296,9 +2442,11 @@
                 </td>
                 <td><input type="number" min="0" class="table-input qty-input" value="1" oninput="calculateRow(this)"></td>
                 <td><input type="number" min="0" class="table-input price-input" value="0" oninput="calculateRow(this)"></td>
+                <td class="tech-cell"><select class="tech-select"><option value="">اختر الفني</option></select></td>
                 <td class="col-total row-total">0.00</td>
             `;
             tbody.appendChild(tr);
+            if (closeTechniciansCache.length) tr.querySelector('.tech-select').innerHTML = techOptionsHtml('');
             return tr;
         }
 
@@ -2566,7 +2714,8 @@
                         price: parseFloat(tr.querySelector('.price-input').value) || 0,
                         total: parseFloat(tr.querySelector('.row-total').textContent) || 0,
                         item_type: inferredType,
-                        work_type: inferredType === 'labor' ? inferredWork : null
+                        work_type: inferredType === 'labor' ? inferredWork : null,
+                        technician_id: tr.querySelector('.tech-select')?.value ? Number(tr.querySelector('.tech-select').value) : null
                     });
                 }
             });
@@ -2738,6 +2887,7 @@
                     }
                 }
 
+                await ensureTechnicians();
                 // Load items
                 const tbody = document.getElementById('tableBody');
                 tbody.innerHTML = '';
@@ -2748,6 +2898,7 @@
                         newTr.querySelector('.service-input').value = item.service_description || '';
                         newTr.querySelector('.qty-input').value = item.quantity || 1;
                         newTr.querySelector('.price-input').value = item.price || 0;
+                        if (item.technician_id) newTr.dataset.technicianId = item.technician_id;
                         calculateRow(newTr.querySelector('.service-input'));
                     });
                 } else {
@@ -3540,11 +3691,14 @@
         }
 
         function printTaxInvoice() {
-            if (currentInspectionId) {
-                window.location.href = 'job_order.html?id=' + currentInspectionId + '&close=1';
+            if (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced')) {
+                document.body.classList.remove('print-quotation-mode', 'print-job-order-mode');
+                document.body.classList.add('print-invoice-mode');
+                prepareTaxInvoiceSheet();
+                setTimeout(function() { window.print(); }, 60);
                 return;
             }
-            if (typeof showError === 'function') showError('احفظ أمر العمل وحوّله إلى فاتورة أولًا من كرت العمل.');
+            openInlineClose();
         }
 
         // ==========================================

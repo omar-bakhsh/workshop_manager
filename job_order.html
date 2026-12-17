@@ -511,7 +511,7 @@
  <label>فني كهرباء لكل بنود الكهرباء<select id="bulkElectrical" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
  <button class="btn btn-secondary" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق كهرباء</button>
  <label>فني ميكانيكا لكل بنود الصيانة<select id="bulkMechanics" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanics','bulkMechanics')">تطبيق ميكانيكا</button>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanic','bulkMechanics')">تطبيق ميكانيكا</button>
  <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="اسم كشيف التجربة" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
  <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="اسم الفاحص" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
 </div><div id="closeLaborRows"></div>
@@ -1878,7 +1878,7 @@
                 const techSel = document.querySelector(`.close-tech[data-item="${sel.dataset.item}"]`);
                 if (techSel) techSel.innerHTML = techOptions(techSel.value, sel.value);
             }));
-            document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrical');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanics');
+            document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrical');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanic');
             const itemsTotal = items.reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
             const grandWithVat = Math.round(itemsTotal * 1.15 * 100) / 100;
             document.getElementById('closeReceived').value = grandWithVat.toFixed(2);
