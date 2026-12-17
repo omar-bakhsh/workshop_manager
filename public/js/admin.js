@@ -1805,6 +1805,7 @@ function openImportSalariesModal() {
 
 async function importSalariesFromExcel(input) {
     const file = input.files[0];
+    input.value = '';
     if (!file) return;
     const resultDiv = document.getElementById('importSalariesResult');
     resultDiv.style.display = 'block';
