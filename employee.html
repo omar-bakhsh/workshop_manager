@@ -3125,7 +3125,14 @@
          TAB 3: المالية والإنتاجية (Financials)
          ========================================================= -->
     <section id="tabFinance" class="tab-view">
-      <div id="myFinanceDetail" style="background:#fff;border:1px solid #e3e8ec;border-radius:16px;padding:16px;margin-bottom:14px">
+      <div id="employeeExtras" style="background:#fff;border:1px solid #e3e8ec;border-radius:18px;padding:16px;margin-bottom:14px">
+ <h3 style="margin:0 0 10px">تنبيهاتي وإجازاتي وحضوري</h3><div id="employeeExtrasBody">جاري التحميل...</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+ <button type="button" onclick="window.print()">طباعة ملخص راتبي PDF</button>
+ <button type="button" onclick="document.body.classList.toggle('dark-mode')">الوضع الليلي</button>
+ <button type="button" onclick="document.body.style.fontSize=document.body.style.fontSize==='18px'?'':'18px'">خط أكبر</button>
+ </div></div>
+ <div id="myFinanceDetail" style="background:#fff;border:1px solid #e3e8ec;border-radius:16px;padding:16px;margin-bottom:14px">
         <h3 style="margin:0 0 10px">سحبياتي بالتاريخ وملخص راتبي</h3>
         <div id="myFinanceSummary">جاري التحميل...</div>
         <div id="myWithdrawalsList"></div>
@@ -5011,6 +5018,20 @@
   '<div style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0"><span>'+String(w.date||w.created_at||'').slice(0,10)+' '+ (w.reason||'')+'</span><b>'+m(w.amount)+' ريال</b></div>').join('')||'لا سحبيات مسجلة');
  document.getElementById('myAbsencesList').innerHTML=d.absences.length?'<h4 style="color:#dc2626">غياباتي</h4>'+d.absences.map(a=>
   '<div style="color:#dc2626;display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0"><span>'+String(a.period||a.created_at||'').slice(0,10)+' '+(a.note||'')+'</span><b>'+m(a.amount)+' ريال</b></div>').join(''):'';
+}catch(e){}})();
+</script>
+<script>
+(async function(){try{const user=JSON.parse(localStorage.getItem('user')||'{}');const id=user.employee_id||user.id;if(!id)return;
+ const h={'Authorization':'Bearer '+localStorage.getItem('token')};
+ const [leave,att,notif]=await Promise.all([
+  fetch('/api/leave-balance/'+id,{headers:h}).then(r=>r.json()).catch(()=>({})),
+  fetch('/api/attendance/status/'+id,{headers:h}).then(r=>r.json()).catch(()=>({})),
+  fetch('/api/sys_notifications?recipient_type=employee&recipient_id='+id,{headers:h}).then(r=>r.json()).catch(()=>({}))]);
+ const notes=(notif.notifications||notif.data||[]).slice(0,5);
+ document.getElementById('employeeExtrasBody').innerHTML=
+  'رصيد إجازاتي: <b>'+(leave.balance??leave.remaining??leave.leave_balance??'—')+'</b> يوم | حالة حضوري اليوم: <b>'+(att.status||att.attendance_status||'لم يسجل')+'</b>'+
+  '<h4>آخر تنبيهاتي</h4>'+(notes.map(n=>'<div style="border-bottom:1px solid #eee;padding:7px 0">'+(n.title||n.message||n.body||'')+' <small>'+String(n.created_at||'').slice(0,10)+'</small></div>').join('')||'لا تنبيهات جديدة')+
+  '<p style="color:#63707c">ترتيبك بين زملاء قسمك يظهر من مؤشر إنجاز التارقت أعلاه دون كشف رواتبهم، ومستنداتك وسكليفاتك ترفعها من تبويب الطلبات.</p>';
 }catch(e){}})();
 </script>
 </body>
