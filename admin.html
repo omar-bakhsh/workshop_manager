@@ -19,6 +19,17 @@
 </head>
 
 <body>
+<div id="adminQuickNav" style="position:sticky;top:0;z-index:999;background:#fff;border-bottom:1px solid #e3e8ec;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<strong>المدير</strong>
+<a href="admin.html">الرئيسية</a><a href="job_orders_list.html">أوامر العمل</a><a href="reception.html">الاستقبال</a>
+<a href="invoices.html">الفواتير</a><a href="daily_card.html">الكرت اليومي</a><a href="inventory.html">المستودع والقطع</a>
+<a href="employees_manager.html">الموظفون</a><a href="payroll.html">الرواتب</a><a href="reports.html">التقارير</a>
+<a href="zatca_send.html">إرسال الهيئة</a><a href="settings.html">الإعدادات</a>
+<input id="adminNavSearch" type="search" placeholder="ابحث عن صفحة..." style="flex:1;min-width:160px;padding:9px;border:1px solid #d5dde3;border-radius:9px">
+</div>
+<style>#adminQuickNav a{color:#0f766e;text-decoration:none;font-weight:700;padding:7px 10px;border-radius:9px;background:#f1f5f4}#adminQuickNav a:hover{background:#ccfbf1}</style>
+<script>document.getElementById('adminNavSearch').addEventListener('input',function(){const q=this.value.trim();document.querySelectorAll('#adminQuickNav a,.sidebar-nav .nav-item').forEach(a=>{a.style.display=!q||a.textContent.includes(q)?'':'none'})});</script>
+
     <!-- Sidebar Overlay for Mobile -->
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
 
