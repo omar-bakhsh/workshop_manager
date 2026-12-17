@@ -1866,7 +1866,7 @@ async function importSalariesFromExcel(input) {
 }
 async function confirmSalaryImport() {
     const res = await fetch('/api/employees/import-salaries-detailed', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
         body: JSON.stringify({ employees: window._salaryImportPreview || [] })
     });
     const d = await res.json();

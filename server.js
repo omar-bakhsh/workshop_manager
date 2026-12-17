@@ -5822,8 +5822,8 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
         let matched = 0, withdrawals = 0, absences = 0, unmatched = [];
         for (const entry of employees) {
             const emp = await dbGet(`SELECT id, name FROM employees
-                WHERE LOWER(name) = LOWER(?) OR LOWER(username) = LOWER(?) LIMIT 1`,
-                [entry.name, entry.name]);
+                WHERE LOWER(name) = LOWER(?) OR LOWER(username) = LOWER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1`,
+                [entry.name, entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
             if (!emp) { unmatched.push(entry.name); continue; }
             matched++;
             if (entry.base_salary) await dbRun(`UPDATE employees SET base_salary = ? WHERE id = ?`, [entry.base_salary, emp.id]).catch(() => {});
@@ -6255,7 +6255,7 @@ app.get('/api/my-finance', async (req, res) => {
         const employee = await dbGet('SELECT id, name, base_salary, target_amount, deposit_amount, total_withdrawals, net_remaining FROM employees WHERE id = ?', [empId]);
         const withdrawals = await dbAll(`SELECT id, amount, reason, status, date, created_at FROM withdrawals WHERE employee_id = ? ORDER BY date DESC, id DESC`, [empId]).catch(() => []);
         const actions = await dbAll(`SELECT * FROM employee_actions WHERE employee_id = ? ORDER BY id DESC LIMIT 100`, [empId]).catch(() => []);
-        const absences = actions.filter(a => a.action_type === 'absence');
+        const absences = await dbAll(`SELECT id, date, reason AS note, 0 AS amount FROM absences WHERE employee_id = ? ORDER BY date DESC`, [empId]).catch(() => actions.filter(a => a.action_type === 'absence'));
         const incentive = actions.find(a => a.action_type === 'incentive');
         const totalWithdrawals = withdrawals.filter(w => w.status === 'approved').reduce((a, w) => a + Number(w.amount || 0), 0);
         const base = Number(employee?.base_salary || 0);
