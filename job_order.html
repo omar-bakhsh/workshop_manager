@@ -505,7 +505,14 @@
     <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:2px solid #059669; border-radius:12px; padding:18px;">
         <h3 style="margin:0 0 6px;">إغلاق الفاتورة</h3>
         <p style="margin:0 0 14px; color:#555; font-size:13px;">اختر الفني مصنفًا لكل بند أجور (ميكانيكا / كشف / كهرباء)، ثم أدخل المبلغ المستلم ووزّعه. بعد الإغلاق تُقفل الفاتورة: معاينة وطباعة فقط.</p>
-        <div id="closeLaborRows"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+ <label>فني كهرباء لكل بنود الكهرباء<select id="bulkElectrical" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق كهرباء</button>
+ <label>فني ميكانيكا لكل بنود الصيانة<select id="bulkMechanics" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanics','bulkMechanics')">تطبيق ميكانيكا</button>
+ <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="اسم كشيف التجربة" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
+ <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="اسم الفاحص" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
+</div><div id="closeLaborRows"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
             <button class="btn btn-secondary" type="button" onclick="applyOneTechToAll()">فني واحد لكل الأجور</button>
             <select id="closeOneTech" style="padding:8px; border:1px solid #ccc; border-radius:8px;"></select>
@@ -1872,7 +1879,7 @@
                 const techSel = document.querySelector(`.close-tech[data-item="${sel.dataset.item}"]`);
                 if (techSel) techSel.innerHTML = techOptions(techSel.value, sel.value);
             }));
-            document.getElementById('closeOneTech').innerHTML = techOptions('', null);
+            document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrical');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanics');
             const itemsTotal = items.reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
             const grandWithVat = Math.round(itemsTotal * 1.15 * 100) / 100;
             document.getElementById('closeReceived').value = grandWithVat.toFixed(2);
@@ -1882,6 +1889,13 @@
             const panelEl = document.getElementById('closeInvoicePanel');
             panelEl.style.display = 'block';
             panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function applyBulkTech(workType, selectId) {
+            const id = document.getElementById(selectId).value; if (!id) return;
+            document.querySelectorAll('.close-work-type').forEach(wt => {
+                if (wt.value === workType) { const sel = document.querySelector(`.close-tech[data-item="${wt.dataset.item}"]`);
+                    if (sel) { sel.innerHTML = techOptions(id, null); sel.value = id; } }
+            });
         }
         function applyOneTechToAll() {
             const id = document.getElementById('closeOneTech').value;
