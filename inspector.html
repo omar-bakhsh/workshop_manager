@@ -3693,7 +3693,7 @@
                 const rows = [...tbody.querySelectorAll('tr')];
                 const rank = tr => {
                     const t = tr.textContent || '';
-                    if (/قطع|مخارط|خارجي/.test(t)) return 2; // partsLast: parts/external at page end
+                    if (/قطع|مخارط|مخرطة|خارجي/.test(t)) return 2; // partsLast: parts/external at page end
                     if (/كهرباء/.test(t)) return 1;
                     return 0;
                 };
@@ -3743,8 +3743,7 @@
 
         let forceInvoicePrint = false;
         function prepareDispatchPrint(forceMode) {
-            const invoiced = forceInvoicePrint || (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced'));
-            const mode = forceMode || (invoiced || currentDocType === 'tax_invoice' || currentDocType === 'invoiced' ? 'invoice' : (currentDocType === 'job_order' ? 'job_order' : 'quotation'));
+            const mode = forceMode || (forceInvoicePrint || document.body.classList.contains('print-invoice-mode') ? 'invoice' : (currentDocType === 'job_order' ? 'job_order' : 'quotation'));
 
             document.body.classList.remove('print-quotation-mode', 'print-job-order-mode', 'print-invoice-mode');
 
@@ -3758,6 +3757,7 @@
                 document.body.classList.add('print-quotation-mode');
                 prepareOfficialQuotationSheet();
             }
+            finalizeAllPrintSheets();
         }
 
         window.addEventListener('beforeprint', () => prepareDispatchPrint());
@@ -3771,7 +3771,7 @@
         })(window.print);
 
         function doPrint() {
-            prepareDispatchPrint(); finalizeAllPrintSheets();
+            prepareDispatchPrint(currentDocType === 'job_order' ? 'job_order' : 'quotation');
             setTimeout(function() {
                 window.print();
             }, 60);

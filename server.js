@@ -4337,13 +4337,17 @@ async function closeInvoiceHandler(req, res) {
                     customer_vat_number = ?, customer_national_address = ?,
                     total_amount = ?, vat_amount = ?, final_amount = ?,
                     paid_amount = ?, remaining_amount = ?,
-                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?, deposit_amount = ?, points_redeemed = ?
+                    locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?, deposit_amount = ?, points_redeemed = ?,
+                    test_driver_name = COALESCE(?, test_driver_name),
+                    fault_inspector_name = COALESCE(?, fault_inspector_name)
                 WHERE id = ?`,
                 [invNum, nowIso, METHODS.filter(m => appliedPayments[m] > 0).join('+') || 'credit',
                  zatcaUuid, zatcaDoc.document_hash, buyer.client_id, buyer.customer_type,
                  buyer.vat_number || null, buyer.national_address || null,
                  taxable, vat, finalAmount, applied, credit,
-                 nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), pointsRedeemed, id]);
+                 nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), pointsRedeemed,
+                 body.test_driver_name !== undefined ? String(body.test_driver_name || '') : null,
+                 body.fault_inspector_name !== undefined ? String(body.fault_inspector_name || '') : null, id]);
             await cashAudit('invoice_close', Number(id), null, finalAmount,
                 credit > 0 ? String(body.credit_reason).trim() : null,
                 `فاتورة ${invNum} مستلم ${received} آجل ${credit} باقي ${change}`, actor);
