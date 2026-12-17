@@ -2120,19 +2120,41 @@
             }
         }
 
+
+        const DEFAULT_MAIN_CATEGORIES = ['ميكانيكا','كهرباء','مخرطة','قطع خارجية','قطع وكالة','محاليل'];
+        function mainCategories() {
+            const raw = appSettings && appSettings.item_categories;
+            if (raw) {
+                const list = String(raw).split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+                if (list.length) return [...new Set(list)];
+            }
+            return DEFAULT_MAIN_CATEGORIES;
+        }
+        function normalizeCategory(cat) {
+            const c = String(cat || '');
+            if (mainCategories().includes(c)) return c;
+            if (/كهرباء|تكييف/.test(c)) return 'كهرباء';
+            if (/مخرطة|مخارط/.test(c)) return 'مخرطة';
+            if (/وكالة/.test(c)) return 'قطع وكالة';
+            if (/زيوت|محاليل/.test(c)) return 'محاليل';
+            if (/قطع|خارجي/.test(c)) return 'قطع خارجية';
+            return 'ميكانيكا';
+        }
+
         async function fetchServices() {
             try {
                 const res = await fetch('/api/services');
                 allServicesList = await res.json();
                 pricingData = {};
                 allServicesList.forEach(s => {
-                    if (!pricingData[s.category]) pricingData[s.category] = [];
-                    pricingData[s.category].push({ service: s.service_name, price: s.price });
+                    const cat = normalizeCategory(s.category);
+                    if (!pricingData[cat]) pricingData[cat] = [];
+                    pricingData[cat].push({ service: s.service_name, price: s.price });
                 });
 
                 const quickCat = document.getElementById('quickCat');
                 if (quickCat) {
-                    const categories = Object.keys(pricingData).sort();
+                    const categories = mainCategories();
                     quickCat.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
                 }
             } catch (e) {
@@ -2461,14 +2483,14 @@
         function addNewRow() {
             const tbody = document.getElementById('tableBody');
             const rowCount = tbody.rows.length + 1;
-            const categories = Object.keys(pricingData).sort();
+            const categories = mainCategories();
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td class="col-sn">${rowCount}</td>
                 <td>
                     <select class="table-input cat-select">
-                        ${categories.map(c => `<option value="${c}" ${c === 'كشف' ? 'selected' : ''}>${c}</option>`).join('')}
+                        ${categories.map(c => `<option value="${c}" ${c === 'ميكانيكا' ? 'selected' : ''}>${c}</option>`).join('')}
                     </select>
                 </td>
                 <td class="service-container">
@@ -2933,7 +2955,7 @@
                 if (data.items && Array.isArray(data.items) && data.items.length > 0) {
                     data.items.forEach(item => {
                         const newTr = addNewRow();
-                        newTr.querySelector('.cat-select').value = item.category || 'عام';
+                        newTr.querySelector('.cat-select').value = normalizeCategory(item.category);
                         newTr.querySelector('.service-input').value = item.service_description || '';
                         newTr.querySelector('.qty-input').value = item.quantity || 1;
                         newTr.querySelector('.price-input').value = item.price || 0;
