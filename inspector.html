@@ -1142,7 +1142,7 @@
 #inlineClosePanel .close-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 #inlineClosePanel label{font-size:12px;font-weight:800;color:#334155;display:flex;flex-direction:column;gap:4px}
 #inlineClosePanel input{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
-@media print{#inlineClosePanel,.inline-close-toolbar,.col-tech,.tech-cell{display:none!important}}
+@media print{#inlineClosePanel,.inline-close-toolbar,.col-tech,.tech-cell{display:none!important}tr.electrical-row td{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 
@@ -2750,6 +2750,8 @@
                 discount_amount: appliedPromo ? (appliedPromo.discount_amount || 0) : 0,
                 discount_type: appliedPromo ? appliedPromo.discount_type : null,
                 discount_value: appliedPromo ? appliedPromo.discount_value : 0,
+                test_driver_name: document.getElementById('testDriverName')?.value || '',
+                fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
                 status: currentDocType,
                 car_status: carStatusEl ? carStatusEl.value : 'in_progress',
                 items: items
@@ -2850,6 +2852,8 @@
                 document.getElementById('odometer').value = data.odometer || '';
                 document.getElementById('vin').value = data.vin || '';
                 document.getElementById('paidAmount').value = data.paid_amount || 0;
+                if (document.getElementById('testDriverName')) document.getElementById('testDriverName').value = data.test_driver_name || '';
+                if (document.getElementById('faultInspectorName')) document.getElementById('faultInspectorName').value = data.fault_inspector_name || '';
 
                 if (data.status === 'job_order') {
                     changeDocType('job_order');
@@ -3656,6 +3660,47 @@
             }
         }
 
+
+        function finalizePrintSheet(tbodyId, sheetId) {
+            const tbody = document.getElementById(tbodyId);
+            if (tbody) {
+                const rows = [...tbody.querySelectorAll('tr')];
+                const rank = tr => {
+                    const t = tr.textContent || '';
+                    if (/قطع|مخارط|خارجي/.test(t)) return 2; // partsLast: parts/external at page end
+                    if (/كهرباء/.test(t)) return 1;
+                    return 0;
+                };
+                rows.sort((a,b) => rank(a) - rank(b));
+                rows.forEach((tr,i) => {
+                    tbody.appendChild(tr);
+                    if (tr.cells && tr.cells[0]) tr.cells[0].textContent = i + 1;
+                    if (/كهرباء/.test(tr.textContent || '')) tr.classList.add('electrical-row');
+                    else tr.classList.remove('electrical-row');
+                });
+            }
+            const sheet = document.getElementById(sheetId);
+            if (sheet) {
+                let line = sheet.querySelector('.printInspectorNames');
+                if (!line) {
+                    line = document.createElement('div');
+                    line.className = 'printInspectorNames';
+                    line.style.cssText = 'margin:10px 0;font-weight:800;font-size:13px;display:flex;gap:24px;flex-wrap:wrap';
+                    sheet.appendChild(line);
+                }
+                const td = document.getElementById('testDriverName')?.value || currentInspection?.test_driver_name || '';
+                const fi = document.getElementById('faultInspectorName')?.value || currentInspection?.fault_inspector_name || '';
+                line.textContent = (td || fi)
+                    ? ('كشيف تجربة: ' + (td || '—') + '    كشيف فاحص الأعطال: ' + (fi || '—')) : '';
+                line.style.display = (td || fi) ? 'flex' : 'none';
+            }
+        }
+        function finalizeAllPrintSheets() {
+            finalizePrintSheet('jcServicesTbody','officialJobOrderPrintSheet');
+            finalizePrintSheet('opsServicesTbody','officialQuotationPrintSheet');
+            finalizePrintSheet('invServicesTbody','officialTaxInvoicePrintSheet');
+        }
+
         function prepareDispatchPrint(forceMode) {
             const mode = forceMode || (currentDocType === 'tax_invoice' || currentDocType === 'invoiced' ? 'invoice' : (currentDocType === 'job_order' ? 'job_order' : 'quotation'));
 
@@ -3684,7 +3729,7 @@
         })(window.print);
 
         function doPrint() {
-            prepareDispatchPrint();
+            prepareDispatchPrint(); finalizeAllPrintSheets();
             setTimeout(function() {
                 window.print();
             }, 60);
