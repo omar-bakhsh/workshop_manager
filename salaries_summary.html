@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ملخصات الرواتب</title><script src="public/js/app-config.js?v=20261217b"></script>
+<style>body{font-family:Tahoma,Arial;background:#f4f6f8;margin:0;padding:16px}header{display:flex;justify-content:space-between;align-items:center}
+.card{background:#fff;border:1px solid #e3e8ec;border-radius:14px;padding:16px;margin:12px 0}.red{color:#dc2626;font-weight:800}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #eee;padding:7px;text-align:right}
+input{font-size:16px;padding:11px;border:1px solid #d5dde3;border-radius:10px;width:100%;max-width:420px}
+button{padding:11px 16px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer}
+@media print{input,button,a{display:none}}</style></head><body>
+<header><h1>ملخصات الرواتب حسب الموظف</h1><a href="admin.html">صفحة المدير</a></header>
+<input id="search" type="search" placeholder="ابحث باسم الموظف">
+<button onclick="window.print()">طباعة الملخصات</button>
+<div id="list">جاري التحميل...</div>
+<script>
+const m=v=>Number(v||0).toLocaleString('ar-SA');let data=[];
+function render(q=''){document.getElementById('list').innerHTML=data.filter(e=>e.name.includes(q)).map(e=>{
+ const absenceDeduction=e.absences.reduce((a,x)=>a+(Number((x.reason||'').match(/خصم\s*([\d.]+)/)?.[1])||0),0);
+ return `<div class="card"><h2>${e.name}</h2>
+ <p>الأساسي <b>${m(e.base_salary)}</b> | إجمالي السحبيات <b style="color:#dc2626">${m(e.total_withdrawals)}</b> |
+ التارقت <b style="color:#059669">${m(e.target_amount)}</b> | إيداع مؤسسة <b>${m(e.deposit_amount)}</b> |
+ <span class="red">إجمالي خصم الغياب ${m(absenceDeduction)}</span> | المتبقي <b>${m(e.net_remaining)}</b> ريال</p>
+ <h3>السحبيات بالتاريخ</h3><table><tr><th>التاريخ</th><th>المبلغ</th><th>السبب</th></tr>
+ ${e.withdrawals.map(w=>`<tr><td>${String(w.date||'').slice(0,10)}</td><td>${m(w.amount)}</td><td>${w.reason||''}</td></tr>`).join('')||'<tr><td colspan="3">لا سحبيات</td></tr>'}</table>
+ <h3 class="red">الغيابات بالتاريخ (${e.absences.length})</h3>
+ ${e.absences.map(a=>`<div class="red">${String(a.date||'').slice(0,10)} ${a.reason||''}</div>`).join('')||'لا غيابات'}
+ </div>`}).join('')||'لا نتائج'}
+fetch('/api/salaries-summary',{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}})
+ .then(r=>r.json()).then(d=>{data=d.employees||[];render()});
+document.getElementById('search').addEventListener('input',e=>render(e.target.value.trim()));
+</script></body></html>

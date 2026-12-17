@@ -6250,6 +6250,21 @@ app.post('/api/employee-actions', async (req, res) => {
     }
 });
 
+app.get('/api/salaries-summary', async (req, res) => {
+    try {
+        const employees = await dbAll(`SELECT id, name, base_salary, target_amount, deposit_amount, net_remaining FROM employees WHERE is_active = 1 ORDER BY name`);
+        const out = [];
+        for (const e of employees) {
+            const withdrawals = await dbAll(`SELECT amount, reason, date FROM withdrawals WHERE employee_id = ? AND status = 'approved' ORDER BY date`, [e.id]).catch(() => []);
+            const absences = await dbAll(`SELECT date, reason FROM absences WHERE employee_id = ? ORDER BY date`, [e.id]).catch(() => []);
+            const totalW = withdrawals.reduce((a, w) => a + Number(w.amount || 0), 0);
+            out.push({ ...e, withdrawals, absences, total_withdrawals: totalW,
+                net_remaining: e.net_remaining != null ? Number(e.net_remaining)
+                    : Number(e.base_salary || 0) - totalW + Number(e.deposit_amount || 0) + Number(e.target_amount || 0) });
+        }
+        res.json({ success: true, employees: out });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 app.get('/api/my-finance', async (req, res) => {
     try {
         const empId = req.query.employee_id || req.auth?.employee_id;
