@@ -5851,12 +5851,19 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
             if (entry.absence_deduction) notes.push('خصم غيابات ' + entry.absence_deduction);
             if (entry.institution_deposit) notes.push('إيداع مؤسسة ' + entry.institution_deposit);
             if (entry.target_incentive) notes.push('حافز تارجت ' + entry.target_incentive);
+            const period = (entry.withdrawals && entry.withdrawals[0] && entry.withdrawals[0].date || new Date().toISOString()).slice(0, 7);
+            // Re-import must replace, not duplicate: remove the previous
+            // imported incentive action for this period (approved only;
+            // posted/paid actions stay). Old imports had no marker, so
+            // their note prefixes are matched too.
+            await dbRun(`DELETE FROM employee_actions WHERE employee_id = ? AND period = ? AND action_type = 'incentive' AND status = 'approved'
+                AND (note LIKE 'استيراد مسير رواتب%' OR note LIKE 'خصم غيابات %' OR note LIKE 'إيداع مؤسسة %' OR note LIKE 'حافز تارجت %')`,
+                [emp.id, period]).catch(() => {});
             if (notes.length) {
-                const period = (entry.withdrawals && entry.withdrawals[0] && entry.withdrawals[0].date || new Date().toISOString()).slice(0, 7);
                 await dbRun(`INSERT INTO employee_actions (employee_id, action_type, amount, period, note, status, created_by)
                     VALUES (?, 'incentive', ?, ?, ?, 'approved', ?)`,
                     [emp.id, (entry.target_incentive || 0) + (entry.institution_deposit || 0) - (entry.absence_deduction || 0),
-                     period, notes.join(' | '), cashActor(req)]).catch(() => {});
+                     period, 'استيراد مسير رواتب: ' + notes.join(' | '), cashActor(req)]).catch(() => {});
             }
         }
         res.json({ success: true, matched, withdrawals, absences, unmatched,
