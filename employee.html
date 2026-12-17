@@ -2729,6 +2729,20 @@
  .bottom-nav,.nav-tabs{position:fixed!important;bottom:0;right:0;left:0;z-index:999;background:#fff;border-top:1px solid #e5e7eb;padding-bottom:env(safe-area-inset-bottom)}
 }
 </style>
+
+<style>
+/* Native app feel - phone first */
+@media(max-width:767px){
+ html{scroll-behavior:smooth}body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
+ .tab-view{max-width:560px;margin:0 auto}
+ .kpi-card,.form-card,#myFinanceDetail,#employeeExtras{border:0!important;border-radius:20px!important;box-shadow:0 6px 24px rgba(15,23,42,.07)!important}
+ button,.btn{min-height:54px!important;border-radius:16px!important;font-weight:800!important;transition:transform .08s}
+ button:active,.btn:active,.quick-action-tile:active{transform:scale(.98)}
+ .quick-actions-grid,.quick-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+ input,select,textarea{background:#f8fafc!important;border:1px solid #e2e8f0!important}
+ h2,h3{letter-spacing:-.2px}
+}
+</style>
 </head>
 
 <body>
@@ -3129,7 +3143,6 @@
  <h3 style="margin:0 0 10px">تنبيهاتي وإجازاتي وحضوري</h3><div id="employeeExtrasBody">جاري التحميل...</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
  <button type="button" onclick="window.print()">طباعة ملخص راتبي PDF</button>
- <button type="button" onclick="document.body.classList.toggle('dark-mode')">الوضع الليلي</button>
  <button type="button" onclick="document.body.style.fontSize=document.body.style.fontSize==='18px'?'':'18px'">خط أكبر</button>
  </div></div>
  <div id="myFinanceDetail" style="background:#fff;border:1px solid #e3e8ec;border-radius:16px;padding:16px;margin-bottom:14px">
