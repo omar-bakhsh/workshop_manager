@@ -5077,7 +5077,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
    const d=await r.json();const m=d.summary||{};
    const income=Number((document.getElementById('finTotalIncome')?.textContent||'').replace(/[^0-9.]/g,''))||0;
    const remaining=Math.max(0,20000-income);
-   text+='سحبياتك '+Math.round(m.total_withdrawals||0)+' ريال. حافز الهدف المستحق '+Math.round(m.target_incentive||0)+' ريال. دخلك الواصل حتى الآن '+Math.round(income)+' ريال، وباقي لك '+Math.round(remaining)+' ريال لتقفل الهدف. ';
+   text+='سحبياتك '+Math.round(m.total_withdrawals||0)+' ريال. حافز الهدف المستحق '+Math.round(Number((document.getElementById('finEarnedTarget')?.textContent||'').replace(/[^0-9.]/g,''))||m.target_incentive||0)+' ريال. دخلك الواصل حتى الآن '+Math.round(income)+' ريال، وباقي لك '+Math.round(remaining)+' ريال لتقفل الهدف. ';
   }catch(e){}
   text+='أنت تبذل جهدًا رائعًا، واصل التقدم نحو هدفك، فكل سيارة تنجزها تقربك من الهدف. بالتوفيق اليوم.';
   const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.95;
