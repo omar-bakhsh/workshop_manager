@@ -1278,7 +1278,9 @@
                 </div>
             </div>
 
-            <div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
+            <details class="ocr-tools no-print" style="margin:12px 0;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;background:#f8fafc">
+                <summary style="cursor:pointer;font-weight:900;color:#0f766e">تصوير الاستمارة أو الكشف اليدوي (OCR)</summary>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;">
                 <label style="padding:11px 18px;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">
                     تصوير استمارة بالجوال وتعبئة تلقائية
                     <input type="file" id="istimaraFile" accept="image/*" capture="environment" style="display:none;" onchange="ocrIstimara(this)">
@@ -1296,7 +1298,8 @@
                     <input type="file" accept="image/*" style="display:none;" onchange="ocrManualInspection(this)">
                 </label>
                 <span id="ocrStatus" style="align-self:center;font-weight:700;color:#475569;"></span>
-            </div>
+                </div>
+            </details>
             <!-- Vehicle & Customer Form Grid -->
             <div class="form-grid">
                 <div class="form-group" style="position: relative;">
@@ -1765,23 +1768,46 @@
 
         let closeTechniciansCache = [];
         const TECH_WORK_LABELS = { mechanic: 'ميكانيكا', inspection: 'كشف', electrical: 'كهرباء' };
-        function techOptionsHtml(selectedId) {
-            return '<option value="">اختر الفني</option>' + closeTechniciansCache.map(t =>
-                `<option value="${t.id}" ${String(t.id) === String(selectedId || '') ? 'selected' : ''}>${escapeHtml(t.name)}${t.specialty ? ' (' + (TECH_WORK_LABELS[t.specialty] || t.specialty) + ')' : ''}</option>`).join('');
+        const TECH_FILTERS = {
+            electrical:['electrical','inspection'],
+            mechanic:['mechanic','inspection'],
+            inspection:['inspection','electrical','mechanic'],
+        };
+        function isReceptionPartsInspection(t) {
+            const sec = t.section_name || '';
+            return t.specialty === 'inspection' || t.specialty === 'other' || /استقبال|قطع|مندوب/.test(sec);
+        }
+        function techniciansFor(workType, selectedId) {
+            let list;
+            if (TECH_FILTERS[workType]) list = closeTechniciansCache.filter(t => TECH_FILTERS[workType].includes(t.specialty));
+            else list = closeTechniciansCache.filter(isReceptionPartsInspection); // receptionPartsInspection for other items
+            if (selectedId && !list.some(t => String(t.id) === String(selectedId))) {
+                const sel = closeTechniciansCache.find(t => String(t.id) === String(selectedId));
+                if (sel) list = [sel, ...list];
+            }
+            return list;
+        }
+        function techOptionsHtml(selectedId, workType) {
+            const list = workType ? techniciansFor(workType, selectedId) : closeTechniciansCache;
+            return '<option value="">اختر الفني</option>' + list.map(t =>
+                `<option value="${t.id}" ${String(t.id) === String(selectedId || '') ? 'selected' : ''}>${escapeHtml(t.name)}${t.specialty ? ' (' + (TECH_WORK_LABELS[t.specialty] || t.section_name || t.specialty) + ')' : (t.section_name ? ' (' + escapeHtml(t.section_name) + ')' : '')}</option>`).join('');
+        }
+        function refreshRowTechnicians(tr) {
+            const sel = tr && tr.querySelector('.tech-select');
+            if (!sel) return;
+            const keep = sel.value || tr.dataset.technicianId || '';
+            sel.innerHTML = techOptionsHtml(keep, rowWorkType(tr));
+            sel.value = keep;
         }
         async function ensureTechnicians() {
             if (!closeTechniciansCache.length) {
                 try { const r = await fetch('/api/technicians'); if (r.ok) closeTechniciansCache = await r.json(); } catch (e) {}
             }
-            document.querySelectorAll('.tech-select').forEach(sel => {
-                const row = sel.closest('tr');
-                const keep = sel.value || (row && row.dataset.technicianId) || '';
-                sel.innerHTML = techOptionsHtml(keep); sel.value = keep;
-            });
-            ['bulkElectricalTech','bulkMechanicTech'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el && !el.options.length) el.innerHTML = techOptionsHtml('');
-            });
+            document.querySelectorAll('#tableBody tr').forEach(refreshRowTechnicians);
+            const be = document.getElementById('bulkElectricalTech');
+            if (be) { const k = be.value; be.innerHTML = techOptionsHtml(k, 'electrical'); be.value = k; }
+            const bm = document.getElementById('bulkMechanicTech');
+            if (bm) { const k = bm.value; bm.innerHTML = techOptionsHtml(k, 'mechanic'); bm.value = k; }
             shadeElectricalRows();
         }
         function rowWorkType(tr) {
@@ -1830,7 +1856,7 @@
             let missing = 0;
             rows.forEach(tr => {
                 const sel = tr.querySelector('.tech-select');
-                const need = ['mechanic','electrical','inspection'].includes(rowWorkType(tr));
+                const need = (parseFloat(tr.querySelector('.price-input')?.value) || 0) > 0;
                 if (sel) sel.classList.toggle('missing', need && !sel.value);
                 if (need && sel && !sel.value) missing++;
             });
@@ -1875,7 +1901,7 @@
             printTaxInvoice();
         }
 
-        document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('cat-select')) shadeElectricalRows(); });
+        document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('cat-select')) { shadeElectricalRows(); refreshRowTechnicians(e.target.closest('tr')); } });
         async function toggleConvertDoc() {
             if (currentDocType === 'new') {
                 if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canEditQuotation(currentUser)) {
@@ -2446,7 +2472,7 @@
                 <td class="col-total row-total">0.00</td>
             `;
             tbody.appendChild(tr);
-            if (closeTechniciansCache.length) tr.querySelector('.tech-select').innerHTML = techOptionsHtml('');
+            if (closeTechniciansCache.length) refreshRowTechnicians(tr);
             return tr;
         }
 
@@ -3679,6 +3705,20 @@
                     else tr.classList.remove('electrical-row');
                 });
             }
+            if (tbodyId === 'invServicesTbody' && tbody) {
+                const totals = {}; let services = 0, warehouse = 0;
+                tbody.querySelectorAll('tr').forEach(tr => {
+                    const cat = tr.cells[1]?.textContent?.trim() || 'أخرى';
+                    const taxable = parseFloat((tr.cells[5]?.textContent || '').replace(/[^0-9.]/g,'')) || 0;
+                    totals[cat] = (totals[cat] || 0) + taxable;
+                    if (/قطع|مستودع/.test(cat)) warehouse += taxable; else services += taxable;
+                });
+                const box = document.getElementById('invSectionTotals');
+                if (box) box.innerHTML = '<div style="margin-bottom:6px">الإجمالي لكل قسم قبل الضريبة Total for each section before VAT</div>' +
+                    Object.entries(totals).map(([k,v]) => `<div style="display:flex;justify-content:space-between;border-top:1px solid #999;padding:4px 0"><span>${escapeHtml(k)}</span><b>${v.toFixed(2)}</b></div>`).join('') +
+                    `<div style="display:flex;justify-content:space-between;border-top:2px solid #000;padding:4px 0"><span>إجمالي الخدمات Total Services</span><b>${services.toFixed(2)}</b></div>` +
+                    `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>إجمالي القطع المصروفة من المستودع Warehouse Parts</span><b>${warehouse.toFixed(2)}</b></div>`;
+            }
             const sheet = document.getElementById(sheetId);
             if (sheet) {
                 let line = sheet.querySelector('.printInspectorNames');
@@ -3701,8 +3741,10 @@
             finalizePrintSheet('invServicesTbody','officialTaxInvoicePrintSheet');
         }
 
+        let forceInvoicePrint = false;
         function prepareDispatchPrint(forceMode) {
-            const mode = forceMode || (currentDocType === 'tax_invoice' || currentDocType === 'invoiced' ? 'invoice' : (currentDocType === 'job_order' ? 'job_order' : 'quotation'));
+            const invoiced = forceInvoicePrint || (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced'));
+            const mode = forceMode || (invoiced || currentDocType === 'tax_invoice' || currentDocType === 'invoiced' ? 'invoice' : (currentDocType === 'job_order' ? 'job_order' : 'quotation'));
 
             document.body.classList.remove('print-quotation-mode', 'print-job-order-mode', 'print-invoice-mode');
 
@@ -3737,10 +3779,11 @@
 
         function printTaxInvoice() {
             if (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced')) {
+                forceInvoicePrint = true;
                 document.body.classList.remove('print-quotation-mode', 'print-job-order-mode');
                 document.body.classList.add('print-invoice-mode');
-                prepareTaxInvoiceSheet();
-                setTimeout(function() { window.print(); }, 60);
+                prepareTaxInvoiceSheet(); finalizeAllPrintSheets();
+                setTimeout(function() { window.print(); forceInvoicePrint = false; }, 60);
                 return;
             }
             openInlineClose();
@@ -4320,6 +4363,7 @@
                 </tbody>
             </table>
 
+            <div id="invSectionTotals" style="margin:10px 0;border:1.5px solid #000;padding:8px 12px;font-weight:800"></div>
             <!-- ZATCA QR Code + Official Stamp + Signatures Section -->
             <div class="inv-compliance-row">
                 <!-- 1. ZATCA QR Code Box -->
@@ -4344,11 +4388,11 @@
                 <!-- 3. Signatures & User -->
                 <div class="inv-sign-card">
                     <div>
-                        <span style="font-weight:800;">توقيع المحاسب / المسؤول:</span>
+                        <span style="font-weight:800;">توقيع مدير المركز:</span>
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
                     <div style="margin-top:10px;">
-                        <span style="font-weight:800;">توقيع واستلام العميل:</span>
+                        <span style="font-weight:800;">المستلم / توقيع العميل:</span>
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
                     <div style="font-size:10.5px; color:#64748b; margin-top:6px;">المستخدم: <b id="invUserName">ADMIN</b></div>
