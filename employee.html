@@ -5063,5 +5063,31 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
   '<p style="color:#63707c">مستنداتك وسكليفاتك ترفعها من تبويب الطلبات.</p>';
 }catch(e){}})();
 </script>
+<script>
+(function(){
+ const btn=document.createElement('button');btn.id='voiceSummaryBtn';btn.type='button';
+ btn.textContent='اسمع ملخصي الصوتي';
+ btn.style.cssText='position:fixed;bottom:96px;left:16px;z-index:1000;padding:14px 18px;border:0;border-radius:999px;background:#6d28d9;color:#fff;font-weight:800;box-shadow:0 8px 24px rgba(109,40,217,.35)';
+ document.body.appendChild(btn);
+ btn.onclick=async()=>{
+  if(speechSynthesis.speaking){speechSynthesis.cancel();btn.textContent='اسمع ملخصي الصوتي';return}
+  const user=JSON.parse(localStorage.getItem('user')||'{}');const id=user.employee_id||user.id;
+  let text='مرحبًا '+(user.employee_name||user.name||user.username||'')+'. ';
+  try{const r=await fetch('/api/my-finance?employee_id='+id,{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}});
+   const d=await r.json();const m=d.summary||{};
+   text+='راتبك الأساسي '+Math.round(m.base_salary||0)+' ريال، وسحبياتك '+Math.round(m.total_withdrawals||0)+
+    ' ريال، وحافز التارقت '+Math.round(m.target_incentive||0)+' ريال، والمتبقي لك '+Math.round(m.net_remaining||0)+' ريال. ';
+   if(m.absence_deduction)text+='خصم الغياب '+Math.round(m.absence_deduction)+' ريال. ';
+  }catch(e){}
+  text+='أنت تبذل جهدًا رائعًا، واصل التقدم نحو هدفك، فكل سيارة تنجزها تقربك من التارقت. بالتوفيق اليوم.';
+  const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.95;
+  const voices=speechSynthesis.getVoices();
+  u.voice=voices.find(v=>/ar/i.test(v.lang)&&/female|woman|zira|salma|amira|layla|hoda/i.test(v.name))
+        ||voices.find(v=>/ar/i.test(v.lang))||null;
+  u.onend=()=>btn.textContent='اسمع ملخصي الصوتي';
+  btn.textContent='إيقاف الملخص الصوتي';speechSynthesis.speak(u);
+ };
+})();
+</script>
 </body>
 </html>
