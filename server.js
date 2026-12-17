@@ -238,7 +238,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts'
 ];
 
 function authorizeRole(req) {
@@ -6248,6 +6248,27 @@ app.post('/api/employee-actions', async (req, res) => {
     }
 });
 
+app.get('/api/my-finance', async (req, res) => {
+    try {
+        const empId = req.query.employee_id || req.auth?.employee_id;
+        if (!empId) return res.status(400).json({ success: false, message: 'employee_id مطلوب' });
+        const employee = await dbGet('SELECT id, name, base_salary, target_amount, deposit_amount, total_withdrawals, net_remaining FROM employees WHERE id = ?', [empId]);
+        const withdrawals = await dbAll(`SELECT id, amount, reason, status, date, created_at FROM withdrawals WHERE employee_id = ? ORDER BY date DESC, id DESC`, [empId]).catch(() => []);
+        const actions = await dbAll(`SELECT * FROM employee_actions WHERE employee_id = ? ORDER BY id DESC LIMIT 100`, [empId]).catch(() => []);
+        const absences = actions.filter(a => a.action_type === 'absence');
+        const incentive = actions.find(a => a.action_type === 'incentive');
+        const totalWithdrawals = withdrawals.filter(w => w.status === 'approved').reduce((a, w) => a + Number(w.amount || 0), 0);
+        const base = Number(employee?.base_salary || 0);
+        res.json({ success: true, employee, withdrawals, absences, actions,
+            summary: { base_salary: base, total_withdrawals: totalWithdrawals,
+                target_incentive: Number(employee?.target_amount || incentive?.amount || 0),
+                institution_deposit: Number(employee?.deposit_amount || 0),
+                absence_deduction: absences.reduce((a, x) => a + Number(x.amount || 0), 0),
+                net_remaining: employee?.net_remaining != null ? Number(employee.net_remaining)
+                    : base - totalWithdrawals - absences.reduce((a, x) => a + Number(x.amount || 0), 0)
+                      + Number(employee?.deposit_amount || 0) + Number(employee?.target_amount || 0) } });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 app.get('/api/employee-actions', async (req, res) => {
     try {
         const clauses = [], params = [];
