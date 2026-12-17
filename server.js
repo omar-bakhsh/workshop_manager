@@ -3646,8 +3646,15 @@ function establishmentFromSettings(s) {
     est.complete = est.missing.length === 0;
     return est;
 }
+async function zatcaEnforced() {
+    const map = await getSettingsMap();
+    return String(map.zatca_enforce_closing || 'false') === 'true';
+}
 async function requireEstablishment(res) {
-    const est = establishmentFromSettings(await getSettingsMap());
+    const settingsMap = await getSettingsMap();
+    const est = establishmentFromSettings(settingsMap);
+    // مغلق افتراضيًا أثناء التطوير والتجربة: تقفيل عادي دون شروط ZATCA
+    if (String(settingsMap.zatca_enforce_closing || 'false') !== 'true') return est;
     if (!est.complete) {
         res.status(400).json({
             success: false,
@@ -3676,14 +3683,15 @@ async function resolveBuyer(insp, body) {
         national_address: String(body.customer_national_address || insp.customer_national_address
             || (client && client.national_address) || '').trim(),
     };
-    if (buyer.vat_number && !isValidVatNumber(buyer.vat_number)) {
+    const enforce = await zatcaEnforced();
+    if (enforce && buyer.vat_number && !isValidVatNumber(buyer.vat_number)) {
         return { error: 'الرقم الضريبي للعميل يجب أن يكون 15 رقمًا بالضبط' };
     }
-    if (buyer.customer_type === 'b2b' && (!buyer.vat_number || !buyer.national_address)) {
+    if (enforce && buyer.customer_type === 'b2b' && (!buyer.vat_number || !buyer.national_address)) {
         return { error: 'فاتورة B2B تشترط الرقم الضريبي للعميل (15 رقمًا) وعنوانه الوطني' };
     }
     buyer.invoice_type = buyer.customer_type === 'b2b' ? 'standard' : 'simplified';
-    if (body.invoice_type === 'standard' && !buyer.vat_number) {
+    if (enforce && body.invoice_type === 'standard' && !buyer.vat_number) {
         return { error: 'الفاتورة الضريبية القياسية تشترط رقمًا ضريبيًا للعميل' };
     }
     if (body.invoice_type === 'standard' || body.invoice_type === 'simplified') {
