@@ -5827,8 +5827,8 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
                 [entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
             if (!emp) { unmatched.push(entry.name); continue; }
             matched++;
-            await dbRun(`UPDATE employees SET base_salary = COALESCE(?, base_salary), deposit_amount = ?, target_amount = ? WHERE id = ?`,
-                [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, emp.id]).catch(() => {});
+            await dbRun(`UPDATE employees SET base_salary = COALESCE(?, base_salary), deposit_amount = ?, target_amount = ?, absence_deduction_amount = ? WHERE id = ?`,
+                [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, entry.absence_deduction || 0, emp.id]).catch(() => {});
             for (const w of entry.withdrawals || []) {
                 const exists = await dbGet(`SELECT id FROM withdrawals WHERE employee_id = ? AND date = ? AND amount = ? AND reason LIKE 'استيراد مسير رواتب%'`,
                     [emp.id, w.date, Math.round(w.amount)]);
@@ -6252,15 +6252,16 @@ app.post('/api/employee-actions', async (req, res) => {
 
 app.get('/api/salaries-summary', async (req, res) => {
     try {
-        const employees = await dbAll(`SELECT id, name, base_salary, target_amount, deposit_amount, net_remaining FROM employees WHERE is_active = 1 ORDER BY name`);
+        const employees = await dbAll(`SELECT id, name, base_salary, target_amount, deposit_amount, absence_deduction_amount FROM employees WHERE is_active = 1 ORDER BY name`);
         const out = [];
         for (const e of employees) {
             const withdrawals = await dbAll(`SELECT amount, reason, date FROM withdrawals WHERE employee_id = ? AND status = 'approved' ORDER BY date`, [e.id]).catch(() => []);
             const absences = await dbAll(`SELECT date, reason FROM absences WHERE employee_id = ? ORDER BY date`, [e.id]).catch(() => []);
             const totalW = withdrawals.reduce((a, w) => a + Number(w.amount || 0), 0);
             out.push({ ...e, withdrawals, absences, total_withdrawals: totalW,
-                net_remaining: e.net_remaining != null ? Number(e.net_remaining)
-                    : Number(e.base_salary || 0) - totalW + Number(e.deposit_amount || 0) + Number(e.target_amount || 0) });
+                absence_deduction_amount: Number(e.absence_deduction_amount || 0),
+                net_remaining: Number(e.base_salary || 0) - totalW - Number(e.absence_deduction_amount || 0)
+                    + Number(e.deposit_amount || 0) + Number(e.target_amount || 0) });
         }
         res.json({ success: true, employees: out });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
@@ -6269,7 +6270,7 @@ app.get('/api/my-finance', async (req, res) => {
     try {
         const empId = req.query.employee_id || req.auth?.employee_id;
         if (!empId) return res.status(400).json({ success: false, message: 'employee_id مطلوب' });
-        const employee = await dbGet('SELECT id, name, base_salary, target_amount, deposit_amount, total_withdrawals, net_remaining FROM employees WHERE id = ?', [empId]);
+        const employee = await dbGet('SELECT id, name, base_salary, target_amount, deposit_amount, absence_deduction_amount FROM employees WHERE id = ?', [empId]);
         const withdrawals = await dbAll(`SELECT id, amount, reason, status, date, created_at FROM withdrawals WHERE employee_id = ? ORDER BY date DESC, id DESC`, [empId]).catch(() => []);
         const actions = await dbAll(`SELECT * FROM employee_actions WHERE employee_id = ? ORDER BY id DESC LIMIT 100`, [empId]).catch(() => []);
         const absences = await dbAll(`SELECT id, date, reason AS note, 0 AS amount FROM absences WHERE employee_id = ? ORDER BY date DESC`, [empId]).catch(() => actions.filter(a => a.action_type === 'absence'));
@@ -6280,9 +6281,8 @@ app.get('/api/my-finance', async (req, res) => {
             summary: { base_salary: base, total_withdrawals: totalWithdrawals,
                 target_incentive: Number(employee?.target_amount || incentive?.amount || 0),
                 institution_deposit: Number(employee?.deposit_amount || 0),
-                absence_deduction: absences.reduce((a, x) => a + Number(x.amount || 0), 0),
-                net_remaining: employee?.net_remaining != null ? Number(employee.net_remaining)
-                    : base - totalWithdrawals - absences.reduce((a, x) => a + Number(x.amount || 0), 0)
+                absence_deduction: Number(employee?.absence_deduction_amount || 0),
+                net_remaining: base - totalWithdrawals - Number(employee?.absence_deduction_amount || 0)
                       + Number(employee?.deposit_amount || 0) + Number(employee?.target_amount || 0) } });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });

@@ -13,7 +13,7 @@ button{padding:11px 16px;border:0;border-radius:10px;background:#0f766e;color:#f
 <script>
 const m=v=>Number(v||0).toLocaleString('ar-SA');let data=[];
 function render(q=''){document.getElementById('list').innerHTML=data.filter(e=>e.name.includes(q)).map(e=>{
- const absenceDeduction=e.absences.reduce((a,x)=>a+(Number((x.reason||'').match(/خصم\s*([\d.]+)/)?.[1])||0),0);
+ const absenceDeduction=Number(e.absence_deduction_amount||0);
  return `<div class="card"><h2>${e.name}</h2>
  <p>الأساسي <b>${m(e.base_salary)}</b> | إجمالي السحبيات <b style="color:#dc2626">${m(e.total_withdrawals)}</b> |
  التارقت <b style="color:#059669">${m(e.target_amount)}</b> | إيداع مؤسسة <b>${m(e.deposit_amount)}</b> |
