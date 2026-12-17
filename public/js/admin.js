@@ -1848,7 +1848,9 @@ async function importSalariesFromExcel(input) {
                     continue;
                 }
                 const rawDate = dateCell && dateCell.v;
-                if (!rawDate || isNaN(value)) continue;
+                if (!rawDate) continue;
+                if (isRed(valueCell) && isNaN(value)) { const d0 = rawDate instanceof Date ? rawDate.toISOString().slice(0, 10) : String(rawDate).slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d0)) employees[name].absences.push({ date: d0, amount: 0 }); continue; }
+                if (isNaN(value)) continue;
                 const date = rawDate instanceof Date ? rawDate.toISOString().slice(0, 10) : String(rawDate).slice(0, 10);
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
                 if (isRed(valueCell)) employees[name].absences.push({ date, amount: value });

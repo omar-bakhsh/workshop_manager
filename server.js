@@ -5822,8 +5822,8 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
         let matched = 0, withdrawals = 0, absences = 0, unmatched = [];
         for (const entry of employees) {
             const emp = await dbGet(`SELECT id, name FROM employees
-                WHERE LOWER(name) = LOWER(?) OR LOWER(username) = LOWER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1`,
-                [entry.name, entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
+                WHERE LOWER(name) = LOWER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1`,
+                [entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
             if (!emp) { unmatched.push(entry.name); continue; }
             matched++;
             if (entry.base_salary) await dbRun(`UPDATE employees SET base_salary = ? WHERE id = ?`, [entry.base_salary, emp.id]).catch(() => {});
