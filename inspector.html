@@ -1324,7 +1324,7 @@
                 </div>
                 <div class="form-group">
                     <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 16l2-6h12l2 6M4 16h16M6 20v-4M18 20v-4"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg> رقم اللوحة</label>
-                    <div class="plate-container">
+                    <div class="plate-container" dir="ltr" style="direction:ltr">
                         <input type="text" class="plate-input letter" maxlength="1" id="pL1" placeholder="أ">
                         <input type="text" class="plate-input letter" maxlength="1" id="pL2" placeholder="ب">
                         <input type="text" class="plate-input letter" maxlength="1" id="pL3" placeholder="ج">
@@ -3289,7 +3289,30 @@
             }
         }
 
-        function prepareTaxInvoiceSheet() {
+        
+        function syncPrintFromScreen(){
+            if(typeof currentInspection==='undefined'||!currentInspection) return;
+            const rows=[...document.querySelectorAll('#itemsTableBody tr, tbody tr')];
+            const items=[];
+            rows.forEach(tr=>{const svc=tr.querySelector('.service-input');if(!svc||!svc.value.trim())return;
+                items.push({service_description:svc.value.trim(),category:tr.querySelector('.cat-select')?.value||'',
+                quantity:parseFloat(tr.querySelector('.qty-input')?.value)||1,
+                price:parseFloat(tr.querySelector('.price-input')?.value)||0,
+                discount:parseFloat(tr.querySelector('.discount-input')?.value)||0});});
+            if(items.length) currentInspection.items=items;
+        }
+        document.addEventListener('input',e=>{
+            const svc=e.target.closest&&e.target.closest('.service-input');
+            if(svc&&!svc.value.trim()){const row=svc.closest('tr');const pr=row&&row.querySelector('.price-input');
+                if(pr){pr.value=0;if(typeof calculateRow==='function')calculateRow(pr);}}
+        });
+        document.addEventListener('keydown',e=>{
+            if(e.key!=='Enter'||e.target.tagName==='TEXTAREA')return;
+            const fields=[...document.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea')].filter(x=>x.offsetParent!==null);
+            const i=fields.indexOf(e.target);if(i>=0&&fields[i+1]){e.preventDefault();fields[i+1].focus();fields[i+1].select&&fields[i+1].select();}
+        });
+
+        function prepareTaxInvoiceSheet() { syncPrintFromScreen();
             const sheet = document.getElementById('officialTaxInvoicePrintSheet');
             if (!sheet) return;
 
@@ -4143,6 +4166,12 @@
         </div>
     </div>
 
+<script>
+(function(){const order=['pN1','pN2','pN3','pN4','pL1','pL2','pL3'];
+order.forEach((id,i)=>{const el=document.getElementById(id);if(!el)return;
+el.addEventListener('input',()=>{if(el.value&&order[i+1])document.getElementById(order[i+1])?.focus();});
+el.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!el.value&&order[i-1])document.getElementById(order[i-1])?.focus();});});})();
+</script>
 </body>
 
 </html>
