@@ -268,6 +268,7 @@ function authorizeRole(req) {
     if (req.method === 'GET' && selfPath(/^\/messages\/(\d+)$/)) return true;
     if (req.method === 'POST' && p === '/withdrawals') return bodySelf();
     // المرحلة 5: الفني إجراءاته وكشف راتبه هو فقط، ويطلب سحبية لنفسه
+    if (req.method === 'GET' && p === '/my-finance') return String(req.query.employee_id) === selfId;
     if (req.method === 'GET' && p === '/employee-actions') {
         return String(req.query.employee_id) === selfId;
     }
