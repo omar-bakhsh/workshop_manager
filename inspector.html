@@ -1773,14 +1773,23 @@
             mechanic:['mechanic','inspection'],
             inspection:['inspection','electrical','mechanic'],
         };
+        function effectiveSpecialty(t) {
+            if (t.specialty) return t.specialty;
+            const sec = t.section_name || '';
+            if (/كهرباء|تكييف/.test(sec)) return 'electrical';
+            if (/كشف|فحص/.test(sec)) return 'inspection';
+            if (/ميكانيكا|مكانيكا/.test(sec)) return 'mechanic';
+            return null;
+        }
         function isReceptionPartsInspection(t) {
             const sec = t.section_name || '';
-            return t.specialty === 'inspection' || t.specialty === 'other' || /استقبال|قطع|مندوب/.test(sec);
+            return effectiveSpecialty(t) === 'inspection' || t.specialty === 'other' || /استقبال|قطع|مندوب/.test(sec);
         }
         function techniciansFor(workType, selectedId) {
             let list;
-            if (TECH_FILTERS[workType]) list = closeTechniciansCache.filter(t => TECH_FILTERS[workType].includes(t.specialty));
+            if (TECH_FILTERS[workType]) list = closeTechniciansCache.filter(t => TECH_FILTERS[workType].includes(effectiveSpecialty(t)));
             else list = closeTechniciansCache.filter(isReceptionPartsInspection); // receptionPartsInspection for other items
+            if (!list.length) list = closeTechniciansCache; // no classified technicians: show all names
             if (selectedId && !list.some(t => String(t.id) === String(selectedId))) {
                 const sel = closeTechniciansCache.find(t => String(t.id) === String(selectedId));
                 if (sel) list = [sel, ...list];
@@ -1812,11 +1821,11 @@
         }
         function rowWorkType(tr) {
             const cat = tr.querySelector('.cat-select')?.value || '';
-            if (/قطع/.test(cat)) return 'parts';
-            if (/مخارط|خارجي/.test(cat)) return 'external';
-            if (/كهرباء/.test(cat)) return 'electrical';
+            if (/كهرباء|تكييف/.test(cat)) return 'electrical';
             if (/كشف|فحص/.test(cat)) return 'inspection';
-            return 'mechanic';
+            if (/قطع|زيوت|محاليل|مخرطة|مخارط|خارجي/.test(cat)) return 'other';
+            if (/ميكانيكا|مكانيكا|نظام|تعليق|فرامل|تبريد|تصفية|صوف/.test(cat)) return 'mechanic';
+            return 'other';
         }
         function shadeElectricalRows() {
             document.querySelectorAll('#tableBody tr').forEach(tr =>
@@ -1870,7 +1879,7 @@
             const assignments = [], item_types = {};
             rows.forEach((tr, i) => {
                 const wt = rowWorkType(tr);
-                item_types[items[i].id] = wt === 'parts' ? 'parts' : wt === 'external' ? 'external' : 'labor';
+                item_types[items[i].id] = wt === 'other' ? 'other' : 'labor';
                 if (item_types[items[i].id] === 'labor') assignments.push({
                     item_id: items[i].id,
                     technician_id: Number(tr.querySelector('.tech-select').value),
@@ -2731,7 +2740,7 @@
                 const service = tr.querySelector('.service-input').value.trim();
                 if (service) {
                     const catVal = tr.querySelector('.cat-select').value || '';
-                    const inferredType = /قطع/.test(catVal) ? 'parts' : /مخارط|خارجي/.test(catVal) ? 'external' : 'labor';
+                    const inferredType = /قطع|زيوت|محاليل/.test(catVal) ? 'parts' : /مخرطة|مخارط|خارجي/.test(catVal) ? 'external' : 'labor';
                     const inferredWork = /كهرباء/.test(catVal) ? 'electrical' : /كشف|فحص/.test(catVal) ? 'inspection' : 'mechanic';
                     items.push({
                         category: catVal,
