@@ -76,6 +76,12 @@ function normalizeQuery(sql) {
 
         // استبدال دوال التواريخ الخاصة بـ SQLite
         normalized = normalized.replace(/strftime\s*\(\s*'%Y-%m'\s*,\s*([a-zA-Z0-9_.]+)\s*\)/gi, "DATE_FORMAT($1, '%Y-%m')");
+        // date('now', '-30 days') صيغة SQLite لا يفهمها MySQL (تقرير الحضور الافتراضي)
+        normalized = normalized.replace(/date\s*\(\s*'now'\s*,\s*'([+-])(\d+)\s+days?'\s*\)/gi,
+            (m, sign, n) => sign === '-' ? `DATE_SUB(CURDATE(), INTERVAL ${n} DAY)` : `DATE_ADD(CURDATE(), INTERVAL ${n} DAY)`);
+        normalized = normalized.replace(/date\s*\(\s*'now'\s*\)/gi, 'CURDATE()');
+        // تعميم اقتباس key المحجوزة بعد AND/OR ومع LIKE/IS/المقارنات
+        normalized = normalized.replace(/\b(WHERE|AND|OR)\s+key\s*(=|<>|!=|LIKE|IS)(?=[\s?'])/gi, '$1 `key` $2');
 
         // تحويل أوامر بدء المعاملات إلى صيغة MySQL
         normalized = normalized.replace(/\bBEGIN\s+TRANSACTION\b/gi, 'START TRANSACTION');

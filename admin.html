@@ -270,13 +270,13 @@
                         get('/api/parts'),
                         get('/api/reports/daily-card?date=' + today)
                     ]);
-                    const rows = (orders && (orders.inspections || orders.data)) || [];
+                    const rows = window.apiList ? apiList(orders) : (Array.isArray(orders) ? orders : []);
                     document.getElementById('opsCarsIn').textContent = rows.filter(r => ['pending','in_progress','waiting_parts'].includes(r.car_status)).length;
                     document.getElementById('opsCarsReady').textContent = rows.filter(r => r.car_status === 'ready').length;
-                    document.getElementById('opsZatcaPending').textContent = ((zatca && zatca.documents) || []).filter(d => d.zatca_status !== 'accepted').length;
-                    const acts = (actions && (actions.actions || actions.data)) || [];
+                    document.getElementById('opsZatcaPending').textContent = (window.apiList ? apiList(zatca) : []).filter(d => d.zatca_status !== 'accepted').length;
+                    const acts = window.apiList ? apiList(actions) : [];
                     document.getElementById('opsApprovals').textContent = acts.filter(a => a.status === 'draft' || a.status === 'pending').length;
-                    const items = (parts && (parts.parts || parts.data)) || [];
+                    const items = window.apiList ? apiList(parts) : (Array.isArray(parts) ? parts : []);
                     document.getElementById('opsLowStock').textContent = items.filter(i => Number(i.balance || 0) <= Number(i.min_quantity || i.alert_threshold || 0)).length;
                     const t = (card && card.totals) || {};
                     const collected = Number(t.paid_cash || 0) + Number(t.paid_card || 0) + Number(t.paid_bank || 0) + Number(t.paid_tabby || 0);

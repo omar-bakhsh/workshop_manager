@@ -6277,7 +6277,7 @@ app.post('/api/employee-actions', async (req, res) => {
 
 app.get('/api/salaries-summary', async (req, res) => {
     try {
-        const employees = await dbAll(`SELECT id, name, base_salary, target_amount, deposit_amount, absence_deduction_amount FROM employees WHERE is_active = 1 ORDER BY name`);
+        const employees = await dbAll(`SELECT id, name, base_salary, target_amount, deposit_amount, absence_deduction_amount, target FROM employees WHERE is_active = 1 ORDER BY name`);
         const out = [];
         for (const e of employees) {
             const withdrawals = await dbAll(`SELECT amount, reason, date FROM withdrawals WHERE employee_id = ? AND status = 'approved' ORDER BY date`, [e.id]).catch(() => []);
@@ -6305,6 +6305,7 @@ app.get('/api/my-finance', async (req, res) => {
         res.json({ success: true, employee, withdrawals, absences, actions,
             summary: { base_salary: base, total_withdrawals: totalWithdrawals,
                 target_incentive: Number(employee?.target_amount || incentive?.amount || 0),
+                target_goal: Number(employee?.target || 0),
                 institution_deposit: Number(employee?.deposit_amount || 0),
                 absence_deduction: Number(employee?.absence_deduction_amount || 0),
                 net_remaining: base - totalWithdrawals - Number(employee?.absence_deduction_amount || 0)

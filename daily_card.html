@@ -7,6 +7,7 @@
 <script src="public/js/app-config.js?v=20261216b"></script>
 <script src="public/js/import-templates.js?v=20261216"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
   :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#d8dee3}
   *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
@@ -52,6 +53,8 @@
     <p style="color:var(--muted);font-size:14px;">ارفع كرتك اليومي PDF، عاين الصفوف المستخرجة وعدّلها، ثم أكّد الرفع إلى النظام. الفواتير المكررة برقمها تُتخطى تلقائيًا.</p>
     <input type="file" id="dailyPdf" accept="application/pdf">
     <button type="button" onclick="parseDailyPdf()" style="padding:10px 18px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;">قراءة ومعاينة PDF</button>
+    <input type="file" id="dailyTemplate" accept=".xls,.xlsx,.csv">
+    <button type="button" onclick="parseDailyTemplate()" style="padding:10px 18px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;">رفع نموذج معبأ ومعاينته</button>
     <button type="button" onclick="ImportTemplates.download('daily_card')" style="padding:10px 18px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;">تحميل نموذج الاستيراد</button>
     <button type="button" onclick="ImportTemplates.copyPrompt('daily_card')" style="padding:10px 18px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;">نسخ برومبت الذكاء الاصطناعي</button>
     <div id="importPreview" style="margin-top:14px;"></div>
@@ -199,6 +202,33 @@
       });
       var seen = {};
       importRows = importRows.filter(function (r) { if (seen[r.invoice_number]) return false; seen[r.invoice_number] = 1; return true; });
+      renderImportPreview();
+    };
+
+    window.parseDailyTemplate = async function () {
+      var file = document.getElementById('dailyTemplate').files[0];
+      if (!file) { alert('اختر النموذج المعبأ أولًا'); return; }
+      if (!window.XLSX) { alert('تعذر تحميل قارئ Excel، تحقق من الاتصال'); return; }
+      var wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      function pick(r, keys) { for (var i = 0; i < keys.length; i++) if (r[keys[i]] !== undefined && r[keys[i]] !== '') return r[keys[i]]; return ''; }
+      function num(v) { return parseFloat(String(v).replace(/,/g, '')) || 0; }
+      importRows = rows.map(function (r) {
+        return {
+          invoice_number: String(pick(r, ['رقم الفاتورة','invoice_number'])).trim(),
+          customer_name: String(pick(r, ['اسم العميل','customer_name'])).trim(),
+          car_type: String(pick(r, ['نوع السيارة','car_type'])).trim(),
+          mech: num(pick(r, ['ميكانيكا','mech'])), worker_mech: String(pick(r, ['فني ميكانيكا','worker_mech'])).trim(),
+          electrical: num(pick(r, ['كهرباء','electrical'])), worker_elec: String(pick(r, ['فني كهرباء','worker_elec'])).trim(),
+          inspection: num(pick(r, ['كشف','inspection'])),
+          parts: num(pick(r, ['قطع','parts'])), external: num(pick(r, ['مخارط','external'])),
+          fluids: num(pick(r, ['محاليل','fluids'])), parts_detail: '',
+          cash: num(pick(r, ['كاش','cash'])), card: num(pick(r, ['شبكة','card'])),
+          transfer: num(pick(r, ['بنك','transfer'])), tabby: num(pick(r, ['تابي','tabby'])),
+          grand_total: num(pick(r, ['الإجمالي شامل الضريبة','الإجمالي','grand_total']))
+        };
+      }).filter(function (r) { return r.invoice_number && r.grand_total > 0; });
       renderImportPreview();
     };
     function renderImportPreview() {

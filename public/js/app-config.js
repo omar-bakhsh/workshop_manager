@@ -739,3 +739,13 @@
     }
 
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// شكل موحد لقوائم API: يقبل مصفوفة مباشرة أو كائنًا فيه القائمة
+window.apiList = function (d) {
+    if (Array.isArray(d)) return d;
+    if (!d || typeof d !== 'object') return [];
+    for (const k of ['data','items','rows','inspections','employees','parts','services','notifications','actions','documents','clients']) {
+        if (Array.isArray(d[k])) return d[k];
+    }
+    return [];
+};
