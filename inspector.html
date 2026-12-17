@@ -2121,7 +2121,7 @@
         }
 
 
-        const DEFAULT_MAIN_CATEGORIES = ['ميكانيكا','كهرباء','مخرطة','قطع خارجية','قطع وكالة','محاليل'];
+        const DEFAULT_MAIN_CATEGORIES = ['ميكانيكا','كهرباء','كشف','مخرطة','قطع خارجية','قطع وكالة','محاليل','غير محدد'];
         function mainCategories() {
             const raw = appSettings && appSettings.item_categories;
             if (raw) {
@@ -2138,7 +2138,9 @@
             if (/وكالة/.test(c)) return 'قطع وكالة';
             if (/زيوت|محاليل/.test(c)) return 'محاليل';
             if (/قطع|خارجي/.test(c)) return 'قطع خارجية';
-            return 'ميكانيكا';
+            if (/كشف|فحص/.test(c)) return 'كشف';
+            if (/ميكانيكا|مكانيكا|نظام|تعليق|فرامل|تبريد|تصفية|صوف/.test(c)) return 'ميكانيكا';
+            return 'غير محدد';
         }
 
         async function fetchServices() {
