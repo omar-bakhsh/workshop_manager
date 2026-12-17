@@ -5826,7 +5826,8 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
                 [entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
             if (!emp) { unmatched.push(entry.name); continue; }
             matched++;
-            if (entry.base_salary) await dbRun(`UPDATE employees SET base_salary = ? WHERE id = ?`, [entry.base_salary, emp.id]).catch(() => {});
+            await dbRun(`UPDATE employees SET base_salary = COALESCE(?, base_salary), deposit_amount = ?, target_amount = ? WHERE id = ?`,
+                [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, emp.id]).catch(() => {});
             for (const w of entry.withdrawals || []) {
                 const exists = await dbGet(`SELECT id FROM withdrawals WHERE employee_id = ? AND date = ? AND amount = ? AND reason LIKE 'استيراد مسير رواتب%'`,
                     [emp.id, w.date, Math.round(w.amount)]);
