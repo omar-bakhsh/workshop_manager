@@ -87,6 +87,8 @@ function normalizeQuery(sql) {
         normalized = normalized.replace(/\bBEGIN\s+TRANSACTION\b/gi, 'START TRANSACTION');
         normalized = normalized.replace(/INTEGER PRIMARY KEY AUTOINCREMENT/gi, 'INT AUTO_INCREMENT PRIMARY KEY');
         normalized = normalized.replace(/\bAUTOINCREMENT\b/gi, 'AUTO_INCREMENT');
+        // GROUP_CONCAT(x, ', ') صيغة SQLite؛ MySQL يحتاج SEPARATOR وإلا لصق الفاصل بكل اسم
+        normalized = normalized.replace(/GROUP_CONCAT\(\s*([a-zA-Z0-9_.]+)\s*,\s*('[^']*')\s*\)/gi, 'GROUP_CONCAT($1 SEPARATOR $2)');
     } else {
         // تحويل أوامر MySQL إلى صيغ SQLite المتوافقة في البيئة المحلية
         normalized = normalized.replace(/INSERT\s+IGNORE\s+INTO/gi, 'INSERT OR IGNORE INTO');

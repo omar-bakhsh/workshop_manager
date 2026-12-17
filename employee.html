@@ -5076,7 +5076,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
   try{const r=await fetch('/api/my-finance?employee_id='+id,{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}});
    const d=await r.json();const m=d.summary||{};
    const income=Number((document.getElementById('finTotalIncome')?.textContent||'').replace(/[^0-9.]/g,''))||0;
-   const goal=Number(m.target_goal||0);const remaining=goal>0?Math.max(0,goal-income):null;
+   const goal=Number((document.getElementById('vaultTargetVal')?.textContent||'').replace(/[^0-9.]/g,''))||Number(m.target_goal||0);const remEl=Number((document.getElementById('vaultRemainingVal')?.textContent||'').replace(/[^0-9.]/g,''));const remaining=goal>0?(remEl>0?remEl:Math.max(0,goal-income)):null;
    text+='سحبياتك '+Math.round(m.total_withdrawals||0)+' ريال. حافز الهدف المستحق '+Math.round(Number((document.getElementById('finEarnedTarget')?.textContent||'').replace(/[^0-9.]/g,''))||m.target_incentive||0)+' ريال. دخلك الواصل حتى الآن '+Math.round(income)+' ريال'+(remaining===null?'، ولم يُحدد لك هدف بعد. ':(remaining>0?'، وباقي لك '+Math.round(remaining)+' ريال لتقفل الهدف. ':'، وقد قفلت الهدف. '));
   }catch(e){}
   text+='أنت تبذل جهدًا رائعًا، واصل التقدم نحو هدفك، فكل سيارة تنجزها تقربك من الهدف. بالتوفيق اليوم.';

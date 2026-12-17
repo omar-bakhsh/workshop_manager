@@ -6295,7 +6295,7 @@ app.get('/api/my-finance', async (req, res) => {
     try {
         const empId = req.query.employee_id || req.auth?.employee_id;
         if (!empId) return res.status(400).json({ success: false, message: 'employee_id مطلوب' });
-        const employee = await dbGet('SELECT id, name, base_salary, target_amount, deposit_amount, absence_deduction_amount FROM employees WHERE id = ?', [empId]);
+        const employee = await dbGet('SELECT id, name, base_salary, target, target_amount, deposit_amount, absence_deduction_amount FROM employees WHERE id = ?', [empId]);
         const withdrawals = await dbAll(`SELECT id, amount, reason, status, date, created_at FROM withdrawals WHERE employee_id = ? ORDER BY date DESC, id DESC`, [empId]).catch(() => []);
         const actions = await dbAll(`SELECT * FROM employee_actions WHERE employee_id = ? ORDER BY id DESC LIMIT 100`, [empId]).catch(() => []);
         const absences = await dbAll(`SELECT id, date, reason AS note, 0 AS amount FROM absences WHERE employee_id = ? ORDER BY date DESC`, [empId]).catch(() => actions.filter(a => a.action_type === 'absence'));
