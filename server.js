@@ -8072,6 +8072,36 @@ app.post('/api/employee-info/:id/id-photo', uploadDocument.single('photo'), asyn
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
+
+// متابعة مستندات الشركة الرسمية وتواريخ انتهائها
+async function ensureCompanyDocs() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS company_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, doc_number TEXT, issuer TEXT, issue_date DATE, expiry_date DATE, importance TEXT DEFAULT 'متوسطة', file_path TEXT, notes TEXT, created_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+}
+app.get('/api/company-documents', async (req, res) => {
+    try { await ensureCompanyDocs(); const rows = await dbAll(`SELECT * FROM company_documents ORDER BY expiry_date IS NULL, expiry_date ASC`); res.json(rows || []); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/company-documents', uploadDocument.single('file'), async (req, res) => {
+    try {
+        await ensureCompanyDocs();
+        const b = req.body || {};
+        if (!b.name) return res.status(400).json({ success: false, message: 'اسم المستند مطلوب' });
+        const filePath = req.file ? '/uploads/documents/' + req.file.filename : (b.file_path || null);
+        if (b.id) {
+            await dbRun(`UPDATE company_documents SET name = ?, doc_number = ?, issuer = ?, issue_date = ?, expiry_date = ?, importance = ?, file_path = COALESCE(?, file_path), notes = ? WHERE id = ?`,
+                [b.name, b.doc_number || null, b.issuer || null, b.issue_date || null, b.expiry_date || null, b.importance || 'متوسطة', filePath, b.notes || null, b.id]);
+            return res.json({ success: true, id: Number(b.id) });
+        }
+        const r = await dbRun(`INSERT INTO company_documents (name, doc_number, issuer, issue_date, expiry_date, importance, file_path, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [b.name, b.doc_number || null, b.issuer || null, b.issue_date || null, b.expiry_date || null, b.importance || 'متوسطة', filePath, b.notes || null, req.user?.username || '']);
+        res.json({ success: true, id: r.lastID || r.insertId });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/company-documents/:id', async (req, res) => {
+    try { await ensureCompanyDocs(); await dbRun(`DELETE FROM company_documents WHERE id = ?`, [req.params.id]); res.json({ success: true }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
 app.get('/api/appointments', async (req, res) => {
     try {
         await ensureAppointmentsTable();

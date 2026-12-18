@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة أوراق المركز الرسمية</title>
+<script src="public/js/app-config.js?v=20261216b"></script>
+<style>
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+h1{font-size:22px;margin:4px 0 14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;box-sizing:border-box}
+label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.btn{border:0;padding:11px 16px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px;color:#fff;background:#0f766e}
+.btn.blue{background:#2563eb}.btn.gray{background:#475569}.btn.red{background:#dc2626}.btn.orange{background:#ea580c}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900}
+.b-high{background:#fee2e2;color:#b91c1c}.b-med{background:#fef3c7;color:#92400e}.b-low{background:#dcfce7;color:#166534}
+.warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 14px;font-weight:800;margin-bottom:10px}
+.soon{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media print{body{background:#fff}.no-print{display:none!important}.card{box-shadow:none;border:1px solid #999}}
+</style>
+</head>
+<body>
+<h1>متابعة أوراق المركز الرسمية</h1>
+<div id="alerts"></div>
+<div class="card no-print">
+  <h3 style="margin:0 0 12px" id="formTitle">إضافة مستند رسمي</h3>
+  <input type="hidden" id="docId">
+  <div class="grid">
+    <div><label>اسم المستند</label><input id="name" placeholder="سجل تجاري، رخصة بلدية، شهادة زكاة..."></div>
+    <div><label>رقم المستند</label><input id="docNumber"></div>
+    <div><label>جهة الإصدار</label><input id="issuer"></div>
+    <div><label>تاريخ الإصدار</label><input id="issueDate" type="date"></div>
+    <div><label>تاريخ الانتهاء</label><input id="expiryDate" type="date"></div>
+    <div><label>الأهمية</label><select id="importance"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select></div>
+    <div><label>رفع المستند (صورة أو PDF)</label><input id="file" type="file" accept="image/*,.pdf"></div>
+    <div><label>ملاحظات</label><input id="notes"></div>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="saveDoc()">حفظ المستند</button>
+    <button class="btn gray" onclick="resetForm()">تفريغ</button>
+    <button class="btn blue" onclick="window.print()">طباعة القائمة</button>
+    <span id="msg" style="font-weight:800;color:#059669;align-self:center"></span>
+  </div>
+</div>
+<div id="list"><div class="card">جارٍ التحميل...</div></div>
+<script>
+let docs=[];
+function h(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
+function daysLeft(d){if(!d)return null;return Math.ceil((new Date(d)-new Date(new Date().toDateString()))/86400000)}
+function badge(imp){return imp==='عالية'?'b-high':imp==='منخفضة'?'b-low':'b-med'}
+async function load(){
+  const r=await fetch('/api/company-documents',{headers:h()});docs=await r.json();
+  renderAlerts();render();
+}
+function renderAlerts(){
+  const out=[];
+  docs.forEach(d=>{
+    const left=daysLeft(d.expiry_date);if(left===null)return;
+    if(left<0)out.push('<div class="warn">المستند «'+d.name+'» منتهٍ منذ '+(-left)+' يوم — أهمية '+d.importance+'</div>');
+    else if(left<=30)out.push('<div class="warn soon">المستند «'+d.name+'» ينتهي بعد '+left+' يوم — أهمية '+d.importance+'</div>');
+    else if(left<=60&&d.importance==='عالية')out.push('<div class="warn soon">مستند عالي الأهمية «'+d.name+'» ينتهي بعد '+left+' يوم، ابدأ التجديد</div>');
+  });
+  document.getElementById('alerts').innerHTML=out.join('');
+}
+function render(){
+  document.getElementById('list').innerHTML=docs.map(d=>{
+    const left=daysLeft(d.expiry_date);
+    const status=left===null?'بدون تاريخ انتهاء':left<0?'منتهٍ منذ '+(-left)+' يوم':'متبقي '+left+' يوم';
+    return `<div class="card">
+      <h3 style="margin:0 0 8px">${d.name} <span class="badge ${badge(d.importance)}">أهمية ${d.importance}</span></h3>
+      <div>رقم المستند: <b>${d.doc_number||'-'}</b> | جهة الإصدار: <b>${d.issuer||'-'}</b></div>
+      <div>الإصدار: <b>${String(d.issue_date||'-').slice(0,10)}</b> | الانتهاء: <b>${String(d.expiry_date||'-').slice(0,10)}</b> | <b>${status}</b></div>
+      ${d.notes?'<div>ملاحظات: '+d.notes+'</div>':''}
+      <div class="actions no-print">
+        ${d.file_path?'<button class="btn blue" onclick="window.open(\''+d.file_path+'\',\'_blank\')">فتح المستند</button>':''}
+        ${d.file_path?'<button class="btn orange" onclick="printDoc(\''+d.file_path+'\')">طباعة المستند</button>':''}
+        <button class="btn gray" onclick="shareDoc(${d.id})">مشاركة مع المدير</button>
+        <button class="btn" onclick="editDoc(${d.id})">تعديل</button>
+        <button class="btn red" onclick="deleteDoc(${d.id})">حذف</button>
+      </div>
+    </div>`;
+  }).join('')||'<div class="card">لا توجد مستندات بعد. أضف أول مستند من الأعلى.</div>';
+}
+function printDoc(path){
+  const w=window.open(path,'_blank');
+  if(w){w.addEventListener('load',()=>{try{w.print()}catch(e){}});}
+}
+async function shareDoc(id){
+  const d=docs.find(x=>x.id===id);
+  const text='مستند رسمي: '+d.name+'\nرقمه: '+(d.doc_number||'-')+'\nينتهي: '+String(d.expiry_date||'-').slice(0,10)+'\nالأهمية: '+d.importance+(d.file_path?'\nالرابط: '+location.origin+d.file_path:'');
+  if(navigator.share){try{await navigator.share({title:d.name,text});return;}catch(e){}}
+  await navigator.clipboard.writeText(text).catch(()=>{});
+  alert('نُسخ نص المشاركة، الصقه في واتساب المدير');
+}
+function editDoc(id){
+  const d=docs.find(x=>x.id===id);
+  document.getElementById('docId').value=d.id;
+  document.getElementById('name').value=d.name||'';
+  document.getElementById('docNumber').value=d.doc_number||'';
+  document.getElementById('issuer').value=d.issuer||'';
+  document.getElementById('issueDate').value=String(d.issue_date||'').slice(0,10);
+  document.getElementById('expiryDate').value=String(d.expiry_date||'').slice(0,10);
+  document.getElementById('importance').value=d.importance||'متوسطة';
+  document.getElementById('notes').value=d.notes||'';
+  document.getElementById('formTitle').textContent='تعديل مستند: '+d.name;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetForm(){
+  ['docId','name','docNumber','issuer','issueDate','expiryDate','notes','file'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('importance').value='متوسطة';
+  document.getElementById('formTitle').textContent='إضافة مستند رسمي';
+}
+async function saveDoc(){
+  const fd=new FormData();
+  fd.append('id',document.getElementById('docId').value);
+  fd.append('name',document.getElementById('name').value.trim());
+  fd.append('doc_number',document.getElementById('docNumber').value.trim());
+  fd.append('issuer',document.getElementById('issuer').value.trim());
+  fd.append('issue_date',document.getElementById('issueDate').value);
+  fd.append('expiry_date',document.getElementById('expiryDate').value);
+  fd.append('importance',document.getElementById('importance').value);
+  fd.append('notes',document.getElementById('notes').value.trim());
+  const f=document.getElementById('file').files[0];if(f)fd.append('file',f);
+  const r=await fetch('/api/company-documents',{method:'POST',headers:h(),body:fd});
+  const d=await r.json().catch(()=>({}));
+  document.getElementById('msg').textContent=r.ok?'تم الحفظ':(d.message||'فشل الحفظ');
+  if(r.ok){resetForm();load();}
+}
+async function deleteDoc(id){
+  if(!confirm('حذف هذا المستند من المتابعة؟'))return;
+  await fetch('/api/company-documents/'+id,{method:'DELETE',headers:h()});
+  load();
+}
+load();
+</script>
+</body>
+</html>
