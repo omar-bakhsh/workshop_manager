@@ -284,6 +284,41 @@
                 })();
                 </script>
 
+
+                <div id="metricsCard" style="margin:20px 0;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+                    <h3 style="margin:0 0 12px">مؤشرات البيع والتشغيل</h3>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+                        <div><div style="font-size:24px;font-weight:900" id="mToday">-</div><div>إيراد اليوم</div></div>
+                        <div><div style="font-size:24px;font-weight:900" id="mMonth">-</div><div>إيراد الشهر</div></div>
+                        <div><div style="font-size:24px;font-weight:900" id="mPrev">-</div><div>الشهر الماضي</div></div>
+                        <div><div style="font-size:24px;font-weight:900" id="mAvg">-</div><div>متوسط قيمة الفاتورة</div></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px">
+                        <div><b>أكثر الخدمات مبيعًا</b><div id="mServices">-</div></div>
+                        <div><b>أفضل الفنيين دخلًا</b><div id="mTechs">-</div></div>
+                    </div>
+                    <label style="display:flex;gap:8px;align-items:center;margin-top:16px;font-weight:800;cursor:pointer"><input type="checkbox" id="appointmentsToggle" style="width:20px;height:20px"> تفعيل حجز المواعيد في شاشة الاستقبال (اختياري)</label>
+                </div>
+                <script>
+                (async function(){
+                    const token=localStorage.getItem('token');const headers={'Authorization':'Bearer '+token};
+                    try{
+                        const r=await fetch('/api/dashboard-metrics',{headers});const m=await r.json();
+                        const f=n=>Number(n||0).toLocaleString('ar-SA',{maximumFractionDigits:0})+' ريال';
+                        document.getElementById('mToday').textContent=f(m.today_revenue);
+                        document.getElementById('mMonth').textContent=f(m.month_revenue)+' ('+(m.month_invoices||0)+' فاتورة)';
+                        document.getElementById('mPrev').textContent=f(m.prev_month_revenue);
+                        document.getElementById('mAvg').textContent=f(m.avg_invoice);
+                        document.getElementById('mServices').innerHTML=(m.top_services||[]).map(x=>x.service_name+' — '+x.c+' مرة').join('<br>')||'لا بيانات بعد';
+                        document.getElementById('mTechs').innerHTML=(m.top_technicians||[]).map(x=>x.name+' — '+f(x.income)).join('<br>')||'لا بيانات بعد';
+                        const sr=await fetch('/api/settings',{headers});const settings=await sr.json();
+                        const tg=document.getElementById('appointmentsToggle');
+                        tg.checked=String(settings.appointments_enabled||'')==='true';
+                        tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({appointments_enabled:String(tg.checked)})});};
+                    }catch(e){}
+                })();
+                </script>
+
                 <!-- Pending Requests Alert Section -->
                 <div id="zatcaToggleCard" style="margin:20px 0;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
                     <div style="flex:1;min-width:240px">

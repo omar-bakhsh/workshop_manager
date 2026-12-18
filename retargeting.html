@@ -47,10 +47,11 @@ input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10
   <button id="tab-maintenance" class="active" onclick="showPlan('maintenance')">تذكير الصيانة الدورية</button>
   <button id="tab-sleeping" onclick="showPlan('sleeping')">استرجاع العميل النائم</button>
   <button id="tab-seasonal" onclick="showPlan('seasonal')">العروض الموسمية</button>
+  <button id="tab-rating" onclick="showPlan('rating')">تقييم بعد التسليم</button>
 </div>
 <div class="card"><div id="list"><div class="empty">جارٍ التحميل...</div></div></div>
 <script>
-let data={maintenance:[],sleeping:[],seasonal:[]}, plan='maintenance';
+let data={maintenance:[],sleeping:[],seasonal:[],rating:[]}, plan='maintenance';
 function authHeaders(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
 async function load(){
   const r=await fetch('/api/retargeting',{headers:authHeaders()}); const d=await r.json();
@@ -68,6 +69,7 @@ function messageFor(c){
   const car=((c.car_type||'')+' '+(c.car_model||'')).trim();
   if(plan==='maintenance') return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. سيارتك '+car+' قرب موعد صيانتها الدورية (آخر زيارة قبل '+c.days_since+' يوم). مر علينا في أي وقت يناسبك وسنخدمك مباشرة.';
   if(plan==='sleeping'){const pct=document.getElementById('discount').value||15;return 'مرحبًا '+(c.customer_name||'')+'، اشتقنا لك في مركز أتينزا لصيانة مازدا. لك خصم '+pct+'% على أجور اليد في زيارتك القادمة لسيارتك '+car+'. ننتظرك في أي وقت.';}
+  if(plan==='rating') return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. كيف سيارتك '+car+' بعد الصيانة؟ يهمنا رأيك، ويسعدنا تقييمك لنا على خرائط Google. شكرًا لثقتك.';
   const offer=document.getElementById('offerText').value.trim()||'عرض خاص لعملائنا';
   return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. '+offer+' لسيارتك '+car+'. مر علينا في أي وقت يناسبك.';
 }

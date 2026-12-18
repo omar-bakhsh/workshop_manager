@@ -100,7 +100,7 @@
       <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="title">المستودع ونقطة بيع القطع</span>
       <span class="hint">أصناف وحركات وبيع قطع مباشر</span>
     </a>
-    <a class="tile" href="appointments.html">
+    <a class="tile" href="appointments.html" id="appointmentsTile" style="display:none">
       <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M12 12v4l3 2"/></svg></span><span class="title">مواعيد العملاء</span>
       <span class="hint">حجز مواعيد العملاء وبيانها</span>
     </a>
@@ -190,6 +190,9 @@
       if (tile) { e.preventDefault(); window.location.href = tile.getAttribute('href'); }
     });
   })();
+</script>
+<script>
+(async function(){try{const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';const r=await fetch('/api/settings',{headers:t?{Authorization:'Bearer '+t}:{}});const s=await r.json();if(String(s.appointments_enabled||'')==='true'){const el=document.getElementById('appointmentsTile');if(el)el.style.display='';}}catch(e){}})();
 </script>
 </body>
 </html>

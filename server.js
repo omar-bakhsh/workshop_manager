@@ -2896,7 +2896,7 @@ app.get('/api/settings', async (req, res) => {
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
         const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
         // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
-        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories'];
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories', 'appointments_enabled'];
         const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
@@ -8010,7 +8010,8 @@ app.get('/api/retargeting', async (req, res) => {
             settings: { discount_percent: Number(settings.retarget_discount_percent || 15), offer_text: settings.retarget_offer_text || '', maintenance_days: maintDays, sleep_days: sleepDays, openwa_url: settings.openwa_url || '', openwa_session: settings.openwa_session || 'default', openwa_key_set: !!settings.openwa_api_key },
             maintenance: list.filter(r => r.days_since >= maintDays && r.days_since < sleepDays),
             sleeping: list.filter(r => r.days_since >= sleepDays),
-            seasonal: list.filter(r => r.days_since <= 365)
+            seasonal: list.filter(r => r.days_since <= 365),
+            rating: list.filter(r => r.days_since >= 2 && r.days_since <= 7)
         });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
@@ -8101,6 +8102,51 @@ app.delete('/api/company-documents/:id', async (req, res) => {
     try { await ensureCompanyDocs(); await dbRun(`DELETE FROM company_documents WHERE id = ?`, [req.params.id]); res.json({ success: true }); }
     catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
+
+
+// مؤشرات لوحة المدير البيعية
+app.get('/api/dashboard-metrics', async (req, res) => {
+    try {
+        const inv = await dbAll(`SELECT final_amount, invoiced_at, created_at FROM inspections WHERE status = 'invoiced'`);
+        const now = new Date(); const ym = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+        const cur = ym(now); const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1); const prev = ym(prevDate);
+        const today = now.toISOString().slice(0, 10);
+        let todayRev = 0, curRev = 0, prevRev = 0, curCount = 0;
+        (inv || []).forEach(r => { const d = r.invoiced_at || r.created_at; const a = Number(r.final_amount || 0);
+            if (String(d).slice(0, 10) === today) todayRev += a;
+            if (ym(d) === cur) { curRev += a; curCount++; }
+            if (ym(d) === prev) prevRev += a; });
+        const services = await dbAll(`SELECT service_description AS service_name, COUNT(*) AS c, SUM(total) AS amount FROM inspection_items WHERE service_description IS NOT NULL AND service_description != '' GROUP BY service_description ORDER BY c DESC LIMIT 5`).catch(() => []);
+        const techs = await dbAll(`SELECT e.name, SUM(t.net_income) AS income FROM inspection_item_technicians t JOIN employees e ON e.id = t.technician_id GROUP BY e.name ORDER BY income DESC LIMIT 5`).catch(() => []);
+        res.json({ today_revenue: todayRev, month_revenue: curRev, prev_month_revenue: prevRev, month_invoices: curCount, avg_invoice: curCount ? curRev / curCount : 0, top_services: services || [], top_technicians: techs || [] });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// فحص انتهاء الهويات والتأمينات ومستندات الشركة وتنبيه المدير
+async function checkExpiries() {
+    try {
+        const today = new Date(new Date().toDateString());
+        const items = [];
+        const emps = await dbAll(`SELECT name, id_expiry, insurance_expiry FROM employees WHERE is_active = 1 OR is_active IS NULL`).catch(() => []);
+        (emps || []).forEach(e => {
+            if (e.id_expiry) items.push({ label: 'هوية ' + e.name, date: e.id_expiry });
+            if (e.insurance_expiry) items.push({ label: 'تأمين ' + e.name + ' الطبي', date: e.insurance_expiry });
+        });
+        await ensureCompanyDocs().catch(() => {});
+        const docs = await dbAll(`SELECT name, expiry_date, importance FROM company_documents`).catch(() => []);
+        (docs || []).forEach(d => { if (d.expiry_date) items.push({ label: 'مستند ' + d.name + ' (أهمية ' + d.importance + ')', date: d.expiry_date }); });
+        for (const it of items) {
+            const left = Math.ceil((new Date(it.date) - today) / 86400000);
+            if ([30, 7, 0].includes(left) || left < 0) {
+                const msg = left < 0 ? it.label + ' منتهٍ منذ ' + (-left) + ' يوم' : it.label + ' ينتهي بعد ' + left + ' يوم';
+                const dup = await dbGet(`SELECT id FROM sys_notifications WHERE recipient_type = 'admin' AND message = ? AND date(created_at) = date('now')`, [msg]).catch(() => null);
+                if (!dup) await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('admin', 0, 'تنبيه انتهاء مستند', ?, 'warning')`, [msg]).catch(() => {});
+            }
+        }
+    } catch (e) { /* الفحص لا يعطل الخادم */ }
+}
+setTimeout(checkExpiries, 15000);
+setInterval(checkExpiries, 12 * 60 * 60 * 1000);
+app.post('/api/check-expiries', async (req, res) => { await checkExpiries(); res.json({ success: true }); });
 
 app.get('/api/appointments', async (req, res) => {
     try {
