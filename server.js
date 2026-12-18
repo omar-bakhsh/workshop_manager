@@ -956,6 +956,14 @@ app.post('/api/employees', async (req, res) => {
 });
 
 // تحديث بيانات موظف
+
+// إشعار موظف عند تحديث أي معلومة تخصه
+async function notifyEmployee(employeeId, title, message) {
+    try {
+        await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('employee', ?, ?, ?, 'info')`, [employeeId, title, message]);
+    } catch (e) { /* الإشعار لا يعطل العملية */ }
+}
+
 app.put('/api/employees/:id', async (req, res) => {
     const { id } = req.params;
     const { name, section_id, target, base_salary, username, password, hide_income, bank_name, role, specialty, commission_rate } = req.body;
@@ -978,6 +986,7 @@ app.put('/api/employees/:id', async (req, res) => {
 
     try {
         const cleanName = name ? name.trim() : '';
+        const beforeEmp = await dbGet('SELECT name, target, base_salary, bank_name, specialty, commission_rate FROM employees WHERE id = ?', [id]).catch(() => null);
 
         // 1. تحديث بيانات الموظف
         await dbRun(
@@ -985,6 +994,17 @@ app.put('/api/employees/:id', async (req, res) => {
             [cleanName, section_id || 1, parseFloat(target) || 0, parseFloat(base_salary) || 0, hide_income || 0, bank_name || 'كاش', cleanSpecialty,
              commission_rate !== undefined ? (parseFloat(commission_rate) || 0) : null, id]
         );
+        if (beforeEmp) {
+            const changes = [];
+            if (cleanName && cleanName !== beforeEmp.name) changes.push('الاسم');
+            if (Math.abs((parseFloat(target)||0) - (parseFloat(beforeEmp.target)||0)) > 0.001) changes.push('التارجت إلى ' + (parseFloat(target)||0));
+            if (Math.abs((parseFloat(base_salary)||0) - (parseFloat(beforeEmp.base_salary)||0)) > 0.001) changes.push('الراتب الأساسي إلى ' + (parseFloat(base_salary)||0));
+            if (bank_name && bank_name !== beforeEmp.bank_name) changes.push('البنك إلى ' + bank_name);
+            if (cleanSpecialty && cleanSpecialty !== beforeEmp.specialty) changes.push('التخصص');
+            if (commission_rate !== undefined && Math.abs((parseFloat(commission_rate)||0) - (parseFloat(beforeEmp.commission_rate)||0)) > 0.0001) changes.push('نسبة العمولة إلى ' + (parseFloat(commission_rate)||0) + '%');
+            if (password && String(password).trim()) changes.push('كلمة المرور');
+            if (changes.length) await notifyEmployee(id, 'تم تحديث بياناتك', 'تم تحديث: ' + changes.join('، '));
+        }
 
         // 2. تحديث أو إنشاء حساب المستخدم
         let cleanUsername = (username && String(username).trim()) ? String(username).trim().toLowerCase() : '';
@@ -4365,6 +4385,11 @@ async function closeInvoiceHandler(req, res) {
             throw e;
         }
 
+        for (const inc of Object.values(incomeByTech)) {
+            const tid = inc.technician_id || inc.id;
+            const amt = inc.net_income || inc.income || inc.amount || 0;
+            if (tid && amt > 0) await notifyEmployee(tid, 'زاد دخلك', 'أُضيف إلى دخلك ' + amt + ' ريال من فاتورة رقم ' + invNum + '.');
+        }
         res.json({
             success: true,
             message: 'تم إغلاق الفاتورة وقفلها بنجاح',
@@ -5845,6 +5870,7 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
                 [entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
             if (!emp) { unmatched.push(entry.name); continue; }
             matched++;
+            await notifyEmployee(emp.id, 'تم تحديث راتبك وسحبياتك', 'تم استيراد مسير الرواتب وتحديث سحبياتك وغياباتك وحافزك. افتح صفحة المالية لمراجعة التفاصيل.');
             await dbRun(`UPDATE employees SET base_salary = COALESCE(?, base_salary), deposit_amount = ?, target_amount = ?, absence_deduction_amount = ? WHERE id = ?`,
                 [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, entry.absence_deduction || 0, emp.id]).catch(() => {});
             for (const w of entry.withdrawals || []) {
@@ -6366,6 +6392,8 @@ app.post('/api/employee-actions/:id/approve', async (req, res) => {
             throw txErr;
         }
         const updated = await dbGet('SELECT * FROM employee_actions WHERE id = ?', [action.id]);
+        const typeAr = { advance: 'سحبية', deduction: 'خصم', absence: 'غياب', overtime: 'إضافي', incentive: 'حافز' }[action.action_type] || action.action_type;
+        await notifyEmployee(action.employee_id, 'تم اعتماد ' + typeAr, 'تم اعتماد ' + typeAr + ' بمبلغ ' + action.amount + ' ريال.');
         res.json({ success: true, action: updated });
     } catch (e) {
         console.error('Approve Employee Action Error:', e);
