@@ -33,7 +33,14 @@ input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10
   </div>
   <label>نص العرض الموسمي — تكتبه أنت</label>
   <textarea id="offerText" rows="2" placeholder="مثال: عرض فحص التكييف قبل الصيف بخصم خاص لعملائنا"></textarea>
+  <div class="grid">
+    <div><label>رابط OpenWA (مثال http://localhost:2785)</label><input id="openwaUrl" placeholder="http://localhost:2785"></div>
+    <div><label>اسم جلسة OpenWA</label><input id="openwaSession" value="default"></div>
+    <div><label>مفتاح API الخاص بـ OpenWA</label><input id="openwaKey" type="password" placeholder="اتركه فارغًا إن لم يتغير"></div>
+  </div>
   <button class="save" onclick="saveSettings()">حفظ الإعدادات</button>
+  <button class="save" style="background:#2563eb" onclick="sendAllOpenWa()">إرسال القائمة كلها عبر OpenWA</button>
+  <span id="bulkMsg" style="font-weight:800;color:#2563eb;margin-inline-start:10px"></span>
   <span id="saveMsg" style="font-weight:800;color:#059669;margin-inline-start:10px"></span>
 </div>
 <div class="tabs">
@@ -52,6 +59,8 @@ async function load(){
   document.getElementById('sleepDays').value=d.settings.sleep_days;
   document.getElementById('discount').value=d.settings.discount_percent;
   document.getElementById('offerText').value=d.settings.offer_text||'';
+  document.getElementById('openwaUrl').value=d.settings.openwa_url||'';
+  document.getElementById('openwaSession').value=d.settings.openwa_session||'default';
   render();
 }
 function showPlan(p){plan=p;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));document.getElementById('tab-'+p).classList.add('active');render();}
@@ -66,7 +75,7 @@ function render(){
   const rows=data[plan]||[]; const el=document.getElementById('list');
   if(!rows.length){el.innerHTML='<div class="empty">لا يوجد عملاء في هذه القائمة حاليًا</div>';return;}
   el.innerHTML='<table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th></th></tr>'+
-    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td><button class="wa" onclick="sendWa('+i+')">واتساب</button></td></tr>').join('')+'</table>';
+    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa('+i+',this)">OpenWA</button></td></tr>').join('')+'</table>';
 }
 async function sendWa(i){
   const c=data[plan][i]; const msg=messageFor(c);
@@ -76,10 +85,31 @@ async function sendWa(i){
   fetch('/api/retargeting/log',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({phone:c.customer_phone,plan,message:msg})}).catch(()=>{});
 }
 async function saveSettings(){
-  const body={retarget_maintenance_days:document.getElementById('maintDays').value,retarget_sleep_days:document.getElementById('sleepDays').value,retarget_discount_percent:document.getElementById('discount').value,retarget_offer_text:document.getElementById('offerText').value};
+  const body={retarget_maintenance_days:document.getElementById('maintDays').value,retarget_sleep_days:document.getElementById('sleepDays').value,retarget_discount_percent:document.getElementById('discount').value,retarget_offer_text:document.getElementById('offerText').value,openwa_url:document.getElementById('openwaUrl').value,openwa_session:document.getElementById('openwaSession').value};
+  const k=document.getElementById('openwaKey').value.trim(); if(k) body.openwa_api_key=k;;
   const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify(body)});
   document.getElementById('saveMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
   if(r.ok) load();
+}
+async function sendOpenWa(i,btn){
+  const c=data[plan][i];
+  if(btn){btn.disabled=true;btn.textContent='جارٍ الإرسال...';}
+  const r=await fetch('/api/retargeting/send-openwa',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({phone:c.customer_phone,plan,message:messageFor(c)})});
+  const d=await r.json().catch(()=>({}));
+  if(btn){btn.textContent=r.ok?'تم الإرسال':'فشل';btn.disabled=false;}
+  if(!r.ok) alert(d.message||'فشل الإرسال عبر OpenWA');
+  return r.ok;
+}
+async function sendAllOpenWa(){
+  const rows=data[plan]||[]; if(!rows.length){alert('القائمة فارغة');return;}
+  if(!confirm('إرسال '+rows.length+' رسالة عبر OpenWA بفاصل عشوائي بين كل رسالة؟')) return;
+  let ok=0;
+  for(let i=0;i<rows.length;i++){
+    document.getElementById('bulkMsg').textContent='إرسال '+(i+1)+' من '+rows.length;
+    if(await sendOpenWa(i,null)) ok++;
+    if(i<rows.length-1) await new Promise(res=>setTimeout(res,8000+Math.random()*7000));
+  }
+  document.getElementById('bulkMsg').textContent='اكتمل: نجح '+ok+' من '+rows.length;
 }
 load();
 </script>

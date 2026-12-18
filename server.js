@@ -7931,7 +7931,7 @@ app.get('/api/retargeting', async (req, res) => {
         const now = Date.now();
         const list = (rows || []).map(r => ({ ...r, days_since: Math.floor((now - new Date(r.last_visit).getTime()) / 86400000) }));
         res.json({
-            settings: { discount_percent: Number(settings.retarget_discount_percent || 15), offer_text: settings.retarget_offer_text || '', maintenance_days: maintDays, sleep_days: sleepDays },
+            settings: { discount_percent: Number(settings.retarget_discount_percent || 15), offer_text: settings.retarget_offer_text || '', maintenance_days: maintDays, sleep_days: sleepDays, openwa_url: settings.openwa_url || '', openwa_session: settings.openwa_session || 'default', openwa_key_set: !!settings.openwa_api_key },
             maintenance: list.filter(r => r.days_since >= maintDays && r.days_since < sleepDays),
             sleeping: list.filter(r => r.days_since >= sleepDays),
             seasonal: list.filter(r => r.days_since <= 365)
@@ -7944,6 +7944,30 @@ app.post('/api/retargeting/log', async (req, res) => {
         await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', req.body.plan || '', req.body.message || '', req.user?.username || '']);
         res.json({ success: true });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+
+app.post('/api/retargeting/send-openwa', async (req, res) => {
+    try {
+        const settings = await getSettingsMap();
+        const base = (settings.openwa_url || '').replace(/\/$/, '');
+        const apiKey = settings.openwa_api_key || '';
+        const session = settings.openwa_session || 'default';
+        if (!base) return res.status(400).json({ success: false, message: 'لم يُضبط رابط OpenWA بعد في شاشة إعادة الاستهداف' });
+        let phone = String(req.body.phone || '').replace(/\D/g, '');
+        if (phone.startsWith('0')) phone = '966' + phone.slice(1);
+        const chatId = phone + '@c.us';
+        const r = await fetch(base + '/api/sessions/' + encodeURIComponent(session) + '/messages/send-text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(apiKey ? { 'X-API-Key': apiKey } : {}) },
+            body: JSON.stringify({ chatId, text: req.body.message || '' })
+        });
+        const text = await r.text();
+        if (!r.ok) return res.status(502).json({ success: false, message: 'OpenWA رفض الإرسال (' + r.status + '): ' + text.slice(0, 200) });
+        await dbRun(`CREATE TABLE IF NOT EXISTS retargeting_log (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_phone TEXT, plan TEXT, message TEXT, sent_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', (req.body.plan || '') + ':openwa', req.body.message || '', req.user?.username || '']);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: 'تعذر الوصول إلى OpenWA: ' + e.message }); }
 });
 
 app.get('/api/appointments', async (req, res) => {
