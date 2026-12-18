@@ -8046,6 +8046,32 @@ app.post('/api/retargeting/send-openwa', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, message: 'تعذر الوصول إلى OpenWA: ' + e.message }); }
 });
 
+
+// معلومات الموظف للمدير: جوال، هوية وصورتها وانتهاؤها، مؤسسة، تأمين طبي
+app.get('/api/employee-info', async (req, res) => {
+    try {
+        const rows = await dbAll(`SELECT e.id, e.name, e.phone, e.national_id, e.id_photo, e.id_expiry, e.establishment_name, e.insurance_company, e.insurance_class, e.insurance_expiry, s.name AS section_name FROM employees e LEFT JOIN sections s ON s.id = e.section_id WHERE e.is_active = 1 OR e.is_active IS NULL ORDER BY e.name`);
+        res.json(rows || []);
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/employee-info/:id', async (req, res) => {
+    try {
+        const b = req.body || {};
+        await dbRun(`UPDATE employees SET phone = ?, national_id = ?, id_expiry = ?, establishment_name = ?, insurance_company = ?, insurance_class = ?, insurance_expiry = ? WHERE id = ?`,
+            [b.phone || null, b.national_id || null, b.id_expiry || null, b.establishment_name || null, b.insurance_company || null, b.insurance_class || null, b.insurance_expiry || null, req.params.id]);
+        await notifyEmployee(req.params.id, 'تم تحديث معلوماتك', 'تم تحديث معلوماتك الشخصية أو التأمين الطبي في النظام.');
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/employee-info/:id/id-photo', uploadDocument.single('photo'), async (req, res) => {
+    try {
+        if (!req.file) return res.status(400).json({ success: false, message: 'لم تصل صورة' });
+        const filePath = '/uploads/documents/' + req.file.filename;
+        await dbRun(`UPDATE employees SET id_photo = ? WHERE id = ?`, [filePath, req.params.id]);
+        res.json({ success: true, id_photo: filePath });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
 app.get('/api/appointments', async (req, res) => {
     try {
         await ensureAppointmentsTable();

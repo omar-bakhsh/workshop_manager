@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معلومات الموظفين</title>
+<script src="public/js/app-config.js?v=20261216b"></script>
+<style>
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+h1{font-size:22px;margin:4px 0 14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;box-sizing:border-box}
+label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.save{background:#0f766e;color:#fff;border:0;padding:12px 20px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px}
+.warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 14px;font-weight:800;margin-bottom:10px}
+.soon{background:#fffbeb;border-color:#fde68a;color:#92400e}
+img.idphoto{max-width:220px;border-radius:10px;border:1px solid #e2e8f0;display:block;margin-bottom:10px}
+.search{margin-bottom:14px}
+</style>
+</head>
+<body>
+<h1>معلومات الموظفين</h1>
+<input class="search" id="search" placeholder="بحث باسم الموظف أو رقم الهوية أو الجوال" oninput="render()">
+<div id="alerts"></div>
+<div id="list"><div class="card">جارٍ التحميل...</div></div>
+<script>
+let employees=[];
+function h(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
+function daysLeft(d){if(!d)return null;return Math.ceil((new Date(d)-new Date(new Date().toDateString()))/86400000)}
+async function load(){
+  const r=await fetch('/api/employee-info',{headers:h()});employees=await r.json();
+  renderAlerts();render();
+}
+function renderAlerts(){
+  const out=[];
+  employees.forEach(e=>{
+    const di=daysLeft(e.id_expiry), dn=daysLeft(e.insurance_expiry);
+    if(di!==null&&di<0)out.push('<div class="warn">هوية '+e.name+' منتهية منذ '+(-di)+' يوم</div>');
+    else if(di!==null&&di<=30)out.push('<div class="warn soon">هوية '+e.name+' تنتهي بعد '+di+' يوم</div>');
+    if(dn!==null&&dn<0)out.push('<div class="warn">تأمين '+e.name+' الطبي منتهٍ منذ '+(-dn)+' يوم</div>');
+    else if(dn!==null&&dn<=30)out.push('<div class="warn soon">تأمين '+e.name+' الطبي ينتهي بعد '+dn+' يوم</div>');
+  });
+  document.getElementById('alerts').innerHTML=out.join('');
+}
+function render(){
+  const q=(document.getElementById('search').value||'').trim();
+  const rows=employees.filter(e=>!q||(e.name||'').includes(q)||(e.national_id||'').includes(q)||(e.phone||'').includes(q));
+  document.getElementById('list').innerHTML=rows.map(e=>`
+  <div class="card">
+    <h3 style="margin:0 0 12px">${e.name} <small style="color:#64748b">${e.section_name||''}</small></h3>
+    ${e.id_photo?'<img class="idphoto" src="'+e.id_photo+'" alt="صورة الهوية">':''}
+    <div class="grid">
+      <div><label>رقم جوال الموظف</label><input id="phone-${e.id}" value="${e.phone||''}" dir="ltr"></div>
+      <div><label>رقم الهوية</label><input id="nid-${e.id}" value="${e.national_id||''}" dir="ltr"></div>
+      <div><label>تاريخ انتهاء الهوية</label><input id="idexp-${e.id}" type="date" value="${String(e.id_expiry||'').slice(0,10)}"></div>
+      <div><label>اسم المؤسسة</label><input id="est-${e.id}" value="${e.establishment_name||''}"></div>
+      <div><label>شركة التأمين الطبي</label><input id="insco-${e.id}" value="${e.insurance_company||''}"></div>
+      <div><label>فئة التأمين</label><input id="insclass-${e.id}" value="${e.insurance_class||''}"></div>
+      <div><label>انتهاء التأمين الطبي</label><input id="insexp-${e.id}" type="date" value="${String(e.insurance_expiry||'').slice(0,10)}"></div>
+      <div><label>صورة الهوية</label><input id="photo-${e.id}" type="file" accept="image/*" capture="environment"></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+      <button class="save" onclick="saveEmp(${e.id})">حفظ معلومات ${e.name}</button>
+      <span id="msg-${e.id}" style="font-weight:800;color:#059669"></span>
+    </div>
+  </div>`).join('')||'<div class="card">لا يوجد موظفون مطابقون</div>';
+}
+async function saveEmp(id){
+  const body={phone:val('phone-'+id),national_id:val('nid-'+id),id_expiry:val('idexp-'+id),establishment_name:val('est-'+id),insurance_company:val('insco-'+id),insurance_class:val('insclass-'+id),insurance_expiry:val('insexp-'+id)};
+  const r=await fetch('/api/employee-info/'+id,{method:'PUT',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify(body)});
+  const file=document.getElementById('photo-'+id).files[0];
+  if(file){
+    const fd=new FormData();fd.append('photo',file);
+    await fetch('/api/employee-info/'+id+'/id-photo',{method:'POST',headers:h(),body:fd});
+  }
+  document.getElementById('msg-'+id).textContent=r.ok?'تم الحفظ':'فشل الحفظ';
+  if(r.ok)load();
+}
+function val(id){return document.getElementById(id).value.trim()}
+load();
+</script>
+</body>
+</html>

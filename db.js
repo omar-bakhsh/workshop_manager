@@ -1319,6 +1319,14 @@ async function initDatabase() {
     // المرحلة 5: نسبة عمولة الفني، افتراضيها صفر ولا تُخترع نسبة
     await safeAddColumn('employees', 'commission_rate', "DOUBLE DEFAULT 0");
     await safeAddColumn('employees', 'absence_deduction_amount', "DOUBLE DEFAULT 0");
+    await safeAddColumn('employees', 'phone', "VARCHAR(30) NULL");
+    await safeAddColumn('employees', 'national_id', "VARCHAR(30) NULL");
+    await safeAddColumn('employees', 'id_photo', "VARCHAR(500) NULL");
+    await safeAddColumn('employees', 'id_expiry', "DATE NULL");
+    await safeAddColumn('employees', 'establishment_name', "VARCHAR(200) NULL");
+    await safeAddColumn('employees', 'insurance_company', "VARCHAR(150) NULL");
+    await safeAddColumn('employees', 'insurance_class', "VARCHAR(100) NULL");
+    await safeAddColumn('employees', 'insurance_expiry', "DATE NULL");
     await safeAddColumn('inspection_items', 'item_type', "VARCHAR(20) DEFAULT 'labor'");
     await safeAddColumn('inspection_items', 'work_type', "VARCHAR(30) NULL");
     await safeAddColumn('inspection_items', 'technician_id', "INT NULL");
