@@ -43,3 +43,21 @@ self.addEventListener('fetch', (event) => {
         })
     );
 });
+
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: 'نظام إدارة الورشة', body: event.data ? event.data.text() : '' }; }
+    event.waitUntil(self.registration.showNotification(data.title || 'نظام إدارة الورشة', {
+        body: data.body || '', dir: 'rtl', lang: 'ar',
+        tag: data.tag || 'workshop-notification',
+        data: { url: data.url || '/employee.html' }
+    }));
+});
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const url = (event.notification.data && event.notification.data.url) || '/employee.html';
+    event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+        for (const client of list) { if ('focus' in client) { client.navigate(url); return client.focus(); } }
+        return clients.openWindow(url);
+    }));
+});

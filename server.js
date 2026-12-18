@@ -238,7 +238,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push'
 ];
 
 function authorizeRole(req) {
@@ -957,11 +957,59 @@ app.post('/api/employees', async (req, res) => {
 
 // تحديث بيانات موظف
 
+
+// إشعارات Push للجوال عبر Web Push
+let webpush = null;
+try { webpush = require('web-push'); } catch (e) { webpush = null; }
+async function ensureVapid() {
+    if (!webpush) return null;
+    const settings = await getSettingsMap();
+    let pub = settings.vapid_public_key, priv = settings.vapid_private_key;
+    if (!pub || !priv) {
+        const keys = webpush.generateVAPIDKeys();
+        pub = keys.publicKey; priv = keys.privateKey;
+        await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('vapid_public_key', ?)`, [pub]);
+        await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('vapid_private_key', ?)`, [priv]);
+    }
+    webpush.setVapidDetails('mailto:admin@kayan.dev', pub, priv);
+    return pub;
+}
+async function sendPushToEmployee(employeeId, title, body) {
+    if (!webpush) return;
+    try {
+        await ensureVapid();
+        await dbRun(`CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER, endpoint TEXT UNIQUE, subscription TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+        const subs = await dbAll(`SELECT * FROM push_subscriptions WHERE employee_id = ?`, [employeeId]);
+        for (const sub of subs || []) {
+            try {
+                await webpush.sendNotification(JSON.parse(sub.subscription), JSON.stringify({ title, body, url: '/employee.html' }));
+            } catch (e) {
+                if (e.statusCode === 404 || e.statusCode === 410) await dbRun(`DELETE FROM push_subscriptions WHERE id = ?`, [sub.id]).catch(() => {});
+            }
+        }
+    } catch (e) { /* push لا يعطل العملية */ }
+}
+app.get('/api/push/public-key', async (req, res) => {
+    const pub = await ensureVapid().catch(() => null);
+    res.json({ success: !!pub, publicKey: pub });
+});
+app.post('/api/push/subscribe', async (req, res) => {
+    try {
+        const employeeId = req.body.employee_id;
+        const subscription = req.body.subscription;
+        if (!employeeId || !subscription || !subscription.endpoint) return res.status(400).json({ success: false, message: 'بيانات الاشتراك ناقصة' });
+        await dbRun(`CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER, endpoint TEXT UNIQUE, subscription TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+        await dbRun(`INSERT OR REPLACE INTO push_subscriptions (employee_id, endpoint, subscription) VALUES (?, ?, ?)`, [employeeId, subscription.endpoint, JSON.stringify(subscription)]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
 // إشعار موظف عند تحديث أي معلومة تخصه
 async function notifyEmployee(employeeId, title, message) {
     try {
         await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('employee', ?, ?, ?, 'info')`, [employeeId, title, message]);
     } catch (e) { /* الإشعار لا يعطل العملية */ }
+    sendPushToEmployee(employeeId, title, message);
 }
 
 app.put('/api/employees/:id', async (req, res) => {

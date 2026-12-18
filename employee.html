@@ -5089,5 +5089,33 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  };
 })();
 </script>
+
+<script>
+// تفعيل إشعارات Push على الجوال
+(function(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  const btn=document.createElement('button');btn.type='button';btn.textContent='تفعيل إشعارات الجوال';
+  btn.style.cssText='position:fixed;bottom:150px;inset-inline-start:16px;z-index:999;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
+  if(Notification.permission==='granted') btn.textContent='الإشعارات مفعلة';
+  btn.onclick=async()=>{
+    try{
+      const perm=await Notification.requestPermission();
+      if(perm!=='granted'){alert('لم يتم منح إذن الإشعارات');return;}
+      const reg=await navigator.serviceWorker.register('/sw.js');
+      const h={};const t=localStorage.getItem('auth_token')||localStorage.getItem('token');if(t)h.Authorization='Bearer '+t;
+      const kr=await fetch('/api/push/public-key',{headers:h});const kd=await kr.json();
+      if(!kd.publicKey){alert('إشعارات Push غير جاهزة على الخادم بعد');return;}
+      const key=Uint8Array.from(atob(kd.publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      const user=JSON.parse(localStorage.getItem('user')||'{}');
+      const employeeId=user.employee_id||user.id;
+      const r=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json',...h},body:JSON.stringify({employee_id:employeeId,subscription:sub})});
+      btn.textContent=r.ok?'الإشعارات مفعلة':'فشل التفعيل';
+      if(r.ok) alert('تم تفعيل إشعارات الجوال. ستصلك إشعارات عند تحديث دخلك أو بياناتك.');
+    }catch(e){alert('تعذر تفعيل الإشعارات: '+e.message);}
+  };
+  document.body.appendChild(btn);
+})();
+</script>
 </body>
 </html>
