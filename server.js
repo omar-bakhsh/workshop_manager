@@ -238,7 +238,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting'
 ];
 
 function authorizeRole(req) {
@@ -7920,6 +7920,32 @@ app.post('/api/supplier-quotes', async (req, res) => {
         res.json({ success: true, id: r.lastID });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
+
+// إعادة استهداف العملاء: صيانة دورية، نائمون، عروض موسمية
+app.get('/api/retargeting', async (req, res) => {
+    try {
+        const settings = await getSettingsMap();
+        const maintDays = Number(settings.retarget_maintenance_days || 75);
+        const sleepDays = Number(settings.retarget_sleep_days || 180);
+        const rows = await dbAll(`SELECT customer_name, customer_phone, car_type, car_model, plate_number, MAX(odometer) AS odometer, MAX(created_at) AS last_visit, COUNT(*) AS visits FROM inspections WHERE customer_phone IS NOT NULL AND customer_phone != '' GROUP BY customer_phone, customer_name, car_type, car_model, plate_number ORDER BY last_visit DESC LIMIT 1000`);
+        const now = Date.now();
+        const list = (rows || []).map(r => ({ ...r, days_since: Math.floor((now - new Date(r.last_visit).getTime()) / 86400000) }));
+        res.json({
+            settings: { discount_percent: Number(settings.retarget_discount_percent || 15), offer_text: settings.retarget_offer_text || '', maintenance_days: maintDays, sleep_days: sleepDays },
+            maintenance: list.filter(r => r.days_since >= maintDays && r.days_since < sleepDays),
+            sleeping: list.filter(r => r.days_since >= sleepDays),
+            seasonal: list.filter(r => r.days_since <= 365)
+        });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/retargeting/log', async (req, res) => {
+    try {
+        await dbRun(`CREATE TABLE IF NOT EXISTS retargeting_log (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_phone TEXT, plan TEXT, message TEXT, sent_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', req.body.plan || '', req.body.message || '', req.user?.username || '']);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
 app.get('/api/appointments', async (req, res) => {
     try {
         await ensureAppointmentsTable();

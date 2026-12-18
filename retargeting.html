@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إعادة استهداف العملاء</title>
+<script src="public/js/app-config.js?v=20261216b"></script>
+<style>
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+h1{font-size:22px;margin:4px 0 14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{padding:12px 18px;border:0;border-radius:999px;background:#e2e8f0;font-weight:900;cursor:pointer;font-size:15px}
+.tabs button.active{background:#0f766e;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right}
+.wa{background:#25d366;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px}
+label{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
+input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;box-sizing:border-box;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.save{background:#0f766e;color:#fff;border:0;padding:13px 22px;border-radius:10px;font-weight:900;cursor:pointer}
+.empty{color:#64748b;padding:18px;text-align:center}
+@media(max-width:700px){table{font-size:13px}td,th{padding:8px 4px}}
+</style>
+</head>
+<body>
+<h1>إعادة استهداف العملاء</h1>
+<div class="card">
+  <div class="grid">
+    <div><label>أيام الصيانة الدورية (تذكير بعد كم يوم من آخر زيارة)</label><input id="maintDays" type="number" min="1" value="75"></div>
+    <div><label>العميل النائم بعد كم يوم</label><input id="sleepDays" type="number" min="30" value="180"></div>
+    <div><label>نسبة خصم استرجاع النائم (%) — تحددها أنت</label><input id="discount" type="number" min="0" max="100" value="15"></div>
+  </div>
+  <label>نص العرض الموسمي — تكتبه أنت</label>
+  <textarea id="offerText" rows="2" placeholder="مثال: عرض فحص التكييف قبل الصيف بخصم خاص لعملائنا"></textarea>
+  <button class="save" onclick="saveSettings()">حفظ الإعدادات</button>
+  <span id="saveMsg" style="font-weight:800;color:#059669;margin-inline-start:10px"></span>
+</div>
+<div class="tabs">
+  <button id="tab-maintenance" class="active" onclick="showPlan('maintenance')">تذكير الصيانة الدورية</button>
+  <button id="tab-sleeping" onclick="showPlan('sleeping')">استرجاع العميل النائم</button>
+  <button id="tab-seasonal" onclick="showPlan('seasonal')">العروض الموسمية</button>
+</div>
+<div class="card"><div id="list"><div class="empty">جارٍ التحميل...</div></div></div>
+<script>
+let data={maintenance:[],sleeping:[],seasonal:[]}, plan='maintenance';
+function authHeaders(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
+async function load(){
+  const r=await fetch('/api/retargeting',{headers:authHeaders()}); const d=await r.json();
+  data=d;
+  document.getElementById('maintDays').value=d.settings.maintenance_days;
+  document.getElementById('sleepDays').value=d.settings.sleep_days;
+  document.getElementById('discount').value=d.settings.discount_percent;
+  document.getElementById('offerText').value=d.settings.offer_text||'';
+  render();
+}
+function showPlan(p){plan=p;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));document.getElementById('tab-'+p).classList.add('active');render();}
+function messageFor(c){
+  const car=((c.car_type||'')+' '+(c.car_model||'')).trim();
+  if(plan==='maintenance') return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. سيارتك '+car+' قرب موعد صيانتها الدورية (آخر زيارة قبل '+c.days_since+' يوم). مر علينا في أي وقت يناسبك وسنخدمك مباشرة.';
+  if(plan==='sleeping'){const pct=document.getElementById('discount').value||15;return 'مرحبًا '+(c.customer_name||'')+'، اشتقنا لك في مركز أتينزا لصيانة مازدا. لك خصم '+pct+'% على أجور اليد في زيارتك القادمة لسيارتك '+car+'. ننتظرك في أي وقت.';}
+  const offer=document.getElementById('offerText').value.trim()||'عرض خاص لعملائنا';
+  return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. '+offer+' لسيارتك '+car+'. مر علينا في أي وقت يناسبك.';
+}
+function render(){
+  const rows=data[plan]||[]; const el=document.getElementById('list');
+  if(!rows.length){el.innerHTML='<div class="empty">لا يوجد عملاء في هذه القائمة حاليًا</div>';return;}
+  el.innerHTML='<table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th></th></tr>'+
+    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td><button class="wa" onclick="sendWa('+i+')">واتساب</button></td></tr>').join('')+'</table>';
+}
+async function sendWa(i){
+  const c=data[plan][i]; const msg=messageFor(c);
+  let phone=String(c.customer_phone||'').replace(/\D/g,'');
+  if(phone.startsWith('0')) phone='966'+phone.slice(1);
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
+  fetch('/api/retargeting/log',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({phone:c.customer_phone,plan,message:msg})}).catch(()=>{});
+}
+async function saveSettings(){
+  const body={retarget_maintenance_days:document.getElementById('maintDays').value,retarget_sleep_days:document.getElementById('sleepDays').value,retarget_discount_percent:document.getElementById('discount').value,retarget_offer_text:document.getElementById('offerText').value};
+  const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify(body)});
+  document.getElementById('saveMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
+  if(r.ok) load();
+}
+load();
+</script>
+</body>
+</html>
