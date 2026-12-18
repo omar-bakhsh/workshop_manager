@@ -392,12 +392,15 @@
 
         .action-btns {
             display: flex;
-            gap: 4px;
+            gap: 10px;
             flex-wrap: wrap;
         }
 
         .btn-action-icon {
-            padding: 6px 10px;
+            padding: 10px 14px;
+            min-height: 44px;
+            min-width: 44px;
+            justify-content: center;
             font-size: 12px;
             font-weight: 800;
             border-radius: 6px;
@@ -415,7 +418,7 @@
 
         .btn-card { background: var(--primary); color: white; }
         .btn-whatsapp { background: #25d366; color: white; }
-        .btn-edit { background: #e0e7ff; color: #4338ca; }
+        .btn-edit { background: #e0e7ff; color: #4338ca; margin-inline-start: 10px; box-shadow: inset 0 0 0 2px #c7d2fe; }
         .btn-assign { background: #fef3c7; color: #92400e; }
         .btn-delete { background: #fee2e2; color: #b91c1c; }
 
@@ -541,13 +544,14 @@
 
         .job-mobile-actions {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-            gap: 6px;
+            grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+            gap: 12px;
             margin-top: 2px;
         }
 
         .btn-card-touch {
-            padding: 8px 10px;
+            padding: 13px 10px;
+            min-height: 48px;
             border-radius: var(--radius-sm);
             font-size: 12px;
             font-weight: 800;
@@ -1073,7 +1077,7 @@
                             <button class="btn-action-icon" style="background:#dc2626; color:#fff;" onclick="openSticker(${item.id}, '${(item.card_no || item.id || '').toString().replace(/'/g, "\\'")}', ${item.odometer || item.km || 0})" title="طباعة ستيكر الصيانة"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-left:2px;"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg><span>ستيكر</span></button>
                             <button class="btn-action-icon" style="background:#059669; color:#fff;" onclick="openTaxInvoice(${item.id})" title="فاتورة ضريبية"><i class="fa-solid fa-file-invoice-dollar"></i> فاتورة</button>
                             <button class="btn-action-icon btn-whatsapp" onclick='openWhatsAppModalFor(${JSON.stringify(item).replace(/'/g, "&apos;")})' title="واتساب"><i class="fa-solid fa-comment-dots"></i> واتساب</button>
-                            ${canEditOrders ? `<button class="btn-action-icon btn-edit" onclick="openInspectionEditor(${item.id})" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>` : ''}
+                            ${canEditOrders ? `<button class="btn-action-icon btn-edit" onclick="openInspectionEditor(${item.id})" title="تعديل أمر العمل"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>` : ''}
                             ${canEditOrders ? `<button class="btn-action-icon btn-assign" onclick="openAssignModal(${item.id})" title="تعيين فني"><i class="fa-solid fa-users"></i></button>` : ''}
                             ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteOrder(${item.id})" title="حذف"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>` : ''}
                         </div>
