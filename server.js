@@ -1812,7 +1812,7 @@ app.get('/api/employee/:id/assigned-jobs', async (req, res) => {
             WHERE (EXISTS (SELECT 1 FROM inspection_technicians it WHERE it.inspection_id = i.id AND it.technician_id = ?)
                OR EXISTS (SELECT 1 FROM inspection_items ii WHERE ii.inspection_id = i.id AND ii.technician_id = ?))
               AND COALESCE(i.car_status, '') NOT IN ('completed', 'delivered')
-              AND COALESCE(i.status, '') NOT IN ('invoiced')
+              AND COALESCE(i.status, '') NOT IN ('invoiced', 'completed')
             ORDER BY i.created_at DESC
             LIMIT 30
         `, [id, id]);

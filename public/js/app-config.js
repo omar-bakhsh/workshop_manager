@@ -749,3 +749,35 @@ window.apiList = function (d) {
     }
     return [];
 };
+
+// شريط تنقل موحد في كل الصفحات: رجوع + الرئيسية بحسب الدور
+(function () {
+    function initNav() {
+        var page = (location.pathname.split('/').pop() || '').toLowerCase();
+        if (['login.html', 'track.html', 'invoice_sign.html', 'setup.html', ''].includes(page)) return;
+        if (!localStorage.getItem('token') && !localStorage.getItem('auth_token')) return;
+        if (document.getElementById('globalNavBar')) return;
+        var home = 'employee.html';
+        try {
+            var user = JSON.parse(localStorage.getItem('user') || '{}');
+            if (user.role === 'admin') home = 'admin.html';
+            else if (user.role === 'reception') home = 'reception.html';
+            else if (user.employee_id || user.id) home = 'employee.html?id=' + (user.employee_id || user.id);
+        } catch (e) {}
+        if (page === home.split('?')[0]) return;
+        var bar = document.createElement('div');
+        bar.id = 'globalNavBar';
+        bar.className = 'no-print';
+        bar.style.cssText = 'position:fixed;bottom:16px;inset-inline-end:16px;z-index:1500;display:flex;gap:8px';
+        bar.innerHTML =
+            '<button type="button" id="globalBackBtn" style="padding:13px 18px;border:0;border-radius:999px;background:#334155;color:#fff;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;min-height:48px">رجوع</button>' +
+            '<a href="' + home + '" style="padding:13px 18px;border-radius:999px;background:#0f766e;color:#fff;font-weight:900;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);min-height:48px;display:inline-flex;align-items:center">الرئيسية</a>';
+        document.body.appendChild(bar);
+        document.getElementById('globalBackBtn').onclick = function () {
+            if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back();
+            else location.href = home;
+        };
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNav);
+    else initNav();
+})();
