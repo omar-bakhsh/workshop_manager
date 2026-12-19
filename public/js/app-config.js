@@ -680,7 +680,9 @@
                         return;
                     }
 
-                    const res = await fetch(url);
+                    const _t = localStorage.getItem('token') || localStorage.getItem('auth_token');
+                    if (!_t) return;
+                    const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + _t } });
                     if (!res.ok) return;
                     const notifs = await res.json();
                     if (!Array.isArray(notifs)) return;
