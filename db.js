@@ -30,7 +30,8 @@ if (isMySQL) {
         queueLimit: 0,
         enableKeepAlive: true,
         keepAliveInitialDelay: 10000,
-        charset: 'utf8mb4'
+        charset: 'utf8mb4',
+        allowPublicKeyRetrieval: true
     });
 } else {
     console.log('⚠️ [Database] لم يتم توفير متغيرات اتصال MySQL (DB_HOST, DB_NAME, DB_USER). يتم استخدام SQLite المحلي.');
