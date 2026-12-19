@@ -1134,6 +1134,7 @@
 /* Inline invoice closing inside the same card (desktop) */
 .col-tech{width:180px;min-width:160px}
 body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!important}
+body.quotation-mode .job-only-bulk{display:none!important}
 .tech-select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:700}
 .tech-select.missing{border-color:#dc2626;background:#fef2f2}
 #tableBody tr.electrical-row td{background:#f1f5f9}
@@ -1359,10 +1360,14 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
             </div>
 
             <div class="inline-close-toolbar no-print">
-                <label>كشيف كهرباء<select id="bulkElectricalTech" onchange="applyBulkTech('electrical')"></select></label>
-                <button type="button" class="btn-action-top" onclick="applyBulkTech('electrical')">تطبيق كهرباء</button>
-                <label>كشيف ميكانيكا<select id="bulkMechanicTech" onchange="applyBulkTech('mechanic')"></select></label>
-                <button type="button" class="btn-action-top" onclick="applyBulkTech('mechanic')">تطبيق ميكانيكا</button>
+                <label>كشيف ميكانيكا<select id="bulkMechanicTech" onchange="applyBulkTech('kashif_mechanic')"></select></label>
+                <button type="button" class="btn-action-top" onclick="applyBulkTech('kashif_mechanic')">تطبيق على بنود كشف</button>
+                <label>كشيف كهرباء<select id="bulkElectricalTech" onchange="applyBulkTech('kashif_electrical')"></select></label>
+                <button type="button" class="btn-action-top" onclick="applyBulkTech('kashif_electrical')">تطبيق على بنود كشف</button>
+                <label class="job-only-bulk">ميكانيكي<select id="bulkMechanicWorkerTech" onchange="applyBulkTech('mechanic_worker')"></select></label>
+                <button type="button" class="btn-action-top job-only-bulk" onclick="applyBulkTech('mechanic_worker')">تطبيق على بنود ميكانيكا</button>
+                <label class="job-only-bulk">كهربائي<select id="bulkElectricianTech" onchange="applyBulkTech('electrician')"></select></label>
+                <button type="button" class="btn-action-top job-only-bulk" onclick="applyBulkTech('electrician')">تطبيق على بنود كهرباء</button>
                 <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="اسم كشيف التجربة"></label>
                 <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="اسم الفاحص"></label>
             </div>
@@ -1455,9 +1460,9 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
                 <div class="close-grid">
                     <label>المبلغ المستلم<input id="inlineReceived" type="number" min="0" step="0.01"></label>
                     <label>كاش<input id="inlineCash" type="number" min="0" step="0.01" value="0"></label>
-                    <label>شبكة<input id="inlineCard" type="number" min="0" step="0.01" value="0"></label>
-                    <label>تحويل بنكي<input id="inlineTransfer" type="number" min="0" step="0.01" value="0"></label>
-                    <label>تابي<input id="inlineTabby" type="number" min="0" step="0.01" value="0"></label>
+                    <label>شبكة<input id="inlineCard" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
+                    <label>تحويل بنكي<input id="inlineTransfer" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
+                    <label>تابي (ذمة تُسوّى بتحويل تابي)<input id="inlineTabby" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
                     <button type="button" onclick="openTabbyCalc(parseFloat(document.getElementById('inlineReceived').value)||0)" style="align-self:end;padding:11px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حاسبة رسوم تابي</button>
                     <label>منه عربون مدفوع<input id="inlineDeposit" type="number" min="0" step="0.01" value="0"></label>
                     <label>استبدال نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
@@ -1776,6 +1781,10 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
             electrical:['electrical','inspection'],
             mechanic:['mechanic','inspection'],
             inspection:['inspection','electrical','mechanic'],
+            kashif_mechanic:['inspection'],
+            kashif_electrical:['electrical'],
+            mechanic_worker:['mechanic','inspection'],
+            electrician:['electrical','inspection'],
         };
         function effectiveSpecialty(t) {
             if (t.specialty) return t.specialty;
@@ -1789,19 +1798,19 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
             const sec = t.section_name || '';
             return effectiveSpecialty(t) === 'inspection' || t.specialty === 'other' || /استقبال|قطع|مندوب|إدارة|ادارة/.test(sec);
         }
-        function techniciansFor(workType, selectedId) {
+        function techniciansFor(workType, selectedId, strict) {
             let list;
             if (TECH_FILTERS[workType]) list = closeTechniciansCache.filter(t => TECH_FILTERS[workType].includes(effectiveSpecialty(t)));
             else list = closeTechniciansCache.filter(isReceptionPartsInspection); // receptionPartsInspection for other items
-            if (!list.length) list = closeTechniciansCache; // no classified technicians: show all names
+            if (!list.length && !strict) list = closeTechniciansCache; // per-row only: no classified technicians, show all names
             if (selectedId && !list.some(t => String(t.id) === String(selectedId))) {
                 const sel = closeTechniciansCache.find(t => String(t.id) === String(selectedId));
                 if (sel) list = [sel, ...list];
             }
             return list;
         }
-        function techOptionsHtml(selectedId, workType) {
-            const list = workType ? techniciansFor(workType, selectedId) : closeTechniciansCache;
+        function techOptionsHtml(selectedId, workType, strict) {
+            const list = workType ? techniciansFor(workType, selectedId, strict) : closeTechniciansCache;
             return '<option value="">اختر الفني</option>' + list.map(t =>
                 `<option value="${t.id}" ${String(t.id) === String(selectedId || '') ? 'selected' : ''}>${escapeHtml(t.name)}${t.specialty ? ' (' + (TECH_WORK_LABELS[t.specialty] || t.section_name || t.specialty) + ')' : (t.section_name ? ' (' + escapeHtml(t.section_name) + ')' : '')}</option>`).join('');
         }
@@ -1817,10 +1826,12 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
                 try { const r = await fetch('/api/technicians'); if (r.ok) closeTechniciansCache = await r.json(); } catch (e) {}
             }
             document.querySelectorAll('#tableBody tr').forEach(refreshRowTechnicians);
-            const be = document.getElementById('bulkElectricalTech');
-            if (be) { const k = be.value; be.innerHTML = techOptionsHtml(k, 'electrical'); be.value = k; }
-            const bm = document.getElementById('bulkMechanicTech');
-            if (bm) { const k = bm.value; bm.innerHTML = techOptionsHtml(k, 'mechanic'); bm.value = k; }
+            const bulkSel = [['bulkMechanicTech','kashif_mechanic'],['bulkElectricalTech','kashif_electrical'],
+                ['bulkMechanicWorkerTech','mechanic_worker'],['bulkElectricianTech','electrician']];
+            bulkSel.forEach(([elId, kind]) => {
+                const el = document.getElementById(elId);
+                if (el) { const k = el.value; el.innerHTML = techOptionsHtml(k, kind, true); el.value = k; }
+            });
             shadeElectricalRows();
         }
         function rowWorkType(tr) {
@@ -1835,15 +1846,56 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
             document.querySelectorAll('#tableBody tr').forEach(tr =>
                 tr.classList.toggle('electrical-row', rowWorkType(tr) === 'electrical'));
         }
-        function applyBulkTech(workType) {
-            const id = document.getElementById(workType === 'electrical' ? 'bulkElectricalTech' : 'bulkMechanicTech')?.value;
+        const BULK_TECH = {
+            kashif_mechanic: { selectId: 'bulkMechanicTech', target: 'inspection' },
+            kashif_electrical: { selectId: 'bulkElectricalTech', target: 'inspection' },
+            mechanic_worker: { selectId: 'bulkMechanicWorkerTech', target: 'mechanic' },
+            electrician: { selectId: 'bulkElectricianTech', target: 'electrical' },
+            electrical: { selectId: 'bulkElectricianTech', target: 'electrical' },
+            mechanic: { selectId: 'bulkMechanicWorkerTech', target: 'mechanic' },
+        };
+        let lastKashifKind = '';
+        function applyBulkTech(kind) {
+            const cfg = BULK_TECH[kind];
+            if (!cfg) return;
+            const id = document.getElementById(cfg.selectId)?.value;
             if (!id) { alert('اختر الفني أولًا'); return; }
+            if (kind.startsWith('kashif_')) lastKashifKind = kind;
             document.querySelectorAll('#tableBody tr').forEach(tr => {
-                if (rowWorkType(tr) === workType) {
+                if (rowWorkType(tr) === cfg.target) {
                     const sel = tr.querySelector('.tech-select');
-                    if (sel) { sel.value = id; sel.classList.remove('missing'); }
+                    if (sel) { refreshRowTechnicians(tr); sel.value = id; sel.classList.remove('missing'); }
                 }
             });
+        }
+        // بنود تُضاف أو تُصنف لاحقًا تأخذ الاختيار الجماعي إن كانت بلا فني،
+        // والتعديل اليدوي لكل بند يبقى كما هو ولا يُستبدل.
+        function applyBulkToRow(tr) {
+            const sel = tr && tr.querySelector('.tech-select');
+            if (!sel) return;
+            if (sel.value) return;
+            const wt = rowWorkType(tr);
+            let kind = wt === 'mechanic' ? 'mechanic_worker'
+                : wt === 'electrical' ? 'electrician'
+                : wt === 'inspection' ? (lastKashifKind || (document.getElementById('bulkMechanicTech')?.value ? 'kashif_mechanic' : 'kashif_electrical'))
+                : '';
+            const cfg = BULK_TECH[kind];
+            const id = cfg && document.getElementById(cfg.selectId)?.value;
+            if (id) { refreshRowTechnicians(tr); sel.value = id; sel.classList.remove('missing'); }
+        }
+        // الكاش هو الباقي: إدخال شبكة/تحويل/تابي ينقص الكاش تلقائيًا حتى
+        // لا يزيد المجموع عن الإجمالي ويتوقف التقفيل. تابي يُقفل كتحويل
+        // بنكي ويُسجل ذمة قيد التسوية في تقارير تابي.
+        function adjustInlineCash() {
+            const num = id => parseFloat(document.getElementById(id)?.value) || 0;
+            const received = num('inlineReceived');
+            const others = num('inlineCard') + num('inlineTransfer') + num('inlineTabby');
+            const cashEl = document.getElementById('inlineCash');
+            if (cashEl) cashEl.value = Math.max(0, received - others).toFixed(2);
+            const tabby = num('inlineTabby');
+            const summary = document.getElementById('inlineCloseSummary');
+            if (summary && tabby > 0) summary.textContent =
+                'جزء تابي ' + tabby.toFixed(2) + ' ريال سيُسجل ذمة تابي قيد التسوية للمراجعة في تقارير تابي، ويُقفل كأنه تحويل بنكي دون إيقاف التقفيل.';
         }
         async function openInlineClose() {
             if (currentDocType !== 'job_order') {
@@ -1914,7 +1966,7 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
             printTaxInvoice();
         }
 
-        document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('cat-select')) { shadeElectricalRows(); refreshRowTechnicians(e.target.closest('tr')); } });
+        document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('cat-select')) { const tr = e.target.closest('tr'); shadeElectricalRows(); refreshRowTechnicians(tr); applyBulkToRow(tr); } });
         async function toggleConvertDoc() {
             if (currentDocType === 'new') {
                 if (typeof APP_PERMISSIONS !== 'undefined' && !APP_PERMISSIONS.canEditQuotation(currentUser)) {
@@ -2509,7 +2561,7 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
                 <td class="col-total row-total">0.00</td>
             `;
             tbody.appendChild(tr);
-            if (closeTechniciansCache.length) refreshRowTechnicians(tr);
+            if (closeTechniciansCache.length) { refreshRowTechnicians(tr); applyBulkToRow(tr); }
             return tr;
         }
 
@@ -2965,7 +3017,7 @@ body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!import
                         newTr.querySelector('.service-input').value = item.service_description || '';
                         newTr.querySelector('.qty-input').value = item.quantity || 1;
                         newTr.querySelector('.price-input').value = item.price || 0;
-                        if (item.technician_id) newTr.dataset.technicianId = item.technician_id;
+                        if (item.technician_id) { newTr.dataset.technicianId = item.technician_id; refreshRowTechnicians(newTr); }
                         calculateRow(newTr.querySelector('.service-input'));
                     });
                 } else {

@@ -508,10 +508,14 @@
         <h3 style="margin:0 0 6px;">إغلاق الفاتورة</h3>
         <p style="margin:0 0 14px; color:#555; font-size:13px;">اختر الفني مصنفًا لكل بند أجور (ميكانيكا / كشف / كهرباء)، ثم أدخل المبلغ المستلم ووزّعه. بعد الإغلاق تُقفل الفاتورة: معاينة وطباعة فقط.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
- <label>فني كهرباء لكل بنود الكهرباء<select id="bulkElectrical" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق كهرباء</button>
- <label>فني ميكانيكا لكل بنود الصيانة<select id="bulkMechanics" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanic','bulkMechanics')">تطبيق ميكانيكا</button>
+ <label>كشيف ميكانيكا<select id="bulkKashifMechanic" onchange="applyBulkTech('inspection','bulkKashifMechanic')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifMechanic')">تطبيق على بنود كشف</button>
+ <label>كشيف كهرباء<select id="bulkKashifElectrical" onchange="applyBulkTech('inspection','bulkKashifElectrical')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifElectrical')">تطبيق على بنود كشف</button>
+ <label>ميكانيكي<select id="bulkMechanics" onchange="applyBulkTech('mechanic','bulkMechanics')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanic','bulkMechanics')">تطبيق على بنود ميكانيكا</button>
+ <label>كهربائي<select id="bulkElectrical" onchange="applyBulkTech('electrical','bulkElectrical')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق على بنود كهرباء</button>
  <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="اسم كشيف التجربة" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
  <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="اسم الفاحص" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
 </div><div id="closeLaborRows"></div>
@@ -522,11 +526,11 @@
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
             <label>المبلغ المستلم<input id="closeReceived" type="number" min="0" step="0.01" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>كاش<input id="payCash" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>شبكة<input id="payCard" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>تحويل بنكي<input id="payTransfer" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>شبكة<input id="payCard" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>تحويل بنكي<input id="payTransfer" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>استبدال نقاط (نقطة = ريال خصم)<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>منه عربون مدفوع<input id="closeDeposit" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>تابي<input id="payTabby" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>تابي (ذمة تُسوّى بتحويل تابي)<input id="payTabby" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         </div>
         <label style="display:block; margin-top:10px;">سبب الآجل (إلزامي عند وجود متبقٍ)
             <input id="closeCreditReason" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
@@ -1845,9 +1849,24 @@
 
         let closeTechnicians = [];
         const WORK_TYPE_LABELS = { mechanic: 'ميكانيكا', inspection: 'كشف', electrical: 'كهرباء' };
+        const BULK_FILTERS = { kashif_mechanic:['inspection'], kashif_electrical:['electrical'],
+            mechanic_worker:['mechanic','inspection'], electrician:['electrical','inspection'] };
+        function effSpecialty(t) {
+            if (t.specialty) return t.specialty;
+            const sec = t.section_name || '';
+            if (/كهرباء|تكييف/.test(sec)) return 'electrical';
+            if (/كشف|فحص/.test(sec)) return 'inspection';
+            if (/ميكانيكا|مكانيكا/.test(sec)) return 'mechanic';
+            return null;
+        }
         function techOptions(selectedId, workType) {
-            const filtered = workType ? closeTechnicians.filter(t => t.specialty === workType) : closeTechnicians;
-            const list = filtered.length ? filtered : closeTechnicians;
+            let filtered;
+            if (BULK_FILTERS[workType]) filtered = closeTechnicians.filter(t => BULK_FILTERS[workType].includes(effSpecialty(t)));
+            else if (workType) filtered = closeTechnicians.filter(t => effSpecialty(t) === workType
+                || (workType !== 'inspection' && effSpecialty(t) === 'inspection'));
+            else filtered = closeTechnicians;
+            // قوائم التطبيق الجماعي صارمة: أسماء القسم المطلوب فقط
+            const list = BULK_FILTERS[workType] ? filtered : (filtered.length ? filtered : closeTechnicians);
             return '<option value="">اختر الفني</option>' + list.map(t =>
                 `<option value="${t.id}" ${String(t.id) === String(selectedId || '') ? 'selected' : ''}>${escapeHtml(t.name)}${t.specialty ? ' (' + (WORK_TYPE_LABELS[t.specialty] || t.specialty) + ')' : ''}</option>`).join('');
         }
@@ -1880,7 +1899,7 @@
                 const techSel = document.querySelector(`.close-tech[data-item="${sel.dataset.item}"]`);
                 if (techSel) techSel.innerHTML = techOptions(techSel.value, sel.value);
             }));
-            document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrical');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanic');
+            document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkKashifMechanic').innerHTML=techOptions('', 'kashif_mechanic');document.getElementById('bulkKashifElectrical').innerHTML=techOptions('', 'kashif_electrical');document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrician');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanic_worker');
             const itemsTotal = items.reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
             const grandWithVat = Math.round(itemsTotal * 1.15 * 100) / 100;
             document.getElementById('closeReceived').value = grandWithVat.toFixed(2);
@@ -1890,6 +1909,13 @@
             const panelEl = document.getElementById('closeInvoicePanel');
             panelEl.style.display = 'block';
             panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function adjustPayCash() {
+            const num = id => parseFloat(document.getElementById(id)?.value) || 0;
+            const others = num('payCard') + num('payTransfer') + num('payTabby');
+            document.getElementById('payCash').value = Math.max(0, num('closeReceived') - others).toFixed(2);
+            if (num('payTabby') > 0) document.getElementById('closeSummary').textContent =
+                'جزء تابي ' + num('payTabby').toFixed(2) + ' ريال سيُسجل ذمة تابي قيد التسوية للمراجعة في تقارير تابي، ويُقفل كأنه تحويل بنكي دون إيقاف التقفيل.';
         }
         function applyBulkTech(workType, selectId) {
             const id = document.getElementById(selectId).value; if (!id) return;

@@ -4530,7 +4530,8 @@ async function closeInvoiceHandler(req, res) {
                     reference_type: 'invoice', reference_id: invNum,
                     customer_name: insp.customer_name || null, group_id: groupId,
                     settlement_status: (method === 'card' || method === 'tabby') ? 'pending' : null,
-                    note: method === 'credit' ? String(body.credit_reason).trim() : null,
+                    note: method === 'credit' ? String(body.credit_reason).trim()
+                        : method === 'tabby' ? 'ذمة تابي قيد التسوية — أُقفلت كتحويل بنكي وتُسوّى عند تحويل تابي' : null,
                 });
                 await dbRun(`INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by) VALUES (?, ?, ?, ?, ?)`,
                     [id, method, amount, cashEntryId, actor]);
