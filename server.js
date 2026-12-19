@@ -541,6 +541,7 @@ app.get('/api/setup/status', async (req, res) => {
         res.json({
             success: true, setup_required: required, version: APP_VERSION,
             workshop_name: await getSettingValue('workshop_name'),
+            db_type: isMySQL ? 'mysql' : 'sqlite-local',
             license: lic ? { status: lic.status, expires_at: lic.expires_at || null } : null
         });
     } catch (e) {
