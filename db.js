@@ -106,7 +106,14 @@ function normalizeQuery(sql) {
 // ==========================
 // ⚡ الدوال الأساسية لتنفيذ الاستعلامات
 // ==========================
+
+function normalizeParams(params) {
+    if (!isMySQL || !Array.isArray(params)) return params;
+    return params.map(v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v)) ? v.slice(0, 19).replace('T', ' ') : v);
+}
+
 async function dbRun(sql, params = []) {
+    params = normalizeParams(params);
     const trimmed = (sql || '').trim();
 
     // في بيئة MySQL، أوامر المعاملات المنفردة عبر تجمع الاتصالات (Pool) تدار تلقائياً
@@ -141,6 +148,7 @@ async function dbRun(sql, params = []) {
 }
 
 async function dbGet(sql, params = []) {
+    params = normalizeParams(params);
     const query = normalizeQuery(sql);
 
     if (isMySQL) {
@@ -157,6 +165,7 @@ async function dbGet(sql, params = []) {
 }
 
 async function dbAll(sql, params = []) {
+    params = normalizeParams(params);
     const query = normalizeQuery(sql);
 
     if (isMySQL) {
