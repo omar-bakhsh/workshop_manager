@@ -120,6 +120,10 @@
       <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg></span><span class="title">حاسبة رسوم تابي</span>
       <span class="hint">رسوم 8.5% وضريبتها والقسط على 4 دفعات</span>
     </a>
+    <a class="tile" href="#" onclick="openSummaryCalc();return false;">
+      <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h3M13 12h3M8 17h8"/></svg></span><span class="title">حاسبة ملخص العميل</span>
+      <span class="hint">أجور ومخارط وقطع، وطباعة ملخص A4</span>
+    </a>
     <a class="tile" href="retargeting.html">
       <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="#0f766e"/></svg></span><span class="title">إعادة استهداف العملاء</span>
       <span class="hint">تذكير صيانة، استرجاع نائم، عروض موسمية</span>
@@ -193,6 +197,68 @@
 </script>
 <script>
 (async function(){try{const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';const r=await fetch('/api/settings',{headers:t?{Authorization:'Bearer '+t}:{}});const s=await r.json();if(String(s.appointments_enabled||'')==='true'){const el=document.getElementById('appointmentsTile');if(el)el.style.display='';}}catch(e){}})();
+</script>
+
+<div id="summaryCalcModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
+ <div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px;max-height:92vh;overflow:auto">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:20px">حاسبة ملخص العميل</h2><button type="button" onclick="closeSummaryCalc()" style="border:0;background:#eee;border-radius:8px;width:44px;height:44px;font-size:18px;cursor:pointer">×</button></div>
+  <p style="color:#63707c;font-size:13px">كل خانة تقبل الجمع بعلامة + مثل 150+150+40</p>
+  <label style="display:block;font-weight:700;margin-top:12px">أجور قبل الضريبة<input id="scLabor" inputmode="decimal" placeholder="150+150+40" style="width:100%;padding:12px;font-size:17px;border:2px solid #d5dde3;border-radius:10px;margin-top:6px"></label>
+  <label style="display:block;font-weight:700;margin-top:12px">مخارط قبل الضريبة<input id="scMachining" inputmode="decimal" placeholder="0" style="width:100%;padding:12px;font-size:17px;border:2px solid #d5dde3;border-radius:10px;margin-top:6px"></label>
+  <label style="display:block;font-weight:700;margin-top:12px">قطع خارجية قبل الضريبة<input id="scExternal" inputmode="decimal" placeholder="0" style="width:100%;padding:12px;font-size:17px;border:2px solid #d5dde3;border-radius:10px;margin-top:6px"></label>
+  <label style="display:block;font-weight:700;margin-top:12px">قطع مع الضريبة<input id="scParts" inputmode="decimal" placeholder="0" style="width:100%;padding:12px;font-size:17px;border:2px solid #d5dde3;border-radius:10px;margin-top:6px"></label>
+  <label style="display:block;font-weight:700;margin-top:12px">مدفوع مقدم<input id="scPrepaid" inputmode="decimal" placeholder="0" style="width:100%;padding:12px;font-size:17px;border:2px solid #d5dde3;border-radius:10px;margin-top:6px"></label>
+  <div id="scResult" style="margin-top:16px;background:#f4f6f8;border-radius:12px;padding:14px;font-size:16px;line-height:2"></div>
+  <button type="button" onclick="printSummaryCalc()" style="width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:17px;font-weight:800;cursor:pointer;min-height:48px">طباعة ملخص A4</button>
+ </div>
+</div>
+<div id="summaryPrintArea" style="display:none"></div>
+<style>
+@media print{body>*{display:none!important}#summaryPrintArea{display:block!important;color:#000;background:#fff;font-family:Tahoma,Arial,sans-serif;padding:24px}
+#summaryPrintArea h1{font-size:24px;text-align:center;margin:0 0 6px}#summaryPrintArea .date{text-align:center;color:#444;margin-bottom:22px}
+#summaryPrintArea table{width:100%;border-collapse:collapse;font-size:18px}#summaryPrintArea td{border:1px solid #000;padding:12px}
+#summaryPrintArea .lbl{background:#e5e5e5;font-weight:700}#summaryPrintArea .grand td{background:#d4d4d4;font-weight:900;font-size:21px}
+#summaryPrintArea .remain td{background:#000;color:#fff;font-weight:900;font-size:23px}}
+@page{size:A4;margin:14mm}
+</style>
+<script>
+function scParse(v){if(!v)return 0;return String(v).replace(/[\u0660-\u0669]/g,function(d){return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)}).split('+').reduce(function(a,p){return a+(parseFloat(String(p).replace(/[^0-9.]/g,''))||0)},0)}
+function scFmt(n){return n.toFixed(2)}
+function scCalc(){
+ var labor=scParse(document.getElementById('scLabor').value),mach=scParse(document.getElementById('scMachining').value),
+ ext=scParse(document.getElementById('scExternal').value),parts=scParse(document.getElementById('scParts').value),
+ pre=scParse(document.getElementById('scPrepaid').value);
+ var before=labor+mach+ext,vat=before*0.15,total=before+vat+parts,remain=total-pre;
+ return {labor:labor,mach:mach,ext:ext,parts:parts,pre:pre,before:before,vat:vat,total:total,remain:remain};
+}
+function scRender(){
+ var r=scCalc();
+ document.getElementById('scResult').innerHTML=
+  'المجموع قبل الضريبة: <b>'+scFmt(r.before)+' ريال</b><br>'+
+  'ضريبة القيمة المضافة 15%: <b>'+scFmt(r.vat)+' ريال</b><br>'+
+  'قطع مع الضريبة: <b>'+scFmt(r.parts)+' ريال</b><br>'+
+  'إجمالي الفاتورة مع الضريبة: <b>'+scFmt(r.total)+' ريال</b><br>'+
+  'مدفوع مقدم: <b>'+scFmt(r.pre)+' ريال</b><br>'+
+  'المتبقي على العميل: <b>'+scFmt(r.remain)+' ريال</b>';
+}
+function openSummaryCalc(){document.getElementById('summaryCalcModal').style.display='flex';scRender()}
+function closeSummaryCalc(){document.getElementById('summaryCalcModal').style.display='none'}
+['scLabor','scMachining','scExternal','scParts','scPrepaid'].forEach(function(id){document.getElementById(id).addEventListener('input',scRender)});
+function printSummaryCalc(){
+ var r=scCalc(),d=new Date().toLocaleDateString('ar-SA');
+ document.getElementById('summaryPrintArea').innerHTML=
+  '<h1>ملخص حساب العميل</h1><div class="date">'+d+'</div><table>'+
+  '<tr><td class="lbl">أجور قبل الضريبة</td><td>'+scFmt(r.labor)+' ريال</td></tr>'+
+  '<tr><td class="lbl">مخارط قبل الضريبة</td><td>'+scFmt(r.mach)+' ريال</td></tr>'+
+  '<tr><td class="lbl">قطع خارجية قبل الضريبة</td><td>'+scFmt(r.ext)+' ريال</td></tr>'+
+  '<tr><td class="lbl">المجموع قبل الضريبة</td><td>'+scFmt(r.before)+' ريال</td></tr>'+
+  '<tr><td class="lbl">ضريبة القيمة المضافة 15%</td><td>'+scFmt(r.vat)+' ريال</td></tr>'+
+  '<tr><td class="lbl">قطع مع الضريبة</td><td>'+scFmt(r.parts)+' ريال</td></tr>'+
+  '<tr class="grand"><td>إجمالي الفاتورة مع الضريبة</td><td>'+scFmt(r.total)+' ريال</td></tr>'+
+  '<tr><td class="lbl">مدفوع مقدم</td><td>'+scFmt(r.pre)+' ريال</td></tr>'+
+  '<tr class="remain"><td>المتبقي على العميل</td><td>'+scFmt(r.remain)+' ريال</td></tr></table>';
+ window.print();
+}
 </script>
 </body>
 </html>
