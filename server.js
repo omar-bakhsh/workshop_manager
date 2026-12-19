@@ -2635,7 +2635,7 @@ async function verifyGeofence(empLat, empLng) {
                 valid: false,
                 distance,
                 maxRadius,
-                message: `📍 أنت خارج نطاق المركز (المسافة الحالية: ${distance.toLocaleString()} متر). يجب التواجد داخل محيط ${maxRadius} متر لتسجيل البصمة.`
+                message: `📍 أنت خارج نطاق المركز (المسافة الحالية: ${distance.toLocaleString('en-US')} متر). يجب التواجد داخل محيط ${maxRadius} متر لتسجيل البصمة.`
             };
         }
 
@@ -2672,7 +2672,7 @@ app.post('/api/attendance/check-in', async (req, res) => {
             const rawVal = existing.check_in || existing.check_in_time;
             let timeFormatted = '';
             try {
-                timeFormatted = new Date(rawVal).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', hour12: true });
+                timeFormatted = new Date(rawVal).toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: true });
             } catch (e) {
                 timeFormatted = String(rawVal);
             }
@@ -2718,7 +2718,7 @@ app.post('/api/attendance/check-in', async (req, res) => {
             );
         }
         
-        const timeStr = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', hour12: true });
+        const timeStr = now.toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: true });
         res.json({ 
             success: true,
             message: delayMinutes > 0 ? `✅ تم تسجيل الحضور (${timeStr}) - تأخير: ${delayMinutes} دقيقة` : `✅ تم تسجيل الحضور بنجاح (${timeStr})`, 
@@ -2782,7 +2782,7 @@ app.post('/api/attendance/check-out', async (req, res) => {
             [formattedNow, earlyMinutes, overtimeMinutes, existing.id]
         );
         
-        const timeStr = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', hour12: true });
+        const timeStr = now.toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: true });
         res.json({ 
             success: true, 
             message: `✅ تم تسجيل الانصراف بنجاح (${timeStr})`, 
@@ -2820,14 +2820,14 @@ app.get('/api/attendance/status/:employee_id', async (req, res) => {
         let checkInTimeStr = null;
         if (checkInVal) {
             try {
-                checkInTimeStr = new Date(checkInVal).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', hour12: true });
+                checkInTimeStr = new Date(checkInVal).toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: true });
             } catch(e) { checkInTimeStr = String(checkInVal); }
         }
 
         let checkOutTimeStr = null;
         if (checkOutVal) {
             try {
-                checkOutTimeStr = new Date(checkOutVal).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', hour12: true });
+                checkOutTimeStr = new Date(checkOutVal).toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: true });
             } catch(e) { checkOutTimeStr = String(checkOutVal); }
         }
 

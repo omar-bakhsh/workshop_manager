@@ -994,17 +994,17 @@
 
         function renderSummary(s) {
             if (!s) return;
-            document.getElementById('dispOpeningBalance').innerHTML = (s.opening_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
-            document.getElementById('dispReceivables').innerHTML = (s.receivables_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
-            document.getElementById('dispTabby').textContent = (s.tabby_receivable_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2});
-            document.getElementById('dispCashDrawer').innerHTML = (s.total_cash_drawer || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
-            document.getElementById('dispCardPos').innerHTML = (s.total_card_pos || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
-            document.getElementById('dispBankBalance').innerHTML = (s.total_bank_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispOpeningBalance').innerHTML = (s.opening_balance || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispReceivables').innerHTML = (s.receivables_balance || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispTabby').textContent = (s.tabby_receivable_balance || 0).toLocaleString('en-US', {minimumFractionDigits:2});
+            document.getElementById('dispCashDrawer').innerHTML = (s.total_cash_drawer || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispCardPos').innerHTML = (s.total_card_pos || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' <small>﷼</small>';
+            document.getElementById('dispBankBalance').innerHTML = (s.total_bank_balance || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' <small>﷼</small>';
             
-            document.getElementById('dispTotalReceipts').textContent = (s.period_receipts || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' ﷼';
-            document.getElementById('dispTotalExpenses').textContent = (s.period_expenses || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' ﷼';
-            document.getElementById('dispNetBalance').textContent = (s.net_balance || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' ﷼';
-            document.getElementById('dispBankDeposits').textContent = (s.period_bank_deposits || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + ' ﷼';
+            document.getElementById('dispTotalReceipts').textContent = (s.period_receipts || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' ﷼';
+            document.getElementById('dispTotalExpenses').textContent = (s.period_expenses || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' ﷼';
+            document.getElementById('dispNetBalance').textContent = (s.net_balance || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' ﷼';
+            document.getElementById('dispBankDeposits').textContent = (s.period_bank_deposits || 0).toLocaleString('en-US', {minimumFractionDigits:2}) + ' ﷼';
             document.getElementById('dispOpsCount').textContent = s.transactions_count || 0;
         }
 
@@ -1306,7 +1306,7 @@
             document.getElementById('prWorkshopDesc').textContent = shopDesc;
             document.getElementById('prFromDate').textContent = document.getElementById('cbStartDate').value;
             document.getElementById('prToDate').textContent = document.getElementById('cbEndDate').value;
-            document.getElementById('prPrintDate').textContent = new Date().toLocaleString('ar-SA');
+            document.getElementById('prPrintDate').textContent = new Date().toLocaleString('ar-SA-u-nu-latn');
 
             document.getElementById('prCashDrawer').textContent = document.getElementById('dispCashDrawer').textContent;
             document.getElementById('prCardPos').textContent = document.getElementById('dispCardPos').textContent;

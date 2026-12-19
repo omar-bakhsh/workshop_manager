@@ -59,7 +59,7 @@ th,td{border-bottom:1px solid #e2e8f0;padding:9px 6px;text-align:right}
 <script>
 let session = sessionStorage.getItem('custinv_session') || '';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => (Number(n) || 0).toLocaleString('ar-SA', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ريال';
+const money = n => (Number(n) || 0).toLocaleString('ar-SA-u-nu-latn', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ريال';
 const statusText = s => s === 'paid' ? 'مدفوعة' : (s === 'partial' ? 'مدفوعة جزئيًا' : 'غير مدفوعة');
 function showMsg(text, kind) { const m = document.getElementById('msg'); m.textContent = text; m.className = 'msg ' + (kind || 'err'); }
 async function api(path, opts) {

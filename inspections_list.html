@@ -875,8 +875,8 @@
                 if (isJobOrder) convertedCount++;
 
                 const d = new Date(item.created_at || Date.now());
-                const dateStr = d.toLocaleDateString('ar-SA');
-                const timeStr = d.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+                const dateStr = d.toLocaleDateString('ar-SA-u-nu-latn');
+                const timeStr = d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
 
                 const badgeClass = isJobOrder ? 'job_order' : 'quotation';
                 const badgeLabel = isJobOrder ? '<i class="fa-solid fa-screwdriver-wrench"></i> أمر عمل' : '<i class="fa-solid fa-clipboard-list"></i> تسعيرة';
@@ -901,7 +901,7 @@
                     <td style="text-align:center;">
                         <span style="background:var(--surface-hover); padding:3px 8px; border-radius:10px; font-weight:700; border:1px solid var(--border-color);">${item.items_count || 0}</span>
                     </td>
-                    <td><b style="color:var(--text-main); font-size:14px;">${finalAmt.toLocaleString()}</b> <small>ريال</small></td>
+                    <td><b style="color:var(--text-main); font-size:14px;">${finalAmt.toLocaleString('en-US')}</b> <small>ريال</small></td>
                     <td><span class="status-badge ${badgeClass}">${badgeLabel}</span></td>
                     <td><small style="color:var(--text-muted); font-weight:600;">${item.inspector_name || '-'}</small></td>
                     <td>
@@ -949,7 +949,7 @@
                         </div>
                         <div style="text-align:left;">
                             <span style="font-size:11px; color:var(--text-muted); display:block;">المبلغ الإجمالي</span>
-                            <span class="card-amount-text">${finalAmt.toLocaleString()} ﷼</span>
+                            <span class="card-amount-text">${finalAmt.toLocaleString('en-US')} ﷼</span>
                         </div>
                     </div>
 
@@ -979,9 +979,9 @@
             });
 
             // Update KPI cards
-            document.getElementById('kpiCount').textContent = totalCount.toLocaleString();
-            document.getElementById('kpiAmount').textContent = `${totalAmount.toLocaleString()} ﷼`;
-            document.getElementById('kpiConverted').textContent = convertedCount.toLocaleString();
+            document.getElementById('kpiCount').textContent = totalCount.toLocaleString('en-US');
+            document.getElementById('kpiAmount').textContent = `${totalAmount.toLocaleString('en-US')} ﷼`;
+            document.getElementById('kpiConverted').textContent = convertedCount.toLocaleString('en-US');
         }
 
         function openInspection(id) {

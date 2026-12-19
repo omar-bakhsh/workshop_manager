@@ -2154,7 +2154,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
             const empName = currentUser.name || currentUser.employee_name || 'موظف الكشف';
             document.getElementById('inspectorNameDisplay').textContent = empName;
-            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('ar-SA');
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('ar-SA-u-nu-latn');
 
             try {
                 const setRes = await fetch('/api/settings');
@@ -2766,7 +2766,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             if (remainingAmountEl) remainingAmountEl.textContent = remaining.toFixed(2);
 
             const mobileFinalEl = document.getElementById('mobileBottomFinalTotal');
-            if (mobileFinalEl) mobileFinalEl.textContent = `${final.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} ﷼`;
+            if (mobileFinalEl) mobileFinalEl.textContent = `${final.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ﷼`;
 
             // Keep print sheets synchronized with totals
             prepareOfficialQuotationSheet();
@@ -3022,7 +3022,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 document.getElementById('inspectionIdBadge').textContent = `#${data.id}`;
                 if (data.created_at) {
                     try {
-                        document.getElementById('currentDate').textContent = new Date(data.created_at).toLocaleDateString('ar-SA');
+                        document.getElementById('currentDate').textContent = new Date(data.created_at).toLocaleDateString('ar-SA-u-nu-latn');
                     } catch(e) {}
                 }
                 document.getElementById('custName').value = data.customer_name || '';

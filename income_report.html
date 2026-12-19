@@ -639,7 +639,7 @@
             const page = document.getElementById('reportPage');
             html2canvas(page, { scale: 2 }).then(canvas => {
                 const link = document.createElement('a');
-                link.download = `تقرير_دخل_الموظفين_${new Date().toLocaleDateString('ar-SA').replace(/\//g, '-')}.png`;
+                link.download = `تقرير_دخل_الموظفين_${new Date().toLocaleDateString('ar-SA-u-nu-latn').replace(/\//g, '-')}.png`;
                 link.href = canvas.toDataURL();
                 link.click();
             });
@@ -666,7 +666,7 @@
             const ws = XLSX.utils.json_to_sheet(data);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "تقرير الدخل والأداء");
-            XLSX.writeFile(wb, `تقرير_الدخل_والأداء_${new Date().toLocaleDateString('ar-SA').replace(/\//g, '-')}.xlsx`);
+            XLSX.writeFile(wb, `تقرير_الدخل_والأداء_${new Date().toLocaleDateString('ar-SA-u-nu-latn').replace(/\//g, '-')}.xlsx`);
         }
 
         loadReport();

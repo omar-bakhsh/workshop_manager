@@ -246,7 +246,7 @@ function openSummaryCalc(){document.getElementById('summaryCalcModal').style.dis
 function closeSummaryCalc(){document.getElementById('summaryCalcModal').style.display='none'}
 ['scLabor','scMachining','scExternal','scParts','scPrepaid'].forEach(function(id){document.getElementById(id).addEventListener('input',scRender)});
 function printSummaryCalc(){
- var r=scCalc(),d=new Date().toLocaleDateString('ar-SA');
+ var r=scCalc(),d=new Date().toLocaleDateString('ar-SA-u-nu-latn');
  document.getElementById('summaryPrintArea').innerHTML=
   '<h1>ملخص حساب العميل</h1><div class="date">'+d+'</div><table>'+
   '<tr><td class="lbl">أجور قبل الضريبة</td><td>'+scFmt(r.labor)+' ريال</td></tr>'+

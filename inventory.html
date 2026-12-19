@@ -179,7 +179,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 </main>
 <script>
 const headers={'Authorization':'Bearer '+localStorage.getItem('token'),'Content-Type':'application/json'};
-const $=id=>document.getElementById(id), money=v=>Number(v||0).toLocaleString('ar-SA',{minimumFractionDigits:2});
+const $=id=>document.getElementById(id), money=v=>Number(v||0).toLocaleString('ar-SA-u-nu-latn',{minimumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let parts=[];document.querySelectorAll('input[type=number]').forEach(i=>i.setAttribute('inputmode','decimal'));
 async function api(method,path,body){const r=await fetch(path,{method,headers,body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||('خطأ '+r.status));return d}
@@ -218,14 +218,14 @@ async function ocrDocument(input,type){const file=input.files[0];if(!file)return
  const amount=(text.match(/\d+(?:\.\d{1,2})?/g)||[]).map(Number).sort((a,b)=>b-a)[0]||'';
  if(amount && $('payAmount'))$('payAmount').value=amount;
  window._lastReceiptFile=file;window._lastReceiptOcr=text;
- const list=requests();list.unshift({type,title:file.name,amount,notes:'',ocr:text,image:file.size<900000?image:'',date:new Date().toLocaleString('ar-SA')});
+ const list=requests();list.unshift({type,title:file.name,amount,notes:'',ocr:text,image:file.size<900000?image:'',date:new Date().toLocaleString('ar-SA-u-nu-latn')});
  localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();
  document.querySelector('[data-tab="requests"]').click();$('msg').textContent='حُفظت الصورة مسودة طلب، راجع مبلغها وتفاصيلها قبل الاعتماد';input.value=''}
 window.ocrDocument=ocrDocument;
 $('savePaymentBtn').onclick=async()=>{try{
  const amount=+$('payAmount').value||0;if(amount<=0)return alert('أدخل مبلغ الإيصال');
  const cash=await api('POST','/api/cash-box',{entry_type:'expense',payment_method:$('payMethod').value,amount,category:$('payType').value,description:$('payTitle').value||$('payType').value,approved_by:$('payApprover').value||undefined,notes:$('payNotes').value});
- const list=requests();list.unshift({type:$('payType').value,title:$('payTitle').value||$('payType').value,amount,notes:($('payNotes').value||'')+' | معتمد: '+$('payApprover').value,date:new Date().toLocaleString('ar-SA')});
+ const list=requests();list.unshift({type:$('payType').value,title:$('payTitle').value||$('payType').value,amount,notes:($('payNotes').value||'')+' | معتمد: '+$('payApprover').value,date:new Date().toLocaleString('ar-SA-u-nu-latn')});
  localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();renderPayments();
  if(window._lastReceiptFile){const fd=new FormData();fd.append('file',window._lastReceiptFile);fd.append('receipt_type',$('payType').value);fd.append('title',$('payTitle').value);fd.append('amount',amount);fd.append('cash_entry_id',cash.id||'');fd.append('ocr_text',window._lastReceiptOcr||'');
   await fetch('/api/receipts/upload',{method:'POST',headers:{'Authorization':'Bearer '+localStorage.getItem('token')},body:fd});window._lastReceiptFile=null}
@@ -233,7 +233,7 @@ $('savePaymentBtn').onclick=async()=>{try{
 }catch(e){$('msg').textContent=e.message}};
 function renderPayments(){const rows=requests().filter(r=>/إيصال|مستلزمات|قطع غيار|محاليل|وقود|صيانة|ضيافة/.test(r.type||''));
  $('paymentsList').innerHTML=rows.map(r=>`<div class="card"><b>${esc(r.type)}: ${esc(r.title)}</b> | ${money(r.amount)} ريال | ${esc(r.date)}<div class="hint">${esc(r.notes||'')}</div>${r.image?`<img src="${r.image}" style="max-width:100%;border-radius:10px;margin-top:8px">`:''}</div>`).join('')||'<p class="hint">لا إيصالات محفوظة بعد</p>'}
-$('saveRequestBtn').onclick=()=>{const list=requests();list.unshift({type:$('reqType').value,title:$('reqTitle').value||'طلب دون عنوان',amount:$('reqAmount').value,notes:$('reqNotes').value,date:new Date().toLocaleString('ar-SA')});localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();$('msg').textContent='حُفظ الطلب'};
+$('saveRequestBtn').onclick=()=>{const list=requests();list.unshift({type:$('reqType').value,title:$('reqTitle').value||'طلب دون عنوان',amount:$('reqAmount').value,notes:$('reqNotes').value,date:new Date().toLocaleString('ar-SA-u-nu-latn')});localStorage.setItem('parts_requests',JSON.stringify(list));renderRequests();$('msg').textContent='حُفظ الطلب'};
 $('search').addEventListener('input',()=>loadParts().catch(e=>$('msg').textContent=e.message));
 $('addPartBtn').onclick=async()=>{try{await api('POST','/api/parts',{sku:$('sku').value,name:$('name').value,oem_number:$('oem').value,category:$('category').value,unit:$('unit').value,purchase_price:+$('purchasePrice').value||0,sale_price:+$('salePrice').value||0,min_stock:+$('minStock').value||0});$('msg').textContent='تم حفظ الصنف';loadParts()}catch(e){$('msg').textContent=e.message}};
 $('moveBtn').onclick=async()=>{try{const d=await api('POST','/api/parts/'+$('movePart').value+'/movements',{type:$('moveType').value,quantity:+$('moveQty').value||0,counted_quantity:$('countedQty').value===''?undefined:+$('countedQty').value,unit_cost:$('moveCost').value===''?undefined:+$('moveCost').value,inspection_id:$('moveJob').value||undefined,inspection_item_id:$('moveItem').value||undefined,reference:$('moveRef').value,reason:$('moveReason').value});$('msg').textContent=d.movement&&d.movement.status==='pending'?'سُجلت الحركة بانتظار اعتماد المدير':'تم تنفيذ الحركة، الرصيد '+d.balance;loadParts();loadPending()}catch(e){$('msg').textContent=e.message}};

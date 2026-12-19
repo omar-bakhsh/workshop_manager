@@ -959,7 +959,7 @@ function printAttendanceReport() {
                     <div style="font-size:13px; color:#555;">الموظف: <strong>${empNameFilter}</strong> | الفترة: من <strong>${fromDate}</strong> إلى <strong>${toDate}</strong></div>
                 </div>
                 <div style="text-align:left; font-size:12px;">
-                    <div>تاريخ الاستخراج: ${new Date().toLocaleDateString('ar-SA')}</div>
+                    <div>تاريخ الاستخراج: ${new Date().toLocaleDateString('ar-SA-u-nu-latn')}</div>
                     <div>عدد السجلات: ${currentAttendanceData.length}</div>
                     <div>بصمة ناقصة: ${currentAttendanceData.filter(r => r.status === 'missing_punch').length} يوم</div>
                 </div>
@@ -1867,7 +1867,7 @@ async function importSalariesFromExcel(input) {
             list.map((e, i) => {
                 const totalW = e.withdrawals.reduce((a, w) => a + w.amount, 0);
                 return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;">
-                  <b>${e.name}</b> | أساسي ${e.base_salary || 0} | سحبيات ${totalW.toLocaleString()} (${e.withdrawals.length}) |
+                  <b>${e.name}</b> | أساسي ${e.base_salary || 0} | سحبيات ${totalW.toLocaleString('en-US')} (${e.withdrawals.length}) |
                   <span style="color:#dc2626;font-weight:800;">غيابات ${e.absences.length}</span> |
                   خصم غياب ${e.absence_deduction || 0} | إيداع مؤسسة ${e.institution_deposit || 0} | حافز تارجت ${e.target_incentive || 0}
                   <button type="button" class="btn btn-secondary" onclick="printEmployeeSalarySummary(${i})">طباعة ملخص PDF</button>

@@ -282,7 +282,7 @@
                     document.getElementById('opsLowStock').textContent = items.filter(i => Number(i.balance || 0) <= Number(i.min_quantity || i.alert_threshold || 0)).length;
                     const t = (card && card.totals) || {};
                     const collected = Number(t.paid_cash || 0) + Number(t.paid_card || 0) + Number(t.paid_bank || 0) + Number(t.paid_tabby || 0);
-                    document.getElementById('opsCollected').textContent = collected.toLocaleString('ar-SA') + ' ريال';
+                    document.getElementById('opsCollected').textContent = collected.toLocaleString('ar-SA-u-nu-latn') + ' ريال';
                 })();
                 </script>
 

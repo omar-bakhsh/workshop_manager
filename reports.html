@@ -1404,7 +1404,7 @@
             document.getElementById('prRepTitle').textContent = res.summary?.title || 'تقرير مركز الصيانة';
             document.getElementById('prRepFrom').textContent = res.from_date;
             document.getElementById('prRepTo').textContent = res.to_date;
-            document.getElementById('prRepDate').textContent = new Date().toLocaleString('ar-SA');
+            document.getElementById('prRepDate').textContent = new Date().toLocaleString('ar-SA-u-nu-latn');
 
             const cols = res.summary?.columns || [];
             document.getElementById('prThead').innerHTML = `<tr style="background:#eee;">${cols.map(c => `<th style="border:1px solid #000; padding:6px; font-weight:900;">${c.title}</th>`).join('')}</tr>`;
@@ -1612,7 +1612,7 @@
                     const token=(localStorage.getItem('token')||localStorage.getItem('auth_token'));const headers={'Authorization':'Bearer '+token};
                     try{
                         const r=await fetch('/api/dashboard-metrics',{headers});const m=await r.json();
-                        const f=n=>Number(n||0).toLocaleString('ar-SA',{maximumFractionDigits:0})+' ريال';
+                        const f=n=>Number(n||0).toLocaleString('ar-SA-u-nu-latn',{maximumFractionDigits:0})+' ريال';
                         document.getElementById('mToday').textContent=f(m.today_revenue);
                         document.getElementById('mMonth').textContent=f(m.month_revenue)+' ('+(m.month_invoices||0)+' فاتورة)';
                         document.getElementById('mPrev').textContent=f(m.prev_month_revenue);

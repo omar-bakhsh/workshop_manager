@@ -1472,7 +1472,7 @@
             const docId = String(currentInspectionId || document.getElementById('inspectionIdDisplay')?.textContent || '').replace(/[^0-9]/g, '') || '---';
             document.getElementById('opsQuoteNo').textContent = docId;
 
-            const curDate = document.getElementById('currentDate')?.textContent || new Date().toLocaleDateString('ar-SA');
+            const curDate = document.getElementById('currentDate')?.textContent || new Date().toLocaleDateString('ar-SA-u-nu-latn');
             document.getElementById('opsDate').textContent = curDate;
 
             const custName = document.getElementById('custName')?.value || '---';
@@ -2001,7 +2001,7 @@
               <tr><td>إجمالي الفاتورة شامل الضريبة</td><td>${Number(d.final_amount || 0).toFixed(2)} ريال</td></tr>
               <tr><td>المبلغ المستلم بهذا السند</td><td><strong>${Number(amount).toFixed(2)} ريال</strong></td></tr>
               <tr><td>المتبقي على العميل</td><td>${Number(remaining).toFixed(2)} ريال</td></tr>
-              <tr><td>التاريخ</td><td>${new Date().toLocaleString('ar-SA')}</td></tr>
+              <tr><td>التاريخ</td><td>${new Date().toLocaleString('ar-SA-u-nu-latn')}</td></tr>
               </table><p>توقيع المستلم: ........................</p>
               <script>window.print()<\/script></body></html>`);
             w.document.close();
