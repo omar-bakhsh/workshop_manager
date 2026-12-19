@@ -1762,7 +1762,8 @@ app.get('/api/employee-stats/:id', async (req, res) => {
             can_withdraw: info.can_withdraw !== 0,
             can_inspect: info.can_inspect == 1,
             can_job_orders: info.can_job_orders == 1,
-            can_manage_parts: info.can_manage_parts == 1
+            can_manage_parts: info.can_manage_parts == 1 || /قطع|مندوب/.test(info.section_name || ''),
+            is_reception: /استقبال/.test(info.section_name || '')
         };
 
         res.json({

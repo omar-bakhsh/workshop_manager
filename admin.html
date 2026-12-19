@@ -320,47 +320,6 @@
                 </script>
 
                 <!-- Pending Requests Alert Section -->
-                <div id="zatcaToggleCard" style="margin:20px 0;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-                    <div style="flex:1;min-width:240px">
-                        <h3 style="margin:0 0 6px">شروط تقفيل فاتورة ZATCA</h3>
-                        <p style="margin:0;color:#64748b;font-size:13px">مغلق افتراضيًا أثناء التطوير والتجربة: تُقفّل الفاتورة بشكل عادي دون ربط أو اشتراط بيانات المنشأة والمشتري. شغّله عند الاعتماد الرسمي.</p>
-                    </div>
-                    <label style="display:flex;align-items:center;gap:8px;font-weight:900;cursor:pointer">
-                        <input type="checkbox" id="zatcaEnforceToggle" onchange="saveZatcaToggle()" style="width:24px;height:24px">
-                        تفعيل الشروط
-                    </label>
-                    <span id="zatcaToggleMsg" style="font-weight:800;color:#059669"></span>
-                </div>
-                <script>
-                (async function(){try{const r=await fetch('/api/settings',{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}});const d=await r.json();document.getElementById('zatcaEnforceToggle').checked=String(d.zatca_enforce_closing)==='true';}catch(e){}})();
-                async function saveZatcaToggle(){
-                    const value=document.getElementById('zatcaEnforceToggle').checked?'true':'false';
-                    const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('token')},body:JSON.stringify({key:'zatca_enforce_closing',value})});
-                    document.getElementById('zatcaToggleMsg').textContent=r.ok?(value==='true'?'مفعّلة':'مغلقة'):'فشل الحفظ';
-                }
-                </script>
-                <div id="itemCategoriesCard" style="margin:20px 0;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
-                    <h3 style="margin:0 0 6px">تصنيفات بنود كرت العمل الرئيسية</h3>
-                    <p style="margin:0 0 10px;color:#64748b;font-size:13px">تصنيف في كل سطر. هذه هي التصنيفات التي تظهر في كرت العمل بدل التصنيفات الفرعية.</p>
-                    <textarea id="itemCategoriesInput" rows="6" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px">ميكانيكا
-كهرباء
-كشف
-مخرطة
-قطع خارجية
-قطع وكالة
-محاليل
-غير محدد</textarea>
-                    <button type="button" onclick="saveItemCategories()" style="margin-top:10px;padding:11px 20px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:900;cursor:pointer">حفظ التصنيفات</button>
-                    <span id="itemCategoriesMsg" style="font-weight:800;color:#059669"></span>
-                </div>
-                <script>
-                (async function(){try{const r=await fetch('/api/settings',{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}});const d=await r.json();if(d.item_categories)document.getElementById('itemCategoriesInput').value=String(d.item_categories).split(',').join('\n');}catch(e){}})();
-                async function saveItemCategories(){
-                    const value=document.getElementById('itemCategoriesInput').value.split('\n').map(x=>x.trim()).filter(Boolean).join(',');
-                    const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('token')},body:JSON.stringify({key:'item_categories',value})});
-                    document.getElementById('itemCategoriesMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
-                }
-                </script>
                 <div id="pendingRequestsSection" style="display:none; margin-top: 25px; margin-bottom: 25px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; background: #fffbeb; border: 1px solid #fde68a; padding: 12px 18px; border-radius: 12px;">
                         <div style="font-size: 15px; font-weight: 800; color: #b45309; display: flex; align-items: center; gap: 8px;">

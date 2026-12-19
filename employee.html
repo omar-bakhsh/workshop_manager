@@ -3590,7 +3590,9 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
       const perms = (employeeData && employeeData.permissions) ? employeeData.permissions : {};
       const canInspect = perms.can_inspect !== undefined ? perms.can_inspect : (typeof APP_PERMISSIONS !== 'undefined' ? APP_PERMISSIONS.canViewInspections(currentUser) : true);
-      const canManageParts = perms.can_manage_parts !== undefined ? perms.can_manage_parts : false;
+      const sectionName = (employeeData && (employeeData.section_name || (employeeData.info && employeeData.info.section_name))) || '';
+      const canManageParts = perms.can_manage_parts || /قطع|مندوب/.test(sectionName);
+      const isReception = perms.is_reception || currentUser.role === 'reception' || /استقبال/.test(sectionName);
       const isAssignedOnly = typeof APP_PERMISSIONS !== 'undefined' ? APP_PERMISSIONS.isAssignedOnlyTechnician(currentUser) : false;
 
       if (canInspect) {
@@ -3637,6 +3639,17 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         </a>
       `;
 
+      if (isReception) {
+        navContainer.innerHTML += `
+          <a href="reception.html" class="quick-action-tile">
+            <div class="quick-action-icon" style="background:#ccfbf1; color:#0f766e;"><i class="fa-solid fa-bell-concierge"></i></div>
+            <div class="quick-action-text">
+              <div class="quick-action-title">شاشة الاستقبال</div>
+              <div class="quick-action-sub">أوامر عمل وفواتير وعملاء</div>
+            </div>
+          </a>
+        `;
+      }
       if (canManageParts) {
         navContainer.innerHTML += `
           <a href="inventory.html" class="quick-action-tile">
