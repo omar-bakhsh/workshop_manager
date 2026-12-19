@@ -2179,6 +2179,11 @@ async function importAttendanceFile(input) {
         let msg = 'تم الاستيراد: ' + data.imported_days + ' يوم حضور، تأخير ' + data.late_days + ' يوم، خروج مبكر ' + data.early_days + ' يوم، بصمة ناقصة ' + data.missing_punch + ' يوم.';
         if (data.unmatched && data.unmatched.length) msg += '\nأسماء لم تطابق موظفًا: ' + data.unmatched.join('، ');
         alert(msg);
+        const dates = punches.map(x => x.datetime.slice(0, 10)).sort();
+        const fromEl = document.getElementById('attendanceFromDate');
+        const toEl = document.getElementById('attendanceToDate');
+        if (fromEl && dates.length) fromEl.value = dates[0];
+        if (toEl && dates.length) toEl.value = dates[dates.length - 1];
         loadAttendanceReport('range');
     } catch (e) {
         alert('تعذر قراءة الملف: ' + e.message);
