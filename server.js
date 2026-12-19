@@ -5516,6 +5516,10 @@ app.get('/api/inspections', async (req, res) => {
 // إحصائيات وملخص أوامر العمل والسيارات الموجودة في المركز
 app.get('/api/job-orders/summary', async (req, res) => {
     try {
+        const search = String(req.query.search || '').trim();
+        const term = '%' + search + '%';
+        const where = search ? `WHERE (CAST(id AS CHAR) LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ?
+                OR plate_number LIKE ? OR car_type LIKE ? OR car_model LIKE ? OR vin LIKE ?)` : '';
         const stats = await dbGet(`
             SELECT 
                 COUNT(CASE WHEN status = 'job_order' AND (car_status != 'completed' OR car_status IS NULL) THEN 1 END) as total_in_shop,
@@ -5527,7 +5531,8 @@ app.get('/api/job-orders/summary', async (req, res) => {
                 COUNT(CASE WHEN status = 'new' OR status = 'quotation' OR status IS NULL OR status = '' THEN 1 END) as total_quotations,
                 COUNT(CASE WHEN status = 'job_order' THEN 1 END) as total_job_orders
             FROM inspections
-        `);
+            ${where}
+        `, search ? [term, term, term, term, term, term, term] : []);
         res.json(stats);
     } catch (error) {
         console.error("Job Orders Summary Error:", error);

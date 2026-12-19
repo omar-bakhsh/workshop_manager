@@ -794,6 +794,7 @@
         </div>
 
 
+        <div id="resultsCount" style="font-weight:800;margin:0 2px 10px"></div>
         <!-- سجل العميل عند البحث: زياراته وكرته المفتوح وفواتيره المغلقة السابقة -->
         <div id="customerHistoryPanel" style="display:none;margin:0 0 16px"></div>
         <!-- Desktop Table View -->
@@ -925,9 +926,9 @@
             loadOrders();
         }
 
-        async function loadSummary() {
+        async function loadSummary(search) {
             try {
-                const res = await fetch('/api/job-orders/summary');
+                const res = await fetch('/api/job-orders/summary' + (search ? '?search=' + encodeURIComponent(search) : ''));
                 if (!res.ok) return;
                 const stats = await res.json();
 
@@ -950,9 +951,8 @@
             tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">⏳ جاري التحميل...</td></tr>`;
             mobileCards.innerHTML = loadingHtml;
 
-            loadSummary();
-
             const search = document.getElementById('searchInput').value.trim();
+            loadSummary(search);
             loadCustomerHistory(search);
             const presence = document.getElementById('presenceFilter').value;
             const carStatus = document.getElementById('carStatusFilter').value;
@@ -1007,6 +1007,8 @@
             tbody.innerHTML = '';
             mobileCards.innerHTML = '';
 
+            const rc = document.getElementById('resultsCount');
+            if (rc) rc.textContent = 'عدد النتائج: ' + (data ? data.length : 0) + ' كرت عمل';
             if (!data || data.length === 0) {
                 const emptyMsg = `لا توجد سيارات أو أوامر عمل مطابقة للبحث`;
                 tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:40px; color:var(--text-muted); font-size:15px;">${emptyMsg}</td></tr>`;
@@ -1031,7 +1033,7 @@
                 let statusSelectOrBadge = '';
                 if (canEditOrders) {
                     statusSelectOrBadge = `
-                        <select class="status-select-inline status-${currentStatus}" onchange="updateCarStatus(${item.id}, this.value, this)">
+                        <select class="status-select-inline status-${currentStatus}" onfocus="this.dataset.prev=this.value" onchange="updateCarStatus(${item.id}, this.value, this)">
                             <option value="pending" ${currentStatus === 'pending' ? 'selected' : ''}>⏳ قيد الانتظار</option>
                             <option value="in_progress" ${currentStatus === 'in_progress' ? 'selected' : ''}>جاري العمل</option>
                             <option value="waiting_parts" ${currentStatus === 'waiting_parts' ? 'selected' : ''}>بانتظار قطع</option>
@@ -1174,6 +1176,12 @@
         }
 
         async function updateCarStatus(id, newStatus, selectEl) {
+            const prevStatus = selectEl && selectEl.dataset ? selectEl.dataset.prev : null;
+            if (prevStatus && prevStatus !== newStatus &&
+                !confirm('تأكيد تغيير حالة الكرت #' + id + ' إلى «' + getStatusLabel(newStatus).replace(/<[^>]*>/g, '') + '»؟')) {
+                selectEl.value = prevStatus;
+                return;
+            }
             try {
                 const res = await fetch(`/api/inspections/${id}/status`, {
                     method: 'PATCH',
@@ -1187,13 +1195,16 @@
                     }
                     if (selectEl) {
                         selectEl.className = `status-select-inline status-${newStatus}`;
+                        selectEl.dataset.prev = newStatus;
                     }
-                    loadSummary();
+                    loadSummary(document.getElementById('searchInput').value.trim());
                 } else {
+                    if (selectEl && prevStatus) selectEl.value = prevStatus;
                     alert('فشل تحديث الحالة');
                 }
             } catch (e) {
                 console.error(e);
+                if (selectEl && prevStatus) selectEl.value = prevStatus;
                 alert('خطأ أثناء التحديث');
             }
         }

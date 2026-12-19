@@ -23,6 +23,16 @@
   tfoot td{font-weight:800;background:#f8fafb}
   .act{padding:7px 14px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;margin:2px}
   .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e7f6f0;color:#0f766e;font-size:12px;font-weight:700}
+  @media (max-width:760px){
+    main{padding:10px}.card{padding:8px}
+    table{min-width:0}
+    th:nth-child(4),td:nth-child(4),th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6),
+    th:nth-child(7),td:nth-child(7),th:nth-child(8),td:nth-child(8),th:nth-child(12),td:nth-child(12),
+    th:nth-child(13),td:nth-child(13),th:nth-child(14),td:nth-child(14){display:none}
+    th,td{font-size:13px;padding:8px 4px;white-space:normal}
+    .act{min-height:44px;padding:10px 12px}
+    .filters input{width:100%}
+  }
   @media print{@page{size:A4 landscape;margin:8mm}header,.filters,.act{display:none}body{background:#fff}main{padding:0}}
 </style>
 </head>
@@ -74,7 +84,7 @@
       var res = await fetch('/api/inspections/' + id + '/sign-link', { method: 'POST' });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok) { alert(data.message || 'تعذر فتح المعاينة'); return; }
-      window.open(location.origin + data.path + (sign ? '&method=workshop' : '') + (sign === 'print' ? '&autoprint=1' : ''), '_blank');
+      window.open(location.origin + data.path + '&view=print' + (sign === 'print' ? '&autoprint=1' : ''), '_blank');
     };
     window.load = async function () {
       var q = new URLSearchParams({
@@ -115,9 +125,12 @@
       document.getElementById('searchInput').value = '';
       load();
     };
-    document.getElementById('searchInput').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') load();
+    var searchTimer = null;
+    document.getElementById('searchInput').addEventListener('input', function () {
+      clearTimeout(searchTimer); searchTimer = setTimeout(load, 300);
     });
+    document.getElementById('fromDate').addEventListener('change', load);
+    document.getElementById('toDate').addEventListener('change', load);
     setRange(0);
   })();
 </script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>معاينة الفاتورة وتوقيع العميل</title>
+<title>معاينة الفاتورة</title>
 <style>
   :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
   *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
@@ -12,7 +12,10 @@
   .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
   h1{font-size:20px;margin:0 0 4px}
   .muted{color:var(--muted);font-size:14px}
-  table{width:100%;border-collapse:collapse;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;table-layout:fixed}
+  .col-service{width:55%}.col-qty{width:12%}.col-price{width:16%}.col-total{width:17%}
+  td:first-child{word-break:break-word}
+  .meta-line{line-height:1.9}.meta-line bdi{unicode-bidi:isolate}
   th,td{border-bottom:1px solid var(--border);padding:9px 6px;text-align:right;font-size:15px}
   .totals td{font-weight:700}
   canvas{width:100%;height:220px;border:2px dashed #b9c6cf;border-radius:12px;background:#fff;touch-action:none}
@@ -30,6 +33,7 @@
     <h1 id="shopName">معاينة الفاتورة</h1>
     <div class="muted" id="meta">جاري تحميل الفاتورة...</div>
     <table>
+      <colgroup><col class="col-service"><col class="col-qty"><col class="col-price"><col class="col-total"></colgroup>
       <thead><tr><th>الخدمة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
       <tbody id="items"></tbody>
       <tbody class="totals" id="groupTotals"></tbody>
@@ -54,6 +58,8 @@
   (function () {
     var token = new URLSearchParams(location.search).get('token') || '';
     var method = new URLSearchParams(location.search).get('method') === 'workshop' ? 'workshop_device' : 'customer_device';
+    var isPrintView = new URLSearchParams(location.search).get('view') === 'print';
+    if (isPrintView) document.getElementById('signCard').style.display = 'none';
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function money(n) { return (Number(n) || 0).toFixed(2); }
@@ -63,9 +69,12 @@
       .then(function (d) {
         var inv = d.invoice;
         document.getElementById('shopName').textContent = d.workshop_name;
-        document.getElementById('meta').textContent =
-          'فاتورة ' + (inv.invoice_number || ('كرت ' + inv.id)) + ' — ' + (inv.customer_name || '')
-          + ' — ' + (inv.car_type || '') + ' ' + (inv.car_model || '') + ' — لوحة ' + (inv.plate_number || '');
+        var invDate = String(inv.invoiced_at || '').slice(0, 16).replace('T', ' ');
+        document.getElementById('meta').innerHTML =
+          '<div class="meta-line">رقم الفاتورة: <bdi dir="ltr">' + esc(inv.invoice_number || ('كرت ' + inv.id)) + '</bdi>'
+          + (invDate ? ' — التاريخ والوقت: <bdi dir="ltr">' + esc(invDate) + '</bdi>' : '') + '</div>'
+          + '<div class="meta-line">العميل: ' + esc(inv.customer_name || '') + ' — السيارة: '
+          + esc(((inv.car_type || '') + ' ' + (inv.car_model || '')).trim()) + ' — اللوحة: <bdi>' + esc(inv.plate_number || '') + '</bdi></div>';
         document.getElementById('items').innerHTML = d.items.map(function (i) {
           return '<tr><td>' + esc(i.service_description) + '</td><td>' + esc(i.quantity) + '</td><td>'
             + money(i.price) + '</td><td>' + money(i.total) + '</td></tr>';
@@ -96,6 +105,9 @@
           + '<tr><td colspan="3">المدفوع</td><td>' + money(inv.paid_amount) + '</td></tr>'
           + '<tr><td colspan="3">المتبقي</td><td>' + money(inv.remaining_amount) + '</td></tr>';
         if (d.signed) {
+          document.getElementById('pad').style.display = 'none';
+          document.getElementById('approveBtn').style.display = 'none';
+          document.getElementById('clearBtn').style.display = 'none';
           var note = document.getElementById('signedNote');
           note.hidden = false;
           note.textContent = 'هذه الفاتورة موقعة من العميل بتاريخ ' + String(inv.customer_signed_at).slice(0, 16).replace('T', ' ')
