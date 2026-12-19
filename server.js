@@ -4633,9 +4633,9 @@ app.get('/api/public/invoice/:token', async (req, res) => {
     try {
         const payload = verifySignLinkToken(req.params.token);
         if (!payload) return res.status(401).json({ message: 'رابط المعاينة غير صالح أو منتهٍ' });
-        const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model,
-            plate_number, invoice_number, status, total_amount, vat_amount, final_amount,
-            paid_amount, remaining_amount, invoiced_at, customer_signed_at, customer_sign_method, deposit_amount, customer_type, customer_vat_number, customer_national_address, customer_cr_number
+        const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model, car_color, vin, odometer,
+            plate_number, invoice_number, status, total_amount, vat_amount, final_amount, discount_amount,
+            paid_amount, remaining_amount, invoiced_at, customer_signed_at, customer_sign_method, deposit_amount, customer_type, customer_vat_number, customer_national_address, customer_cr_number, closed_by
             FROM inspections WHERE id = ?`, [payload.insp]);
         if (!insp) return res.status(404).json({ message: 'الفاتورة غير موجودة' });
         const items = await dbAll(`SELECT service_description, quantity, price, total, item_type, work_type, line_discount, category, inventory_item_id
@@ -4655,6 +4655,10 @@ app.get('/api/public/invoice/:token', async (req, res) => {
         res.json({ invoice: insp, items, groups,
             stamps: { invoice: settings.invoice_stamp || null, warranty: settings.warranty_stamp || null, extra: settings.extra_stamp || null, warranty_text: settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار', extra_text: settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس' },
             workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+            shop: { name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+                desc: settings.workshop_desc || '', phone: settings.workshop_phone || settings.company_phone || '',
+                vat: settings.vat_number || '', cr: settings.commercial_register || '',
+                logo: settings.workshop_logo ? ('/' + String(settings.workshop_logo).replace(/^\//, '')) : '' },
             signed: !!insp.customer_signed_at });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
@@ -5310,9 +5314,9 @@ app.get('/api/customer-invoices/:id', async (req, res) => {
         if (!(await custInvEnabled())) return res.status(403).json({ success: false, disabled: true, message: 'خدمة استطلاع الفواتير متوقفة حاليًا' });
         const session = custInvVerifySession(req);
         if (!session) return res.status(401).json({ success: false, message: 'انتهت الجلسة، تحقق من جديد' });
-        const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model, plate_number,
+        const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model, car_color, vin, odometer, plate_number,
             invoice_number, status, total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
-            discount_amount, invoiced_at, created_at
+            discount_amount, deposit_amount, closed_by, invoiced_at, created_at
             FROM inspections WHERE id = ? AND (status = 'invoiced' OR locked_at IS NOT NULL
             OR (invoice_number IS NOT NULL AND invoice_number <> ''))`, [req.params.id]);
         if (!insp || custInvNormPhone(insp.customer_phone) !== session.phone) {
@@ -5322,7 +5326,12 @@ app.get('/api/customer-invoices/:id', async (req, res) => {
             FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [insp.id]);
         const settings = await getSettingsMap().catch(() => ({}));
         res.json({ success: true, workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
-            invoice: Object.assign(custInvSummary(insp), { customer_name: insp.customer_name || '' }), items });
+            shop: { name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات', desc: settings.workshop_desc || '',
+                phone: settings.workshop_phone || settings.company_phone || '', vat: settings.vat_number || '',
+                cr: settings.commercial_register || '', logo: settings.workshop_logo ? ('/' + String(settings.workshop_logo).replace(/^\//, '')) : '' },
+            invoice: Object.assign(custInvSummary(insp), { customer_name: insp.customer_name || '', customer_phone: insp.customer_phone || '',
+                car_type: insp.car_type || '', car_model: insp.car_model || '', car_color: insp.car_color || '',
+                vin: insp.vin || '', odometer: insp.odometer || '', deposit_amount: Number(insp.deposit_amount) || 0, closed_by: insp.closed_by || '' }), items });
     } catch (error) { res.status(500).json({ success: false, message: 'خطأ في جلب الفاتورة' }); }
 });
 

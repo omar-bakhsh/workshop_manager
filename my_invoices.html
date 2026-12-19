@@ -57,6 +57,8 @@ th,td{border-bottom:1px solid #e2e8f0;padding:9px 6px;text-align:right}
     </div>
   </div>
 </div>
+<script src="public/js/zatca-qr.js?v=2.0"></script>
+<script src="public/js/invoice-sheet.js?v=20261219uinv1"></script>
 <script>
 let session = sessionStorage.getItem('custinv_session') || '';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -89,21 +91,22 @@ async function openInvoice(id) {
   try {
     const data = await api('/api/customer-invoices/' + id);
     const inv = data.invoice;
-    const rows = (data.items || []).map(it =>
-      '<tr><td>' + esc(it.service_description) + '</td><td>' + esc(it.quantity) + '</td><td>' + money(it.price) + '</td><td>' + money((Number(it.total)||0) - (Number(it.line_discount)||0)) + '</td></tr>').join('');
-    document.getElementById('detail').innerHTML =
-      '<h1>' + esc(data.workshop_name) + '</h1>' +
-      '<p class="sub">فاتورة ' + esc(inv.invoice_number) + ' — ' + esc(String(inv.date || '').slice(0,10)) +
-      (inv.customer_name ? '<br>العميل: ' + esc(inv.customer_name) : '') +
-      (inv.car ? '<br>السيارة: ' + esc(inv.car) + (inv.plate_number ? ' — ' + esc(inv.plate_number) : '') : '') + '</p>' +
-      '<div style="overflow-x:auto"><table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="totals">المجموع قبل الضريبة: ' + money(inv.total_amount) +
-      (Number(inv.discount_amount) > 0 ? '<br>الخصم: ' + money(inv.discount_amount) : '') +
-      '<br>ضريبة القيمة المضافة: ' + money(inv.vat_amount) +
-      '<br>الإجمالي: ' + money(inv.final_amount) +
-      '<br>المدفوع: ' + money(inv.paid_amount) +
-      '<br>المتبقي: ' + money(inv.remaining_amount) +
-      '<br>حالة الدفع: ' + statusText(inv.payment_status) + '</div>';
+    const shop = data.shop || {};
+    const sectionTotals = {}; let services = 0, warehouse = 0;
+    (data.items || []).forEach(it => { const c = it.category || 'غير محدد'; const net = (Number(it.total)||0) - (Number(it.line_discount)||0);
+      sectionTotals[c] = (sectionTotals[c] || 0) + net; if (/قطع|مستودع/.test(c)) warehouse += net; else services += net; });
+    UnifiedInvoice.render(document.getElementById('detail'), {
+      shop: { name: shop.name || data.workshop_name, desc: shop.desc, phones: shop.phone ? [shop.phone] : [], vat: shop.vat, cr: shop.cr, logo: shop.logo },
+      invoice: { number: inv.invoice_number, jobId: inv.id, dateTime: String(inv.date || '').slice(0,16).replace('T',' '),
+        customer: inv.customer_name, phone: inv.customer_phone, carType: inv.car_type, model: inv.car_model,
+        plate: inv.plate_number, vin: inv.vin, odometer: inv.odometer, color: inv.car_color },
+      items: (data.items || []).map(it => ({ category: it.category, desc: it.service_description, qty: it.quantity, price: it.price, total: (Number(it.total)||0) - (Number(it.line_discount)||0) })),
+      totals: { services, warehouse, subtotal: inv.total_amount, deposit: inv.deposit_amount, discount: inv.discount_amount,
+        net: (Number(inv.total_amount)||0) - (Number(inv.discount_amount)||0), vat: inv.vat_amount, grand: inv.final_amount,
+        paid: inv.paid_amount, remaining: inv.remaining_amount },
+      sections: Object.keys(sectionTotals).map(k => ({ name: k, total: sectionTotals[k] })),
+      user: inv.closed_by || '', qrTime: inv.date
+    });
     document.getElementById('listCard').classList.add('hidden');
     document.getElementById('detailCard').classList.remove('hidden');
     window.scrollTo(0, 0);

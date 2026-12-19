@@ -35,17 +35,8 @@
 <body>
 <main>
   <div class="card" id="invoiceCard">
-    <h1 id="shopName">معاينة الفاتورة</h1>
-    <div class="muted" id="meta">جاري تحميل الفاتورة...</div>
-    <table>
-      <colgroup><col class="col-service"><col class="col-qty"><col class="col-price"><col class="col-total"></colgroup>
-      <thead><tr><th>الخدمة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
-      <tbody id="items"></tbody>
-      <tbody class="totals" id="groupTotals"></tbody>
-      <tbody class="totals" id="totals"></tbody>
-    </table>
+    <div id="unifiedInvoice"><div class="muted" id="meta">جاري تحميل الفاتورة...</div></div>
     <div class="btns no-print"><button class="secondary" type="button" onclick="window.print()">طباعة الفاتورة</button></div>
-    <div id="stamps" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;align-items:center;"></div>
   </div>
 
   <div class="card" id="signCard">
@@ -59,6 +50,8 @@
     </div>
   </div>
 </main>
+<script src="public/js/zatca-qr.js?v=2.0"></script>
+<script src="public/js/invoice-sheet.js?v=20261219uinv1"></script>
 <script>
   (function () {
     var token = new URLSearchParams(location.search).get('token') || '';
@@ -73,42 +66,28 @@
       .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.message); return d; }); })
       .then(function (d) {
         var inv = d.invoice;
-        document.getElementById('shopName').textContent = d.workshop_name;
-        var invDate = String(inv.invoiced_at || '').slice(0, 16).replace('T', ' ');
-        document.getElementById('meta').innerHTML =
-          '<div class="meta-line">رقم الفاتورة: <bdi dir="ltr">' + esc(inv.invoice_number || ('كرت ' + inv.id)) + '</bdi>'
-          + (invDate ? ' — التاريخ والوقت: <bdi dir="ltr">' + esc(invDate) + '</bdi>' : '') + '</div>'
-          + '<div class="meta-line">العميل: ' + esc(inv.customer_name || '') + ' — السيارة: '
-          + esc(((inv.car_type || '') + ' ' + (inv.car_model || '')).trim()) + ' — اللوحة: <bdi>' + esc(inv.plate_number || '') + '</bdi></div>';
-        document.getElementById('items').innerHTML = d.items.map(function (i) {
-          return '<tr><td>' + esc(i.service_description) + '</td><td>' + esc(i.quantity) + '</td><td>'
-            + money(i.price) + '</td><td>' + money(i.total) + '</td></tr>';
-        }).join('');
         var g = d.groups || {};
-        document.getElementById('groupTotals').innerHTML =
-          '<tr><td colspan="3">إجمالي قطع الغيار الخارجية</td><td>' + money(g.parts) + '</td></tr>'
-          + '<tr><td colspan="3">إجمالي قطع غيار الوكالة</td><td>' + money(g.agency_parts) + '</td></tr>'
-          + '<tr><td colspan="3">إجمالي المحاليل</td><td>' + money(g.fluids) + '</td></tr>'
-          + '<tr><td colspan="3">إجمالي المخارط والخارجي</td><td>' + money(g.external) + '</td></tr>'
-          + '<tr><td colspan="3">إجمالي مبلغ الميكانيكا</td><td>' + money(g.mechanic) + '</td></tr>'
-          + '<tr><td colspan="3">إجمالي مبلغ الكهرباء</td><td>' + money(g.electrical) + '</td></tr>'
-          + '<tr><td colspan="3">إجمالي مبلغ الكشف</td><td>' + money(g.inspection) + '</td></tr>';
         var stamps = d.stamps || {}; var chosen = (new URLSearchParams(location.search).get('stamps') || '').split(',');
-        document.getElementById('stamps').innerHTML =
-          (stamps.invoice ? '<img src="/' + esc(stamps.invoice) + '" alt="ختم الفاتورة" style="max-height:95px;max-width:170px;object-fit:contain;">' : '')
-          + (chosen.includes('warranty') && stamps.warranty ? '<img src="/' + esc(stamps.warranty) + '" alt="ختم الضمان" style="max-height:95px;max-width:170px;object-fit:contain;">'
-              : chosen.includes('warranty') ? '<span style="display:inline-block;border:2.5px solid #1d4ed8;color:#1d4ed8;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(-3deg);">' + esc(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار') + '</span>' : '')
-          + (chosen.includes('extra') && stamps.extra ? '<img src="/' + esc(stamps.extra) + '" alt="ختم إضافي" style="max-height:95px;max-width:170px;object-fit:contain;">'
-              : chosen.includes('extra') ? '<span style="display:inline-block;border:2.5px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:10px 14px;font-weight:900;transform:rotate(2deg);">' + esc(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس') + '</span>' : '');
-        document.getElementById('totals').innerHTML =
-          '<tr><td colspan="3">المجموع قبل الضريبة</td><td>' + money(inv.total_amount) + '</td></tr>'
-          + '<tr><td colspan="3">ضريبة القيمة المضافة</td><td>' + money(inv.vat_amount) + '</td></tr>'
-          + '<tr><td colspan="3">الإجمالي شامل الضريبة</td><td>' + money(inv.final_amount) + ' ريال</td></tr>'
-          + '<tr><td colspan="3">إجمالي الخدمات</td><td>' + money(g.services) + '</td></tr>'
-          + '<tr><td colspan="3">إجمالي القطع المصروفة من المستودع</td><td>' + money(g.warehouse_parts) + '</td></tr>'
-          + '<tr><td colspan="3">عربون مدفوع</td><td>' + money(inv.deposit_amount) + '</td></tr>'
-          + '<tr><td colspan="3">المدفوع</td><td>' + money(inv.paid_amount) + '</td></tr>'
-          + '<tr><td colspan="3">المتبقي</td><td>' + money(inv.remaining_amount) + '</td></tr>';
+        var stampTexts = [], stampImgs = [];
+        if (chosen.includes('warranty')) { if (stamps.warranty) stampImgs.push('/' + stamps.warranty); else stampTexts.push(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار'); }
+        if (chosen.includes('extra')) { if (stamps.extra) stampImgs.push('/' + stamps.extra); else stampTexts.push(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس'); }
+        var sectionTotals = {};
+        d.items.forEach(function (i) { var c = i.category || 'غير محدد'; sectionTotals[c] = (sectionTotals[c] || 0) + (Number(i.total) || 0) - (parseFloat(i.line_discount) || 0); });
+        var shop = d.shop || {};
+        UnifiedInvoice.render(document.getElementById('unifiedInvoice'), {
+          shop: { name: shop.name || d.workshop_name, desc: shop.desc, phones: shop.phone ? [shop.phone] : [], vat: shop.vat, cr: shop.cr, logo: shop.logo },
+          invoice: { number: inv.invoice_number || ('INV-' + inv.id), jobId: inv.id,
+            dateTime: String(inv.invoiced_at || '').slice(0, 16).replace('T', ' '),
+            customer: inv.customer_name, phone: inv.customer_phone, carType: inv.car_type, model: inv.car_model,
+            plate: inv.plate_number, vin: inv.vin, odometer: inv.odometer, color: inv.car_color },
+          items: d.items.map(function (i) { return { category: i.category, desc: i.service_description, qty: i.quantity, price: i.price, total: (Number(i.total) || 0) - (parseFloat(i.line_discount) || 0) }; }),
+          totals: { services: g.services, warehouse: g.warehouse_parts, subtotal: inv.total_amount,
+            deposit: inv.deposit_amount, discount: inv.discount_amount, net: (Number(inv.total_amount) || 0) - (Number(inv.discount_amount) || 0),
+            vat: inv.vat_amount, grand: inv.final_amount, paid: inv.paid_amount, remaining: inv.remaining_amount },
+          sections: Object.keys(sectionTotals).map(function (k) { return { name: k, total: sectionTotals[k] }; }),
+          stamps: { invoiceImg: stamps.invoice ? '/' + stamps.invoice : '', texts: stampTexts, imgs: stampImgs },
+          user: inv.closed_by || '', qrTime: inv.invoiced_at
+        });
         if (d.signed) {
           document.getElementById('pad').style.display = 'none';
           document.getElementById('approveBtn').style.display = 'none';

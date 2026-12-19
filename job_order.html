@@ -14,6 +14,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
+    <script src="public/js/invoice-sheet.js?v=20261219uinv1"></script>
     <style>
         body {
             background: #f8fafc;
@@ -1637,6 +1638,46 @@
             const i=fields.indexOf(e.target);if(i>=0&&fields[i+1]){e.preventDefault();fields[i+1].focus();fields[i+1].select&&fields[i+1].select();}
         });
 
+        function renderUnifiedInvoiceSheet() {
+            const sheet = document.getElementById('officialTaxInvoicePrintSheet');
+            if (!sheet || typeof UnifiedInvoice === 'undefined') return;
+            const num = id => parseFloat((document.getElementById(id)?.textContent || '').replace(/[^0-9.\-]/g, '')) || 0;
+            const txt = id => document.getElementById(id)?.textContent?.trim() || '';
+            const items = [];
+            document.querySelectorAll('#invServicesTbody tr').forEach(tr => {
+                if (!tr.cells || tr.cells.length < 8) return;
+                items.push({ category: tr.cells[1].textContent.trim(), desc: tr.cells[2].textContent.trim(),
+                    qty: tr.cells[3].textContent.trim(), price: parseFloat(tr.cells[4].textContent) || 0,
+                    total: parseFloat(tr.cells[5].textContent) || 0 });
+            });
+            const sections = {}; let services = 0, warehouse = 0;
+            items.forEach(i => { sections[i.category] = (sections[i.category] || 0) + i.total;
+                if (/قطع|مستودع/.test(i.category)) warehouse += i.total; else services += i.total; });
+            const carParts = txt('invCarModel').split(' - ');
+            const stampImg = document.getElementById('invPrintStampImg');
+            const stampBox = document.getElementById('invPrintStampContainer');
+            UnifiedInvoice.render(sheet, {
+                shop: { name: appSettings?.workshop_name || appSettings?.app_name, desc: appSettings?.workshop_desc,
+                    phones: appSettings?.workshop_phone ? [appSettings.workshop_phone] : [],
+                    vat: appSettings?.vat_number, cr: appSettings?.commercial_register,
+                    logo: appSettings?.workshop_logo ? ('/' + String(appSettings.workshop_logo).replace(/^\//, '')) : '' },
+                invoice: { number: txt('invDocNo'), jobId: txt('invJobRef').replace('#', ''), dateTime: txt('invIssueDate'),
+                    customer: txt('invCustName'), phone: txt('invCustPhone'), carType: carParts[0] || '',
+                    model: carParts[1] || '', color: carParts[2] || '', plate: txt('invPlateNo'),
+                    vin: txt('invVin'), odometer: txt('invOdometer') },
+                items: items,
+                totals: { services: services, warehouse: warehouse, subtotal: num('invSubtotalVal'),
+                    deposit: parseFloat(currentInspection?.deposit_amount) || 0, discount: num('invDiscountVal'),
+                    net: num('invNetTaxableVal'), vat: num('invVatVal'), grand: num('invGrandTotalCell'),
+                    paid: num('invPaidVal'), remaining: num('invRemainingVal') },
+                sections: Object.keys(sections).map(k => ({ name: k, total: sections[k] })),
+                stamps: { invoiceImg: (stampBox && stampBox.style.display !== 'none' && stampImg?.src && !stampImg.src.endsWith('/')) ? stampImg.src : '',
+                    texts: ['invWarrantyStampText','invExtraStampText'].map(id=>{const e=document.getElementById(id);return e&&e.offsetParent!==null&&e.style.display!=='none'?e.textContent.trim():'';}).filter(Boolean),
+                    imgs: ['invWarrantyStampImg','invExtraStampImg'].map(id=>{const e=document.getElementById(id);return e&&e.style.display!=='none'&&e.src&&!e.src.endsWith('/')?e.src:'';}).filter(Boolean) },
+                user: txt('invUserName')
+            });
+        }
+
         function prepareTaxInvoiceSheet() { syncPrintFromScreen();
             const sheet = document.getElementById('officialTaxInvoicePrintSheet');
             if (!sheet) return;
@@ -1837,6 +1878,7 @@
                     document.getElementById('invExtraStampText').style.display = 'none';
                 }
             }
+            renderUnifiedInvoiceSheet();
         }
 
 

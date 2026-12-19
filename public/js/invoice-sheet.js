@@ -1,0 +1,140 @@
+/* ورقة فاتورة موحدة: معاينة السجل وفاتورة إقفال أمر العمل نسخة واحدة الشكل */
+(function (global) {
+  'use strict';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function money(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  var ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+  var TENS=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  var HUND=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+  function under1000(n){var p=[];var h=Math.floor(n/100),r=n%100;if(h)p.push(HUND[h]);if(r){if(r<20)p.push(ONES[r]);else{var t=Math.floor(r/10),o=r%10;if(o)p.push(ONES[o]);p.push(TENS[t]);}}return p.join(' و');}
+  function words(n){
+    n=Math.round((Number(n)||0)*100)/100;var riyals=Math.floor(n),halalas=Math.round((n-riyals)*100);
+    if(halalas===100){riyals++;halalas=0;}
+    var parts=[];
+    var scales=[[1000000,'مليون','مليونان','ملايين'],[1000,'ألف','ألفان','آلاف']];
+    var rest=riyals;
+    scales.forEach(function(s){var q=Math.floor(rest/s[0]);if(q){rest%=s[0];
+      if(q===1)parts.push(s[1]);else if(q===2)parts.push(s[2]);
+      else if(q<11)parts.push(under1000(q)+' '+s[3]);else parts.push(under1000(q)+' '+s[1]);}});
+    if(rest)parts.push(under1000(rest));
+    var text=(parts.length?parts.join(' و'):'صفر')+' ريال';
+    if(halalas)text+=' و'+under1000(halalas)+' هللة';
+    return text+' فقط لا غير';
+  }
+  var CSS=[
+  '.uinv{font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;font-size:13px;line-height:1.55}',
+  '.uinv *{box-sizing:border-box}',
+  '.uinv .num{font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:isolate}',
+  '.uinv-head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px double #000;padding-bottom:8px}',
+  '.uinv-head h2{margin:0;font-size:19px}',
+  '.uinv-head p{margin:2px 0;font-size:12.5px}',
+  '.uinv-head .en{direction:ltr;text-align:left}',
+  '.uinv-meta{display:flex;gap:12px;margin-top:10px;align-items:stretch}',
+  '.uinv-meta table{flex:1}',
+  '.uinv-qr{width:118px;border:1.5px solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;gap:4px}',
+  '.uinv-qr img,.uinv-qr canvas,.uinv-qr svg{width:96px;height:96px}',
+  '.uinv-qr span{font-size:11px;font-weight:700}',
+  '.uinv table{width:100%;border-collapse:collapse;margin-top:10px}',
+  '.uinv th,.uinv td{border:1px solid #000;padding:5px 8px;text-align:right;vertical-align:middle}',
+  '.uinv th{background:#e5e7eb;font-weight:800;text-align:center}',
+  '.uinv td.lbl{background:#f3f4f6;font-weight:800;width:17%;white-space:nowrap}',
+  '.uinv td.val{font-weight:700}',
+  '.uinv .items td.c,.uinv .items th{text-align:center}',
+  '.uinv .items td.desc{text-align:right;font-weight:700}',
+  '.uinv-two{display:flex;gap:12px;margin-top:10px;align-items:flex-start}',
+  '.uinv-two>div{flex:1}',
+  '.uinv-two table{margin-top:0}',
+  '.uinv .grand td{background:#d1d5db;font-weight:900;font-size:14.5px}',
+  '.uinv .words{font-size:12px;font-weight:700}',
+  '.uinv-stamp{margin-top:10px;text-align:center}',
+  '.uinv-stamp img{max-height:95px;max-width:180px;object-fit:contain}',
+  '.uinv-stamp .txt{display:inline-block;border:2.5px solid #000;border-radius:8px;padding:8px 14px;font-weight:900;transform:rotate(-3deg)}',
+  '.uinv-sign{display:flex;justify-content:space-between;gap:24px;margin-top:22px;font-weight:800}',
+  '.uinv-sign div{flex:1}.uinv-sign .line{border-bottom:1px dotted #000;height:28px}',
+  '.uinv-foot{margin-top:16px;border-top:1.5px solid #000;padding-top:6px;display:flex;justify-content:space-between;font-size:12px;font-weight:700}',
+  '@page{size:A4 portrait;margin:10mm}',
+  '@media print{.uinv{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'
+  ].join('\n');
+  function ensureCss(){if(document.getElementById('uinvCss'))return;var s=document.createElement('style');s.id='uinvCss';s.textContent=CSS;document.head.appendChild(s);}
+  function row(lbl,val){return '<tr><td class="lbl">'+lbl+'</td><td class="val">'+val+'</td></tr>';}
+  function mrow(lbl,val,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td class="lbl" style="width:58%">'+lbl+'</td><td class="val num" dir="ltr" style="text-align:left">'+money(val)+'</td></tr>';}
+  function render(el,d){
+    ensureCss();
+    var shop=d.shop||{},inv=d.invoice||{},t=d.totals||{},items=d.items||[];
+    var phones=(shop.phones||[]).filter(Boolean);
+    var itemsHtml=items.map(function(i,idx){
+      var total=Number(i.total)||0, incl=+(total*1.15).toFixed(2);
+      return '<tr><td class="c num">'+(idx+1)+'</td><td class="c">'+esc(i.category||'غير محدد')+'</td>'
+        +'<td class="desc">'+esc(i.desc||'')+'</td><td class="c num">'+esc(i.qty==null?1:i.qty)+'</td>'
+        +'<td class="c num" dir="ltr">'+money(i.price)+'</td><td class="c num" dir="ltr"><b>'+money(incl)+'</b></td></tr>';
+    }).join('')||'<tr><td colspan="6" class="c">لا بنود</td></tr>';
+    var sections=(d.sections||[]).filter(function(s){return Math.abs(Number(s.total)||0)>0.004;});
+    var stampHtml='';
+    if(d.stamps){
+      if(d.stamps.invoiceImg)stampHtml+='<img src="'+esc(d.stamps.invoiceImg)+'" alt="ختم الفاتورة">';
+      (d.stamps.texts||[]).forEach(function(x){stampHtml+='<span class="txt">'+esc(x)+'</span> ';});
+      (d.stamps.imgs||[]).forEach(function(x){stampHtml+='<img src="'+esc(x)+'" alt="ختم">';});
+    }
+    el.innerHTML='<div class="uinv">'
+      +'<div class="uinv-head"><div>'
+      +(shop.logo?'<img src="'+esc(shop.logo)+'" alt="" style="max-height:56px;max-width:130px;object-fit:contain">':'')
+      +'<h2>'+esc(shop.name||'مركز صيانة السيارات')+'</h2>'
+      +(shop.desc?'<p>'+esc(shop.desc)+'</p>':'')
+      +(phones.length?'<p class="num" dir="ltr" style="text-align:right">'+esc(phones.join(' - '))+'</p>':'')
+      +'</div><div class="en"><h2>'+esc(shop.nameEn||'Auto Care Center')+'</h2>'
+      +'<p>Simplified Tax Invoice</p>'
+      +(phones.length?'<p class="num">'+esc(phones.join(' - '))+'</p>':'')
+      +'</div></div>'
+      +'<div class="uinv-meta"><table><tbody>'
+      +row('نوع الفاتورة','فاتورة ضريبية مبسطة')
+      +(shop.vat?row('الرقم الضريبي','<span class="num" dir="ltr">'+esc(shop.vat)+'</span>'):'')
+      +(shop.cr?row('السجل التجاري','<span class="num" dir="ltr">'+esc(shop.cr)+'</span>'):'')
+      +row('رقم الفاتورة','<span class="num" dir="ltr">'+esc(inv.number||'')+'</span>')
+      +(inv.jobId?row('رقم كرت العمل','<span class="num" dir="ltr">'+esc(inv.jobId)+'</span>'):'')
+      +row('الوقت والتاريخ','<span class="num" dir="ltr">'+esc(inv.dateTime||'')+'</span>')
+      +row('اسم العميل',esc(inv.customer||'عميل نقدي'))
+      +row('رقم جوال العميل','<span class="num" dir="ltr">'+esc(inv.phone||'---')+'</span>')
+      +'</tbody></table>'
+      +'<div class="uinv-qr"><div id="uinvQrBox"></div><span>رمز الفاتورة</span></div></div>'
+      +'<table><tbody><tr>'
+      +'<td class="lbl">نوع السيارة</td><td class="val">'+esc(inv.carType||'---')+'</td>'
+      +'<td class="lbl">الموديل</td><td class="val num">'+esc(inv.model||'---')+'</td>'
+      +'<td class="lbl">رقم اللوحة</td><td class="val">'+esc(inv.plate||'---')+'</td></tr><tr>'
+      +'<td class="lbl">رقم الشاص</td><td class="val num" dir="ltr" style="text-align:right">'+esc(inv.vin||'---')+'</td>'
+      +'<td class="lbl">العداد</td><td class="val num">'+esc(inv.odometer||'---')+'</td>'
+      +'<td class="lbl">لون السيارة</td><td class="val">'+esc(inv.color||'---')+'</td></tr>'
+      +'</tbody></table>'
+      +'<table class="items"><thead><tr><th style="width:34px">م</th><th style="width:92px">القسم</th><th>البيان</th>'
+      +'<th style="width:52px">الكمية</th><th style="width:96px">السعر الإفرادي</th><th style="width:112px">الإجمالي مع الضريبة</th></tr></thead>'
+      +'<tbody>'+itemsHtml+'</tbody></table>'
+      +'<div class="uinv-two"><div><table><tbody>'
+      +mrow('إجمالي الخدمات',t.services)
+      +mrow('إجمالي القطع المصروفة من المستودع',t.warehouse)
+      +mrow('الإجمالي',t.subtotal)
+      +mrow('عربون مدفوع',t.deposit)
+      +mrow('المبلغ المخصوم',t.discount)
+      +mrow('الصافي قبل الضريبة',t.net)
+      +mrow('القيمة المضافة 15%',t.vat)
+      +mrow('الإجمالي مع الضريبة',t.grand,'grand')
+      +'<tr><td colspan="2" class="words">'+esc(words(t.grand))+'</td></tr>'
+      +mrow('المدفوع',t.paid)
+      +mrow('المتبقي',t.remaining)
+      +'</tbody></table></div>'
+      +'<div><table><thead><tr><th colspan="2">إجمالي كل قسم قبل الضريبة</th></tr></thead><tbody>'
+      +(sections.length?sections.map(function(s){return mrow(esc(s.name),s.total);}).join(''):'<tr><td colspan="2">---</td></tr>')
+      +'</tbody></table>'
+      +(stampHtml?'<div class="uinv-stamp">'+stampHtml+'</div>':'')
+      +'</div></div>'
+      +'<div class="uinv-sign"><div>توقيع المستلم<div class="line"></div></div>'
+      +'<div>توقيع مدير المركز<div class="line"></div></div></div>'
+      +'<div class="uinv-foot"><span>'+(phones.length?'للتواصل: <span class="num" dir="ltr">'+esc(phones.join(' - '))+'</span>':'شكراً لتعاملكم معنا')+'</span>'
+      +'<span>المستخدم: '+esc(d.user||'')+'</span></div>'
+      +'</div>';
+    var qrBox=el.querySelector('#uinvQrBox');
+    if(qrBox&&global.ZATCA&&typeof global.ZATCA.generateInvoiceQR==='function'){
+      try{global.ZATCA.generateInvoiceQR(qrBox,{created_at:d.qrTime||new Date().toISOString(),final_amount:t.grand,vat_amount:t.vat},
+        {workshop_name:shop.name,app_name:shop.name,vat_number:shop.vat});}catch(e){}
+    }
+  }
+  global.UnifiedInvoice={render:render,words:words,money:money};
+})(typeof window!=='undefined'?window:globalThis);
