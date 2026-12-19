@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/payment-entry.js?v=20261219pay1"></script>
     <script src="public/js/tabby-calc.js?v=20261219"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
@@ -1457,16 +1458,11 @@ body.quotation-mode .job-only-bulk{display:none!important}
             <div id="inlineClosePanel" class="no-print" style="display:none">
                 <h3 style="margin:0 0 6px">تقفيل الفاتورة هنا في نفس الكرت</h3>
                 <ol style="margin:0 0 12px;color:#334155;font-size:14px;font-weight:700;line-height:1.9"><li>الخطوة 1: تأكد من اسم الفني بجانب سعر كل خدمة في الجدول أعلاه</li><li>الخطوة 2: وزّع المبلغ على كاش وشبكة وتحويل وتابي حتى يكتمل المجموع</li><li>الخطوة 3: اضغط تأكيد التقفيل، وستظهر رسالة النجاح بعد إغلاق الفاتورة فعليًا</li></ol>
+                <div id="paymentEntryInlineBox"></div>
                 <div class="close-grid">
-                    <label>إجمالي الفاتورة<input id="inlineReceived" type="number" min="0" step="0.01" oninput="adjustInlineCash()"></label>
-                    <label>كاش<input id="inlineCash" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
-                    <label>شبكة<input id="inlineCard" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
-                    <label>تحويل بنكي<input id="inlineTransfer" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
-                    <label>تابي (ذمة تُسوّى بتحويل تابي)<input id="inlineTabby" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
-                    <button type="button" onclick="openTabbyCalc(parseFloat(document.getElementById('inlineReceived').value)||0)" style="align-self:end;padding:11px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حاسبة رسوم تابي</button>
-                    <label>منه عربون مدفوع<input id="inlineDeposit" type="number" min="0" step="0.01" value="0"></label>
+                    <button type="button" onclick="openTabbyCalc(PaymentEntry.totals('paymentEntryInline').total)" style="align-self:end;padding:11px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حاسبة رسوم تابي</button>
+                    <label>منه عربون مدفوع<input id="inlineDeposit" type="number" min="0" step="0.001" value="0"></label>
                     <label>استبدال نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
-                    <label>سبب الآجل (عند وجود متبقٍ)<input id="inlineCreditReason" type="text"></label>
                 </div>
                 <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div><div id="inlineCloseError" style="display:none;margin:12px 0;padding:12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900"></div>
                 <button type="button" class="btn-action-top" style="background:#059669;color:#fff;font-weight:900;padding:12px 22px" id="inlineCloseBtn" onclick="submitInlineClose()">الخطوة 3: تأكيد تقفيل الفاتورة في نفس الكرت</button>
@@ -1906,21 +1902,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
         // لا يزيد المجموع عن الإجمالي ويتوقف التقفيل. تابي يُقفل كتحويل
         // بنكي ويُسجل ذمة قيد التسوية في تقارير تابي.
         function adjustInlineCash() {
-            const num = id => parseFloat(document.getElementById(id)?.value) || 0;
-            const due = num('inlineReceived');
-            const cash = num('inlineCash'), card = num('inlineCard'), transfer = num('inlineTransfer'), tabby = num('inlineTabby');
-            const sum = cash + card + transfer + tabby;
-            const diff = Math.round((due - sum) * 100) / 100;
-            const summary = document.getElementById('inlineCloseSummary');
-            if (!summary) return;
-            let status = diff > 0.005 ? 'المتبقي: ' + diff.toFixed(2) + ' ريال (آجل، اكتب سببه) — أكمل التوزيع أو اتركه آجلًا'
-                : diff < -0.005 ? 'الزائد: ' + Math.abs(diff).toFixed(2) + ' ريال يُرد للعميل من الكاش'
-                : 'التوزيع مكتمل ويساوي الإجمالي، جاهز للتقفيل';
-            summary.textContent = 'مجموع الدفع: ' + sum.toFixed(2) + ' من ' + due.toFixed(2) + ' ريال | كاش ' + cash.toFixed(2)
-                + ' + شبكة ' + card.toFixed(2) + ' + تحويل ' + transfer.toFixed(2) + ' + تابي ' + tabby.toFixed(2)
-                + ' | ' + status
-                + (tabby > 0 ? ' | جزء تابي يُسجل بمبلغ الفاتورة قبل رسوم تابي ذمة قيد التسوية في تقرير عملاء تابي ويُقفل كتحويل بنكي.' : '');
-            summary.style.color = Math.abs(diff) <= 0.005 ? '#059669' : '#b45309';
+            const t = PaymentEntry.totals('paymentEntryInline');
+            const btn = document.getElementById('inlineCloseBtn');
+            if (btn) btn.disabled = !t.complete;
         }
         async function openInlineClose() {
             if (currentDocType !== 'job_order') {
@@ -1930,9 +1914,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             }
             await ensureTechnicians();
             const finalTotal = parseFloat(document.getElementById('finalTotal')?.textContent) || 0;
-            document.getElementById('inlineReceived').value = finalTotal.toFixed(2);
-            document.getElementById('inlineCash').value = finalTotal.toFixed(2);
-            ['inlineCard','inlineTransfer','inlineTabby'].forEach(id => document.getElementById(id).value = '0');
+            PaymentEntry.init('paymentEntryInline', finalTotal, adjustInlineCash);
             document.getElementById('inlineDeposit').value = document.getElementById('paidAmount')?.value || '0';
             document.getElementById('inlineCloseSummary').textContent =
                 'الإجمالي شامل الضريبة: ' + finalTotal.toFixed(2) + ' ريال. تأكد من اسم الفني بجانب كل خدمة، وعدّل توزيع الدفع إن لزم.';
@@ -1980,11 +1962,12 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     });
                 });
                 const num = id => parseFloat(document.getElementById(id).value) || 0;
-                const paySum = num('inlineCash') + num('inlineCard') + num('inlineTransfer') + num('inlineTabby');
+                const payT = PaymentEntry.totals('paymentEntryInline');
+                if (!payT.complete) { showCloseError('المتبقي ' + payT.remaining.toFixed(3) + ' ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01'); return; }
                 const body = {
-                    received_amount: paySum > 0 ? paySum : num('inlineReceived'),
-                    payments: { cash: num('inlineCash'), card: num('inlineCard'), transfer: num('inlineTransfer'), tabby: num('inlineTabby') },
-                    credit_reason: document.getElementById('inlineCreditReason').value,
+                    received_amount: payT.paid,
+                    payments: payT.payments,
+                    credit_reason: '',
                     deposit_amount: num('inlineDeposit'),
                     points_redeemed: parseInt(document.getElementById('inlinePoints').value) || 0,
                     test_driver_name: document.getElementById('testDriverName')?.value || '',
@@ -2619,7 +2602,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <div class="autocomplete-items" style="display:none"></div>
                 </td>
                 <td><input type="number" min="0" class="table-input qty-input" value="1" oninput="calculateRow(this)"></td>
-                <td><input type="number" min="0" class="table-input price-input" value="0" oninput="calculateRow(this)"></td>
+                <td><input type="number" min="0" step="0.001" class="table-input price-input" value="0" oninput="calculateRow(this)"></td>
                 <td class="tech-cell"><select class="tech-select"><option value="">اختر الفني</option></select></td>
                 <td class="col-total row-total">0.00</td>
             `;
@@ -2694,7 +2677,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             const qty = Math.max(0, parseFloat(qtyInput.value) || 0);
             const price = Math.max(0, parseFloat(priceInput.value) || 0);
             const total = qty * price;
-            tr.querySelector('.row-total').textContent = total.toFixed(2);
+            tr.querySelector('.row-total').textContent = (Math.round(total*1000)/1000).toFixed(3).replace(/0$/,'');
             calculateTotals();
         }
 

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/payment-entry.js?v=20261219pay1"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
@@ -523,17 +524,11 @@
             <button class="btn btn-secondary" type="button" onclick="applyOneTechToAll()">فني واحد لكل الأجور</button>
             <select id="closeOneTech" style="padding:8px; border:1px solid #ccc; border-radius:8px;"></select>
         </div>
+        <div id="paymentEntryCloseBox"></div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
-            <label>إجمالي الفاتورة<input id="closeReceived" oninput="adjustPayCash()" type="number" min="0" step="0.01" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>كاش<input id="payCash" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>شبكة<input id="payCard" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>تحويل بنكي<input id="payTransfer" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>استبدال نقاط (نقطة = ريال خصم)<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>منه عربون مدفوع<input id="closeDeposit" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>تابي (ذمة تُسوّى بتحويل تابي)<input id="payTabby" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>منه عربون مدفوع<input id="closeDeposit" type="number" min="0" step="0.001" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         </div>
-        <label style="display:block; margin-top:10px;">سبب الآجل (إلزامي عند وجود متبقٍ)
-            <input id="closeCreditReason" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         <div id="closeSummary" style="margin:12px 0; font-weight:700;"></div>
         <div id="receiptVoucherBtns" style="display:none; gap:10px; flex-wrap:wrap; margin:12px 0;">
             <button type="button" onclick="printReceiptVoucher(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">طباعة سند قبض بالمبلغ المدفوع</button>
@@ -541,7 +536,7 @@
             <button type="button" onclick="openInvoiceSign(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">معاينة وتوقيع العميل على هذا الجهاز</button>
             <button type="button" onclick="openInvoiceSign(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">نسخ رابط توقيع العميل لجهازه</button>
         </div>
-        <button class="btn btn-primary" style="background:#059669" onclick="submitCloseInvoice()">تأكيد التحويل إلى فاتورة والإغلاق والقفل</button>
+        <button class="btn btn-primary" id="closeConfirmBtn" style="background:#059669" onclick="submitCloseInvoice()">تأكيد التحويل إلى فاتورة والإغلاق والقفل</button>
         <button class="btn btn-secondary" onclick="document.getElementById('closeInvoicePanel').style.display='none'">إلغاء</button>
     </div>
     <div id="creditNotePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:2px solid #b45309; border-radius:12px; padding:18px;">
@@ -1902,8 +1897,7 @@
             document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkKashifMechanic').innerHTML=techOptions('', 'kashif_mechanic');document.getElementById('bulkKashifElectrical').innerHTML=techOptions('', 'kashif_electrical');document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrician');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanic_worker');
             const itemsTotal = items.reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
             const grandWithVat = Math.round(itemsTotal * 1.15 * 100) / 100;
-            document.getElementById('closeReceived').value = grandWithVat.toFixed(2);
-            document.getElementById('payCash').value = grandWithVat.toFixed(2);
+            PaymentEntry.init('paymentEntryClose', grandWithVat, adjustPayCash);
             document.getElementById('closeSummary').textContent =
                 'الإجمالي التقريبي شامل الضريبة: ' + grandWithVat.toFixed(2) + ' ريال. عدّل توزيع الدفع إن لزم ثم اضغط تأكيد التحويل والإغلاق.';
             const panelEl = document.getElementById('closeInvoicePanel');
@@ -1912,21 +1906,9 @@
             adjustPayCash();
         }
         function adjustPayCash() {
-            const num = id => parseFloat(document.getElementById(id)?.value) || 0;
-            const due = num('closeReceived');
-            const cash = num('payCash'), card = num('payCard'), transfer = num('payTransfer'), tabby = num('payTabby');
-            const sum = cash + card + transfer + tabby;
-            const diff = Math.round((due - sum) * 100) / 100;
-            const summary = document.getElementById('closeSummary');
-            if (!summary) return;
-            let status = diff > 0.005 ? 'المتبقي: ' + diff.toFixed(2) + ' ريال (آجل، اكتب سببه)'
-                : diff < -0.005 ? 'الزائد: ' + Math.abs(diff).toFixed(2) + ' ريال يُرد للعميل من الكاش'
-                : 'التوزيع مكتمل ويساوي الإجمالي، جاهز للتقفيل';
-            summary.textContent = 'مجموع الدفع: ' + sum.toFixed(2) + ' من ' + due.toFixed(2) + ' ريال | كاش ' + cash.toFixed(2)
-                + ' + شبكة ' + card.toFixed(2) + ' + تحويل ' + transfer.toFixed(2) + ' + تابي ' + tabby.toFixed(2)
-                + ' | ' + status
-                + (tabby > 0 ? ' | جزء تابي يُسجل بمبلغ الفاتورة قبل رسوم تابي ذمة قيد التسوية في تقرير عملاء تابي ويُقفل كتحويل بنكي.' : '');
-            summary.style.color = Math.abs(diff) <= 0.005 ? '#059669' : '#b45309';
+            const t = PaymentEntry.totals('paymentEntryClose');
+            const btn = document.getElementById('closeConfirmBtn');
+            if (btn) btn.disabled = !t.complete;
         }
         function applyBulkTech(workType, selectId) {
             const id = document.getElementById(selectId).value; if (!id) return;
@@ -1951,19 +1933,12 @@
                     work_type: document.querySelector(`.close-work-type[data-item="${sel.dataset.item}"]`)?.value,
                 };
             });
-            const paySum = ['payCash','payCard','payTransfer','payTabby']
-                .reduce((sum, id) => sum + (parseFloat(document.getElementById(id).value) || 0), 0);
-            if (paySum > 0) document.getElementById('closeReceived').value = paySum.toFixed(2);
-            const receivedRaw = document.getElementById('closeReceived').value;
+            const payT = PaymentEntry.totals('paymentEntryClose');
+            if (!payT.complete) { alert('المتبقي ' + payT.remaining.toFixed(3) + ' ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01'); return; }
             const body = {
-                received_amount: receivedRaw === '' ? null : parseFloat(receivedRaw),
-                payments: {
-                    cash: parseFloat(document.getElementById('payCash').value) || 0,
-                    card: parseFloat(document.getElementById('payCard').value) || 0,
-                    transfer: parseFloat(document.getElementById('payTransfer').value) || 0,
-                    tabby: parseFloat(document.getElementById('payTabby').value) || 0,
-                },
-                credit_reason: document.getElementById('closeCreditReason').value,
+                received_amount: payT.paid,
+                payments: payT.payments,
+                credit_reason: '',
                 deposit_amount: parseFloat(document.getElementById('closeDeposit')?.value) || 0,
                 points_redeemed: parseInt(document.getElementById('closePoints')?.value) || 0,
                 test_driver_name: document.getElementById('testDriverName')?.value || '',

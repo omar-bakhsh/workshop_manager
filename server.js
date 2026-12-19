@@ -4307,6 +4307,7 @@ async function closeInvoiceHandler(req, res) {
     const { id } = req.params;
     const body = req.body || {};
     const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+    const round3 = n => Math.round((Number(n) || 0) * 1000) / 1000;
     try {
         const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [id]);
         if (!insp) return res.status(404).json({ message: "أمر العمل غير موجود" });
@@ -4316,7 +4317,7 @@ async function closeInvoiceHandler(req, res) {
             || isNaN(parseFloat(body.received_amount)) || parseFloat(body.received_amount) < 0) {
             return res.status(400).json({ success: false, message: 'المبلغ المستلم إلزامي قبل الإغلاق (الصفر صريح مع آجل كامل وسبب)' });
         }
-        const received = round2(body.received_amount);
+        const received = round3(body.received_amount);
         const payments = body.payments || {};
         const METHODS = ['cash', 'card', 'transfer', 'tabby', 'credit'];
         for (const k of Object.keys(payments)) {
@@ -4325,9 +4326,9 @@ async function closeInvoiceHandler(req, res) {
                 return res.status(400).json({ success: false, message: `مبلغ طريقة الدفع ${k} غير صالح` });
             }
         }
-        const paidNow = round2(['cash', 'card', 'transfer', 'tabby']
+        const paidNow = round3(['cash', 'card', 'transfer', 'tabby']
             .reduce((sum, k) => sum + (parseFloat(payments[k]) || 0), 0));
-        if (Math.abs(paidNow - received) > 0.005) {
+        if (Math.abs(paidNow - received) > 0.0005) {
             return res.status(400).json({ success: false, message: `توزيع طرق الدفع (${paidNow}) لا يساوي المبلغ المستلم (${received})` });
         }
 
@@ -4429,8 +4430,11 @@ async function closeInvoiceHandler(req, res) {
         const finalAmount = round2(taxable + vat);
 
         const applied = Math.min(received, finalAmount);
-        const change = round2(received - applied);
-        const credit = round2(finalAmount - applied);
+        const change = round3(received - applied);
+        const credit = round3(finalAmount - applied);
+        if (credit > 0.0005) {
+            return res.status(400).json({ success: false, message: `المتبقي ${credit.toFixed(3)} ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01` });
+        }
         if (change > 0 && (parseFloat(payments.cash) || 0) < change) {
             return res.status(400).json({ success: false, message: 'الدفع الزائد عن الإجمالي يكون كاشًا فقط ليُرد الباقي' });
         }
@@ -4526,9 +4530,9 @@ async function closeInvoiceHandler(req, res) {
             }
             const methodAccount = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable', credit: 'customer_receivable' };
             const appliedPayments = {
-                cash: round2((parseFloat(payments.cash) || 0) - change),
-                card: round2(payments.card), transfer: round2(payments.transfer),
-                tabby: round2(payments.tabby), credit,
+                cash: round3((parseFloat(payments.cash) || 0) - change),
+                card: round3(payments.card), transfer: round3(payments.transfer),
+                tabby: round3(payments.tabby), credit: 0,
             };
             for (const method of METHODS) {
                 const amount = appliedPayments[method];
