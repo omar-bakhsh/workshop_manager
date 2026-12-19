@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فواتيري</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+body{margin:0;background:#f1f5f9;color:#0f172a;padding:16px}
+.wrap{max-width:760px;margin:0 auto}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.sub{color:#64748b;font-size:14px;margin:0 0 16px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+input{width:100%;padding:13px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px}
+button{min-height:48px;padding:12px 20px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+button.secondary{background:#e2e8f0;color:#0f172a}
+button:disabled{opacity:.6}
+.msg{padding:12px;border-radius:10px;margin-top:14px;font-weight:700;display:none}
+.msg.err{display:block;background:#fee2e2;color:#991b1b}
+.msg.info{display:block;background:#fef3c7;color:#92400e}
+.inv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+.paid{background:#dcfce7;color:#166534}.partial{background:#fef3c7;color:#92400e}.unpaid{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #e2e8f0;padding:9px 6px;text-align:right}
+.totals{margin-top:12px;font-weight:700;line-height:1.9}
+.hidden{display:none}
+@media print{body{background:#fff;padding:0}.no-print{display:none!important}.card{border:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card no-print" id="verifyCard">
+    <h1><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg><span id="title">استطلاع فواتيري</span></h1>
+    <p class="sub">أدخل رقم جوالك وآخر 4 أرقام أو حروف من لوحة سيارتك، أو رقم فاتورة سابقة لك، لعرض فواتيرك فقط.</p>
+    <label for="phone">رقم الجوال</label>
+    <input id="phone" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
+    <label for="proof">آخر 4 من اللوحة أو رقم فاتورة سابقة</label>
+    <input id="proof" autocomplete="off">
+    <div style="margin-top:16px"><button id="verifyBtn" type="button">عرض فواتيري</button></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="card no-print hidden" id="listCard">
+    <h1 id="listTitle">فواتيري</h1>
+    <p class="sub" id="customerLine"></p>
+    <div id="list"></div>
+    <button class="secondary" type="button" onclick="logout()">خروج</button>
+  </div>
+  <div class="card hidden" id="detailCard">
+    <div id="detail"></div>
+    <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+      <button type="button" onclick="window.print()">طباعة الفاتورة</button>
+      <button class="secondary" type="button" onclick="backToList()">رجوع للقائمة</button>
+    </div>
+  </div>
+</div>
+<script>
+let session = sessionStorage.getItem('custinv_session') || '';
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => (Number(n) || 0).toLocaleString('ar-SA', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ريال';
+const statusText = s => s === 'paid' ? 'مدفوعة' : (s === 'partial' ? 'مدفوعة جزئيًا' : 'غير مدفوعة');
+function showMsg(text, kind) { const m = document.getElementById('msg'); m.textContent = text; m.className = 'msg ' + (kind || 'err'); }
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({headers:{'Content-Type':'application/json','x-customer-session':session}}, opts || {}));
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw data;
+  return data;
+}
+function renderList(invoices, workshop, customer) {
+  document.getElementById('verifyCard').classList.add('hidden');
+  document.getElementById('detailCard').classList.add('hidden');
+  document.getElementById('listCard').classList.remove('hidden');
+  if (workshop) document.getElementById('listTitle').textContent = 'فواتيري — ' + workshop;
+  document.getElementById('customerLine').textContent = customer ? ('أهلًا ' + customer) : '';
+  const list = document.getElementById('list');
+  if (!invoices.length) { list.innerHTML = '<p class="sub">لا توجد فواتير مسجلة برقمك بعد.</p>'; return; }
+  list.innerHTML = invoices.map(inv =>
+    '<div class="inv"><div><b>فاتورة ' + esc(inv.invoice_number) + '</b>' +
+    '<div class="sub" style="margin:2px 0">' + esc(String(inv.date || '').slice(0,10)) + (inv.car ? ' — ' + esc(inv.car) : '') + (inv.plate_number ? ' — ' + esc(inv.plate_number) : '') + '</div>' +
+    '<span class="badge ' + esc(inv.payment_status) + '">' + statusText(inv.payment_status) + '</span></div>' +
+    '<div style="text-align:left"><b>' + money(inv.final_amount) + '</b><div style="margin-top:6px">' +
+    '<button type="button" onclick="openInvoice(' + Number(inv.id) + ')">عرض</button></div></div></div>'
+  ).join('');
+}
+async function openInvoice(id) {
+  try {
+    const data = await api('/api/customer-invoices/' + id);
+    const inv = data.invoice;
+    const rows = (data.items || []).map(it =>
+      '<tr><td>' + esc(it.service_description) + '</td><td>' + esc(it.quantity) + '</td><td>' + money(it.price) + '</td><td>' + money((Number(it.total)||0) - (Number(it.line_discount)||0)) + '</td></tr>').join('');
+    document.getElementById('detail').innerHTML =
+      '<h1>' + esc(data.workshop_name) + '</h1>' +
+      '<p class="sub">فاتورة ' + esc(inv.invoice_number) + ' — ' + esc(String(inv.date || '').slice(0,10)) +
+      (inv.customer_name ? '<br>العميل: ' + esc(inv.customer_name) : '') +
+      (inv.car ? '<br>السيارة: ' + esc(inv.car) + (inv.plate_number ? ' — ' + esc(inv.plate_number) : '') : '') + '</p>' +
+      '<div style="overflow-x:auto"><table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="totals">المجموع قبل الضريبة: ' + money(inv.total_amount) +
+      (Number(inv.discount_amount) > 0 ? '<br>الخصم: ' + money(inv.discount_amount) : '') +
+      '<br>ضريبة القيمة المضافة: ' + money(inv.vat_amount) +
+      '<br>الإجمالي: ' + money(inv.final_amount) +
+      '<br>المدفوع: ' + money(inv.paid_amount) +
+      '<br>المتبقي: ' + money(inv.remaining_amount) +
+      '<br>حالة الدفع: ' + statusText(inv.payment_status) + '</div>';
+    document.getElementById('listCard').classList.add('hidden');
+    document.getElementById('detailCard').classList.remove('hidden');
+    window.scrollTo(0, 0);
+  } catch (e) { showMsg(e.message || 'تعذر عرض الفاتورة'); document.getElementById('verifyCard').classList.remove('hidden'); }
+}
+function backToList() {
+  document.getElementById('detailCard').classList.add('hidden');
+  document.getElementById('listCard').classList.remove('hidden');
+}
+function logout() {
+  session = ''; sessionStorage.removeItem('custinv_session');
+  document.getElementById('listCard').classList.add('hidden');
+  document.getElementById('detailCard').classList.add('hidden');
+  document.getElementById('verifyCard').classList.remove('hidden');
+}
+document.getElementById('verifyBtn').onclick = async () => {
+  const btn = document.getElementById('verifyBtn');
+  btn.disabled = true;
+  try {
+    const data = await api('/api/customer-invoices/verify', {method:'POST', body: JSON.stringify({
+      phone: document.getElementById('phone').value, proof: document.getElementById('proof').value})});
+    session = data.session;
+    sessionStorage.setItem('custinv_session', session);
+    renderList(data.invoices || [], data.workshop_name, data.customer_name);
+  } catch (e) {
+    showMsg(e.message || 'تعذر التحقق، حاول من جديد', e.disabled ? 'info' : 'err');
+  } finally { btn.disabled = false; }
+};
+if (session) {
+  api('/api/customer-invoices').then(d => renderList(d.invoices || [])).catch(() => { session = ''; sessionStorage.removeItem('custinv_session'); });
+}
+</script>
+</body>
+</html>

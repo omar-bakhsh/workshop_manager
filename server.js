@@ -335,6 +335,8 @@ function verifyAuthToken(token) {
 function isPublicApiRoute(req) {
     if (req.method === 'POST' && req.path === '/login') return true;
     if (req.method === 'GET' && /^\/track\/[^/]+$/.test(req.path)) return true;
+    if (req.method === 'POST' && req.path === '/customer-invoices/verify') return true;
+    if (req.method === 'GET' && /^\/customer-invoices(\/\d+)?$/.test(req.path)) return true;
     if (/^\/public\/invoice\/[A-Za-z0-9._-]+(\/sign)?$/.test(req.path)) return true; // معاينة وتوقيع العميل برابط موقّع
     if (req.method === 'GET' && req.path === '/settings') return true;
     // المرحلة 8: حالة الإعداد الأول وإكماله قبل وجود حساب مدير فعّال
@@ -5103,6 +5105,131 @@ app.get('/api/reports/technician-income', async (req, res) => {
     }
 });
 
+
+
+// ==========================
+// استطلاع فواتير العميل (صفحة عامة بلا تسجيل دخول، بمفتاح مدير)
+// التحقق: جوال + آخر 4 من اللوحة أو رقم فاتورة سابقة له.
+// الجلسة موقعة ساعة ومرتبطة بالجوال؛ الجلب من الجلسة فقط.
+// ==========================
+const custInvAttempts = new Map();
+function custInvNormPhone(v) {
+    let d = String(v || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+    if (d.startsWith('00966')) d = d.slice(2);
+    if (d.startsWith('966')) return d;
+    if (d.startsWith('0')) return '966' + d.slice(1);
+    if (d.length === 9 && d.startsWith('5')) return '966' + d;
+    return d;
+}
+function custInvNormPlate(v) {
+    return String(v || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+        .replace(/[\s\-_]/g, '').toUpperCase();
+}
+async function custInvEnabled() {
+    return String(await getSettingValue('customer_invoices_enabled') || 'false') === 'true';
+}
+function custInvSign(phone) {
+    const body = base64UrlEncode(JSON.stringify({ typ: 'custinv', phone, exp: Date.now() + 3600 * 1000 }));
+    return body + '.' + base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update('custinv:' + body).digest());
+}
+function custInvVerifySession(req) {
+    const token = String(req.headers['x-customer-session'] || '');
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const expected = base64UrlEncode(authCrypto.createHmac('sha256', AUTH_SECRET).update('custinv:' + parts[0]).digest());
+    const a = Buffer.from(parts[1]); const b = Buffer.from(expected);
+    if (a.length !== b.length || !authCrypto.timingSafeEqual(a, b)) return null;
+    try {
+        const payload = JSON.parse(Buffer.from(parts[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+        if (payload.typ !== 'custinv' || !payload.phone || !payload.exp || payload.exp < Date.now()) return null;
+        return payload;
+    } catch (e) { return null; }
+}
+async function custInvInvoicesForPhone(phone) {
+    const last9 = phone.slice(-9);
+    const rows = await dbAll(`SELECT id, customer_name, customer_phone, car_type, car_model, plate_number,
+        invoice_number, status, total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
+        discount_amount, invoiced_at, created_at
+        FROM inspections
+        WHERE customer_phone LIKE ? AND (status = 'invoiced' OR locked_at IS NOT NULL
+            OR (invoice_number IS NOT NULL AND invoice_number <> ''))
+        ORDER BY COALESCE(invoiced_at, created_at) DESC, id DESC`, ['%' + last9]);
+    return rows.filter(r => custInvNormPhone(r.customer_phone) === phone);
+}
+function custInvSummary(r) {
+    const total = Number(r.final_amount) || 0;
+    const paid = Number(r.paid_amount) || 0;
+    const remaining = r.remaining_amount != null ? Number(r.remaining_amount) : Math.max(0, total - paid);
+    return {
+        id: r.id, invoice_number: r.invoice_number || String(r.id),
+        date: r.invoiced_at || r.created_at, car: [r.car_type, r.car_model].filter(Boolean).join(' '),
+        plate_number: r.plate_number || '', total_amount: Number(r.total_amount) || 0,
+        vat_amount: Number(r.vat_amount) || 0, discount_amount: Number(r.discount_amount) || 0,
+        final_amount: total, paid_amount: paid, remaining_amount: remaining,
+        payment_status: remaining <= 0.01 ? 'paid' : (paid > 0 ? 'partial' : 'unpaid')
+    };
+}
+app.post('/api/customer-invoices/verify', async (req, res) => {
+    try {
+        if (!(await custInvEnabled())) return res.status(403).json({ success: false, disabled: true, message: 'خدمة استطلاع الفواتير متوقفة حاليًا' });
+        const phone = custInvNormPhone((req.body || {}).phone);
+        const proof = String((req.body || {}).proof || '').trim();
+        if (!/^9665\d{8}$/.test(phone) || !proof) return res.status(400).json({ success: false, message: 'أدخل رقم جوال صحيحًا وآخر 4 من اللوحة أو رقم فاتورة سابقة' });
+        const key = phone + '|' + (req.ip || '');
+        const rec = custInvAttempts.get(key);
+        if (rec && rec.lockedUntil > Date.now()) {
+            return res.status(429).json({ success: false, message: 'تم قفل التحقق مؤقتًا لكثرة المحاولات، حاول بعد ساعة' });
+        }
+        const invoices = await custInvInvoicesForPhone(phone);
+        const plateProof = custInvNormPlate(proof);
+        const ok = invoices.some(r =>
+            (plateProof.length === 4 && custInvNormPlate(r.plate_number).endsWith(plateProof)) ||
+            (r.invoice_number && String(r.invoice_number).trim() === proof));
+        if (!ok) {
+            const next = rec && rec.lockedUntil <= Date.now() && Date.now() - rec.firstAt < 3600 * 1000
+                ? { count: rec.count + 1, firstAt: rec.firstAt, lockedUntil: 0 }
+                : { count: 1, firstAt: Date.now(), lockedUntil: 0 };
+            if (next.count >= 5) next.lockedUntil = Date.now() + 3600 * 1000;
+            custInvAttempts.set(key, next);
+            return res.status(next.lockedUntil ? 429 : 401).json({ success: false, message: next.lockedUntil ? 'تم قفل التحقق مؤقتًا لكثرة المحاولات، حاول بعد ساعة' : 'بيانات التحقق غير مطابقة' });
+        }
+        custInvAttempts.delete(key);
+        const settings = await getSettingsMap().catch(() => ({}));
+        res.json({ success: true, session: custInvSign(phone),
+            workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+            customer_name: invoices[0] ? invoices[0].customer_name : '',
+            invoices: invoices.map(custInvSummary) });
+    } catch (error) { res.status(500).json({ success: false, message: 'خطأ في التحقق' }); }
+});
+app.get('/api/customer-invoices', async (req, res) => {
+    try {
+        if (!(await custInvEnabled())) return res.status(403).json({ success: false, disabled: true, message: 'خدمة استطلاع الفواتير متوقفة حاليًا' });
+        const session = custInvVerifySession(req);
+        if (!session) return res.status(401).json({ success: false, message: 'انتهت الجلسة، تحقق من جديد' });
+        const invoices = await custInvInvoicesForPhone(session.phone);
+        res.json({ success: true, invoices: invoices.map(custInvSummary) });
+    } catch (error) { res.status(500).json({ success: false, message: 'خطأ في جلب الفواتير' }); }
+});
+app.get('/api/customer-invoices/:id', async (req, res) => {
+    try {
+        if (!(await custInvEnabled())) return res.status(403).json({ success: false, disabled: true, message: 'خدمة استطلاع الفواتير متوقفة حاليًا' });
+        const session = custInvVerifySession(req);
+        if (!session) return res.status(401).json({ success: false, message: 'انتهت الجلسة، تحقق من جديد' });
+        const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model, plate_number,
+            invoice_number, status, total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
+            discount_amount, invoiced_at, created_at
+            FROM inspections WHERE id = ? AND (status = 'invoiced' OR locked_at IS NOT NULL
+            OR (invoice_number IS NOT NULL AND invoice_number <> ''))`, [req.params.id]);
+        if (!insp || custInvNormPhone(insp.customer_phone) !== session.phone) {
+            return res.status(404).json({ success: false, message: 'الفاتورة غير موجودة' });
+        }
+        const items = await dbAll(`SELECT service_description, quantity, price, total, category, line_discount
+            FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [insp.id]);
+        const settings = await getSettingsMap().catch(() => ({}));
+        res.json({ success: true, workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+            invoice: Object.assign(custInvSummary(insp), { customer_name: insp.customer_name || '' }), items });
+    } catch (error) { res.status(500).json({ success: false, message: 'خطأ في جلب الفاتورة' }); }
+});
 
 // ==========================
 // 📱 مسار تتبع العميل المباشر (Public Customer Tracking)
