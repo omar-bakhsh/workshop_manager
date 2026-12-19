@@ -251,6 +251,8 @@ function authorizeRole(req) {
     if (req.method === 'GET' && p === '/settings') return true; // تُصفّى المفاتيح في المعالج
     if (isAdminOnlyRoute(req)) return false;
     if (role === 'reception') {
+        // قراءة/طباعة الإشعار الدائن فقط، دون أي تعديل عبر هذا المسار
+        if (req.method === 'GET' && /^\/credit-notes\/[^/]+$/.test(p)) return true;
         return RECEPTION_PREFIXES.some(prefix => p === prefix || p.startsWith(prefix + '/') || p.startsWith(prefix));
     }
     // technician: نفسه فقط
@@ -4726,7 +4728,10 @@ app.get('/api/inspections/:id/credit-notes', async (req, res) => {
 // تفاصيل إشعار دائن/مدين للطباعة كفاتورة بمعلوماتها + جاهزية ZATCA
 app.get('/api/credit-notes/:id', async (req, res) => {
     try {
-        const note = await dbGet(`SELECT * FROM credit_notes WHERE id = ?`, [req.params.id]);
+        // الرابط يستخدم id؛ ونقبل رقم الإشعار أيضًا حتى لا تنكسر الروابط القديمة
+        const note = await dbGet(
+            `SELECT * FROM credit_notes WHERE id = ? OR note_number = ? ORDER BY (id = ?) DESC LIMIT 1`,
+            [req.params.id, req.params.id, req.params.id]);
         if (!note) return res.status(404).json({ message: 'الإشعار غير موجود' });
         const items = await dbAll(
             `SELECT cni.*, ii.service_description, ii.quantity AS original_quantity, ii.price AS original_price
