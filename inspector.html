@@ -1133,6 +1133,7 @@
 <style>
 /* Inline invoice closing inside the same card (desktop) */
 .col-tech{width:180px;min-width:160px}
+body.quotation-mode .col-tech,body.quotation-mode .tech-cell{display:none!important}
 .tech-select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:700}
 .tech-select.missing{border-color:#dc2626;background:#fef2f2}
 #tableBody tr.electrical-row td{background:#f1f5f9}
@@ -1147,7 +1148,7 @@
 </style>
 </head>
 
-<body>
+<body class="quotation-mode">
     <div id="atenzaNavbar"></div>
 
     <div class="container">
@@ -1358,9 +1359,9 @@
             </div>
 
             <div class="inline-close-toolbar no-print">
-                <label>فني كهرباء لكل بنود الكهرباء<select id="bulkElectricalTech"></select></label>
+                <label>كشيف كهرباء<select id="bulkElectricalTech" onchange="applyBulkTech('electrical')"></select></label>
                 <button type="button" class="btn-action-top" onclick="applyBulkTech('electrical')">تطبيق كهرباء</button>
-                <label>فني ميكانيكا لكل بنود الصيانة<select id="bulkMechanicTech"></select></label>
+                <label>كشيف ميكانيكا<select id="bulkMechanicTech" onchange="applyBulkTech('mechanic')"></select></label>
                 <button type="button" class="btn-action-top" onclick="applyBulkTech('mechanic')">تطبيق ميكانيكا</button>
                 <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="اسم كشيف التجربة"></label>
                 <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="اسم الفاحص"></label>
@@ -1673,6 +1674,7 @@
 
         function changeDocType(type) {
             currentDocType = type;
+            document.body.classList.toggle('quotation-mode', type !== 'job_order');
             const selectEl = document.getElementById('docTypeSelect');
             if (selectEl) selectEl.value = type;
 
