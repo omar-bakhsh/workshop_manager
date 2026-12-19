@@ -49,6 +49,8 @@
       <div><label>بنك (ريال)</label><input id="opening_bank" type="number" min="0" step="0.01" value="0"></div>
     </div>
     <button id="submitBtn" type="submit">إكمال الإعداد وبدء التشغيل</button>
+    <button id="skipBtn" type="button" style="margin-top:10px;width:100%;padding:13px;border:1px solid #475569;border-radius:10px;background:transparent;color:#e2e8f0;font-weight:800;cursor:pointer">تخطي الآن والدخول بيوزري الحالي</button>
+    <script>document.getElementById('skipBtn').onclick=async()=>{try{await fetch('/api/setup/skip',{method:'POST'});}catch(e){}location.href='login.html';};</script>
     <div id="msg"></div>
   </form>
 </div>

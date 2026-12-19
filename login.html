@@ -417,7 +417,7 @@
   </script>
 <script>
 // المرحلة 8: تثبيت جديد يذهب لمعالج أول تشغيل قبل الدخول
-fetch('/api/setup/status').then(r=>r.json()).then(s=>{ if(s.setup_required) location.href='setup.html'; }).catch(()=>{});
+if(!localStorage.getItem('token'))fetch('/api/setup/status').then(r=>r.json()).then(s=>{ if(s.setup_required) location.href='setup.html'; }).catch(()=>{});
 </script>
 </body>
 

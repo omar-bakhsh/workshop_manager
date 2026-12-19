@@ -338,6 +338,7 @@ function isPublicApiRoute(req) {
     // (المعالج نفسه يرفض العمل إن وجدت بيانات تشغيلية أو اكتمل الإعداد)
     if (req.method === 'GET' && req.path === '/setup/status') return true;
     if (req.method === 'POST' && req.path === '/setup/complete') return true;
+    if (req.method === 'POST' && req.path === '/setup/skip') return true;
     return false;
 }
 
@@ -538,6 +539,17 @@ app.get('/api/setup/status', async (req, res) => {
         });
     } catch (e) {
         res.status(500).json({ success: false, message: 'خطأ في حالة الإعداد: ' + e.message });
+    }
+});
+
+app.post('/api/setup/skip', async (req, res) => {
+    try {
+        await setSettingValue('setup_completed', '1');
+        await setSettingValue('setup_skipped_at', new Date().toISOString());
+        global.__setupDone = true;
+        res.json({ success: true, message: 'تم تخطي الإعداد الأول؛ أكمل بيانات المنشأة لاحقًا من الإعدادات' });
+    } catch (e) {
+        res.status(500).json({ success: false, message: 'تعذر التخطي: ' + e.message });
     }
 });
 
