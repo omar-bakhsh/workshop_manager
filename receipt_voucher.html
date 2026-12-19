@@ -71,6 +71,11 @@ var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:
   if(!res.ok){document.getElementById('sheet').textContent=d.message||'تعذر تحميل سند القبض';return}
   var i=d.invoice, pays=d.payments||[];
   var paid=pays.reduce(function(s,p){return s+(Number(p.total)||0)},0)||Number(i.paid_amount)||0;
+  var creditTotal=Number(d.credit_total)||0, debitTotal=Number(d.debit_total)||0;
+  var noteNums=(d.credit_notes||[]).filter(function(n){return n.note_type!=='debit'}).map(function(n){return n.note_number}).filter(Boolean).join('، ');
+  var debitNums=(d.credit_notes||[]).filter(function(n){return n.note_type==='debit'}).map(function(n){return n.note_number}).filter(Boolean).join('، ');
+  var remaining=(d.remaining_amount!=null)?Number(d.remaining_amount)
+    :Math.max(0,(Number(i.final_amount)||0)-creditTotal+debitTotal-paid);
   var date=String(i.invoiced_at||i.locked_at||'').slice(0,16).replace('T',' ');
   document.getElementById('sheet').innerHTML=
     '<h1>سند قبض</h1><div class="sub">'+esc(d.workshop_name)+(d.vat_number?' — الرقم الضريبي: <span class="num">'+esc(d.vat_number)+'</span>':'')+'</div>'
@@ -84,8 +89,10 @@ var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:
     +(pays.length?pays.map(function(p){return '<tr><td>'+esc(METHODS[p.method]||p.method)+'</td><td class="num">'+m(p.total)+'</td></tr>'}).join('')
       :'<tr><td>'+esc(METHODS[i.payment_method]||i.payment_method||'مدفوع')+'</td><td class="num">'+m(paid)+'</td></tr>')
     +'<tr class="total"><td>إجمالي المستلم</td><td class="num">'+m(paid)+'</td></tr>'
+    +(creditTotal>0?'<tr><td>إشعار دائن / مرتجع'+(noteNums?' ('+esc(noteNums)+')':'')+'</td><td class="num">'+m(creditTotal)+'</td></tr>':'')
+    +(debitTotal>0?'<tr><td>إشعار مدين'+(debitNums?' ('+esc(debitNums)+')':'')+'</td><td class="num">'+m(debitTotal)+'</td></tr>':'')
     +'<tr><td>إجمالي الفاتورة شامل الضريبة</td><td class="num">'+m(i.final_amount)+'</td></tr>'
-    +'<tr><td>المتبقي على العميل</td><td class="num">'+m(i.remaining_amount)+'</td></tr>'
+    +'<tr><td>المتبقي على العميل</td><td class="num">'+m(remaining)+'</td></tr>'
     +'</table>'
     +'<div class="sig"><span>توقيع المستلم: ........................</span><span>توقيع العميل: ........................</span></div>';
   if(new URLSearchParams(location.search).get('autoprint')==='1') setTimeout(function(){window.print()},400);
