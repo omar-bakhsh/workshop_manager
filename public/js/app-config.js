@@ -727,14 +727,14 @@
             document.addEventListener('DOMContentLoaded', function () {
                 APP_CONFIG.initBranding();
                 if (document.getElementById('atenzaNavbar')) {
-                    APP_NAV.renderNavbar('#atenzaNavbar');
+                    /* شريط التنقل العائم ملغي بقرار عمر */
                 }
                 APP_NOTIFIER.initLiveWatcher();
             });
         } else {
             APP_CONFIG.initBranding();
             if (document.getElementById('atenzaNavbar')) {
-                APP_NAV.renderNavbar('#atenzaNavbar');
+                /* شريط التنقل العائم ملغي بقرار عمر */
             }
             APP_NOTIFIER.initLiveWatcher();
         }
