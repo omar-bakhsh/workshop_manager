@@ -2946,6 +2946,9 @@ app.get('/api/settings', async (req, res) => {
 app.post('/api/settings', async (req, res) => {
     try {
         // المرحلة 7: الرقم الضريبي للمنشأة 15 رقمًا بالضبط أينما حُفظ
+        const normalizeVat = v => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g, '');
+        if (req.body && req.body.vat_number !== undefined) req.body.vat_number = normalizeVat(req.body.vat_number);
+        if (req.body && req.body.key === 'vat_number') req.body.value = normalizeVat(req.body.value);
         const vatCandidate = req.body && (req.body.key === 'vat_number' ? req.body.value : req.body.vat_number);
         if (vatCandidate !== undefined && vatCandidate !== null && String(vatCandidate).trim()
             && !/^\d{15}$/.test(String(vatCandidate).trim())) {
@@ -4015,6 +4018,7 @@ app.get('/api/zatca/settings', async (req, res) => {
 app.put('/api/zatca/settings', async (req, res) => {
     try {
         const body = req.body || {};
+        if (body.vat_number !== undefined) body.vat_number = String(body.vat_number).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g, '');
         if (body.vat_number !== undefined && String(body.vat_number).trim()
             && !isValidVatNumber(body.vat_number)) {
             return res.status(400).json({ success: false, message: 'الرقم الضريبي للمنشأة يجب أن يكون 15 رقمًا بالضبط' });

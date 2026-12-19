@@ -2187,6 +2187,7 @@ export const AtenzaApi = {
                     body: JSON.stringify({ schedule: currentSchedule })
                 });
 
+                if (!res.ok) { const e = await res.json().catch(() => ({})); alert(e.message || 'حدث خطأ أثناء حفظ الإعدادات'); return; }
                 if (res.ok && resTerms.ok && resSched.ok) {
                     showToast('تم حفظ كافة الإعدادات والشروط ومواعيد العمل بنجاح!', 'success');
                     if (window.APP_CONFIG && APP_CONFIG.initBranding) {
