@@ -704,6 +704,17 @@
                     </div>
                 </div>
 
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-weight:700;font-size:13px">
+                    <span>إظهار الأعمدة:</span>
+                    <label><input type="checkbox" checked onchange="toggleAttendanceColumn(2,this.checked)"> القسم</label>
+                    <label><input type="checkbox" checked onchange="toggleAttendanceColumn(3,this.checked)"> الوردية</label>
+                    <label><input type="checkbox" checked onchange="toggleAttendanceColumn(4,this.checked)"> حضور</label>
+                    <label><input type="checkbox" checked onchange="toggleAttendanceColumn(5,this.checked)"> انصراف</label>
+                    <label><input type="checkbox" checked onchange="toggleAttendanceColumn(6,this.checked)"> تأخير</label>
+                    <label><input type="checkbox" checked onchange="toggleAttendanceColumn(7,this.checked)"> إضافي</label>
+                    <label><input type="checkbox" checked onchange="toggleAttendanceColumn(8,this.checked)"> الأثر المالي</label>
+                </div>
+                <script>function toggleAttendanceColumn(i,show){document.querySelectorAll('#printableAttendanceArea table tr').forEach(tr=>{const c=tr.children[i];if(c)c.style.display=show?'':'none';});}</script>
                 <!-- Records Table -->
                 <div style="overflow-x:auto; border-radius:12px; border:1px solid var(--border-color); max-height: 420px;" id="printableAttendanceArea">
                     <table class="table" style="margin:0; width:100%; font-size:12.5px;">
@@ -944,7 +955,7 @@
             if (modal) modal.style.display = 'flex';
         }
     </script>
-    <script src="public/js/admin.js?v=20261217b"></script>
+    <script src="public/js/admin.js?v=20261219c"></script>
 <script src="public/js/import-templates.js?v=20261216"></script>
 </body>
 </html>
