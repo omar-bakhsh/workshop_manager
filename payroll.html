@@ -20,11 +20,14 @@
   input, select { font-size:15px; padding:10px; border:1px solid #d5dde3; border-radius:8px; }
   button { font-size:15px; padding:10px 18px; border:0; border-radius:8px; background:var(--primary); color:#fff; cursor:pointer; }
   button.secondary { background:#e8eef1; color:var(--text); }
-  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:14px; }
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:14px; }
+  table { width:100%; min-width:760px; border-collapse:collapse; font-size:14px; }
+  table.wide { min-width:980px; }
+  table button { min-height:44px; min-width:44px; }
   th, td { border-bottom:1px solid #e3e8ec; padding:8px; text-align:right; }
   .hint { color:var(--muted); font-size:13px; margin-top:8px; }
   #msg { min-height:20px; color:var(--primary); font-weight:600; }
-  @media print { header, #actionForm, .noprint { display:none; } }
+  @media print { header, #actionForm, .noprint { display:none; } .table-wrap{overflow:visible} table, table.wide{min-width:0} }
 </style>
 </head>
 <body>
@@ -57,8 +60,8 @@
       <button id="addBtn" type="button">حفظ مسودة</button>
     </div>
     <p class="hint">لا أثر مالي قبل اعتماد المدير. الغياب = الأساسي ÷ 30 × أيام، وخارج الدوام بالساعات = الأساسي ÷ 240 × 1.5 × ساعات، ما لم يُدخل مبلغ صريح. السحبية المعتمدة حركة صندوق وذمة تُستقطع أقساطًا.</p>
-    <table><thead><tr><th>الموظف</th><th>النوع</th><th>المبلغ</th><th>الشهر</th><th>الأقساط</th><th>الحالة</th><th>أنشأ</th><th>اعتمد</th><th></th></tr></thead>
-    <tbody id="actionsBody"></tbody></table>
+    <div class="table-wrap"><table><thead><tr><th>الموظف</th><th>النوع</th><th>المبلغ</th><th>الشهر</th><th>الأقساط</th><th>الحالة</th><th>أنشأ</th><th>اعتمد</th><th></th></tr></thead>
+    <tbody id="actionsBody"></tbody></table></div>
   </section>
 
   <section>
@@ -71,8 +74,8 @@
       <button type="button" class="secondary" onclick="window.print()">طباعة الكشوف</button>
     </div>
     <p class="hint">الصافي = أساسي + خارج دوام + حوافز + عمولة − غياب − حسميات − أقساط سحبيات. صافي دخل الفني بند معلوماتي، والعمولة نسبة يضبطها المدير وافتراضيها صفر.</p>
-    <table><thead><tr><th>الموظف</th><th>أساسي</th><th>إضافي</th><th>حوافز</th><th>دخل فني</th><th>عمولة</th><th>غياب</th><th>حسميات</th><th>أقساط</th><th>الصافي</th><th>الحالة</th><th class="noprint"></th></tr></thead>
-    <tbody id="itemsBody"></tbody></table>
+    <div class="table-wrap"><table class="wide"><thead><tr><th>الموظف</th><th>أساسي</th><th>إضافي</th><th>حوافز</th><th>دخل فني</th><th>عمولة</th><th>غياب</th><th>حسميات</th><th>أقساط</th><th>الصافي</th><th>الحالة</th><th class="noprint"></th></tr></thead>
+    <tbody id="itemsBody"></tbody></table></div>
   </section>
 </main>
 <script>

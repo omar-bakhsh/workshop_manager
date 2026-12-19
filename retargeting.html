@@ -12,7 +12,8 @@ h1{font-size:22px;margin:4px 0 14px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .tabs button{padding:12px 18px;border:0;border-radius:999px;background:#e2e8f0;font-weight:900;cursor:pointer;font-size:15px}
 .tabs button.active{background:#0f766e;color:#fff}
-table{width:100%;border-collapse:collapse;font-size:14px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;min-width:720px;border-collapse:collapse;font-size:14px}
 td,th{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right}
 .wa{background:#25d366;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px}
 label{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
@@ -73,8 +74,8 @@ function inCooldown(c){const d=sentDaysAgo(c);const cd=Number(document.getElemen
 function render(){
   const rows=data[plan]||[]; const el=document.getElementById('list');
   if(!rows.length){el.innerHTML='<div class="empty">لا يوجد عملاء في هذه القائمة حاليًا</div>';return;}
-  el.innerHTML='<table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th>آخر إرسال لنفس الخطة</th><th></th></tr>'+
-    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td>'+(sentDaysAgo(c)===null?'—':'قبل '+sentDaysAgo(c)+' يوم')+'</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa(data[plan]['+i+'],this)">OpenWA</button></td></tr>').join('')+'</table>';
+  el.innerHTML='<div class="table-wrap"><table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th>آخر إرسال لنفس الخطة</th><th></th></tr>'+
+    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td>'+(sentDaysAgo(c)===null?'—':'قبل '+sentDaysAgo(c)+' يوم')+'</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa(data[plan]['+i+'],this)">OpenWA</button></td></tr>').join('')+'</table></div>';
 }
 async function sendWa(i){
   const c=data[plan][i]; const msg=messageFor(c);

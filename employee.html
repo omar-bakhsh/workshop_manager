@@ -2876,6 +2876,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       <div id="quickNavContainer" class="quick-actions-grid">
         <!-- Dynamically injected based on permissions -->
       </div>
+      <div id="employeeInlineActions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"></div>
 
       <!-- <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> الهدف المالي والحوافز (تصميم زجاجي نظيف وغير مكرر) -->
       <div id="vaultTargetSection" class="vault-target-card" style="display:none;">
@@ -5093,14 +5094,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 (function(){
  const vUser=JSON.parse(localStorage.getItem('user')||'{}');const voiceKey='voice_btn_hidden_'+(vUser.employee_id||vUser.id||'');const today=new Date().toISOString().slice(0,10);
  if(localStorage.getItem(voiceKey)===today) return;
- const wrap=document.createElement('div');wrap.style.cssText='position:fixed;bottom:96px;left:16px;z-index:1000;display:flex;align-items:center;gap:6px';
+ const wrap=document.createElement('div');wrap.style.cssText='display:flex;align-items:center;gap:6px';
  const btn=document.createElement('button');btn.id='voiceSummaryBtn';btn.type='button';
  btn.textContent='اسمع ملخصي الصوتي';
- btn.style.cssText='padding:14px 18px;border:0;border-radius:999px;background:#6d28d9;color:#fff;font-weight:800;box-shadow:0 8px 24px rgba(109,40,217,.35)';
+ btn.style.cssText='min-height:44px;padding:12px 18px;border:0;border-radius:999px;background:#6d28d9;color:#fff;font-weight:800;cursor:pointer';
  const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='×';closeBtn.title='إخفاء زر الملخص الصوتي';
- closeBtn.style.cssText='width:34px;height:34px;border:0;border-radius:50%;background:#334155;color:#fff;font-weight:900;font-size:18px;cursor:pointer';
+ closeBtn.style.cssText='width:44px;height:44px;border:0;border-radius:50%;background:#334155;color:#fff;font-weight:900;font-size:18px;cursor:pointer';
  closeBtn.onclick=()=>{speechSynthesis.cancel();localStorage.setItem(voiceKey,today);wrap.remove();};
- wrap.appendChild(btn);wrap.appendChild(closeBtn);document.body.appendChild(wrap);
+ wrap.appendChild(btn);wrap.appendChild(closeBtn);(document.getElementById('employeeInlineActions')||document.body).appendChild(wrap);
  if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}
  btn.onclick=async()=>{
   if(!('speechSynthesis' in window)){alert('المتصفح لا يدعم قراءة الصوت. جرّب Chrome محدثًا.');return;}
@@ -5137,7 +5138,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
   const employeeId=user.employee_id||user.id;
   const pushKey='push_enabled_'+(employeeId||'');
   const btn=document.createElement('button');btn.type='button';btn.textContent='تفعيل إشعارات الجوال';
-  btn.style.cssText='position:fixed;bottom:150px;inset-inline-start:16px;z-index:999;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
+  btn.style.cssText='min-height:44px;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:900;cursor:pointer';
   async function linkSubscription(sub){
     const h={};const t=localStorage.getItem('auth_token')||localStorage.getItem('token');if(t)h.Authorization='Bearer '+t;
     const r=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json',...h},body:JSON.stringify({employee_id:employeeId,subscription:sub})});
@@ -5165,7 +5166,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       if(await linkSubscription(sub)){btn.remove();alert('تم تفعيل إشعارات الجوال. ستصلك إشعارات عند تحديث دخلك أو بياناتك.');}else btn.textContent='فشل التفعيل، حاول مجددًا';
     }catch(e){alert('تعذر تفعيل الإشعارات: '+e.message);}
   };
-  document.body.appendChild(btn);
+  (document.getElementById('employeeInlineActions')||document.body).appendChild(btn);
 })();
 </script>
 </body>

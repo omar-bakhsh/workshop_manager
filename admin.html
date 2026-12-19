@@ -9,7 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <link rel="stylesheet" href="toast.css?v=5.2">
-    <link rel="stylesheet" href="public/css/admin.css?v=5.6">
+    <link rel="stylesheet" href="public/css/admin.css?v=5.7">
     <script src="toast.js?v=5.0"></script>
     <script src="toast_helpers.js?v=5.0"></script>
     <script src="public/js/motion.js"></script>
@@ -900,7 +900,12 @@
     <div id="floatingChatBtn" onclick="toggleAdminChat()" title="دردشة الموظفين المباشرة" style="position:fixed; bottom:25px; left:25px; width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg, #4f46e5, #6366f1); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 8px 24px rgba(79, 70, 229, 0.4); cursor:pointer; z-index:9990; transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
         <i class="fa-solid fa-comments"></i>
         <span id="floatingChatBadge" class="badge-dot-admin" style="display:none; position:absolute; top:-2px; right:-2px; background:#ef4444; border:2px solid #fff;">0</span>
+        <button type="button" id="floatingChatClose" title="إخفاء زر الدردشة" aria-label="إخفاء زر الدردشة" onclick="event.stopPropagation();hideFloatingChat()" style="position:absolute; top:-10px; left:-10px; width:44px; height:44px; border-radius:50%; border:2px solid #fff; background:#334155; color:#fff; font-size:18px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;">&times;</button>
     </div>
+    <script>
+    function hideFloatingChat(){var b=document.getElementById('floatingChatBtn');if(b)b.style.display='none';try{sessionStorage.setItem('floating_chat_hidden','1');}catch(e){}}
+    (function(){try{if(sessionStorage.getItem('floating_chat_hidden')==='1'){var b=document.getElementById('floatingChatBtn');if(b)b.style.display='none';}}catch(e){}})();
+    </script>
 
     <!-- Admin Live Chat Widget Container -->
     <div id="adminChatWidget" class="admin-chat-widget" style="display:none;">
