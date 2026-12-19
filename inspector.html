@@ -1471,7 +1471,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <button type="button" onclick="openTabbyCalc(PaymentEntry.totals('paymentEntryInline').total)" style="align-self:end;min-height:44px;padding:11px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#334155;font-weight:800;cursor:pointer">حاسبة تابي</button>
                     <label>نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
                 </div>
-                <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div><div id="inlineCloseError" style="display:none;margin:12px 0;padding:12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900"></div>
+                <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div><div id="receiptVoucherBtn" style="display:none;margin:8px 0"><button type="button" onclick="window.open('receipt_voucher.html?id='+currentInspectionId,'_blank')" style="min-height:48px;padding:10px 20px;border:1px solid #111;border-radius:10px;background:#fff;font-weight:800;cursor:pointer">سند قبض</button></div><div id="inlineCloseError" style="display:none;margin:12px 0;padding:12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900"></div>
                 <button type="button" class="btn-action-top" style="background:#059669;color:#fff;font-weight:900;padding:14px 22px;width:100%;border:0;border-radius:10px;min-height:48px;cursor:pointer" id="inlineCloseBtn" onclick="submitInlineClose()">تقفيل الفاتورة</button>
             </div>
 
@@ -1995,6 +1995,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 currentInspection = Object.assign({}, currentInspection || {}, { status: 'invoiced', invoice_number: data.invoice_number, locked_at: data.invoiced_at });
                 document.getElementById('inlineCloseSummary').textContent =
                     `أُغلقت الفاتورة ${data.invoice_number} هنا في نفس الكرت: الإجمالي ${Number(data.final_amount).toFixed(2)}، المدفوع ${Number(data.paid_amount).toFixed(2)}، الآجل ${Number(data.credit_amount).toFixed(2)}، الباقي للعميل ${Number(data.change_amount).toFixed(2)}`;
+                document.getElementById('receiptVoucherBtn').style.display='block';
                 if (typeof showSuccess === 'function') showSuccess('تم تقفيل الفاتورة ' + data.invoice_number + ' في نفس الكرت');
                 if (printAfterClose) printTaxInvoice();
             } catch (e) {

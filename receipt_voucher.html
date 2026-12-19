@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سند قبض</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f1f5f9;margin:0;padding:20px;color:#111}
+.sheet{background:#fff;max-width:760px;margin:0 auto;padding:32px;border:1px solid #ddd}
+h1{text-align:center;font-size:24px;margin:4px 0}
+.sub{text-align:center;color:#555;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+td,th{border:1px solid #bbb;padding:10px;font-size:15px}
+th{background:#eee;text-align:right}
+.num{font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
+.total td{font-weight:800;background:#f5f5f5}
+.btns{max-width:760px;margin:16px auto;display:flex;gap:10px}
+button{flex:1;min-height:48px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+button.alt{background:#fff;color:#111;border:1px solid #999}
+.sig{display:flex;justify-content:space-between;margin-top:36px}
+@media print{body{background:#fff;padding:0}.btns{display:none}.sheet{border:0}}
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet">جاري تحميل سند القبض...</div>
+<div class="btns no-print">
+  <button type="button" onclick="window.print()">طباعة سند القبض</button>
+  <button type="button" class="alt" onclick="history.back()">رجوع</button>
+</div>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function m(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:'تابي (ذمة)',tamara:'تمارا (ذمة)'};
+(async function(){
+  var id=new URLSearchParams(location.search).get('id');
+  var res=await fetch('/api/inspections/'+id+'/receipt-voucher',{headers:{Authorization:'Bearer '+(localStorage.getItem('token')||'')}});
+  var d=await res.json().catch(function(){return{}});
+  if(!res.ok){document.getElementById('sheet').textContent=d.message||'تعذر تحميل سند القبض';return}
+  var i=d.invoice, pays=d.payments||[];
+  var paid=pays.reduce(function(s,p){return s+(Number(p.total)||0)},0)||Number(i.paid_amount)||0;
+  var date=String(i.invoiced_at||i.locked_at||'').slice(0,16).replace('T',' ');
+  document.getElementById('sheet').innerHTML=
+    '<h1>سند قبض</h1><div class="sub">'+esc(d.workshop_name)+(d.vat_number?' — الرقم الضريبي: <span class="num">'+esc(d.vat_number)+'</span>':'')+'</div>'
+    +'<table>'
+    +'<tr><th>رقم السند</th><td class="num">'+esc(d.voucher_number)+'</td><th>التاريخ</th><td class="num">'+esc(date)+'</td></tr>'
+    +'<tr><th>رقم الفاتورة</th><td class="num">'+esc(i.invoice_number||i.id)+'</td><th>كرت العمل</th><td class="num">'+esc(i.id)+'</td></tr>'
+    +'<tr><th>العميل</th><td>'+esc(i.customer_name||'')+'</td><th>الجوال</th><td class="num">'+esc(i.customer_phone||'')+'</td></tr>'
+    +'<tr><th>السيارة</th><td>'+esc([i.car_type,i.car_model].filter(Boolean).join(' '))+'</td><th>اللوحة</th><td>'+esc(i.plate_number||'')+'</td></tr>'
+    +'</table>'
+    +'<table><tr><th>طريقة الدفع</th><th>المبلغ (ريال)</th></tr>'
+    +(pays.length?pays.map(function(p){return '<tr><td>'+esc(METHODS[p.method]||p.method)+'</td><td class="num">'+m(p.total)+'</td></tr>'}).join('')
+      :'<tr><td>'+esc(METHODS[i.payment_method]||i.payment_method||'مدفوع')+'</td><td class="num">'+m(paid)+'</td></tr>')
+    +'<tr class="total"><td>إجمالي المستلم</td><td class="num">'+m(paid)+'</td></tr>'
+    +'<tr><td>إجمالي الفاتورة شامل الضريبة</td><td class="num">'+m(i.final_amount)+'</td></tr>'
+    +'<tr><td>المتبقي على العميل</td><td class="num">'+m(i.remaining_amount)+'</td></tr>'
+    +'</table>'
+    +'<div class="sig"><span>توقيع المستلم: ........................</span><span>توقيع العميل: ........................</span></div>';
+  if(new URLSearchParams(location.search).get('autoprint')==='1') setTimeout(function(){window.print()},400);
+})();
+</script>
+</body>
+</html>

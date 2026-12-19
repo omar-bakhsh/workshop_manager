@@ -4672,6 +4672,24 @@ app.post('/api/public/invoice/:token/sign', async (req, res) => {
         res.json({ success: true, message: 'تم حفظ توقيع العميل على الفاتورة' });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
+
+// سند قبض لفاتورة مقفلة: قراءة فقط، متاح للاستقبال عبر بادئة /inspections
+app.get('/api/inspections/:id/receipt-voucher', async (req, res) => {
+    try {
+        const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model, plate_number,
+            invoice_number, status, total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
+            invoiced_at, locked_at, closed_by, payment_method FROM inspections WHERE id = ?`, [req.params.id]);
+        if (!insp) return res.status(404).json({ message: 'الفاتورة غير موجودة' });
+        if (!(insp.locked_at || insp.status === 'invoiced')) return res.status(409).json({ message: 'سند القبض يصدر بعد تقفيل الفاتورة' });
+        const payments = await dbAll(`SELECT method, COALESCE(SUM(amount),0) AS total, MAX(created_at) AS last_at
+            FROM invoice_payments WHERE inspection_id = ? GROUP BY method ORDER BY method`, [req.params.id]).catch(() => []);
+        const settings = await getSettingsMap().catch(() => ({}));
+        res.json({ voucher_number: 'RV-' + String(insp.id).padStart(6, '0'), invoice: insp, payments,
+            workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+            vat_number: settings.vat_number || settings.tax_number || null });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
 app.post('/api/inspections/:id/close-invoice', closeInvoiceHandler);
 app.post('/api/inspections/:id/convert-to-invoice', closeInvoiceHandler);
 
