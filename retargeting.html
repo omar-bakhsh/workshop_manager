@@ -30,6 +30,7 @@ input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10
     <div><label>أيام الصيانة الدورية (تذكير بعد كم يوم من آخر زيارة)</label><input id="maintDays" type="number" min="1" value="75"></div>
     <div><label>العميل النائم بعد كم يوم</label><input id="sleepDays" type="number" min="30" value="180"></div>
     <div><label>نسبة خصم استرجاع النائم (%) — تحددها أنت</label><input id="discount" type="number" min="0" max="100" value="15"></div>
+    <div><label>منع تكرار الإرسال لنفس العميل والخطة (يوم) — تحددها أنت</label><input id="cooldownDays" type="number" min="0" value="30"></div>
   </div>
   <label>نص العرض الموسمي — تكتبه أنت</label>
   <textarea id="offerText" rows="2" placeholder="مثال: عرض فحص التكييف قبل الصيف بخصم خاص لعملائنا"></textarea>
@@ -62,6 +63,7 @@ async function load(){
   document.getElementById('offerText').value=d.settings.offer_text||'';
   document.getElementById('openwaUrl').value=d.settings.openwa_url||'';
   document.getElementById('openwaSession').value=d.settings.openwa_session||'default';
+  document.getElementById('cooldownDays').value=d.settings.cooldown_days??30;
   render();
 }
 function showPlan(p){plan=p;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));document.getElementById('tab-'+p).classList.add('active');render();}
@@ -73,28 +75,32 @@ function messageFor(c){
   const offer=document.getElementById('offerText').value.trim()||'عرض خاص لعملائنا';
   return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. '+offer+' لسيارتك '+car+'. مر علينا في أي وقت يناسبك.';
 }
+function sentDaysAgo(c){const t=c.sent&&c.sent[plan];if(!t)return null;return Math.floor((Date.now()-new Date(t).getTime())/86400000);}
+function inCooldown(c){const d=sentDaysAgo(c);const cd=Number(document.getElementById('cooldownDays').value||0);return d!==null&&cd>0&&d<cd;}
 function render(){
   const rows=data[plan]||[]; const el=document.getElementById('list');
   if(!rows.length){el.innerHTML='<div class="empty">لا يوجد عملاء في هذه القائمة حاليًا</div>';return;}
-  el.innerHTML='<table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th></th></tr>'+
-    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa('+i+',this)">OpenWA</button></td></tr>').join('')+'</table>';
+  el.innerHTML='<table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th>آخر إرسال لنفس الخطة</th><th></th></tr>'+
+    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td>'+(sentDaysAgo(c)===null?'—':'قبل '+sentDaysAgo(c)+' يوم')+'</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa(data[plan]['+i+'],this)">OpenWA</button></td></tr>').join('')+'</table>';
 }
 async function sendWa(i){
   const c=data[plan][i]; const msg=messageFor(c);
+  if(inCooldown(c)&&!confirm('أُرسلت لهذه الخطة قبل '+sentDaysAgo(c)+' يوم. إرسال مرة أخرى؟')) return;
   let phone=String(c.customer_phone||'').replace(/\D/g,'');
   if(phone.startsWith('0')) phone='966'+phone.slice(1);
+  else if(phone.length===9&&phone.startsWith('5')) phone='966'+phone;
   window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
   fetch('/api/retargeting/log',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({phone:c.customer_phone,plan,message:msg})}).catch(()=>{});
 }
 async function saveSettings(){
-  const body={retarget_maintenance_days:document.getElementById('maintDays').value,retarget_sleep_days:document.getElementById('sleepDays').value,retarget_discount_percent:document.getElementById('discount').value,retarget_offer_text:document.getElementById('offerText').value,openwa_url:document.getElementById('openwaUrl').value,openwa_session:document.getElementById('openwaSession').value};
+  const body={retarget_maintenance_days:document.getElementById('maintDays').value,retarget_sleep_days:document.getElementById('sleepDays').value,retarget_discount_percent:document.getElementById('discount').value,retarget_offer_text:document.getElementById('offerText').value,openwa_url:document.getElementById('openwaUrl').value,openwa_session:document.getElementById('openwaSession').value,retarget_cooldown_days:document.getElementById('cooldownDays').value};
   const k=document.getElementById('openwaKey').value.trim(); if(k) body.openwa_api_key=k;;
   const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify(body)});
   document.getElementById('saveMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
   if(r.ok) load();
 }
-async function sendOpenWa(i,btn){
-  const c=data[plan][i];
+async function sendOpenWa(c,btn){
+  if(btn&&inCooldown(c)&&!confirm('أُرسلت لهذه الخطة قبل '+sentDaysAgo(c)+' يوم. إرسال مرة أخرى؟')) return false;
   if(btn){btn.disabled=true;btn.textContent='جارٍ الإرسال...';}
   const r=await fetch('/api/retargeting/send-openwa',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({phone:c.customer_phone,plan,message:messageFor(c)})});
   const d=await r.json().catch(()=>({}));
@@ -103,12 +109,14 @@ async function sendOpenWa(i,btn){
   return r.ok;
 }
 async function sendAllOpenWa(){
-  const rows=data[plan]||[]; if(!rows.length){alert('القائمة فارغة');return;}
-  if(!confirm('إرسال '+rows.length+' رسالة عبر OpenWA بفاصل عشوائي بين كل رسالة؟')) return;
+  const all=data[plan]||[]; if(!all.length){alert('القائمة فارغة');return;}
+  const rows=all.filter(c=>!inCooldown(c)); const skipped=all.length-rows.length;
+  if(!rows.length){alert('كل القائمة أُرسل لها ضمن مدة منع التكرار');return;}
+  if(!confirm('إرسال '+rows.length+' رسالة عبر OpenWA بفاصل عشوائي بين كل رسالة؟'+(skipped?' (سيُتخطى '+skipped+' أُرسل لهم قريبًا)':''))) return;
   let ok=0;
   for(let i=0;i<rows.length;i++){
     document.getElementById('bulkMsg').textContent='إرسال '+(i+1)+' من '+rows.length;
-    if(await sendOpenWa(i,null)) ok++;
+    if(await sendOpenWa(rows[i],null)) ok++;
     if(i<rows.length-1) await new Promise(res=>setTimeout(res,8000+Math.random()*7000));
   }
   document.getElementById('bulkMsg').textContent='اكتمل: نجح '+ok+' من '+rows.length;

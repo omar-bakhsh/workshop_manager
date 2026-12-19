@@ -8005,9 +8005,15 @@ app.get('/api/retargeting', async (req, res) => {
         const sleepDays = Number(settings.retarget_sleep_days || 180);
         const rows = await dbAll(`SELECT customer_name, customer_phone, car_type, car_model, plate_number, MAX(odometer) AS odometer, MAX(created_at) AS last_visit, COUNT(*) AS visits FROM inspections WHERE customer_phone IS NOT NULL AND customer_phone != '' GROUP BY customer_phone, customer_name, car_type, car_model, plate_number ORDER BY last_visit DESC LIMIT 1000`);
         const now = Date.now();
-        const list = (rows || []).map(r => ({ ...r, days_since: Math.floor((now - new Date(r.last_visit).getTime()) / 86400000) }));
+        const normPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '966' + d.slice(1); else if (d.length === 9 && d.startsWith('5')) d = '966' + d; return d; };
+        await dbRun(`CREATE TABLE IF NOT EXISTS retargeting_log (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_phone TEXT, plan TEXT, message TEXT, sent_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+        const logs = await dbAll(`SELECT customer_phone, plan, MAX(created_at) AS last_sent FROM retargeting_log GROUP BY customer_phone, plan`).catch(() => []);
+        const sentMap = {};
+        (logs || []).forEach(l => { const key = normPhone(l.customer_phone) + '|' + String(l.plan || '').replace(':openwa', ''); if (!sentMap[key] || String(l.last_sent) > String(sentMap[key])) sentMap[key] = l.last_sent; });
+        const seenPhones = new Set();
+        const list = (rows || []).map(r => ({ ...r, days_since: Math.floor((now - new Date(r.last_visit).getTime()) / 86400000), sent: { maintenance: sentMap[normPhone(r.customer_phone) + '|maintenance'] || null, sleeping: sentMap[normPhone(r.customer_phone) + '|sleeping'] || null, seasonal: sentMap[normPhone(r.customer_phone) + '|seasonal'] || null, rating: sentMap[normPhone(r.customer_phone) + '|rating'] || null } })).filter(r => { const ph = normPhone(r.customer_phone); if (seenPhones.has(ph)) return false; seenPhones.add(ph); return true; });
         res.json({
-            settings: { discount_percent: Number(settings.retarget_discount_percent || 15), offer_text: settings.retarget_offer_text || '', maintenance_days: maintDays, sleep_days: sleepDays, openwa_url: settings.openwa_url || '', openwa_session: settings.openwa_session || 'default', openwa_key_set: !!settings.openwa_api_key },
+            settings: { discount_percent: Number(settings.retarget_discount_percent || 15), offer_text: settings.retarget_offer_text || '', maintenance_days: maintDays, sleep_days: sleepDays, openwa_url: settings.openwa_url || '', openwa_session: settings.openwa_session || 'default', openwa_key_set: !!settings.openwa_api_key, cooldown_days: Number(settings.retarget_cooldown_days ?? 30) },
             maintenance: list.filter(r => r.days_since >= maintDays && r.days_since < sleepDays),
             sleeping: list.filter(r => r.days_since >= sleepDays),
             seasonal: list.filter(r => r.days_since <= 365),
@@ -8033,6 +8039,7 @@ app.post('/api/retargeting/send-openwa', async (req, res) => {
         if (!base) return res.status(400).json({ success: false, message: 'لم يُضبط رابط OpenWA بعد في شاشة إعادة الاستهداف' });
         let phone = String(req.body.phone || '').replace(/\D/g, '');
         if (phone.startsWith('0')) phone = '966' + phone.slice(1);
+        else if (phone.length === 9 && phone.startsWith('5')) phone = '966' + phone;
         const chatId = phone + '@c.us';
         const r = await fetch(base + '/api/sessions/' + encodeURIComponent(session) + '/messages/send-text', {
             method: 'POST',
