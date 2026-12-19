@@ -1808,12 +1808,13 @@ app.get('/api/employee/:id/assigned-jobs', async (req, res) => {
                 (SELECT COUNT(*) FROM inspection_items WHERE inspection_id = i.id) as items_count,
                 (SELECT COUNT(*) FROM inspection_items WHERE inspection_id = i.id AND is_completed = 1) as approved_items_count
             FROM inspections i
-            WHERE i.assigned_technician_id = ?
-               OR i.inspector_id = ?
-               OR EXISTS (SELECT 1 FROM inspection_technicians it WHERE it.inspection_id = i.id AND it.technician_id = ?)
+            WHERE (EXISTS (SELECT 1 FROM inspection_technicians it WHERE it.inspection_id = i.id AND it.technician_id = ?)
+               OR EXISTS (SELECT 1 FROM inspection_items ii WHERE ii.inspection_id = i.id AND ii.technician_id = ?))
+              AND COALESCE(i.car_status, '') NOT IN ('completed', 'delivered')
+              AND COALESCE(i.status, '') NOT IN ('invoiced')
             ORDER BY i.created_at DESC
             LIMIT 30
-        `, [id, id, id]);
+        `, [id, id]);
 
         res.json(jobs || []);
     } catch (e) {

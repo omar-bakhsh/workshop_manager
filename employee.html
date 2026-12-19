@@ -5058,17 +5058,27 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  const notes=(Array.isArray(notif)?notif:(notif.notifications||notif.data||[])).slice(0,5);
  const attText=att.checked_in?('حاضر من '+esc(att.check_in_time||'')+(att.checked_out?' إلى '+esc(att.check_out_time||''):'')+(att.delay_minutes?' (تأخير '+esc(att.delay_minutes)+' دقيقة)':'')):'لم يسجل حضور اليوم';
  document.getElementById('employeeExtrasBody').innerHTML=
-  'رصيد إجازاتي: <b>'+esc(leave.remaining??'—')+'</b> يوم متبقٍ من '+esc(leave.total??'—')+' (المستخدم '+esc(leave.used??'—')+') | حضور اليوم: <b>'+attText+'</b>'+
+  '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px">'
+  +'<div style="background:#ecfdf5;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:#059669">'+esc(leave.remaining??'—')+'</div><div>يوم إجازة متبقٍ</div></div>'
+  +'<div style="background:#eff6ff;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:#2563eb">'+esc(leave.total??'—')+'</div><div>إجمالي الإجازة السنوية</div></div>'
+  +'<div style="background:#fffbeb;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:#d97706">'+esc(leave.used??'—')+'</div><div>المستخدم</div></div>'
+  +'<div style="background:#f5f3ff;border-radius:12px;padding:14px;text-align:center"><div style="font-size:16px;font-weight:900;color:#6d28d9">'+attText+'</div><div>حضور اليوم</div></div></div>'+
   '<h4>آخر تنبيهاتي</h4>'+(notes.map(n=>'<div style="border-bottom:1px solid #eee;padding:7px 0"><b>'+esc(n.title||'')+'</b> '+esc(n.message||'')+' <small>'+esc(String(n.created_at||'').slice(0,10))+'</small></div>').join('')||'لا تنبيهات جديدة')+
   '<p style="color:#63707c">مستنداتك وسكليفاتك ترفعها من تبويب الطلبات.</p>';
 }catch(e){}})();
 </script>
 <script>
 (function(){
+ if(localStorage.getItem('voice_btn_hidden')==='1') return;
+ const wrap=document.createElement('div');wrap.style.cssText='position:fixed;bottom:96px;left:16px;z-index:1000;display:flex;align-items:center;gap:6px';
  const btn=document.createElement('button');btn.id='voiceSummaryBtn';btn.type='button';
  btn.textContent='اسمع ملخصي الصوتي';
- btn.style.cssText='position:fixed;bottom:96px;left:16px;z-index:1000;padding:14px 18px;border:0;border-radius:999px;background:#6d28d9;color:#fff;font-weight:800;box-shadow:0 8px 24px rgba(109,40,217,.35)';
- document.body.appendChild(btn);
+ btn.style.cssText='padding:14px 18px;border:0;border-radius:999px;background:#6d28d9;color:#fff;font-weight:800;box-shadow:0 8px 24px rgba(109,40,217,.35)';
+ const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='×';closeBtn.title='إخفاء زر الملخص الصوتي';
+ closeBtn.style.cssText='width:34px;height:34px;border:0;border-radius:50%;background:#334155;color:#fff;font-weight:900;font-size:18px;cursor:pointer';
+ closeBtn.onclick=()=>{speechSynthesis.cancel();localStorage.setItem('voice_btn_hidden','1');wrap.remove();};
+ wrap.appendChild(btn);wrap.appendChild(closeBtn);document.body.appendChild(wrap);
+ if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}
  btn.onclick=async()=>{
   if(speechSynthesis.speaking){speechSynthesis.cancel();btn.textContent='اسمع ملخصي الصوتي';return}
   const user=JSON.parse(localStorage.getItem('user')||'{}');const id=user.employee_id||user.id;
@@ -5080,12 +5090,16 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
    text+='سحبياتك '+Math.round(m.total_withdrawals||0)+' ريال. حافز الهدف المستحق '+Math.round(Number((document.getElementById('finEarnedTarget')?.textContent||'').replace(/[^0-9.]/g,''))||m.target_incentive||0)+' ريال. دخلك الواصل حتى الآن '+Math.round(income)+' ريال'+(remaining===null?'، ولم يُحدد لك هدف بعد. ':(remaining>0?'، وباقي لك '+Math.round(remaining)+' ريال لتقفل الهدف. ':'، وقد قفلت الهدف. '));
   }catch(e){}
   text+='أنت تبذل جهدًا رائعًا، واصل التقدم نحو هدفك، فكل سيارة تنجزها تقربك من الهدف. بالتوفيق اليوم.';
-  const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.95;
+  if(!('speechSynthesis' in window)){alert('المتصفح لا يدعم قراءة الصوت. جرّب Chrome محدثًا.');return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.95;u.volume=1;
   const voices=speechSynthesis.getVoices();
   u.voice=voices.find(v=>/ar/i.test(v.lang)&&/female|woman|zira|salma|amira|layla|hoda/i.test(v.name))
         ||voices.find(v=>/ar/i.test(v.lang))||null;
   u.onend=()=>btn.textContent='اسمع ملخصي الصوتي';
-  btn.textContent='إيقاف الملخص الصوتي';speechSynthesis.speak(u);
+  u.onerror=()=>{btn.textContent='اسمع ملخصي الصوتي';alert('تعذر تشغيل الصوت على هذا الجوال. تأكد من رفع صوت الوسائط، وجرّب متصفح Chrome، أو ثبّت صوتًا عربيًا من إعدادات تحويل النص إلى كلام.');};
+  btn.textContent='إيقاف الملخص الصوتي';
+  setTimeout(()=>speechSynthesis.speak(u),60);
  };
 })();
 </script>
@@ -5096,7 +5110,13 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
   if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
   const btn=document.createElement('button');btn.type='button';btn.textContent='تفعيل إشعارات الجوال';
   btn.style.cssText='position:fixed;bottom:150px;inset-inline-start:16px;z-index:999;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
-  if(Notification.permission==='granted') btn.textContent='الإشعارات مفعلة';
+  if(Notification.permission==='granted' && localStorage.getItem('push_enabled')==='1'){return;}
+  if(Notification.permission==='granted'){
+    navigator.serviceWorker.getRegistration().then(async reg=>{
+      const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
+      if(sub){localStorage.setItem('push_enabled','1');btn.remove();}
+    }).catch(()=>{});
+  }
   btn.onclick=async()=>{
     try{
       const perm=await Notification.requestPermission();
@@ -5110,8 +5130,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       const user=JSON.parse(localStorage.getItem('user')||'{}');
       const employeeId=user.employee_id||user.id;
       const r=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json',...h},body:JSON.stringify({employee_id:employeeId,subscription:sub})});
-      btn.textContent=r.ok?'الإشعارات مفعلة':'فشل التفعيل';
-      if(r.ok) alert('تم تفعيل إشعارات الجوال. ستصلك إشعارات عند تحديث دخلك أو بياناتك.');
+      if(r.ok){localStorage.setItem('push_enabled','1');btn.remove();alert('تم تفعيل إشعارات الجوال. ستصلك إشعارات عند تحديث دخلك أو بياناتك.');}else btn.textContent='فشل التفعيل، حاول مجددًا';
     }catch(e){alert('تعذر تفعيل الإشعارات: '+e.message);}
   };
   document.body.appendChild(btn);
