@@ -1272,6 +1272,10 @@ async function initDatabase() {
     await safeAddColumn('inspections', 'customer_sign_method', "VARCHAR(30) NULL");
     await safeAddColumn('inspections', 'test_driver_name', "VARCHAR(100) NULL");
     await safeAddColumn('inspections', 'fault_inspector_name', "VARCHAR(100) NULL");
+    await safeAddColumn('inspections', 'bulk_kashif_mechanic_id', "INT NULL");
+    await safeAddColumn('inspections', 'bulk_kashif_electrical_id', "INT NULL");
+    await safeAddColumn('inspections', 'bulk_mechanic_worker_id', "INT NULL");
+    await safeAddColumn('inspections', 'bulk_electrician_id', "INT NULL");
     await safeAddColumn('inspection_items', 'is_completed', "TINYINT DEFAULT 0");
     await safeAddColumn('inspection_items', 'completed_at', "DATETIME NULL");
     await safeAddColumn('inspection_items', 'completed_by', "VARCHAR(191) NULL");

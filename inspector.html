@@ -1317,7 +1317,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 </div>
                 <div class="form-group">
                     <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 16l2-6h12l2 6M4 16h16M6 20v-4M18 20v-4"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg> نوع السيارة</label>
-                    <input type="text" id="carType" list="carTypes" placeholder="مثال: مازدا 6">
+                    <input type="text" id="carType" list="carTypes" placeholder="اختر من القائمة أو اكتب أي نوع (إدخال حر)">
                     <datalist id="carTypes">
                         <option value="M-6">
                         <option value="CX-9">
@@ -1456,7 +1456,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
             <div id="inlineClosePanel" class="no-print" style="display:none">
                 <h3 style="margin:0 0 6px">تقفيل الفاتورة هنا في نفس الكرت</h3>
-                <p style="margin:0 0 12px;color:#475569;font-size:13px">اختر اسم الفني بجانب سعر كل خدمة في الجدول أعلاه، ثم وزّع المبلغ المستلم واضغط تأكيد التقفيل. لن تنتقل إلى شاشة أخرى.</p>
+                <ol style="margin:0 0 12px;color:#334155;font-size:14px;font-weight:700;line-height:1.9"><li>الخطوة 1: تأكد من اسم الفني بجانب سعر كل خدمة في الجدول أعلاه</li><li>الخطوة 2: وزّع المبلغ على كاش وشبكة وتحويل وتابي حتى يكتمل المجموع</li><li>الخطوة 3: اضغط تأكيد التقفيل، وستظهر رسالة النجاح بعد إغلاق الفاتورة فعليًا</li></ol>
                 <div class="close-grid">
                     <label>إجمالي الفاتورة<input id="inlineReceived" type="number" min="0" step="0.01" oninput="adjustInlineCash()"></label>
                     <label>كاش<input id="inlineCash" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
@@ -1468,8 +1468,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <label>استبدال نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
                     <label>سبب الآجل (عند وجود متبقٍ)<input id="inlineCreditReason" type="text"></label>
                 </div>
-                <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div>
-                <button type="button" class="btn-action-top" style="background:#059669;color:#fff;font-weight:900;padding:12px 22px" onclick="submitInlineClose()">تأكيد تقفيل الفاتورة في نفس الكرت</button>
+                <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div><div id="inlineCloseError" style="display:none;margin:12px 0;padding:12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900"></div>
+                <button type="button" class="btn-action-top" style="background:#059669;color:#fff;font-weight:900;padding:12px 22px" id="inlineCloseBtn" onclick="submitInlineClose()">الخطوة 3: تأكيد تقفيل الفاتورة في نفس الكرت</button>
             </div>
 
             <div style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; font-size:11.5px; display:flex; justify-content:space-between; align-items:flex-end; color:#334155; font-weight:700; position:relative; min-height:85px;">
@@ -1834,6 +1834,25 @@ body.quotation-mode .job-only-bulk{display:none!important}
             });
             shadeElectricalRows();
         }
+        function restoreBulkTechs(data) {
+            const map = [['bulkMechanicTech', data && data.bulk_kashif_mechanic_id],
+                ['bulkElectricalTech', data && data.bulk_kashif_electrical_id],
+                ['bulkMechanicWorkerTech', data && data.bulk_mechanic_worker_id],
+                ['bulkElectricianTech', data && data.bulk_electrician_id]];
+            map.forEach(([id, val]) => { const el = document.getElementById(id); if (el && val) el.value = String(val); });
+            // كروت قديمة بلا حفظ جماعي: استنتج من فنيي البنود
+            const items = (data && data.items) || [];
+            const byCat = re => { const it = items.find(i => re.test(i.category || '') && i.technician_id); return it ? String(it.technician_id) : ''; };
+            const setIfEmpty = (id, val) => { const el = document.getElementById(id); if (el && !el.value && val) el.value = val; };
+            setIfEmpty('bulkMechanicWorkerTech', byCat(/ميكانيكا|مكانيكا/));
+            setIfEmpty('bulkElectricianTech', byCat(/كهرباء/));
+            const kashif = byCat(/كشف|فحص/);
+            if (kashif) {
+                const tech = closeTechniciansCache.find(t => String(t.id) === kashif);
+                if (tech && tech.specialty === 'electrical') setIfEmpty('bulkElectricalTech', kashif);
+                else setIfEmpty('bulkMechanicTech', kashif);
+            }
+        }
         function rowWorkType(tr) {
             const cat = tr.querySelector('.cat-select')?.value || '';
             if (/كهرباء|تكييف/.test(cat)) return 'electrical';
@@ -1923,54 +1942,76 @@ body.quotation-mode .job-only-bulk{display:none!important}
             adjustInlineCash();
         }
         async function submitInlineClose() {
-            const rows = [...document.querySelectorAll('#tableBody tr')]
-                .filter(tr => tr.querySelector('.service-input')?.value.trim());
-            let missing = 0;
-            rows.forEach(tr => {
-                const sel = tr.querySelector('.tech-select');
-                const need = (parseFloat(tr.querySelector('.price-input')?.value) || 0) > 0;
-                if (sel) sel.classList.toggle('missing', need && !sel.value);
-                if (need && sel && !sel.value) missing++;
-            });
-            if (missing) { alert('اختر اسم الفني لكل خدمة أجور قبل التقفيل (' + missing + ' خدمة بلا فني)'); return; }
-            const saved = await saveInspection();
-            if (!saved || !currentInspectionId) return;
-            const res0 = await fetch(`/api/inspections/${currentInspectionId}`);
-            const insp = res0.ok ? await res0.json() : null;
-            const items = (insp && insp.items) || [];
-            if (items.length !== rows.length) { alert('تعذر مطابقة البنود بعد الحفظ، حدّث الصفحة وحاول مجددًا'); return; }
-            const assignments = [], item_types = {};
-            rows.forEach((tr, i) => {
-                const wt = rowWorkType(tr);
-                item_types[items[i].id] = wt === 'other' ? 'other' : 'labor';
-                if (item_types[items[i].id] === 'labor') assignments.push({
-                    item_id: items[i].id,
-                    technician_id: Number(tr.querySelector('.tech-select').value),
-                    work_type: wt,
-                });
-            });
-            const num = id => parseFloat(document.getElementById(id).value) || 0;
-            const paySum = num('inlineCash') + num('inlineCard') + num('inlineTransfer') + num('inlineTabby');
-            const body = {
-                received_amount: paySum > 0 ? paySum : num('inlineReceived'),
-                payments: { cash: num('inlineCash'), card: num('inlineCard'), transfer: num('inlineTransfer'), tabby: num('inlineTabby') },
-                credit_reason: document.getElementById('inlineCreditReason').value,
-                deposit_amount: num('inlineDeposit'),
-                points_redeemed: parseInt(document.getElementById('inlinePoints').value) || 0,
-                test_driver_name: document.getElementById('testDriverName')?.value || '',
-                fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
-                item_types, assignments,
+            const btn = document.getElementById('inlineCloseBtn');
+            const errBox = document.getElementById('inlineCloseError');
+            const showCloseError = msg => {
+                if (errBox) { errBox.textContent = 'لم تُقفل الفاتورة: ' + msg; errBox.style.display = 'block'; errBox.scrollIntoView({behavior:'smooth',block:'center'}); }
+                alert('لم تُقفل الفاتورة: ' + msg);
             };
-            const res = await fetch(`/api/inspections/${currentInspectionId}/close-invoice`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) { alert(data.message || 'فشل تقفيل الفاتورة'); return; }
-            currentInspection = Object.assign({}, currentInspection || {}, { status: 'invoiced', invoice_number: data.invoice_number, locked_at: data.invoiced_at });
-            document.getElementById('inlineCloseSummary').textContent =
-                `أُغلقت الفاتورة ${data.invoice_number} هنا في نفس الكرت: الإجمالي ${Number(data.final_amount).toFixed(2)}، الآجل ${Number(data.credit_amount).toFixed(2)}، الباقي للعميل ${Number(data.change_amount).toFixed(2)}`;
-            if (typeof showSuccess === 'function') showSuccess('تم تقفيل الفاتورة ' + data.invoice_number + ' في نفس الكرت');
-            printTaxInvoice();
+            if (errBox) errBox.style.display = 'none';
+            if (btn) { btn.disabled = true; btn.textContent = 'جاري تقفيل الفاتورة...'; }
+            try {
+                const rows = [...document.querySelectorAll('#tableBody tr')]
+                    .filter(tr => tr.querySelector('.service-input')?.value.trim());
+                let missing = 0;
+                rows.forEach(tr => {
+                    const sel = tr.querySelector('.tech-select');
+                    const cat = tr.querySelector('.cat-select')?.value || '';
+                    const isLabor = !/قطع|زيوت|محاليل|مخرطة|مخارط|خارجي/.test(cat);
+                    const need = isLabor && (parseFloat(tr.querySelector('.price-input')?.value) || 0) > 0;
+                    if (sel) sel.classList.toggle('missing', need && !sel.value);
+                    if (need && sel && !sel.value) missing++;
+                });
+                if (missing) { showCloseError('اختر اسم الفني لكل خدمة أجور قبل التقفيل (' + missing + ' خدمة بلا فني)'); return; }
+                const saved = await saveInspection(true);
+                if (!saved || !currentInspectionId) { showCloseError('تعذر حفظ الكرت قبل التقفيل، راجع رسالة الحفظ وحاول مجددًا'); return; }
+                const res0 = await fetch(`/api/inspections/${currentInspectionId}`);
+                const insp = res0.ok ? await res0.json() : null;
+                const items = (insp && insp.items) || [];
+                if (items.length !== rows.length) { showCloseError('تعذر مطابقة البنود بعد الحفظ (' + items.length + ' محفوظة مقابل ' + rows.length + ' في الشاشة)، حدّث الصفحة وحاول مجددًا'); return; }
+                const assignments = [], item_types = {};
+                rows.forEach((tr, i) => {
+                    const wt = rowWorkType(tr);
+                    item_types[items[i].id] = wt === 'other' ? 'other' : 'labor';
+                    if (item_types[items[i].id] === 'labor') assignments.push({
+                        item_id: items[i].id,
+                        technician_id: Number(tr.querySelector('.tech-select')?.value || 0),
+                        work_type: wt,
+                    });
+                });
+                const num = id => parseFloat(document.getElementById(id).value) || 0;
+                const paySum = num('inlineCash') + num('inlineCard') + num('inlineTransfer') + num('inlineTabby');
+                const body = {
+                    received_amount: paySum > 0 ? paySum : num('inlineReceived'),
+                    payments: { cash: num('inlineCash'), card: num('inlineCard'), transfer: num('inlineTransfer'), tabby: num('inlineTabby') },
+                    credit_reason: document.getElementById('inlineCreditReason').value,
+                    deposit_amount: num('inlineDeposit'),
+                    points_redeemed: parseInt(document.getElementById('inlinePoints').value) || 0,
+                    test_driver_name: document.getElementById('testDriverName')?.value || '',
+                    fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
+                    item_types, assignments,
+                };
+                const res = await fetch(`/api/inspections/${currentInspectionId}/close-invoice`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) { showCloseError(data.message || ('فشل تقفيل الفاتورة (' + res.status + ')')); return; }
+                // تحقق فعلي: لا نجاح إلا إذا صارت الفاتورة مغلقة في الخادم
+                const verifyRes = await fetch(`/api/inspections/${currentInspectionId}`);
+                const verify = verifyRes.ok ? await verifyRes.json() : null;
+                if (!verify || verify.status !== 'invoiced' || !verify.locked_at) {
+                    showCloseError('الخادم لم يؤكد إغلاق الفاتورة، حدّث الصفحة وتحقق من سجل الفواتير قبل إعادة المحاولة'); return;
+                }
+                currentInspection = Object.assign({}, currentInspection || {}, { status: 'invoiced', invoice_number: data.invoice_number, locked_at: data.invoiced_at });
+                document.getElementById('inlineCloseSummary').textContent =
+                    `أُغلقت الفاتورة ${data.invoice_number} هنا في نفس الكرت: الإجمالي ${Number(data.final_amount).toFixed(2)}، المدفوع ${Number(data.paid_amount).toFixed(2)}، الآجل ${Number(data.credit_amount).toFixed(2)}، الباقي للعميل ${Number(data.change_amount).toFixed(2)}`;
+                if (typeof showSuccess === 'function') showSuccess('تم تقفيل الفاتورة ' + data.invoice_number + ' في نفس الكرت');
+                printTaxInvoice();
+            } catch (e) {
+                showCloseError(e && e.message ? e.message : 'حدث خطأ غير متوقع أثناء التقفيل');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'الخطوة 3: تأكيد تقفيل الفاتورة في نفس الكرت'; }
+            }
         }
 
         document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('cat-select')) { const tr = e.target.closest('tr'); shadeElectricalRows(); refreshRowTechnicians(tr); applyBulkToRow(tr); } });
@@ -2831,7 +2872,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             if (typeof showInfo === 'function') showInfo('تمت إزالة كود الخصم');
         }
 
-        async function saveInspection() {
+        async function saveInspection(silent) {
             currentUser = JSON.parse(localStorage.getItem('user') || '{}');
             // employee_id هو المعرف الصحيح في جدول employees
             // للمدير (admin) لا يوجد employee_id فيُرسل null ليختار السيرفر أول موظف نشط تلقائياً
@@ -2889,6 +2930,10 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 discount_value: appliedPromo ? appliedPromo.discount_value : 0,
                 test_driver_name: document.getElementById('testDriverName')?.value || '',
                 fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
+                bulk_kashif_mechanic_id: document.getElementById('bulkMechanicTech')?.value ? Number(document.getElementById('bulkMechanicTech').value) : null,
+                bulk_kashif_electrical_id: document.getElementById('bulkElectricalTech')?.value ? Number(document.getElementById('bulkElectricalTech').value) : null,
+                bulk_mechanic_worker_id: document.getElementById('bulkMechanicWorkerTech')?.value ? Number(document.getElementById('bulkMechanicWorkerTech').value) : null,
+                bulk_electrician_id: document.getElementById('bulkElectricianTech')?.value ? Number(document.getElementById('bulkElectricianTech').value) : null,
                 status: currentDocType,
                 car_status: carStatusEl ? carStatusEl.value : 'in_progress',
                 items: items
@@ -2908,8 +2953,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     isFormDirty = false;
                     const docName = currentDocType === 'job_order' ? 'أمر العمل' : 'التسعيرة';
                     const message = currentInspectionId ? `تم تحديث ${docName} بنجاح` : `تم حفظ ${docName} بنجاح، الرقم: #${result.id}`;
-                    if (typeof showSuccess === 'function') showSuccess(message);
-                    else alert(message);
+                    if (!silent) { if (typeof showSuccess === 'function') showSuccess(message); else alert(message); }
 
                     if (!currentInspectionId) {
                         currentInspectionId = result.id;
@@ -3029,6 +3073,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 }
 
                 await ensureTechnicians();
+                restoreBulkTechs(data);
                 // Load items
                 const tbody = document.getElementById('tableBody');
                 tbody.innerHTML = '';

@@ -92,6 +92,8 @@
         to: document.getElementById('toDate').value,
         search: document.getElementById('searchInput').value.trim()
       });
+      document.getElementById('closedSummary').textContent='جاري تحميل الفواتير...';
+      document.getElementById('rows').innerHTML='<tr><td colspan="15" style="text-align:center;padding:24px">جاري تحميل الفواتير...</td></tr>';
       var res = await fetch('/api/reports/invoices?' + q.toString(),
         { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
       var d = await res.json();

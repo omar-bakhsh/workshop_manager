@@ -3446,7 +3446,8 @@ app.post('/api/inspections', async (req, res) => {
         inspector_id, customer_name, customer_phone, car_type, car_color, car_model,
         plate_number, odometer, vin, items, total_amount, vat_amount, final_amount,
         paid_amount, remaining_amount, discount_code, discount_amount, discount_type, discount_value,
-        status, car_status, job_order_notes, car_defects_diagram, technician_ids, test_driver_name, fault_inspector_name
+        status, car_status, job_order_notes, car_defects_diagram, technician_ids, test_driver_name, fault_inspector_name,
+        bulk_kashif_mechanic_id, bulk_kashif_electrical_id, bulk_mechanic_worker_id, bulk_electrician_id
     } = req.body;
 
     try {
@@ -3473,9 +3474,10 @@ app.post('/api/inspections', async (req, res) => {
                 inspector_id, customer_name, customer_phone, car_type, car_color, car_model,
                 plate_number, odometer, vin, total_amount, vat_amount, final_amount,
                 paid_amount, remaining_amount, discount_code, discount_amount, discount_type, discount_value,
-                status, car_status, job_order_notes, car_defects_diagram, test_driver_name, fault_inspector_name
+                status, car_status, job_order_notes, car_defects_diagram, test_driver_name, fault_inspector_name,
+                bulk_kashif_mechanic_id, bulk_kashif_electrical_id, bulk_mechanic_worker_id, bulk_electrician_id
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
             effectiveInspectorId,
             customer_name || '',
@@ -3500,7 +3502,9 @@ app.post('/api/inspections', async (req, res) => {
             job_order_notes || '',
             car_defects_diagram || '',
             test_driver_name || '',
-            fault_inspector_name || ''
+            fault_inspector_name || '',
+            bulk_kashif_mechanic_id || null, bulk_kashif_electrical_id || null,
+            bulk_mechanic_worker_id || null, bulk_electrician_id || null
         ]);
 
         const inspection_id = inspResult.lastID;
@@ -3549,7 +3553,8 @@ app.put('/api/inspections/:id', async (req, res) => {
         plate_number, odometer, vin, items, total_amount, vat_amount, final_amount,
         paid_amount, remaining_amount, discount_code, discount_amount, discount_type, discount_value,
         status, car_status, job_order_notes,
-        car_defects_diagram, technician_ids, test_driver_name, fault_inspector_name
+        car_defects_diagram, technician_ids, test_driver_name, fault_inspector_name,
+        bulk_kashif_mechanic_id, bulk_kashif_electrical_id, bulk_mechanic_worker_id, bulk_electrician_id
     } = req.body;
 
     try {
@@ -3569,7 +3574,9 @@ app.put('/api/inspections/:id', async (req, res) => {
                 job_order_notes = COALESCE(?, job_order_notes),
                 car_defects_diagram = COALESCE(?, car_defects_diagram),
                 test_driver_name = COALESCE(?, test_driver_name),
-                fault_inspector_name = COALESCE(?, fault_inspector_name)
+                fault_inspector_name = COALESCE(?, fault_inspector_name),
+                bulk_kashif_mechanic_id = ?, bulk_kashif_electrical_id = ?,
+                bulk_mechanic_worker_id = ?, bulk_electrician_id = ?
             WHERE id = ?
         `, [
             customer_name || '',
@@ -3595,6 +3602,8 @@ app.put('/api/inspections/:id', async (req, res) => {
             car_defects_diagram !== undefined ? car_defects_diagram : null,
             test_driver_name !== undefined ? test_driver_name : null,
             fault_inspector_name !== undefined ? fault_inspector_name : null,
+            bulk_kashif_mechanic_id || null, bulk_kashif_electrical_id || null,
+            bulk_mechanic_worker_id || null, bulk_electrician_id || null,
             id
         ]);
 

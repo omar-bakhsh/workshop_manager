@@ -703,42 +703,42 @@
                     <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-car"></i></div>
                     <div class="kpi-info">
                         <h3>بالمركز حالياً</h3>
-                        <div class="val" id="kpiTotalInShop">0</div>
+                        <div class="val" id="kpiTotalInShop">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-in_progress" onclick="filterByCarStatus('in_progress')">
                     <div class="kpi-icon" style="background: #e0e7ff; color: #4338ca;"><i class="fa-solid fa-gear"></i></div>
                     <div class="kpi-info">
                         <h3>جاري العمل</h3>
-                        <div class="val" id="kpiInProgress">0</div>
+                        <div class="val" id="kpiInProgress">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-waiting_parts" onclick="filterByCarStatus('waiting_parts')">
                     <div class="kpi-icon" style="background: #ffedd5; color: #c2410c;"><i class="fa-solid fa-box"></i></div>
                     <div class="kpi-info">
                         <h3>بانتظار قطع</h3>
-                        <div class="val" id="kpiWaitingParts">0</div>
+                        <div class="val" id="kpiWaitingParts">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-ready" onclick="filterByCarStatus('ready')">
                     <div class="kpi-icon" style="background: #dcfce7; color: #15803d;"><i class="fa-solid fa-circle-check"></i></div>
                     <div class="kpi-info">
                         <h3>جاهزة للتسليم</h3>
-                        <div class="val" id="kpiReady">0</div>
+                        <div class="val" id="kpiReady">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-pending" onclick="filterByCarStatus('pending')">
                     <div class="kpi-icon" style="background: #fef3c7; color: #b45309;">⏳</div>
                     <div class="kpi-info">
                         <h3>قيد الانتظار</h3>
-                        <div class="val" id="kpiPending">0</div>
+                        <div class="val" id="kpiPending">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-completed" onclick="filterByCarStatus('completed')">
                     <div class="kpi-icon" style="background: #f1f5f9; color: #475569;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></div>
                     <div class="kpi-info">
                         <h3>تم تسليمها</h3>
-                        <div class="val" id="kpiCompleted">0</div>
+                        <div class="val" id="kpiCompleted">…</div>
                     </div>
                 </div>
             </div>
@@ -816,7 +816,7 @@
                 <tbody id="tableBody">
                     <tr>
                         <td colspan="9" style="text-align:center; padding: 40px; color: var(--text-muted);">
-                            ⏳ جاري تحميل أوامر العمل...
+                            جاري تحميل الكروت...
                         </td>
                     </tr>
                 </tbody>
@@ -826,7 +826,7 @@
         <!-- Mobile Cards View (Rendered automatically on phones) -->
         <div class="mobile-cards-wrap" id="mobileCardsBody">
             <div style="text-align:center; padding: 40px; color: var(--text-muted);">
-                ⏳ جاري تحميل أوامر العمل...
+                جاري تحميل الكروت...
             </div>
         </div>
     </div>
@@ -946,9 +946,11 @@
         async function loadOrders() {
             const tbody = document.getElementById('tableBody');
             const mobileCards = document.getElementById('mobileCardsBody');
-            const loadingHtml = `<div style="text-align:center; padding:30px; color:var(--text-muted);">⏳ جاري التحميل...</div>`;
+            const loadingHtml = `<div style="text-align:center; padding:30px; color:var(--text-muted);">جاري تحميل الكروت...</div>`;
+            const rc0=document.getElementById('resultsCount'); if(rc0) rc0.textContent='جاري تحميل الكروت...';
+            ['kpiTotalInShop','kpiInProgress','kpiWaitingParts','kpiReady','kpiPending','kpiCompleted'].forEach(id=>{const e=document.getElementById(id); if(e) e.textContent='…';});
             
-            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">⏳ جاري التحميل...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--text-muted);">جاري تحميل الكروت...</td></tr>`;
             mobileCards.innerHTML = loadingHtml;
 
             const search = document.getElementById('searchInput').value.trim();

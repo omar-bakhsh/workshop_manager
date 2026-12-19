@@ -166,6 +166,7 @@
       var q = input.value.trim();
       results.innerHTML = '';
       if (q.length < 2) { if (q.length) results.innerHTML = '<a href="#">اكتب حرفين على الأقل للبحث</a>'; return; }
+      results.innerHTML = '<a href="#">جاري البحث...</a>';
       try {
         var res = await fetch('/api/inspections?search=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
         var data = await res.json();
