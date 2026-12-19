@@ -415,8 +415,9 @@ async function setSettingValue(key, value) {
 // تثبيت قائم فيه بيانات تشغيلية لا يُفتح له المعالج أبدًا (حماية من
 // الاستيلاء على حساب المدير): يُعلَّم مكتملًا تلقائيًا كتثبيت قديم.
 async function setupRequired() {
-    if ((await getSettingValue('setup_completed')) === '1') return false;
-    for (const table of ['inspections', 'clients', 'employees']) {
+    if (global.__setupDone) return false;
+    if ((await getSettingValue('setup_completed')) === '1') { global.__setupDone = true; return false; }
+    for (const table of ['users', 'inspections', 'clients', 'employees']) {
         try {
             const row = await dbGet(`SELECT COUNT(*) AS cnt FROM ${table}`);
             if (row && Number(row.cnt) > 0) {
@@ -425,6 +426,7 @@ async function setupRequired() {
                     await setSettingValue('setup_completed_at', new Date().toISOString());
                 }
                 await setSettingValue('setup_legacy_install', '1');
+                global.__setupDone = true;
                 return false;
             }
         } catch (e) { /* جدول غير موجود بعد: تثبيت جديد */ }
