@@ -3117,6 +3117,8 @@ loadPhase8();
                     document.getElementById('itemCategoriesMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
                 }
                 </script>
+<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">حجز المواعيد</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="appointmentsToggle" style="width:20px;height:20px"> تفعيل حجز المواعيد في شاشة الاستقبال (اختياري)</label></div>
+<script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('appointmentsToggle');tg.checked=String(settings.appointments_enabled||'')==='true';tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({appointments_enabled:String(tg.checked)})});};}catch(e){}})();</script>
 </body>
 
 </html>
