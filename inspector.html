@@ -2153,6 +2153,21 @@ body.quotation-mode .job-only-bulk{display:none!important}
             }
             if (id) {
                 await loadInspection(id);
+            } else if (urlParams.get('customer_name') || urlParams.get('customer_phone')) {
+                // كرت جديد لعميل معروف من سجله: تعبئة بياناته وسيارته فقط، بلا بنود سابقة
+                const setV = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
+                setV('custName', urlParams.get('customer_name'));
+                setV('custPhone', urlParams.get('customer_phone'));
+                setV('carType', urlParams.get('car_type'));
+                setV('carModel', urlParams.get('car_model'));
+                setV('carColor', urlParams.get('car_color'));
+                const plate = urlParams.get('plate_number') || '';
+                if (plate) {
+                    const letters = plate.replace(/[^ء-يa-zA-Z]/g, '');
+                    const numbers = plate.replace(/[^0-9]/g, '');
+                    setV('pL1', letters[0]); setV('pL2', letters[1]); setV('pL3', letters[2]);
+                    setV('pN1', numbers[0]); setV('pN2', numbers[1]); setV('pN3', numbers[2]); setV('pN4', numbers[3]);
+                }
             }
 
             // Real-time bidirectional sync of print sheets whenever user edits fields

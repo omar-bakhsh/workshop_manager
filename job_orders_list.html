@@ -793,6 +793,9 @@
             </div>
         </div>
 
+
+        <!-- سجل العميل عند البحث: زياراته وكرته المفتوح وفواتيره المغلقة السابقة -->
+        <div id="customerHistoryPanel" style="display:none;margin:0 0 16px"></div>
         <!-- Desktop Table View -->
         <div class="desktop-table-wrap">
             <table class="inspections-table">
@@ -950,6 +953,7 @@
             loadSummary();
 
             const search = document.getElementById('searchInput').value.trim();
+            loadCustomerHistory(search);
             const presence = document.getElementById('presenceFilter').value;
             const carStatus = document.getElementById('carStatusFilter').value;
             const from = document.getElementById('startDate').value;
@@ -1079,6 +1083,7 @@
                             <button class="btn-action-icon" style="background:#059669; color:#fff;" onclick="openTaxInvoice(${item.id})" title="فاتورة ضريبية"><i class="fa-solid fa-file-invoice-dollar"></i> فاتورة</button>
                             <button class="btn-action-icon btn-whatsapp" onclick="openWhatsAppModalById(${item.id})" title="واتساب"><i class="fa-solid fa-comment-dots"></i> واتساب</button>
                             <button class="btn-action-icon" style="background:#2563eb;color:#fff" onclick="sendTrackLink(${item.id},'${item.customer_phone||''}')" title="رابط تتبع العميل">تتبع</button>
+                            <button class="btn-action-icon" style="background:#0f766e;color:#fff" onclick="showCustomerHistoryById(${item.id})" title="سجل العميل وفواتيره المغلقة">سجل العميل</button>
                             ${canEditOrders ? `<button class="btn-action-icon btn-edit" onclick="openInspectionEditor(${item.id})" title="تعديل أمر العمل">تعديل</button>` : ''}
                             ${canEditOrders ? `<button class="btn-action-icon btn-assign" onclick="openAssignModal(${item.id})" title="تعيين فني"><i class="fa-solid fa-users"></i></button>` : ''}
                             ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteOrder(${item.id})" title="حذف"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>` : ''}
@@ -1191,6 +1196,89 @@
                 console.error(e);
                 alert('خطأ أثناء التحديث');
             }
+        }
+
+
+        // ===== سجل العميل: كم زار الفرع، كرته المفتوح، وفواتيره المغلقة للاستطلاع فقط =====
+        function escH(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+        let historySeq = 0;
+        async function loadCustomerHistory(search){
+            const panel = document.getElementById('customerHistoryPanel');
+            if(!panel) return;
+            if(!search || search.length < 2){ panel.style.display='none'; panel.innerHTML=''; return; }
+            const seq = ++historySeq;
+            try{
+                const res = await fetch('/api/customers/history?search=' + encodeURIComponent(search));
+                if(!res.ok || seq !== historySeq) return;
+                const data = await res.json();
+                if(seq !== historySeq) return;
+                renderCustomerHistory(data.customers || []);
+            }catch(e){ /* السجل إضافي، لا يعطل قائمة الكروت */ }
+        }
+        function showCustomerHistoryById(id){
+            const item = (window.__jobOrders||[]).find(x=>Number(x.id)===Number(id));
+            if(!item) return;
+            const q = item.customer_phone || item.plate_number || item.customer_name || '';
+            document.getElementById('searchInput').value = q;
+            loadOrders();
+            document.getElementById('customerHistoryPanel').scrollIntoView({behavior:'smooth'});
+        }
+        function newCardForCustomer(c){
+            const q = new URLSearchParams({mode:'job_order',
+                customer_name:c.customer_name||'', customer_phone:c.customer_phone||'',
+                car_type:c.car_type||'', car_model:c.car_model||'', car_color:c.car_color||'',
+                plate_number:c.plate_number||''});
+            window.location.href = 'inspector.html?' + q.toString();
+        }
+        window.__historyCustomers = [];
+        function renderCustomerHistory(customers){
+            const panel = document.getElementById('customerHistoryPanel');
+            window.__historyCustomers = customers;
+            if(!customers.length){ panel.style.display='none'; panel.innerHTML=''; return; }
+            const money = n => (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2});
+            const dateOf = r => String(r.invoiced_at || r.locked_at || r.created_at || '').slice(0,10);
+            panel.innerHTML = customers.map((c,ci)=>`
+            <div style="background:var(--surface,#fff);border:1px solid var(--border-color,#e3e8ec);border-radius:14px;padding:14px 16px;margin-bottom:12px">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+                <div>
+                  <div style="font-weight:900;font-size:16px">${escH(c.customer_name||'عميل')} <span dir="ltr" style="color:var(--text-muted);font-size:13px">${escH(c.customer_phone||'')}</span></div>
+                  <div style="color:var(--text-muted);font-size:13px">${escH([c.car_type,c.car_model].filter(Boolean).join(' '))} ${c.plate_number?'— لوحة '+escH(c.plate_number):''}</div>
+                  <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+                    <span style="background:#e0f2fe;color:#075985;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">زيارات الفرع: ${c.visits}</span>
+                    <span style="background:#e7f6f0;color:#0f766e;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">فواتير مغلقة: ${c.closed_count}</span>
+                    <span style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">كروت مفتوحة: ${c.open_count}</span>
+                  </div>
+                </div>
+                ${isManagement ? `<button class="btn-action-icon" style="background:#0f766e;color:#fff;min-height:44px;padding:10px 16px" onclick="newCardForCustomer(window.__historyCustomers[${ci}])">فتح كرت عمل جديد</button>` : ''}
+              </div>
+              ${c.open_cards.length ? `<div style="margin-top:12px;font-weight:900">الكرت المفتوح (قابل للتعديل)</div>` +
+                c.open_cards.map(r=>`
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px 12px;margin-top:6px">
+                  <span><b>كرت مفتوح #${r.id}</b> — ${escH(dateOf(r))} — ${money(r.final_amount)} ريال</span>
+                  <span style="display:flex;gap:6px">
+                    <button class="btn-action-icon btn-edit" style="min-height:44px" onclick="openInspectionEditor(${r.id})">فتح وتعديل الكرت</button>
+                    <button class="btn-action-icon btn-card" style="min-height:44px" onclick="openJobOrderCard(${r.id})">كرت العمل</button>
+                  </span>
+                </div>`).join('') : '<div style="margin-top:12px;color:var(--text-muted)">لا يوجد كرت مفتوح لهذا العميل الآن.</div>'}
+              <div style="margin-top:12px;font-weight:900">الفواتير المغلقة السابقة (استطلاع فقط: معاينة وطباعة، دون تعديل أو حذف)</div>
+              ${c.closed_invoices.length ? c.closed_invoices.map(r=>`
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-color,#e3e8ec);padding:9px 2px">
+                  <span><b>فاتورة ${escH(r.invoice_number||('#'+r.id))}</b> — ${escH(dateOf(r))} — ${money(r.final_amount)} ريال${Number(r.remaining_amount)>0?' — متبقي '+money(r.remaining_amount):''}</span>
+                  <span style="display:flex;gap:6px">
+                    <button class="btn-action-icon" style="min-height:44px" onclick="previewClosedInvoice(${r.id},false)">معاينة</button>
+                    <button class="btn-action-icon" style="min-height:44px" onclick="previewClosedInvoice(${r.id},true)">طباعة</button>
+                  </span>
+                </div>`).join('') : '<div style="color:var(--text-muted);padding:8px 2px">لا فواتير مغلقة سابقة لهذا العميل.</div>'}
+            </div>`).join('');
+            panel.style.display='block';
+        }
+        async function previewClosedInvoice(id, print){
+            try{
+                const res = await fetch('/api/inspections/' + id + '/sign-link', {method:'POST'});
+                const data = await res.json().catch(()=>({}));
+                if(!res.ok){ alert(data.message || 'تعذر فتح معاينة الفاتورة'); return; }
+                window.open(location.origin + data.path + (print ? '&autoprint=1' : ''), '_blank');
+            }catch(e){ alert('تعذر فتح معاينة الفاتورة'); }
         }
 
         function openTaxInvoice(id) {

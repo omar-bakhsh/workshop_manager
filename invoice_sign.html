@@ -20,6 +20,7 @@
   button{padding:13px 24px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
   .primary{border:0;background:var(--primary);color:#fff}
   .secondary{border:1px solid #d5dde3;background:#fff}
+  @media print{body{background:#fff}main{padding:0;max-width:none}#signCard,.no-print{display:none!important}.card{border:0;margin:0}}
   .done{background:#e7f6f0;border:1px solid #a7dcc8;border-radius:12px;padding:14px;font-weight:700}
 </style>
 </head>
@@ -34,6 +35,7 @@
       <tbody class="totals" id="groupTotals"></tbody>
       <tbody class="totals" id="totals"></tbody>
     </table>
+    <div class="btns no-print"><button class="secondary" type="button" onclick="window.print()">طباعة الفاتورة</button></div>
     <div id="stamps" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;align-items:center;"></div>
   </div>
 
@@ -70,7 +72,7 @@
         }).join('');
         var g = d.groups || {};
         document.getElementById('groupTotals').innerHTML =
-          "'<tr><td colspan=\"3\">إجمالي قطع الغيار الخارجية</td><td>' + money(g.parts) + '</td></tr>'"
+          '<tr><td colspan="3">إجمالي قطع الغيار الخارجية</td><td>' + money(g.parts) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي قطع غيار الوكالة</td><td>' + money(g.agency_parts) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي المحاليل</td><td>' + money(g.fluids) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي المخارط والخارجي</td><td>' + money(g.external) + '</td></tr>'
@@ -88,7 +90,7 @@
           '<tr><td colspan="3">المجموع قبل الضريبة</td><td>' + money(inv.total_amount) + '</td></tr>'
           + '<tr><td colspan="3">ضريبة القيمة المضافة</td><td>' + money(inv.vat_amount) + '</td></tr>'
           + '<tr><td colspan="3">الإجمالي شامل الضريبة</td><td>' + money(inv.final_amount) + ' ريال</td></tr>'
-          + "'<tr><td colspan=\"3\">إجمالي الخدمات</td><td>' + money(g.services) + '</td></tr>'"
+          + '<tr><td colspan="3">إجمالي الخدمات</td><td>' + money(g.services) + '</td></tr>'
           + '<tr><td colspan="3">إجمالي القطع المصروفة من المستودع</td><td>' + money(g.warehouse_parts) + '</td></tr>'
           + '<tr><td colspan="3">عربون مدفوع</td><td>' + money(inv.deposit_amount) + '</td></tr>'
           + '<tr><td colspan="3">المدفوع</td><td>' + money(inv.paid_amount) + '</td></tr>'
@@ -98,6 +100,9 @@
           note.hidden = false;
           note.textContent = 'هذه الفاتورة موقعة من العميل بتاريخ ' + String(inv.customer_signed_at).slice(0, 16).replace('T', ' ')
             + (inv.customer_sign_method === 'customer_device' ? ' من جهاز العميل.' : ' على جهاز الورشة.');
+        }
+        if (new URLSearchParams(location.search).get('autoprint') === '1') {
+          setTimeout(function () { window.print(); }, 400);
         }
       })
       .catch(function (e) {

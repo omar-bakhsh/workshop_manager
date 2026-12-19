@@ -8434,6 +8434,66 @@ app.post('/api/appointments', async (req, res) => {
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
 // سجل الفواتير حسب التاريخ مع المعاينة
+// سجل العميل: زياراته وكروته المفتوحة وفواتيره المغلقة السابقة (استطلاع فقط للمغلقة)
+app.get('/api/customers/history', async (req, res) => {
+    try {
+        const phone = String(req.query.phone || '').replace(/\D/g, '');
+        const plate = String(req.query.plate || '').trim();
+        const name = String(req.query.name || '').trim();
+        const search = String(req.query.search || '').trim();
+        let where = '', params = [];
+        if (phone.length >= 9) {
+            where = `customer_phone LIKE ?`;
+            params = ['%' + phone.slice(-9) + '%'];
+        } else if (plate) {
+            where = `plate_number LIKE ?`;
+            params = ['%' + plate + '%'];
+        } else if (name) {
+            where = `customer_name = ?`;
+            params = [name];
+        } else if (search) {
+            const like = '%' + search + '%';
+            const digits = search.replace(/\D/g, '');
+            where = `(customer_name LIKE ? OR customer_phone LIKE ? OR plate_number LIKE ?
+                      OR invoice_number LIKE ? OR CAST(id AS CHAR) LIKE ?)`;
+            params = [like, digits.length >= 9 ? '%' + digits.slice(-9) + '%' : like, like, like, like];
+        } else {
+            return res.json({ customers: [] });
+        }
+        const rows = await dbAll(
+            `SELECT id, invoice_number, customer_name, customer_phone, car_type, car_model,
+                    car_color, plate_number, status, car_status, total_amount, vat_amount,
+                    final_amount, paid_amount, remaining_amount, payment_method,
+                    invoiced_at, locked_at, created_at
+             FROM inspections WHERE ${where}
+             ORDER BY COALESCE(invoiced_at, locked_at, created_at) DESC, id DESC LIMIT 500`, params);
+        const last9 = v => String(v || '').replace(/\D/g, '').slice(-9);
+        const isClosed = r => !!(r.locked_at || r.status === 'invoiced');
+        const groups = new Map();
+        for (const r of rows) {
+            const key = last9(r.customer_phone) || ((r.customer_name || '') + '|' + (r.plate_number || ''));
+            if (!groups.has(key)) {
+                groups.set(key, {
+                    customer_name: r.customer_name || '', customer_phone: r.customer_phone || '',
+                    car_type: r.car_type || '', car_model: r.car_model || '', car_color: r.car_color || '',
+                    plate_number: r.plate_number || '',
+                    visits: 0, closed_count: 0, open_count: 0,
+                    open_cards: [], closed_invoices: []
+                });
+            }
+            const g = groups.get(key);
+            if (isClosed(r)) { g.closed_count++; g.closed_invoices.push(r); }
+            else if (r.status === 'job_order') { g.open_count++; g.open_cards.push(r); }
+            else continue; // تسعيرة ليست زيارة تشغيل
+            g.visits++;
+        }
+        const customers = [...groups.values()].filter(g => g.visits > 0)
+            .sort((a, b) => b.visits - a.visits).slice(0, 20);
+        res.json({ customers });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في سجل العميل: ' + error.message });
+    }
+});
 app.get('/api/reports/invoices', async (req, res) => {
     try {
         const from = String(req.query.from || '1970-01-01').slice(0, 10);

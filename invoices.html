@@ -40,8 +40,10 @@
     <button type="button" onclick="setRange(0)">اليوم</button>
     <button type="button" onclick="setRange(6)">آخر 7 أيام</button>
     <button type="button" onclick="setRange(29)">آخر 30 يومًا</button>
+    <button type="button" onclick="retrieveAll()">استرجاع كل الفواتير</button>
     <button type="button" onclick="window.print()">طباعة السجل</button>
   </div>
+  <div id="closedSummary" style="font-weight:800;margin:0 2px 10px"></div>
   <div class="card">
     <table>
       <thead><tr>
@@ -72,7 +74,7 @@
       var res = await fetch('/api/inspections/' + id + '/sign-link', { method: 'POST' });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok) { alert(data.message || 'تعذر فتح المعاينة'); return; }
-      window.open(location.origin + data.path + (sign ? '&method=workshop' : ''), '_blank');
+      window.open(location.origin + data.path + (sign ? '&method=workshop' : '') + (sign === 'print' ? '&autoprint=1' : ''), '_blank');
     };
     window.load = async function () {
       var q = new URLSearchParams({
@@ -95,12 +97,23 @@
           + '<td>' + esc(i.closed_by || '') + '</td>'
           + '<td>' + (i.customer_signed_at ? '<span class="badge">موقعة</span>' : 'غير موقعة') + '</td>'
           + '<td><button class="act" onclick="preview(' + i.id + ',false)">معاينة</button>'
+          + '<button class="act" onclick="preview(' + i.id + ',\'print\')">طباعة</button>'
           + '<a class="act" style="text-decoration:none;display:inline-block;" href="job_order.html?id=' + i.id + '">الكرت</a></td></tr>';
       }).join('') : '<tr><td colspan="15">لا فواتير في هذه الفترة.</td></tr>';
+      var term = document.getElementById('searchInput').value.trim();
+      document.getElementById('closedSummary').textContent = term
+        ? 'الفواتير المغلقة المطابقة لبحث «' + term + '»: ' + d.count + ' فاتورة (معاينة وطباعة فقط)'
+        : 'الفواتير المغلقة في الفترة: ' + d.count + ' فاتورة';
       var t = d.totals;
       document.getElementById('foot').innerHTML =
         '<tr><td colspan="6">إجمالي ' + d.count + ' فاتورة</td><td>' + m(t.ex_vat) + '</td><td>' + m(t.vat)
         + '</td><td>' + m(t.grand) + '</td><td>' + m(t.paid) + '</td><td>' + m(t.remaining) + '</td><td colspan="4"></td></tr>';
+    };
+    window.retrieveAll = function () {
+      document.getElementById('fromDate').value = '1970-01-01';
+      document.getElementById('toDate').value = '2999-12-31';
+      document.getElementById('searchInput').value = '';
+      load();
     };
     document.getElementById('searchInput').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') load();
