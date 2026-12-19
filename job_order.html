@@ -524,8 +524,8 @@
             <select id="closeOneTech" style="padding:8px; border:1px solid #ccc; border-radius:8px;"></select>
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
-            <label>المبلغ المستلم<input id="closeReceived" type="number" min="0" step="0.01" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>كاش<input id="payCash" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>إجمالي الفاتورة<input id="closeReceived" oninput="adjustPayCash()" type="number" min="0" step="0.01" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>كاش<input id="payCash" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>شبكة<input id="payCard" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>تحويل بنكي<input id="payTransfer" oninput="adjustPayCash()" type="number" min="0" step="0.01" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
             <label>استبدال نقاط (نقطة = ريال خصم)<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
@@ -1909,13 +1909,24 @@
             const panelEl = document.getElementById('closeInvoicePanel');
             panelEl.style.display = 'block';
             panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            adjustPayCash();
         }
         function adjustPayCash() {
             const num = id => parseFloat(document.getElementById(id)?.value) || 0;
-            const others = num('payCard') + num('payTransfer') + num('payTabby');
-            document.getElementById('payCash').value = Math.max(0, num('closeReceived') - others).toFixed(2);
-            if (num('payTabby') > 0) document.getElementById('closeSummary').textContent =
-                'جزء تابي ' + num('payTabby').toFixed(2) + ' ريال سيُسجل ذمة تابي قيد التسوية للمراجعة في تقارير تابي، ويُقفل كأنه تحويل بنكي دون إيقاف التقفيل.';
+            const due = num('closeReceived');
+            const cash = num('payCash'), card = num('payCard'), transfer = num('payTransfer'), tabby = num('payTabby');
+            const sum = cash + card + transfer + tabby;
+            const diff = Math.round((due - sum) * 100) / 100;
+            const summary = document.getElementById('closeSummary');
+            if (!summary) return;
+            let status = diff > 0.005 ? 'المتبقي: ' + diff.toFixed(2) + ' ريال (آجل، اكتب سببه)'
+                : diff < -0.005 ? 'الزائد: ' + Math.abs(diff).toFixed(2) + ' ريال يُرد للعميل من الكاش'
+                : 'التوزيع مكتمل ويساوي الإجمالي، جاهز للتقفيل';
+            summary.textContent = 'مجموع الدفع: ' + sum.toFixed(2) + ' من ' + due.toFixed(2) + ' ريال | كاش ' + cash.toFixed(2)
+                + ' + شبكة ' + card.toFixed(2) + ' + تحويل ' + transfer.toFixed(2) + ' + تابي ' + tabby.toFixed(2)
+                + ' | ' + status
+                + (tabby > 0 ? ' | جزء تابي يُسجل ذمة قيد التسوية في تقرير عملاء تابي ويُقفل كتحويل بنكي.' : '');
+            summary.style.color = Math.abs(diff) <= 0.005 ? '#059669' : '#b45309';
         }
         function applyBulkTech(workType, selectId) {
             const id = document.getElementById(selectId).value; if (!id) return;

@@ -1458,8 +1458,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <h3 style="margin:0 0 6px">تقفيل الفاتورة هنا في نفس الكرت</h3>
                 <p style="margin:0 0 12px;color:#475569;font-size:13px">اختر اسم الفني بجانب سعر كل خدمة في الجدول أعلاه، ثم وزّع المبلغ المستلم واضغط تأكيد التقفيل. لن تنتقل إلى شاشة أخرى.</p>
                 <div class="close-grid">
-                    <label>المبلغ المستلم<input id="inlineReceived" type="number" min="0" step="0.01"></label>
-                    <label>كاش<input id="inlineCash" type="number" min="0" step="0.01" value="0"></label>
+                    <label>إجمالي الفاتورة<input id="inlineReceived" type="number" min="0" step="0.01" oninput="adjustInlineCash()"></label>
+                    <label>كاش<input id="inlineCash" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
                     <label>شبكة<input id="inlineCard" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
                     <label>تحويل بنكي<input id="inlineTransfer" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
                     <label>تابي (ذمة تُسوّى بتحويل تابي)<input id="inlineTabby" type="number" min="0" step="0.01" value="0" oninput="adjustInlineCash()"></label>
@@ -1888,14 +1888,20 @@ body.quotation-mode .job-only-bulk{display:none!important}
         // بنكي ويُسجل ذمة قيد التسوية في تقارير تابي.
         function adjustInlineCash() {
             const num = id => parseFloat(document.getElementById(id)?.value) || 0;
-            const received = num('inlineReceived');
-            const others = num('inlineCard') + num('inlineTransfer') + num('inlineTabby');
-            const cashEl = document.getElementById('inlineCash');
-            if (cashEl) cashEl.value = Math.max(0, received - others).toFixed(2);
-            const tabby = num('inlineTabby');
+            const due = num('inlineReceived');
+            const cash = num('inlineCash'), card = num('inlineCard'), transfer = num('inlineTransfer'), tabby = num('inlineTabby');
+            const sum = cash + card + transfer + tabby;
+            const diff = Math.round((due - sum) * 100) / 100;
             const summary = document.getElementById('inlineCloseSummary');
-            if (summary && tabby > 0) summary.textContent =
-                'جزء تابي ' + tabby.toFixed(2) + ' ريال سيُسجل ذمة تابي قيد التسوية للمراجعة في تقارير تابي، ويُقفل كأنه تحويل بنكي دون إيقاف التقفيل.';
+            if (!summary) return;
+            let status = diff > 0.005 ? 'المتبقي: ' + diff.toFixed(2) + ' ريال (آجل، اكتب سببه) — أكمل التوزيع أو اتركه آجلًا'
+                : diff < -0.005 ? 'الزائد: ' + Math.abs(diff).toFixed(2) + ' ريال يُرد للعميل من الكاش'
+                : 'التوزيع مكتمل ويساوي الإجمالي، جاهز للتقفيل';
+            summary.textContent = 'مجموع الدفع: ' + sum.toFixed(2) + ' من ' + due.toFixed(2) + ' ريال | كاش ' + cash.toFixed(2)
+                + ' + شبكة ' + card.toFixed(2) + ' + تحويل ' + transfer.toFixed(2) + ' + تابي ' + tabby.toFixed(2)
+                + ' | ' + status
+                + (tabby > 0 ? ' | جزء تابي يُسجل ذمة قيد التسوية في تقرير عملاء تابي ويُقفل كتحويل بنكي.' : '');
+            summary.style.color = Math.abs(diff) <= 0.005 ? '#059669' : '#b45309';
         }
         async function openInlineClose() {
             if (currentDocType !== 'job_order') {
@@ -1914,6 +1920,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             const panel = document.getElementById('inlineClosePanel');
             panel.style.display = 'block';
             panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            adjustInlineCash();
         }
         async function submitInlineClose() {
             const rows = [...document.querySelectorAll('#tableBody tr')]
