@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261219nonav"></script>
-    <script src="public/js/payment-entry.js?v=20261219pay2"></script>
+    <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
@@ -505,20 +505,19 @@
 
     
     <!-- إغلاق الفاتورة داخل كرت العمل: فني مصنف لكل بند أجور + مبلغ مستلم موزع -->
-    <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:2px solid #059669; border-radius:12px; padding:18px;">
-        <h3 style="margin:0 0 6px;">إغلاق الفاتورة</h3>
-        <p style="margin:0 0 14px; color:#555; font-size:13px;">اختر الفني مصنفًا لكل بند أجور (ميكانيكا / كشف / كهرباء)، ثم أدخل المبلغ المستلم ووزّعه. بعد الإغلاق تُقفل الفاتورة: معاينة وطباعة فقط.</p>
+    <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,.06);">
+        <h3 style="margin:0 0 16px; font-size:17px;">تقفيل الفاتورة</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
  <label>كشيف ميكانيكا<select id="bulkKashifMechanic" onchange="applyBulkTech('inspection','bulkKashifMechanic')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifMechanic')">تطبيق على بنود كشف</button>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifMechanic')">تطبيق</button>
  <label>كشيف كهرباء<select id="bulkKashifElectrical" onchange="applyBulkTech('inspection','bulkKashifElectrical')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifElectrical')">تطبيق على بنود كشف</button>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifElectrical')">تطبيق</button>
  <label>ميكانيكي<select id="bulkMechanics" onchange="applyBulkTech('mechanic','bulkMechanics')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanic','bulkMechanics')">تطبيق على بنود ميكانيكا</button>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanic','bulkMechanics')">تطبيق</button>
  <label>كهربائي<select id="bulkElectrical" onchange="applyBulkTech('electrical','bulkElectrical')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق على بنود كهرباء</button>
- <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="اسم كشيف التجربة" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
- <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="اسم الفاحص" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
+ <button class="btn btn-secondary" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق</button>
+ <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="الاسم" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
+ <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="الاسم" style="padding:8px;border:1px solid #ccc;border-radius:8px"></label>
 </div><div id="closeLaborRows"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
             <button class="btn btn-secondary" type="button" onclick="applyOneTechToAll()">فني واحد لكل الأجور</button>
@@ -526,16 +525,16 @@
         </div>
         <div id="paymentEntryCloseBox"></div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
-            <label>استبدال نقاط (نقطة = ريال خصم)<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <label>نقاط<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         </div>
         <div id="closeSummary" style="margin:12px 0; font-weight:700;"></div>
         <div id="receiptVoucherBtns" style="display:none; gap:10px; flex-wrap:wrap; margin:12px 0;">
-            <button type="button" onclick="printReceiptVoucher(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">طباعة سند قبض بالمبلغ المدفوع</button>
-            <button type="button" onclick="printReceiptVoucher(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">طباعة سند قبض بالمبلغ الكامل</button>
-            <button type="button" onclick="openInvoiceSign(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">معاينة وتوقيع العميل على هذا الجهاز</button>
-            <button type="button" onclick="openInvoiceSign(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">نسخ رابط توقيع العميل لجهازه</button>
+            <button type="button" onclick="printReceiptVoucher(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">سند قبض</button>
+            <button type="button" onclick="printReceiptVoucher(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">سند قبض كامل</button>
+            <button type="button" onclick="openInvoiceSign(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">توقيع العميل</button>
+            <button type="button" onclick="openInvoiceSign(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">رابط التوقيع</button>
         </div>
-        <button class="btn btn-primary" id="closeConfirmBtn" style="background:#059669" onclick="submitCloseInvoice()">تأكيد التحويل إلى فاتورة والإغلاق والقفل</button>
+        <button class="btn btn-primary" id="closeConfirmBtn" style="background:#059669;color:#fff;font-weight:900;min-height:48px;padding:14px 22px;border:0;border-radius:10px;cursor:pointer" onclick="submitCloseInvoice()">تقفيل الفاتورة</button>
         <button class="btn btn-secondary" onclick="document.getElementById('closeInvoicePanel').style.display='none'">إلغاء</button>
     </div>
     <div id="creditNotePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:2px solid #b45309; border-radius:12px; padding:18px;">
@@ -1898,7 +1897,7 @@
             const grandWithVat = Math.round(itemsTotal * 1.15 * 100) / 100;
             PaymentEntry.init('paymentEntryClose', grandWithVat, adjustPayCash, orderId);
             document.getElementById('closeSummary').textContent =
-                'الإجمالي التقريبي شامل الضريبة: ' + grandWithVat.toFixed(2) + ' ريال. عدّل توزيع الدفع إن لزم ثم اضغط تأكيد التحويل والإغلاق.';
+                'الإجمالي: ' + grandWithVat.toFixed(2) + ' ريال';
             const panelEl = document.getElementById('closeInvoicePanel');
             panelEl.style.display = 'block';
             panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });

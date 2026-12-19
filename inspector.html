@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261219nonav"></script>
-    <script src="public/js/payment-entry.js?v=20261219pay2"></script>
+    <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/tabby-calc.js?v=20261219"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
@@ -991,7 +991,7 @@
             .ops-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
             .ops-totals-table th { border: 1.2px solid #000 !important; background: #f1f5f9 !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 3px !important; line-height: 1.15 !important; color: #000 !important; }
             .ops-totals-table td { border: 1.2px solid #000 !important; font-size: 12.5px !important; font-weight: 800 !important; padding: 3px 3px !important; height: 21px !important; color: #000 !important; }
-            .ops-grand-total-cell { background: #bbf7d0 !important; font-size: 14.5px !important; font-weight: 900 !important; }
+            .ops-grand-total-cell { background: #e5e7eb !important; font-size: 14.5px !important; font-weight: 900 !important; }
 
             .ops-footer { margin-top: 4px !important; font-size: 11px !important; page-break-inside: avoid !important; break-inside: avoid !important; }
             .ops-notes-row { text-align: center !important; font-size: 11px !important; font-weight: 800 !important; color: #1e293b !important; margin-bottom: 2px !important; }
@@ -1142,7 +1142,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 .inline-close-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0}
 .inline-close-toolbar label{font-size:12px;font-weight:800;color:#334155;display:flex;flex-direction:column;gap:4px}
 .inline-close-toolbar select,.inline-close-toolbar input{padding:9px;border:1px solid #cbd5e1;border-radius:8px;min-width:170px}
-#inlineClosePanel{margin-top:16px;border:2px solid #059669;border-radius:12px;padding:16px;background:#f0fdf4}
+#inlineClosePanel{margin-top:20px;border:1px solid #e2e8f0;border-radius:14px;padding:20px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.06)}#inlineClosePanel h3{font-size:17px;font-weight:900;color:#0f172a}
 #inlineClosePanel .close-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 #inlineClosePanel label{font-size:12px;font-weight:800;color:#334155;display:flex;flex-direction:column;gap:4px}
 #inlineClosePanel input{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
@@ -1456,15 +1456,14 @@ body.quotation-mode .job-only-bulk{display:none!important}
             </div>
 
             <div id="inlineClosePanel" class="no-print" style="display:none">
-                <h3 style="margin:0 0 6px">تقفيل الفاتورة هنا في نفس الكرت</h3>
-                <ol style="margin:0 0 12px;color:#334155;font-size:14px;font-weight:700;line-height:1.9"><li>الخطوة 1: تأكد من اسم الفني بجانب سعر كل خدمة في الجدول أعلاه</li><li>الخطوة 2: وزّع المبلغ على كاش وشبكة وتحويل وتابي حتى يكتمل المجموع</li><li>الخطوة 3: اضغط تأكيد التقفيل، وستظهر رسالة النجاح بعد إغلاق الفاتورة فعليًا</li></ol>
+                <h3 style="margin:0 0 16px">تقفيل الفاتورة</h3>
                 <div id="paymentEntryInlineBox"></div>
                 <div class="close-grid">
-                    <button type="button" onclick="openTabbyCalc(PaymentEntry.totals('paymentEntryInline').total)" style="align-self:end;padding:11px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حاسبة رسوم تابي</button>
-                    <label>استبدال نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
+                    <button type="button" onclick="openTabbyCalc(PaymentEntry.totals('paymentEntryInline').total)" style="align-self:end;min-height:44px;padding:11px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#334155;font-weight:800;cursor:pointer">حاسبة تابي</button>
+                    <label>نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
                 </div>
                 <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div><div id="inlineCloseError" style="display:none;margin:12px 0;padding:12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900"></div>
-                <button type="button" class="btn-action-top" style="background:#059669;color:#fff;font-weight:900;padding:12px 22px" id="inlineCloseBtn" onclick="submitInlineClose()">الخطوة 3: تأكيد تقفيل الفاتورة في نفس الكرت</button>
+                <button type="button" class="btn-action-top" style="background:#059669;color:#fff;font-weight:900;padding:14px 22px;width:100%;border:0;border-radius:10px;min-height:48px;cursor:pointer" id="inlineCloseBtn" onclick="submitInlineClose()">تقفيل الفاتورة</button>
             </div>
 
             <div style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; font-size:11.5px; display:flex; justify-content:space-between; align-items:flex-end; color:#334155; font-weight:700; position:relative; min-height:85px;">
@@ -1992,7 +1991,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             } catch (e) {
                 showCloseError(e && e.message ? e.message : 'حدث خطأ غير متوقع أثناء التقفيل');
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = 'الخطوة 3: تأكيد تقفيل الفاتورة في نفس الكرت'; }
+                if (btn) { btn.disabled = false; btn.textContent = 'تقفيل الفاتورة'; }
             }
         }
 
@@ -4111,21 +4110,21 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <table class="ops-info-table">
                     <tbody>
                         <tr>
-                            <td class="lbl">اسم العميل Customer Name</td>
+                            <td class="lbl">العميل</td>
                             <td class="val" id="opsCustomerName" style="font-weight: 800;">---</td>
-                            <td class="lbl">نوع السيارة Car Type</td>
+                            <td class="lbl">نوع السيارة</td>
                             <td class="val" id="opsCarType">---</td>
                         </tr>
                         <tr>
-                            <td class="lbl">رقم الجوال Mobile No</td>
+                            <td class="lbl">الجوال</td>
                             <td class="val" id="opsCustomerPhone" style="direction: ltr;">---</td>
-                            <td class="lbl">الموديل / اللون Model / Color</td>
+                            <td class="lbl">الموديل / اللون</td>
                             <td class="val" id="opsCarModelColor">---</td>
                         </tr>
                         <tr>
-                            <td class="lbl">رقم اللوحة Plate No</td>
+                            <td class="lbl">اللوحة</td>
                             <td class="val" id="opsPlateNo" style="font-weight: 900;">---</td>
-                            <td class="lbl">رقم الهيكل (الشاصيه) VIN</td>
+                            <td class="lbl">رقم الهيكل (الشاصيه)</td>
                             <td class="val" id="opsChassisNo" style="font-size: 11px; letter-spacing: 0.5px;">---</td>
                         </tr>
                     </tbody>
@@ -4226,39 +4225,39 @@ body.quotation-mode .job-only-bulk{display:none!important}
             <table class="jc-info-table">
                 <tbody>
                     <tr>
-                        <td class="lbl">نوع السيارة Type Car</td>
+                        <td class="lbl">نوع السيارة</td>
                         <td class="val" id="jcCarType"></td>
-                        <td class="lbl">رقم العميل Customer No</td>
+                        <td class="lbl">رقم العميل</td>
                         <td class="val" id="jcCustNo"></td>
                     </tr>
                     <tr>
-                        <td class="lbl">لون السيارة Car Color</td>
+                        <td class="lbl">لون السيارة</td>
                         <td class="val" id="jcCarColor"></td>
-                        <td class="lbl">أسم العميل Customer Name</td>
+                        <td class="lbl">أسم العميل</td>
                         <td class="val" id="jcCustName"></td>
                     </tr>
                     <tr>
-                        <td class="lbl">رقم اللوحة plate Number</td>
+                        <td class="lbl">رقم اللوحة</td>
                         <td class="val" id="jcPlateNo"></td>
-                        <td class="lbl">رقم الجوال Mobile No</td>
+                        <td class="lbl">الجوال</td>
                         <td class="val" id="jcCustPhone"></td>
                     </tr>
                     <tr>
-                        <td class="lbl">قراءة عداد المركبة Vehicle milage</td>
+                        <td class="lbl">قراءة عداد المركبة</td>
                         <td class="val" id="jcOdometer"></td>
-                        <td class="lbl">عنوان العميل Address Customer</td>
+                        <td class="lbl">عنوان العميل</td>
                         <td class="val" id="jcCustAddress"></td>
                     </tr>
                     <tr>
-                        <td class="lbl">تاريخ إنتهاء العمل Completion Date</td>
+                        <td class="lbl">تاريخ إنتهاء العمل</td>
                         <td class="val" id="jcCompletionDate"></td>
-                        <td class="lbl">تاريخ الدخول Date of Entry</td>
+                        <td class="lbl">تاريخ الدخول</td>
                         <td class="val" id="jcEntryDate"></td>
                     </tr>
                     <tr>
-                        <td class="lbl">رقم الشاصيه The VIN</td>
+                        <td class="lbl">رقم الشاصيه</td>
                         <td class="val" id="jcVin"></td>
-                        <td class="lbl">رقم المطالبة Claim Number</td>
+                        <td class="lbl">رقم المطالبة</td>
                         <td class="val" id="jcClaimNo"></td>
                     </tr>
                 </tbody>
@@ -4402,69 +4401,67 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <h2 id="invShopName">مركز الصيانة المتخصص</h2>
                         <p id="invShopDesc">طريق مكة القديم - مجمع كيلو 14</p>
                         <p id="invShopPhones"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg> 0556565135 - 0566522351</p>
-                        <p style="font-weight:900; color:#1e3a8a;">الرقم الضريبي: <span id="invVatNumber">300000000000003</span></p>
+                        <p>الرقم الضريبي: <span id="invVatNumber">300000000000003</span></p>
                     </div>
                 </div>
                 <div class="inv-header-left">
                     <h2 id="invShopEnName">Specialized Auto Care</h2>
                     <p>Simplified Tax Invoice</p>
-                    <p style="font-size:12px; font-weight:800; color:#047857;">VAT Reg: <span id="invVatNumberEn">300000000000003</span></p>
-                    <p>نسخة أصلية &nbsp; <b>Original</b></p>
+                    <p>VAT: <span id="invVatNumberEn">300000000000003</span></p>
+                    
                 </div>
             </div>
 
             <!-- Title Bar -->
             <div class="inv-title-bar">
-                <span class="inv-main-title">فاتورة ضريبية مبسطة &nbsp;&nbsp;&nbsp; SIMPLIFIED TAX INVOICE</span>
+                <span class="inv-main-title">فاتورة ضريبية مبسطة</span>
             </div>
 
             <!-- Meta Details Bar -->
             <div class="inv-meta-bar">
-                <div><span>رقم الفاتورة Invoice No:</span> <b id="invDocNo">INV-00001</b></div>
-                <div><span>رقم أمر العمل Job Ref:</span> <b id="invJobRef">#00001</b></div>
-                <div><span>تاريخ ووقت الإصدار Date:</span> <b id="invIssueDate" style="direction:ltr; display:inline-block;"></b></div>
-                <div><span>طريقة الدفع Payment:</span> <b id="invPaymentMethod">نقدي / كاش</b></div>
+                <div><span>الفاتورة:</span> <b id="invDocNo">INV-00001</b></div>
+                <div><span>أمر العمل:</span> <b id="invJobRef">#00001</b></div>
+                <div><span>التاريخ:</span> <b id="invIssueDate" style="direction:ltr; display:inline-block;"></b></div>
+                <div><span>الدفع:</span> <b id="invPaymentMethod">نقدي / كاش</b></div>
             </div>
 
             <!-- Customer & Vehicle Info Table -->
             <table class="inv-info-table">
                 <tbody>
                     <tr>
-                        <td class="lbl">اسم العميل Customer Name</td>
+                        <td class="lbl">العميل</td>
                         <td class="val" id="invCustName">---</td>
-                        <td class="lbl">رقم الجوال Mobile No</td>
+                        <td class="lbl">الجوال</td>
                         <td class="val" id="invCustPhone" style="direction:ltr;">---</td>
                     </tr>
                     <tr>
-                        <td class="lbl">نوع وطراز السيارة Car Model</td>
+                        <td class="lbl">السيارة</td>
                         <td class="val" id="invCarModel">---</td>
-                        <td class="lbl">رقم اللوحة Plate No</td>
+                        <td class="lbl">اللوحة</td>
                         <td class="val" id="invPlateNo">---</td>
                     </tr>
                     <tr>
-                        <td class="lbl">قراءة العداد Odometer</td>
+                        <td class="lbl">العداد</td>
                         <td class="val" id="invOdometer">---</td>
-                        <td class="lbl">رقم الشاصيه VIN</td>
+                        <td class="lbl">الشاصيه</td>
                         <td class="val" id="invVin">---</td>
                     </tr>
                 </tbody>
             </table>
 
             <!-- Services / Line Items Table -->
-            <div class="inv-table-title">
-                <span>تفاصيل بنود وأجور الخدمات والأعمال المنجزة (Services & Labor Details)</span>
-            </div>
+            
             <table class="inv-services-table">
                 <thead>
                     <tr>
                         <th style="width:28px;">#</th>
-                        <th style="width:90px;">القسم<br>Section</th>
-                        <th>بيان الخدمة / الصيانة<br>Service Description</th>
-                        <th style="width:40px;">الكمية<br>Qty</th>
-                        <th style="width:75px;">سعر الوحدة<br>Unit Price</th>
-                        <th style="width:80px;">الخاضع للضريبة<br>Taxable Amt</th>
-                        <th style="width:60px;">الضريبة 15%<br>VAT (15%)</th>
-                        <th style="width:85px;">الإجمالي<br>Total (with VAT)</th>
+                        <th style="width:90px;">القسم</th>
+                        <th>البند</th>
+                        <th style="width:40px;">الكمية</th>
+                        <th style="width:75px;">السعر</th>
+                        <th style="width:80px;">قبل الضريبة</th>
+                        <th style="width:60px;">الضريبة</th>
+                        <th style="width:85px;">الإجمالي</th>
                     </tr>
                 </thead>
                 <tbody id="invServicesTbody"></tbody>
@@ -4474,12 +4471,12 @@ body.quotation-mode .job-only-bulk{display:none!important}
             <table class="inv-totals-table">
                 <thead>
                     <tr>
-                        <th style="width:16%;">الإجمالي قبل الخصم<br>Subtotal</th>
-                        <th style="width:16%;">مبلغ الخصم<br>Discount</th>
-                        <th style="width:17%;">المبلغ الخاضع للضريبة<br>Taxable Net</th>
-                        <th style="width:17%;">ضريبة القيمة المضافة 15%<br>VAT Amount 15%</th>
-                        <th style="width:17%;">المدفوع<br>Paid Amount</th>
-                        <th style="width:17%;">المتبقي<br>Remaining</th>
+                        <th style="width:16%;">قبل الخصم</th>
+                        <th style="width:16%;">الخصم</th>
+                        <th style="width:17%;">قبل الضريبة</th>
+                        <th style="width:17%;">الضريبة 15%</th>
+                        <th style="width:17%;">المدفوع</th>
+                        <th style="width:17%;">المتبقي</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -4492,8 +4489,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <td id="invRemainingVal">0.00</td>
                     </tr>
                     <tr>
-                        <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight:900; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
-                        <td colspan="2" id="invGrandTotalCell" style="background:#bbf7d0; font-size:16px; font-weight:900; color:#065f46;">0.00 ﷼</td>
+                        <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight:900; text-align:left; padding-left:12px;">الإجمالي شامل الضريبة:</td>
+                        <td colspan="2" id="invGrandTotalCell" style="background:#e5e7eb; font-size:16px; font-weight:900; color:#000;">0.00 ﷼</td>
                     </tr>
                 </tbody>
             </table>
@@ -4507,14 +4504,13 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <!-- QR Code dynamically injected here -->
                     </div>
                     <div class="inv-qr-label">
-                        <span>رمز الفاتورة الإلكترونية المعتمد</span>
-                        <small>ZATCA E-Invoice Standard</small>
+                        <span>رمز الفاتورة</span>
                     </div>
                 </div>
 
                 <!-- 2. Official Stamp Container -->
                 <div class="inv-stamp-card">
-                    <span style="font-size:11px; font-weight:800; color:#475569;">الختم والاعتماد الرسمي Stamp</span>
+                    <span style="font-size:11px; font-weight:800; color:#475569;">الختم</span>
                     <div id="invPrintStampContainer" style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invPrintStampImg" src="" alt="ختم الفاتورة" style="max-height:95px; max-width:170px; width:auto; height:auto; object-fit:contain; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.12));">
                     </div>
@@ -4523,11 +4519,11 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <!-- 3. Signatures & User -->
                 <div class="inv-sign-card">
                     <div>
-                        <span style="font-weight:800;">توقيع مدير المركز:</span>
+                        <span style="font-weight:800;">المدير:</span>
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
                     <div style="margin-top:10px;">
-                        <span style="font-weight:800;">المستلم / توقيع العميل:</span>
+                        <span style="font-weight:800;">العميل:</span>
                         <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
                     </div>
                     <div style="font-size:10.5px; color:#64748b; margin-top:6px;">المستخدم: <b id="invUserName">ADMIN</b></div>
@@ -4536,7 +4532,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
             <!-- Footer -->
             <div class="inv-footer-bar">
-                <div><span>شكراً لتعاملكم معنا • Thank you for your business</span></div>
+                <div><span>شكراً لتعاملكم معنا</span></div>
                 <div style="display: flex; gap: 12px; align-items: center;">
                     <span id="invFooterBrand">Atenza Workshop Management System</span>
                     <span style="font-size: 8.5px; color: #94a3b8; font-weight: 600;">• برمجة وتطوير: م. عمر</span>
