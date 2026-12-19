@@ -4710,6 +4710,51 @@ app.get('/api/inspections/:id/credit-notes', async (req, res) => {
     }
 });
 
+// تفاصيل إشعار دائن/مدين للطباعة كفاتورة بمعلوماتها + جاهزية ZATCA
+app.get('/api/credit-notes/:id', async (req, res) => {
+    try {
+        const note = await dbGet(`SELECT * FROM credit_notes WHERE id = ?`, [req.params.id]);
+        if (!note) return res.status(404).json({ message: 'الإشعار غير موجود' });
+        const items = await dbAll(
+            `SELECT cni.*, ii.service_description, ii.quantity AS original_quantity, ii.price AS original_price
+             FROM credit_note_items cni
+             LEFT JOIN inspection_items ii ON ii.id = cni.inspection_item_id
+             WHERE cni.credit_note_id = ? ORDER BY cni.id`, [note.id]);
+        const invoice = await dbGet(
+            `SELECT id, invoice_number, customer_name, customer_phone, car_type, car_model,
+                    car_color, plate_number, total_amount, vat_amount, final_amount,
+                    paid_amount, remaining_amount, invoiced_at, locked_at, payment_method,
+                    customer_type, customer_vat_number, customer_cr_number
+             FROM inspections WHERE id = ?`, [note.inspection_id]);
+        const zatcaDoc = await dbGet(
+            `SELECT id, sequence_number, document_type, document_number, uuid,
+                    previous_hash, document_hash, zatca_status, invoice_type_code, issued_at
+             FROM zatca_documents WHERE credit_note_id = ? ORDER BY sequence_number DESC LIMIT 1`,
+            [note.id]).catch(() => null);
+        const expenseEntry = await dbGet(
+            `SELECT id, entry_type, category, description, signed_amount, account, entry_date, created_at
+             FROM cash_box_entries
+             WHERE entry_type = 'credit_note_expense' AND reference_type = 'credit_note'
+               AND reference_id = ? ORDER BY id DESC LIMIT 1`, [note.note_number]).catch(() => null);
+        const settings = await getSettingsMap().catch(() => ({}));
+        const establishment = establishmentFromSettings(settings);
+        res.json({
+            note, items, invoice, establishment,
+            workshop_name: settings.workshop_name || settings.app_name || establishment.name || 'مركز صيانة السيارات',
+            expense_entry: expenseEntry || null,
+            zatca: {
+                document: zatcaDoc || null,
+                type_code: note.note_type === 'debit' ? '383' : '381',
+                status: (zatcaDoc && zatcaDoc.zatca_status) || note.zatca_status || 'not_sent',
+                connected: false,
+                ready_to_share: !!zatcaDoc,
+                note: 'مهيأ للمشاركة مع هيئة الزكاة والضريبة والجمارك عند تفعيل الربط فقط؛ لم يُرسل الآن',
+            },
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'خطأ في جلب الإشعار: ' + error.message });
+    }
+});
 app.post('/api/inspections/:id/credit-notes', async (req, res) => {
     if (await licenseGate(res)) return;
     const { id } = req.params;
@@ -4947,6 +4992,20 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
                     `INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by)
                      VALUES (?, ?, ?, ?, ?)`,
                     [id, method, sign * amount, cashEntryId, actor]);
+            }
+            if (noteType === 'credit') {
+                // مديونية الإشعار الدائن تُسجل في المصاريف: أثرها مصروف/التزام
+                // مستقل عن حركة الرد النقدية أعلاه، فتظهر في مصاريف الصندوق وP&L
+                await insertCashEntry({
+                    entry_type: 'credit_note_expense', payment_method: 'credit_note',
+                    signed_amount: -totalAmount, account: 'expense',
+                    category: 'مديونية إشعار دائن في المصاريف',
+                    description: `مديونية إشعار دائن ${noteNumber} على فاتورة ${insp.invoice_number || id} — ${insp.customer_name || 'عميل'} (دون ضريبة ${subtotal} + ضريبة ${vatAmount})`,
+                    job_order_id: Number(id), created_by: actor,
+                    reference_type: 'credit_note', reference_id: noteNumber,
+                    customer_name: insp.customer_name || null,
+                    group_id: noteNumber, reason,
+                });
             }
             await cashAudit(noteType === 'credit' ? 'credit_note' : 'debit_note',
                 Number(id), null, sign * totalAmount, reason,
@@ -7614,7 +7673,7 @@ app.get('/api/cash-box', async (req, res) => {
         for (const e of entries) {
             const amt = Math.abs(Number(e.signed_amount) || 0);
             if (e.entry_type === 'receipt') periodReceipts += amt;
-            else if (['expense', 'advance', 'salary', 'fee_expense'].includes(e.entry_type)) periodExpenses += amt;
+            else if (['expense', 'advance', 'salary', 'fee_expense', 'credit_note_expense'].includes(e.entry_type)) periodExpenses += amt;
             else if (e.entry_type === 'transfer' && e.account === 'bank') periodBankDeposits += amt;
         }
         const dailyCloses = await dbAll(
@@ -8147,7 +8206,7 @@ app.get('/api/reports/daily-card', async (req, res) => {
             `SELECT id, description, category, payment_method, account, signed_amount, amount,
                     created_by, approved_by, entry_date, note
              FROM cash_box_entries
-             WHERE entry_type IN ('expense','advance','salary','fee_expense')
+             WHERE entry_type IN ('expense','advance','salary','fee_expense','credit_note_expense')
                AND date(COALESCE(entry_date, created_at)) = date(?)
              ORDER BY id`, [date]).catch(() => []);
         const tabbyFees = r2(expenses.filter(e => e.entry_type === 'fee_expense' || /تابي|tabby/i.test(String(e.description || '') + String(e.category || '')))
@@ -8155,6 +8214,7 @@ app.get('/api/reports/daily-card', async (req, res) => {
         const expenseTotals = { cash: 0, card: 0, transfer: 0, tabby: 0, total: 0 };
         for (const e of expenses) {
             const amt = Math.abs(Number(e.signed_amount) || Number(e.amount) || 0);
+            if (e.entry_type === 'credit_note_expense') { expenseTotals.total = r2(expenseTotals.total + amt); continue; }
             const method = e.payment_method === 'card' ? 'card' : e.payment_method === 'transfer' ? 'transfer'
                 : e.payment_method === 'tabby' ? 'tabby' : 'cash';
             expenseTotals[method] = r2(expenseTotals[method] + amt);
@@ -8705,7 +8765,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                 const cashboxExpenses = await dbGet(`
                     SELECT COALESCE(SUM(amount), 0) as total_exp 
                     FROM cash_box_entries 
-                    WHERE entry_type = 'expense' AND (entry_date BETWEEN ? AND ? OR (entry_date IS NULL AND DATE(created_at) BETWEEN ? AND ?))
+                    WHERE entry_type IN ('expense','credit_note_expense') AND (entry_date BETWEEN ? AND ? OR (entry_date IS NULL AND DATE(created_at) BETWEEN ? AND ?))
                 `, [fromDate, toDate, fromDate, toDate]);
 
                 const withdrawals = await dbGet(`

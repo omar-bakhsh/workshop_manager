@@ -2042,7 +2042,7 @@
             const notes = res.ok ? await res.json() : [];
             document.getElementById('creditNoteList').innerHTML = notes.length
                 ? '<strong>إشعارات سابقة:</strong><br>' + notes.map(n =>
-                    `${escapeHtml(n.note_number)} (${n.note_type === 'debit' ? 'مدين' : 'دائن'}) — إجمالي ${Number(n.total_amount).toFixed(2)}، ضريبة ${Number(n.vat_amount).toFixed(2)}، السبب: ${escapeHtml(n.reason || '')}`).join('<br>')
+                    `${escapeHtml(n.note_number)} (${n.note_type === 'debit' ? 'مدين' : 'دائن'}) — إجمالي ${Number(n.total_amount).toFixed(2)}، ضريبة ${Number(n.vat_amount).toFixed(2)}، السبب: ${escapeHtml(n.reason || '')} <button type="button" style="min-height:44px;padding:8px 14px;border:1px solid #b45309;border-radius:8px;background:#fff;color:#b45309;font-weight:800;cursor:pointer" onclick="window.open('credit_note.html?id=${n.id}','_blank')">طباعة الإشعار</button>`).join('<br>')
                 : 'لا إشعارات سابقة على هذه الفاتورة.';
         }
         async function zatcaDocumentId() {
@@ -2092,8 +2092,10 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) { alert(data.message || 'فشل إصدار الإشعار'); return; }
-            document.getElementById('creditNoteSummary').textContent =
-                `صدر ${data.note.note_number}: دون ضريبة ${Number(data.note.subtotal).toFixed(2)}، ضريبة ${Number(data.note.vat_amount).toFixed(2)}، إجمالي ${Number(data.note.total_amount).toFixed(2)}`;
+            document.getElementById('creditNoteSummary').innerHTML =
+                `صدر ${escapeHtml(data.note.note_number)}: دون ضريبة ${Number(data.note.subtotal).toFixed(2)}، ضريبة ${Number(data.note.vat_amount).toFixed(2)}، إجمالي ${Number(data.note.total_amount).toFixed(2)}`
+                + (noteType === 'credit' ? ' — سُجلت مديونيته في المصاريف، ومهيأ لمشاركة ZATCA عند تفعيل الربط (لم يُرسل).' : '')
+                + ` <button type="button" style="min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:#b45309;color:#fff;font-weight:800;cursor:pointer" onclick="window.open('credit_note.html?id=${data.note.id}&autoprint=1','_blank')">طباعة الإشعار</button>`;
             openCreditNotePanel();
         }
 

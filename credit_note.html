@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فاتورة إشعار دائن</title>
+<script src="public/js/app-config.js?v=20261219nonav"></script>
+<style>
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{margin:0;background:#f4f6f8;color:#111}
+  main{max-width:820px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:22px}
+  h1{font-size:21px;margin:0 0 4px}
+  .muted{color:#555;font-size:13.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin:14px 0;font-size:14.5px}
+  table{width:100%;border-collapse:collapse;margin:14px 0}
+  th,td{border-bottom:1px solid #ddd;padding:9px 6px;text-align:right;font-size:14.5px}
+  th{background:#f0f0f0}
+  .totals td{font-weight:800}
+  .box{border:1.5px solid #333;border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14px;line-height:1.9}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+  button{padding:12px 24px;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer;border:0;background:#111;color:#fff}
+  button.secondary{background:#fff;color:#111;border:1.5px solid #111}
+  @media print{@page{size:A4;margin:12mm}body{background:#fff}main{padding:0;max-width:none}.card{border:0;padding:0}.no-print{display:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="btns no-print">
+    <button type="button" onclick="window.print()">طباعة الإشعار</button>
+    <button type="button" class="secondary" onclick="history.back()">رجوع</button>
+  </div>
+  <div class="card">
+    <h1 id="title">فاتورة إشعار دائن</h1>
+    <div class="muted" id="shop">جاري تحميل الإشعار...</div>
+    <div class="grid" id="meta"></div>
+    <table>
+      <thead><tr><th>البند</th><th>دون ضريبة</th><th>ضريبة القيمة المضافة</th><th>الإجمالي</th></tr></thead>
+      <tbody id="items"></tbody>
+      <tbody class="totals" id="totals"></tbody>
+    </table>
+    <div class="box" id="debtBox"></div>
+    <div class="box" id="zatcaBox"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:34px;font-weight:700">
+      <span>توقيع المنشأة: ........................</span>
+      <span>توقيع العميل: ........................</span>
+    </div>
+  </div>
+</main>
+<script>
+  (function () {
+    if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
+    var id = new URLSearchParams(location.search).get('id') || '';
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function money(n) { return (Number(n) || 0).toFixed(2); }
+    function row(k, v) { return '<div><b>' + esc(k) + ':</b> ' + esc(v == null || v === '' ? '—' : v) + '</div>'; }
+
+    fetch('/api/credit-notes/' + encodeURIComponent(id),
+      { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.message); return d; }); })
+      .then(function (d) {
+        var n = d.note, inv = d.invoice || {}, est = d.establishment || {};
+        var isDebit = n.note_type === 'debit';
+        document.getElementById('title').textContent = isDebit ? 'فاتورة إشعار مدين' : 'فاتورة إشعار دائن';
+        document.title = document.getElementById('title').textContent + ' ' + (n.note_number || '');
+        document.getElementById('shop').textContent = d.workshop_name
+          + (est.vat_number ? ' — الرقم الضريبي ' + est.vat_number : '')
+          + (est.commercial_register ? ' — سجل تجاري ' + est.commercial_register : '')
+          + (est.national_address ? ' — ' + est.national_address : '');
+        document.getElementById('meta').innerHTML =
+          row('رقم الإشعار', n.note_number)
+          + row('تاريخ الإشعار', String(n.created_at || '').slice(0, 16).replace('T', ' '))
+          + row('الفاتورة الأصلية', n.original_invoice_number || inv.invoice_number || ('كرت ' + n.inspection_id))
+          + row('تاريخ الفاتورة الأصلية', String(inv.invoiced_at || inv.locked_at || '').slice(0, 10))
+          + row('العميل', inv.customer_name)
+          + row('جوال العميل', inv.customer_phone)
+          + row('السيارة', [inv.car_type, inv.car_model, inv.car_color].filter(Boolean).join(' '))
+          + row('اللوحة', inv.plate_number)
+          + (inv.customer_vat_number ? row('الرقم الضريبي للعميل', inv.customer_vat_number) : '')
+          + row('السبب', n.reason)
+          + row('أصدره', n.created_by);
+        document.getElementById('items').innerHTML = (d.items || []).map(function (i) {
+          return '<tr><td>' + esc(i.service_description || 'بند') + '</td><td>' + money(i.amount_ex_vat)
+            + '</td><td>' + money(i.vat_amount) + '</td><td>' + money(i.total_amount) + '</td></tr>';
+        }).join('') || '<tr><td colspan="4">لا بنود</td></tr>';
+        document.getElementById('totals').innerHTML =
+          '<tr><td>المجموع دون ضريبة</td><td>' + money(n.subtotal) + '</td><td></td><td></td></tr>'
+          + '<tr><td>ضريبة القيمة المضافة</td><td></td><td>' + money(n.vat_amount) + '</td><td></td></tr>'
+          + '<tr><td>الإجمالي شامل الضريبة</td><td></td><td></td><td>' + money(n.total_amount) + ' ريال</td></tr>';
+        document.getElementById('debtBox').innerHTML = isDebit
+          ? '<b>مديونية على العميل:</b> ' + money(n.total_amount) + ' ريال تضاف إلى ذمة العميل على الفاتورة الأصلية.'
+          : '<b>مديونية الإشعار الدائن مسجلة في المصاريف:</b> ' + money(n.total_amount) + ' ريال'
+            + (d.expense_entry ? ' — قيد مصاريف رقم ' + esc(d.expense_entry.id) + ' بتاريخ ' + esc(String(d.expense_entry.entry_date || d.expense_entry.created_at || '').slice(0, 10)) + ' (' + esc(d.expense_entry.category || '') + ').'
+                               : ' — قيد المصاريف يُسجل تلقائيًا عند إصدار الإشعارات الجديدة.');
+        var z = d.zatca || {}, doc = z.document || {};
+        document.getElementById('zatcaBox').innerHTML =
+          '<b>هيئة الزكاة والضريبة والجمارك (ZATCA):</b> مهيأ للمشاركة مع الهيئة عند تفعيل الربط فقط؛ لم يُرسل الآن ('
+          + esc(z.status || 'not_sent') + ').'
+          + '<br>نوع المستند: ' + esc(z.type_code || '381') + ' (' + (isDebit ? 'إشعار مدين' : 'إشعار دائن') + ')'
+          + (doc.document_number ? ' — رقم المستند المؤرشف: ' + esc(doc.document_number) : '')
+          + ((doc.uuid || n.zatca_uuid) ? '<br>UUID: <span dir="ltr">' + esc(doc.uuid || n.zatca_uuid) + '</span>' : '')
+          + (doc.document_hash ? '<br>بصمة المستند: <span dir="ltr" style="word-break:break-all">' + esc(doc.document_hash) + '</span>' : '');
+        if (new URLSearchParams(location.search).get('autoprint') === '1') {
+          setTimeout(function () { window.print(); }, 400);
+        }
+      })
+      .catch(function (e) {
+        document.getElementById('shop').textContent = e.message || 'تعذر تحميل الإشعار.';
+      });
+  })();
+</script>
+</body>
+</html>

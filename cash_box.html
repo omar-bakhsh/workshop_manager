@@ -1017,7 +1017,7 @@
 
             tbody.innerHTML = list.map(e => {
                 const typeLabels = { receipt: 'قبض', expense: 'صرف', advance: 'سحبية', salary: 'راتب',
-                    transfer: 'تحويل', settlement: 'تسوية', fee_expense: 'رسوم', opening: 'افتتاحي',
+                    transfer: 'تحويل', settlement: 'تسوية', fee_expense: 'رسوم', credit_note_expense: 'مديونية إشعار دائن', credit_note_refund: 'رد إشعار دائن', opening: 'افتتاحي',
                     opening_adjustment: 'تعديل افتتاحي', reversal: 'عكس', cash_difference: 'فرق عدّ' };
                 const isPlus = Number(e.signed_amount != null ? e.signed_amount : e.amount) >= 0;
                 const typeBadge = `<span class="badge-type ${isPlus ? 'badge-receipt' : 'badge-expense'}">${typeLabels[e.entry_type] || e.entry_type}</span>`;
