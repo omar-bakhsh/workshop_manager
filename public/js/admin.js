@@ -1810,6 +1810,12 @@ async function importSalariesFromExcel(input) {
     resultDiv.innerHTML = 'جاري قراءة مسير الرواتب بالتواريخ والغيابات الحمراء...';
     try {
         const wb = XLSX.read(await file.arrayBuffer(), { cellStyles: true, cellDates: true });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const firstRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: true }).slice(0, 3);
+        if (firstRows.some(r => Array.isArray(r) && r.some(c => /بصم/.test(String(c || ''))))) {
+            resultDiv.innerHTML = 'هذا ملف بصمات حضور (InOutData) وليس مسير رواتب، فلم يُحفظ شيء. استورده من: سجل الحضور والانصراف والأثر المالي ثم زر «استيراد بصمات (InOutData)».';
+            return;
+        }
         const ws = wb.Sheets[wb.SheetNames.find(n => { const sh = wb.Sheets[n]; return sh && Object.values(sh).some(c => c && String(c.v || '').trim() === 'التاريخ'); }) || wb.SheetNames[0]];
         const range = XLSX.utils.decode_range(ws['!ref']);
         const cell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
@@ -2160,11 +2166,14 @@ async function importAttendanceFile(input) {
         for (let i = 1; i < rows.length; i++) {
             const r = rows[i];
             if (!r || !r[0] || r[1] === undefined || r[1] === '') continue;
-            let dt = r[1];
-            if (typeof dt === 'number') dt = new Date(Math.round((dt - 25569) * 86400 * 1000));
-            else dt = new Date(dt);
-            if (isNaN(dt)) continue;
-            punches.push({ name: String(r[0]).trim(), datetime: dt.toISOString() });
+            const pad = n => String(n).padStart(2, '0');
+            const wallClock = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            let dt = r[1]; let datetime;
+            if (typeof dt === 'number') { const d = new Date(Math.round((dt - 25569) * 86400 * 1000)); datetime = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); }
+            else if (dt instanceof Date) datetime = wallClock(dt);
+            else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(String(dt))) datetime = String(dt).replace('T', ' ').slice(0, 19);
+            else { const d = new Date(dt); if (isNaN(d)) continue; datetime = wallClock(d); }
+            punches.push({ name: String(r[0]).trim(), datetime });
         }
         if (!punches.length) { alert('لم أجد بصمات في الملف. تأكد أنه ملف InOutData من جهاز البصمة.'); return; }
         const grace = parseInt(document.getElementById('attendanceGrace')?.value, 10) || 0;

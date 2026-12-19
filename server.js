@@ -3063,18 +3063,22 @@ app.post('/api/attendance/import', async (req, res) => {
             LEFT JOIN sections s ON e.section_id = s.id WHERE e.is_active = 1`);
         const norm = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
         const byName = new Map();
+        const firstNameCount = new Map();
+        for (const e of employees) { const f = norm(String(e.name || '').split(' ')[0]); firstNameCount.set(f, (firstNameCount.get(f) || 0) + 1); }
         for (const e of employees) {
             byName.set(norm(e.name), e);
             if (e.username) byName.set(norm(e.username), e);
-            byName.set(norm(String(e.name || '').split(' ')[0]), byName.get(norm(String(e.name || '').split(' ')[0])) || e);
+            const first = norm(String(e.name || '').split(' ')[0]);
+            if (first && firstNameCount.get(first) === 1 && !byName.has(first)) byName.set(first, e);
         }
+        const parseWallClock = v => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/); return m ? { date: m[1], minutes: (+m[2]) * 60 + (+m[3]), wall: m[1] + ' ' + m[2] + ':' + m[3] + ':' + (m[4] || '00') } : null; };
         const groups = new Map(); const unmatched = new Set();
         for (const p of punches) {
             const emp = byName.get(norm(p.name));
             if (!emp) { unmatched.add(String(p.name || '').trim()); continue; }
-            const dt = new Date(p.datetime);
-            if (isNaN(dt)) continue;
-            const date = dt.toISOString().slice(0, 10);
+            const dt = parseWallClock(p.datetime);
+            if (!dt) continue;
+            const date = dt.date;
             const key = emp.id + '|' + date;
             if (!groups.has(key)) groups.set(key, { emp, date, times: [] });
             groups.get(key).times.push(dt);
@@ -3082,25 +3086,25 @@ app.post('/api/attendance/import', async (req, res) => {
         const toMin = t => { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
         let imported = 0, missingPunch = 0, lateDays = 0, earlyDays = 0;
         for (const g of groups.values()) {
-            g.times.sort((a, b) => a - b);
+            g.times.sort((a, b) => a.minutes - b.minutes);
             const checkIn = g.times[0];
             const checkOut = g.times.length > 1 ? g.times[g.times.length - 1] : null;
             const shiftStart = g.emp.shift_start || '08:00';
             const shiftEnd = g.emp.shift_end || '18:00';
-            const inMin = checkIn.getHours() * 60 + checkIn.getMinutes();
+            const inMin = checkIn.minutes;
             const late = Math.max(0, inMin - toMin(shiftStart) - grace);
             let early = 0, overtime = 0, totalHours = 0;
             if (checkOut) {
-                const outMin = checkOut.getHours() * 60 + checkOut.getMinutes();
+                const outMin = checkOut.minutes;
                 early = Math.max(0, toMin(shiftEnd) - outMin - grace);
                 overtime = Math.max(0, outMin - toMin(shiftEnd));
-                totalHours = Math.round(((checkOut - checkIn) / 3600000) * 100) / 100;
+                totalHours = Math.round(((outMin - inMin) / 60) * 100) / 100;
             } else missingPunch++;
             if (late > 0) lateDays++;
             if (early > 0) earlyDays++;
             const status = checkOut ? 'present' : 'missing_punch';
             const existing = await dbGet('SELECT id FROM attendance WHERE employee_id = ? AND date = ?', [g.emp.id, g.date]);
-            const fmt = d => d ? d.toISOString().slice(0, 19).replace('T', ' ') : null;
+            const fmt = d => d ? d.wall : null;
             if (existing) {
                 await dbRun(`UPDATE attendance SET check_in = ?, check_out = ?, status = ?, delay_minutes = ?, late_minutes = ?, early_departure_minutes = ?, overtime_minutes = ?, total_hours = ?, shift_start = ?, shift_end = ? WHERE id = ?`,
                     [fmt(checkIn), fmt(checkOut), status, late, late, early, overtime, totalHours, shiftStart, shiftEnd, existing.id]);
