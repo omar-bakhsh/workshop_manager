@@ -7670,8 +7670,8 @@ async function insertCashEntry(f) {
         (entry_type, payment_method, amount, signed_amount, account, category, description,
          job_order_id, created_by, balance_before, entry_date, entry_time,
          reference_type, reference_id, customer_name, note, group_id,
-         reverses_id, reason, settlement_status, expected_settlement_date, approved_by)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         reverses_id, reason, settlement_status, expected_settlement_date, approved_by, total_amount)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [f.entry_type, f.payment_method || 'cash', Math.abs(cashRound(f.signed_amount)),
          cashRound(f.signed_amount), f.account, f.category || null, f.description,
          f.job_order_id || null, f.created_by, balances[f.account] || 0,
@@ -7679,7 +7679,8 @@ async function insertCashEntry(f) {
          f.reference_type || null, f.reference_id != null ? String(f.reference_id) : null,
          f.customer_name || null, f.note || null, f.group_id || null,
          f.reverses_id || null, f.reason || null, f.settlement_status || null,
-         f.expected_settlement_date || null, f.approved_by || f.created_by || null]);
+         f.expected_settlement_date || null, f.approved_by || f.created_by || null,
+         f.total_amount != null && Number(f.total_amount) > 0 ? cashRound(f.total_amount) : null]);
     return result.lastID || result.insertId;
 }
 
@@ -7778,6 +7779,10 @@ app.post('/api/cash-box', async (req, res) => {
             return res.status(409).json({ success: false, code: 'DAY_CLOSED',
                 message: 'هذا اليوم مقفل؛ سجّل القيد بتاريخ اليوم مع مرجع لليوم المقفل' });
         }
+        const totalAmount = b.total_amount != null && b.total_amount !== '' ? Number(b.total_amount) : null;
+        if (entryType === 'receipt' && totalAmount != null && (!Number.isFinite(totalAmount) || totalAmount < amount)) {
+            return res.status(400).json({ success: false, message: 'المبلغ الكامل لا يقل عن مبلغ القبض الحالي' });
+        }
         const signed = entryType === 'receipt' ? amount : -amount;
         const id = await insertCashEntry({
             entry_type: entryType, payment_method: paymentMethod, signed_amount: signed,
@@ -7785,7 +7790,7 @@ app.post('/api/cash-box', async (req, res) => {
             description: String(b.description).trim(), job_order_id: b.job_order_id || null,
             created_by: cashActor(req), approved_by: b.approved_by || cashActor(req), entry_date: dateStr, entry_time: b.entry_time,
             reference_type: b.reference_type, reference_id: b.reference_id,
-            customer_name: b.customer_name, note: b.note,
+            customer_name: b.customer_name, note: b.note, total_amount: totalAmount,
             settlement_status: entryType === 'receipt' && ['card_pending', 'tabby_receivable'].includes(account)
                 ? 'pending' : null,
             expected_settlement_date: b.expected_settlement_date
@@ -7844,6 +7849,57 @@ app.post('/api/cash-box/opening', async (req, res) => {
     } catch (error) {
         console.error('Cash Opening Error:', error);
         res.status(500).json({ success: false, message: 'خطأ في الرصيد الافتتاحي: ' + error.message });
+    }
+});
+
+
+// سند قبض لقيد صندوق (حتى بلا فاتورة): بالمبلغ الحالي أو الكامل.
+// قراءة فقط، والاستقبال مسموح عبر بادئة /cash-box دون صلاحية إدارية.
+app.get('/api/cash-box/:id/receipt-voucher', async (req, res) => {
+    try {
+        await ensureCashBoxInitialized();
+        const entry = await dbGet(`SELECT * FROM cash_box_entries WHERE id = ?`, [req.params.id]);
+        if (!entry) return res.status(404).json({ success: false, message: 'قيد الصندوق غير موجود' });
+        if (entry.entry_type !== 'receipt' || !(Number(entry.signed_amount) > 0) || entry.reversed_by_id) {
+            return res.status(409).json({ success: false, message: 'سند القبض يصدر لقيد قبض موجب غير معكوس فقط' });
+        }
+        const scope = req.query.scope === 'full' ? 'full' : 'current';
+        let group = [entry];
+        if (entry.group_id) {
+            group = await dbAll(`SELECT * FROM cash_box_entries
+                WHERE group_id = ? AND entry_type = 'receipt' AND signed_amount > 0 AND reversed_by_id IS NULL
+                ORDER BY id ASC`, [entry.group_id]);
+            if (!group.length) group = [entry];
+        }
+        const paidSoFar = cashRound(group.reduce((sum, e) => sum + (Number(e.signed_amount) || 0), 0));
+        let invoice = null;
+        if (entry.job_order_id) {
+            invoice = await dbGet(`SELECT id, invoice_number, customer_name, customer_phone, car_type, car_model,
+                plate_number, final_amount, paid_amount, remaining_amount FROM inspections WHERE id = ?`,
+                [entry.job_order_id]).catch(() => null);
+        }
+        const fullAmount = cashRound(
+            Number(entry.total_amount) > 0 ? Number(entry.total_amount)
+            : invoice && Number(invoice.final_amount) > 0 ? Number(invoice.final_amount)
+            : paidSoFar);
+        const currentAmount = cashRound(entry.signed_amount);
+        const settings = await getSettingsMap().catch(() => ({}));
+        res.json({
+            success: true, scope,
+            voucher_number: 'RV-C' + String(entry.id).padStart(6, '0'),
+            entry, payments: group.map(e => ({ method: e.payment_method, total: cashRound(e.signed_amount), entry_id: e.id })),
+            current_amount: currentAmount, paid_so_far: paidSoFar, full_amount: fullAmount,
+            voucher_amount: scope === 'full' ? fullAmount : currentAmount,
+            remaining_amount: cashRound(Math.max(0, fullAmount - paidSoFar)),
+            customer_name: entry.customer_name || (invoice && invoice.customer_name) || null,
+            customer_phone: invoice ? invoice.customer_phone : null,
+            invoice: invoice || null,
+            received_by: entry.created_by || null,
+            workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
+            vat_number: settings.vat_number || settings.tax_number || null
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'خطأ في سند قبض الصندوق: ' + error.message });
     }
 });
 

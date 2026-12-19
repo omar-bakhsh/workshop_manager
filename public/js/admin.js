@@ -940,7 +940,7 @@ function printAttendanceReport() {
             <meta charset="UTF-8">
             <title>تقرير سجل الحضور والانصراف - ${empNameFilter}</title>
             <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-            <style>
+            <style>@page{size:A4 landscape;margin:10mm}
                 body { font-family: 'Cairo', sans-serif; padding: 20px; direction: rtl; color: #111; }
                 table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; }
                 th { background: #f1f5f9; padding: 8px; border: 1px solid #cbd5e1; font-weight: 800; }
@@ -1191,7 +1191,7 @@ async function printWithdrawalList() {
 
         let html = `
             <style>
-                @media print { body * { visibility: hidden; } .print-area, .print-area * { visibility: visible; } .print-area { position: absolute; left: 0; top: 0; width: 100%; direction: rtl; font-family: 'Cairo', sans-serif; } }
+                @page{size:A4 landscape;margin:10mm} @media print { body * { visibility: hidden; } .print-area, .print-area * { visibility: visible; } .print-area { position: absolute; left: 0; top: 0; width: 100%; direction: rtl; font-family: 'Cairo', sans-serif; } }
                 .print-table { width: 100%; border-collapse: collapse; }
                 .print-table th, .print-table td { border: 1px solid black; padding: 10px; text-align: center; }
                 .bank-header { background: #eee; font-weight: bold; }
@@ -1898,7 +1898,7 @@ function printEmployeeSalarySummary(index) {
         (e.institution_deposit || 0) + (e.target_incentive || 0);
     const win = window.open('', '_blank');
     win.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>ملخص ${e.name}</title>
-      <style>body{font-family:Tahoma,Arial;padding:30px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:8px;text-align:right}.red{color:#dc2626;font-weight:800}</style></head>
+      <style>@page{size:A4 portrait;margin:10mm}body{font-family:Tahoma,Arial;padding:30px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:8px;text-align:right}.red{color:#dc2626;font-weight:800}</style></head>
       <body><h2>ملخص سحبيات وغيابات: ${e.name}</h2>
       <p>الراتب الأساسي: ${e.base_salary || 0} | إجمالي السحبيات: ${totalW} | خصم الغيابات: ${e.absence_deduction || 0} |
       إيداع المؤسسة: ${e.institution_deposit || 0} | حافز التارجت: ${e.target_incentive || 0} | <b>الصافي المتبقي: ${net}</b></p>

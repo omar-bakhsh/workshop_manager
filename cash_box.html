@@ -575,7 +575,8 @@
         }
 
         /* --- Print Sheet --- */
-        @media print {
+        @page{size:A4 landscape;margin:10mm}
+@media print {
             body * { visibility: hidden; }
             #cbPrintArea, #cbPrintArea * { visibility: visible; }
             #cbPrintArea {
@@ -747,7 +748,7 @@
                         <th style="width: 85px;">الوقت</th>
                         <th style="width: 95px;">التاريخ</th>
                         <th style="width: 90px;">المسؤول</th>
-                        <th style="width: 65px;">إجراء</th>
+                        <th style="width: 150px;">إجراء</th>
                     </tr>
                 </thead>
                 <tbody id="cbTableTbody">
@@ -831,6 +832,16 @@
                 <div class="form-group">
                     <label><i class="fa-solid fa-file-pen"></i> البيان / تفاصيل العملية:</label>
                     <textarea id="modalDescription" rows="3" required placeholder="اكتب وصف العملية واسم الشخص أو الجهة..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fa-solid fa-user"></i> اسم العميل (اختياري، لسند القبض):</label>
+                    <input type="text" id="modalCustomerName" placeholder="اسم العميل أو الجهة">
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fa-solid fa-coins"></i> المبلغ الكامل إن كان المدفوع جزءًا منه (اختياري):</label>
+                    <input type="number" id="modalTotalAmount" step="0.01" min="0" placeholder="0.00">
                 </div>
 
                 <div class="form-group">
@@ -1044,7 +1055,10 @@
                         <td style="font-size:11.5px; direction:ltr; color:#64748b;">${timeStr}</td>
                         <td style="font-size:12px; color:#475569;">${dateStr}</td>
                         <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700;">${e.created_by || 'admin'}</span></td>
-                        <td>
+                        <td style="white-space:nowrap;">
+                            ${(e.entry_type === 'receipt' && isPlus && !e.reversed_by_id) ? `
+                              <button onclick="printCashVoucher(${e.id},'current')" class="cb-row-btn" title="طباعة سند قبض بالمبلغ المدفوع الحالي">سند قبض</button>
+                              <button onclick="printCashVoucher(${e.id},'full')" class="cb-row-btn" title="طباعة سند قبض بالمبلغ الكامل">كامل</button>` : ''}
                             ${e.reversed_by_id ? '<span style="font-size:11px; color:#94a3b8; font-weight:800;">معكوس</span>'
                               : `<button onclick="reverseEntry(${e.id})" class="cb-row-btn" title="عكس القيد (لا حذف)">
                                 <i class="fa-solid fa-rotate-left"></i>
@@ -1079,6 +1093,8 @@
             document.getElementById('modalAmount').value = '';
             document.getElementById('modalDescription').value = '';
             document.getElementById('modalJobNo').value = '';
+            document.getElementById('modalCustomerName').value = '';
+            document.getElementById('modalTotalAmount').value = '';
             document.getElementById('newEntryModal').style.display = 'flex';
         }
 
@@ -1100,6 +1116,8 @@
             const category = document.getElementById('modalCategory').value;
             const description = document.getElementById('modalDescription').value;
             const jobOrderId = document.getElementById('modalJobNo').value;
+            const customerName = document.getElementById('modalCustomerName').value.trim();
+            const totalAmount = document.getElementById('modalTotalAmount').value;
 
             try {
                 const res = await fetch('/api/cash-box', {
@@ -1112,14 +1130,27 @@
                         category: category,
                         description: description,
                         job_order_id: jobOrderId ? Number(jobOrderId) : null,
+                        customer_name: customerName || null,
+                        total_amount: totalAmount ? Number(totalAmount) : null,
                         created_by: currentUser.username || currentUser.employee_name || 'admin'
                     })
                 });
                 const resData = await res.json();
                 if (resData.success) {
                     closeModal('newEntryModal');
-                    Swal.fire({ icon: 'success', title: 'تم الحفظ بنجاح', text: resData.message, timer: 1500, showConfirmButton: false });
                     loadCashBoxData();
+                    if (entryType === 'receipt' && resData.id) {
+                        const choice = await Swal.fire({ icon: 'success', title: 'تم تسجيل القبض',
+                            text: 'طباعة سند قبض بالمبلغ المدفوع الحالي أو بالمبلغ الكامل؟',
+                            showCancelButton: true, showDenyButton: true,
+                            confirmButtonText: 'طباعة سند قبض — الحالي',
+                            denyButtonText: 'طباعة سند قبض — الكامل',
+                            cancelButtonText: 'إغلاق' });
+                        if (choice.isConfirmed) printCashVoucher(resData.id, 'current');
+                        else if (choice.isDenied) printCashVoucher(resData.id, 'full');
+                    } else {
+                        Swal.fire({ icon: 'success', title: 'تم الحفظ بنجاح', text: resData.message, timer: 1500, showConfirmButton: false });
+                    }
                 } else {
                     Swal.fire('خطأ', resData.message, 'error');
                 }
@@ -1156,6 +1187,10 @@
             } catch (err) {
                 Swal.fire('خطأ', 'تعذر تسجيل الإيداع البنكي', 'error');
             }
+        }
+
+        function printCashVoucher(id, scope) {
+            window.open('receipt_voucher.html?cash_entry=' + id + '&scope=' + (scope === 'full' ? 'full' : 'current') + '&autoprint=1', '_blank');
         }
 
         async function reverseEntry(id) {

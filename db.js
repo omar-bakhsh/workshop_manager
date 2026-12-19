@@ -1327,6 +1327,7 @@ async function initDatabase() {
     await safeAddColumn('cash_box_entries', 'settlement_status', "VARCHAR(20) NULL");
     await safeAddColumn('cash_box_entries', 'expected_settlement_date', "DATE NULL");
     await safeAddColumn('cash_box_entries', 'settled_at', "DATE NULL");
+    await safeAddColumn('cash_box_entries', 'total_amount', "DOUBLE NULL");
 
     // المرحلة 3: تصنيف البنود والفني المصنف وقفل الفاتورة
     await safeAddColumn('employees', 'specialty', "VARCHAR(30) NULL");

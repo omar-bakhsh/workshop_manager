@@ -18,6 +18,7 @@ th{background:#eee;text-align:right}
 button{flex:1;min-height:48px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:800;font-size:16px;cursor:pointer}
 button.alt{background:#fff;color:#111;border:1px solid #999}
 .sig{display:flex;justify-content:space-between;margin-top:36px}
+@page{size:A4 portrait;margin:10mm}
 @media print{body{background:#fff;padding:0}.btns{display:none}.sheet{border:0}}
 
   .ref,.num,bdi{white-space:nowrap;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
@@ -35,7 +36,36 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function m(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:'تابي (ذمة)',tamara:'تمارا (ذمة)'};
 (async function(){
-  var id=new URLSearchParams(location.search).get('id');
+  var q=new URLSearchParams(location.search);
+  var cashEntry=q.get('cash_entry');
+  if(cashEntry){
+    var scope=q.get('scope')==='full'?'full':'current';
+    var r=await fetch('/api/cash-box/'+cashEntry+'/receipt-voucher?scope='+scope,{headers:{Authorization:'Bearer '+(localStorage.getItem('token')||'')}});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok){document.getElementById('sheet').textContent=d.message||'تعذر تحميل سند القبض';return}
+    var e=d.entry,pays=d.payments||[];
+    var date=String(e.entry_date||e.created_at||'').slice(0,10)+' '+String(e.entry_time||'');
+    document.getElementById('sheet').innerHTML=
+      '<h1>سند قبض'+(scope==='full'?' — بالمبلغ الكامل':' — بالمبلغ المدفوع الحالي')+'</h1><div class="sub">'+esc(d.workshop_name)+(d.vat_number?' — الرقم الضريبي: <span class="num">'+esc(d.vat_number)+'</span>':'')+'</div>'
+      +'<table>'
+      +'<tr><th>رقم السند</th><td class="num">'+esc(d.voucher_number)+'</td><th>التاريخ</th><td class="num">'+esc(date)+'</td></tr>'
+      +'<tr><th>رقم قيد الصندوق</th><td class="num">'+esc(e.id)+'</td><th>المستلم</th><td>'+esc(d.received_by||'')+'</td></tr>'
+      +(d.customer_name?'<tr><th>العميل</th><td>'+esc(d.customer_name)+'</td><th>الجوال</th><td class="num">'+esc(d.customer_phone||'')+'</td></tr>':'')
+      +(d.invoice?'<tr><th>رقم الفاتورة</th><td class="num">'+esc(d.invoice.invoice_number||d.invoice.id)+'</td><th>كرت العمل</th><td class="num">'+esc(d.invoice.id)+'</td></tr>':'')
+      +'<tr><th>السبب / البيان</th><td colspan="3">'+esc(e.description||'')+(e.category?' — '+esc(e.category):'')+'</td></tr>'
+      +'</table>'
+      +'<table><tr><th>طريقة الدفع</th><th>المبلغ (ريال)</th></tr>'
+      +pays.map(function(p){return '<tr><td>'+esc(METHODS[p.method]||p.method)+'</td><td class="num">'+m(p.total)+'</td></tr>'}).join('')
+      +'<tr class="total"><td>مبلغ هذا السند</td><td class="num">'+m(d.voucher_amount)+'</td></tr>'
+      +'<tr><td>المبلغ المدفوع الحالي</td><td class="num">'+m(d.current_amount)+'</td></tr>'
+      +'<tr><td>المبلغ الكامل</td><td class="num">'+m(d.full_amount)+'</td></tr>'
+      +'<tr><td>المتبقي من المبلغ الكامل</td><td class="num">'+m(d.remaining_amount)+'</td></tr>'
+      +'</table>'
+      +'<div class="sig"><span>توقيع المستلم: ........................</span><span>توقيع العميل: ........................</span></div>';
+    if(q.get('autoprint')==='1') setTimeout(function(){window.print()},400);
+    return;
+  }
+  var id=q.get('id');
   var res=await fetch('/api/inspections/'+id+'/receipt-voucher',{headers:{Authorization:'Bearer '+(localStorage.getItem('token')||'')}});
   var d=await res.json().catch(function(){return{}});
   if(!res.ok){document.getElementById('sheet').textContent=d.message||'تعذر تحميل سند القبض';return}
