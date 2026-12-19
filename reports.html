@@ -1623,5 +1623,39 @@
                 })();
                 </script>
 
+<div style="margin:20px">                <!-- Charts Area (Collapsible/Overview) -->
+                <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 25px;">
+                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
+                        <h3 style="margin-bottom: 15px; font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> توزيع الدخل حسب الأقسام
+                        </h3>
+                        <div style="height: 220px; position: relative;">
+                            <canvas id="incomeBySectionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
+                        <h3 style="margin-bottom: 15px; font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-trophy" style="color: var(--warning);"></i> أعلى الموظفين تحقيقاً للتارجت
+                        </h3>
+                        <div style="height: 220px; position: relative;">
+                            <canvas id="targetAchievementChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+</div><script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(async function(){const h={Authorization:'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token')||'')};
+try{const [er,sr]=await Promise.all([fetch('/api/employees',{headers:h}),fetch('/api/sections',{headers:h})]);
+const employees=await er.json().then(d=>Array.isArray(d)?d:(d.data||[]));
+const sections=await sr.json().then(d=>Array.isArray(d)?d:(d.data||[]));
+const sectionData=sections.map(sec=>({name:sec.name,income:employees.filter(e=>e.section_id===sec.id).reduce((sum,e)=>sum+(parseFloat(e.total_income)||0),0)}));
+const el1=document.getElementById('incomeBySectionChart');
+if(el1&&window.Chart)new Chart(el1.getContext('2d'),{type:'doughnut',data:{labels:sectionData.map(d=>d.name),datasets:[{data:sectionData.map(d=>d.income),backgroundColor:['#6366f1','#10b981','#f59e0b','#ef4444','#3b82f6','#ec4899','#8b5cf6'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%'}});
+const achievementData=employees.map(emp=>{const income=parseFloat(emp.total_income)||0;const target=parseFloat(emp.target||emp.target_amount)||0;return{name:emp.name,percent:target>0?(income/target)*100:0};}).sort((a,b)=>b.percent-a.percent).slice(0,5);
+const el2=document.getElementById('targetAchievementChart');
+if(el2&&window.Chart)new Chart(el2.getContext('2d'),{type:'bar',data:{labels:achievementData.map(d=>d.name),datasets:[{label:'الإنجاز %',data:achievementData.map(d=>d.percent),backgroundColor:'#6366f1',borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:100}}}});
+}catch(e){}})();
+</script>
 </body>
 </html>

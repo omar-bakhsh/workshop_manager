@@ -3119,6 +3119,50 @@ loadPhase8();
                 </script>
 <div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">حجز المواعيد</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="appointmentsToggle" style="width:20px;height:20px"> تفعيل حجز المواعيد في شاشة الاستقبال (اختياري)</label></div>
 <script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('appointmentsToggle');tg.checked=String(settings.appointments_enabled||'')==='true';tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({appointments_enabled:String(tg.checked)})});};}catch(e){}})();</script>
+<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<h3 style="margin:0 0 10px">اتصال OpenWA (إعادة الاستهداف)</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<div><label>رابط OpenWA (مثال http://localhost:2785)</label><input id="openwaUrl" placeholder="http://localhost:2785" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></div>
+<div><label>اسم جلسة OpenWA</label><input id="openwaSession" value="default" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></div>
+<div><label>مفتاح API الخاص بـ OpenWA</label><input id="openwaKey" type="password" placeholder="اتركه فارغًا إن لم يتغير" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></div>
+</div>
+<button type="button" onclick="saveOpenWaSettings()" style="margin-top:12px;padding:11px 20px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حفظ اتصال OpenWA</button>
+<span id="openwaMsg" style="font-weight:800;color:#059669"></span>
+</div>
+<script>
+(function(){const h=()=>({Authorization:'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token')||'')});
+fetch('/api/settings',{headers:h()}).then(r=>r.json()).then(d=>{document.getElementById('openwaUrl').value=d.openwa_url||'';document.getElementById('openwaSession').value=d.openwa_session||'default';}).catch(()=>{});
+window.saveOpenWaSettings=async function(){const body={openwa_url:document.getElementById('openwaUrl').value,openwa_session:document.getElementById('openwaSession').value};const k=document.getElementById('openwaKey').value.trim();if(k)body['openwa_api_key']=k;const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify(body)});document.getElementById('openwaMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';};})();
+</script>
+<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<h3 style="margin:0 0 6px">صلاحيات وإعدادات الأقسام</h3>
+<p style="margin:0 0 12px;color:#64748b;font-size:13px">صلاحيات موظفي كل قسم وساعات دوامه، تُضبط هنا في الإعدادات.</p>
+<div id="sectionPermsList">جارٍ التحميل...</div>
+</div>
+<script>
+(function(){const h=()=>({Authorization:'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token')||'')});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(){const el=document.getElementById('sectionPermsList');try{const r=await fetch('/api/sections',{headers:h()});const secs=await r.json();const list=Array.isArray(secs)?secs:(secs.data||[]);
+el.innerHTML=list.map(sec=>'<div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:12px">'
++'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div style="flex:1;min-width:180px"><label>اسم القسم</label><input id="sp-name-'+sec.id+'" value="'+esc(sec.name)+'" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px"></div>'
++'<div><label>بداية الوردية</label><input type="time" id="sp-start-'+sec.id+'" value="'+esc(sec.shift_start||'')+'" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px"></div>'
++'<div><label>نهاية الوردية</label><input type="time" id="sp-end-'+sec.id+'" value="'+esc(sec.shift_end||'')+'" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px"></div></div>'
++'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">'
++'<label><input type="checkbox" id="sp-income-'+sec.id+'" '+(sec.can_view_income!==0?'checked':'')+'> عرض دخل اليوم والأهداف</label>'
++'<label><input type="checkbox" id="sp-withdraw-'+sec.id+'" '+(sec.can_withdraw!==0?'checked':'')+'> طلب سحب مالي</label>'
++'<label><input type="checkbox" id="sp-inspect-'+sec.id+'" '+(sec.can_inspect==1?'checked':'')+'> إجراء كشف فني وتسعيرة</label>'
++'<label><input type="checkbox" id="sp-jobs-'+sec.id+'" '+((sec.can_job_orders==1||/استقبال|إدار/.test(sec.name||''))?'checked':'')+'> إدارة أوامر العمل الكاملة</label>'
++'<label><input type="checkbox" id="sp-parts-'+sec.id+'" '+(sec.can_manage_parts==1?'checked':'')+'> إدارة وبحث قطع الغيار</label></div>'
++'<div style="margin-top:12px;display:flex;gap:10px"><button type="button" onclick="saveSectionPerm('+sec.id+')" style="padding:10px 18px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:900;cursor:pointer">حفظ صلاحيات القسم</button>'
++'<button type="button" onclick="deleteSectionPerm('+sec.id+')" style="padding:10px 18px;border:1px solid #dc2626;border-radius:8px;background:#fff;color:#dc2626;font-weight:900;cursor:pointer">حذف القسم</button>'
++'<span id="sp-msg-'+sec.id+'" style="font-weight:800;color:#059669"></span></div></div>').join('')||'لا أقسام بعد';
+}catch(e){el.textContent='تعذر تحميل الأقسام';}}
+window.saveSectionPerm=async function(id){const body={name:document.getElementById('sp-name-'+id).value.trim(),can_view_income:document.getElementById('sp-income-'+id).checked?1:0,can_withdraw:document.getElementById('sp-withdraw-'+id).checked?1:0,can_inspect:document.getElementById('sp-inspect-'+id).checked?1:0,can_job_orders:document.getElementById('sp-jobs-'+id).checked?1:0,can_manage_parts:document.getElementById('sp-parts-'+id).checked?1:0,shift_start:document.getElementById('sp-start-'+id).value||null,shift_end:document.getElementById('sp-end-'+id).value||null};
+const r=await fetch('/api/sections/'+id,{method:'PUT',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify(body)});
+document.getElementById('sp-msg-'+id).textContent=r.ok?'تم الحفظ':'فشل الحفظ';};
+window.deleteSectionPerm=async function(id){if(!confirm('حذف هذا القسم نهائيًا؟'))return;const r=await fetch('/api/sections/'+id,{method:'DELETE',headers:h()});if(r.ok)load();else alert('فشل حذف القسم');};
+load();})();
+</script>
 </body>
 
 </html>

@@ -34,12 +34,7 @@ input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10
   </div>
   <label>نص العرض الموسمي — تكتبه أنت</label>
   <textarea id="offerText" rows="2" placeholder="مثال: عرض فحص التكييف قبل الصيف بخصم خاص لعملائنا"></textarea>
-  <div class="grid">
-    <div><label>رابط OpenWA (مثال http://localhost:2785)</label><input id="openwaUrl" placeholder="http://localhost:2785"></div>
-    <div><label>اسم جلسة OpenWA</label><input id="openwaSession" value="default"></div>
-    <div><label>مفتاح API الخاص بـ OpenWA</label><input id="openwaKey" type="password" placeholder="اتركه فارغًا إن لم يتغير"></div>
-  </div>
-  <button class="save" onclick="saveSettings()">حفظ الإعدادات</button>
+  <button class="save" onclick="saveSettings()">حفظ الإعدادات</button> <span style="color:#64748b;font-size:13px">إعدادات اتصال OpenWA في صفحة الإعدادات</span>
   <button class="save" style="background:#2563eb" onclick="sendAllOpenWa()">إرسال القائمة كلها عبر OpenWA</button>
   <span id="bulkMsg" style="font-weight:800;color:#2563eb;margin-inline-start:10px"></span>
   <span id="saveMsg" style="font-weight:800;color:#059669;margin-inline-start:10px"></span>
@@ -61,8 +56,6 @@ async function load(){
   document.getElementById('sleepDays').value=d.settings.sleep_days;
   document.getElementById('discount').value=d.settings.discount_percent;
   document.getElementById('offerText').value=d.settings.offer_text||'';
-  document.getElementById('openwaUrl').value=d.settings.openwa_url||'';
-  document.getElementById('openwaSession').value=d.settings.openwa_session||'default';
   document.getElementById('cooldownDays').value=d.settings.cooldown_days??30;
   render();
 }
@@ -93,8 +86,7 @@ async function sendWa(i){
   fetch('/api/retargeting/log',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({phone:c.customer_phone,plan,message:msg})}).catch(()=>{});
 }
 async function saveSettings(){
-  const body={retarget_maintenance_days:document.getElementById('maintDays').value,retarget_sleep_days:document.getElementById('sleepDays').value,retarget_discount_percent:document.getElementById('discount').value,retarget_offer_text:document.getElementById('offerText').value,openwa_url:document.getElementById('openwaUrl').value,openwa_session:document.getElementById('openwaSession').value,retarget_cooldown_days:document.getElementById('cooldownDays').value};
-  const k=document.getElementById('openwaKey').value.trim(); if(k) body.openwa_api_key=k;;
+  const body={retarget_maintenance_days:document.getElementById('maintDays').value,retarget_sleep_days:document.getElementById('sleepDays').value,retarget_discount_percent:document.getElementById('discount').value,retarget_offer_text:document.getElementById('offerText').value,retarget_cooldown_days:document.getElementById('cooldownDays').value};
   const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify(body)});
   document.getElementById('saveMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
   if(r.ok) load();

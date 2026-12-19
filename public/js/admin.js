@@ -234,9 +234,6 @@ function renderSections() {
                     <span class="mini-stat-val">${sectionIncome.toLocaleString('en-US')} ﷼</span>
                     <span class="mini-stat-label">دخل اليوم</span>
                 </div>
-                <button class="section-gear-btn" onclick="openSectionPermissionsModal(${section.id}, event)" title="صلاحيات وإعدادات القسم">
-                    <i class="fa-solid fa-sliders"></i>
-                </button>
                 <div class="mini-stat" style="display:flex; align-items:center; opacity:0.6; cursor:pointer;">▼</div>
             </div>
         </div>

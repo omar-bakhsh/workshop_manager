@@ -97,10 +97,6 @@
                     <span>دردشة الموظفين المباشرة</span>
                     <span id="sidebarChatBadge" class="badge-status badge-status-danger" style="display:none; margin-right:auto; padding:2px 7px; font-size:11px; border-radius:12px;">0</span>
                 </a>
-                <a href="#" class="nav-item" onclick="openShiftModal(); toggleMobileSidebar(false);" title="مواعيد العمل">
-                    <span class="nav-icon"><i class="fa-solid fa-clock"></i></span>
-                    <span>مواعيد العمل والورديات</span>
-                </a>
                 <a href="#" class="nav-item" onclick="openLeaveModal(); toggleMobileSidebar(false);" title="إدارة الإجازات">
                     <span class="nav-icon"><i class="fa-solid fa-umbrella-beach"></i></span>
                     <span>إدارة الإجازات الرسمية</span>
@@ -137,10 +133,6 @@
                 <a href="settings.html" class="nav-item" title="إعدادات النظام العامة">
                     <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
                     <span>إعدادات النظام العامة</span>
-                </a>
-                <a href="#" class="nav-item" onclick="backupDatabase(); toggleMobileSidebar(false);" title="النسخ الاحتياطي للنظام">
-                    <span class="nav-icon"><i class="fa-solid fa-database"></i></span>
-                    <span>النسخ الاحتياطي للنظام</span>
                 </a>
             </nav>
             <div class="sidebar-footer">
@@ -323,26 +315,6 @@
                     <!-- Injected dynamically by JS -->
                 </div>
 
-                <!-- Charts Area (Collapsible/Overview) -->
-                <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 25px;">
-                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
-                        <h3 style="margin-bottom: 15px; font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> توزيع الدخل حسب الأقسام
-                        </h3>
-                        <div style="height: 220px; position: relative;">
-                            <canvas id="incomeBySectionChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
-                        <h3 style="margin-bottom: 15px; font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-trophy" style="color: var(--warning);"></i> أعلى الموظفين تحقيقاً للتارجت
-                        </h3>
-                        <div style="height: 220px; position: relative;">
-                            <canvas id="targetAchievementChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Sections Container -->
                 <div id="sectionsContainer" class="sections-container">
                     <div style="text-align:center; padding: 40px; color: var(--text-gray);">
@@ -355,77 +327,6 @@
     </div>
 
     <!-- Modals -->
-
-    <!-- Section Permissions & Settings Modal -->
-    <div id="sectionPermissionsModal" class="modal">
-        <div class="modal-content" style="max-width: 540px;">
-            <div class="modal-header">
-                <h2><i class="fa-solid fa-sliders" style="color: var(--primary);"></i> صلاحيات وإعدادات القسم</h2>
-                <button type="button" class="close-btn" onclick="closeModal('sectionPermissionsModal')">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <form id="sectionPermissionsForm" onsubmit="saveSectionPermissions(event)">
-                <div class="modal-body">
-                    <input type="hidden" id="permSectionId">
-                    <div class="form-group">
-                        <label><i class="fa-solid fa-folder-open"></i> اسم القسم</label>
-                        <input type="text" id="permSectionName" required placeholder="مثال: كهرباء، كشف...">
-                    </div>
-
-                    <div style="margin-top: 20px; font-weight: 800; font-size: 13.5px; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> صلاحيات موظفي هذا القسم:
-                    </div>
-                    <div class="perm-card-grid">
-                        <label class="perm-checkbox-item">
-                            <input type="checkbox" id="permCanViewIncome">
-                            <span>عرض دخل اليوم والأهداف</span>
-                        </label>
-                        <label class="perm-checkbox-item">
-                            <input type="checkbox" id="permCanWithdraw">
-                            <span>طلب سحب مالي</span>
-                        </label>
-                        <label class="perm-checkbox-item">
-                            <input type="checkbox" id="permCanInspect">
-                            <span>إجراء كشف فني وتسعيرة</span>
-                        </label>
-                        <label class="perm-checkbox-item" style="background:#eff6ff; border-color:#bfdbfe; font-weight:800;">
-                            <input type="checkbox" id="permCanJobOrders">
-                            <span>إدارة وأوامر العمل والتشغيل الكاملة (استقبال / إدارة)</span>
-                        </label>
-                        <label class="perm-checkbox-item">
-                            <input type="checkbox" id="permCanManageParts">
-                            <span>إدارة وبحث قطع الغيار</span>
-                        </label>
-                    </div>
-
-                    <div style="margin-top: 15px; font-weight: 800; font-size: 13.5px; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-clock" style="color: #6366f1;"></i> ساعات الدوام الرسمي للقسم:
-                    </div>
-                    <div class="time-range-group">
-                        <div class="form-group" style="margin:0;">
-                            <label style="font-size:12px; color:var(--text-gray);">وقت الحضور (بداية الوردية)</label>
-                            <input type="time" id="permShiftStart">
-                        </div>
-                        <div class="form-group" style="margin:0;">
-                            <label style="font-size:12px; color:var(--text-gray);">وقت الانصراف (نهاية الوردية)</label>
-                            <input type="time" id="permShiftEnd">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer" style="justify-content: space-between;">
-                    <button type="button" class="btn btn-danger-outline" onclick="deleteCurrentSection()">
-                        <i class="fa-solid fa-trash-can"></i> حذف القسم
-                    </button>
-                    <div style="display:flex; gap:10px;">
-                        <button type="button" class="btn btn-secondary" onclick="closeModal('sectionPermissionsModal')">إلغاء</button>
-                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> حفظ التغييرات</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <!-- New Section Modal -->
     <div id="newSectionModal" class="modal">
