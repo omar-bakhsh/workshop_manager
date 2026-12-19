@@ -417,9 +417,17 @@ async function setSettingValue(key, value) {
 async function setupRequired() {
     if (global.__setupDone) return false;
     if ((await getSettingValue('setup_completed')) === '1') { global.__setupDone = true; return false; }
-    for (const table of ['users', 'inspections', 'clients', 'employees']) {
+    // المستخدم الافتراضي المزروع (admin مع must_change_password) لا يعني
+    // تثبيتًا قائمًا: ورشة جديدة يجب أن ترى المعالج وتغيّر كلمته.
+    const probes = [
+        `SELECT COUNT(*) AS cnt FROM users WHERE NOT (username = 'admin' AND COALESCE(must_change_password, 0) = 1)`,
+        'SELECT COUNT(*) AS cnt FROM inspections',
+        'SELECT COUNT(*) AS cnt FROM clients',
+        'SELECT COUNT(*) AS cnt FROM employees'
+    ];
+    for (const probe of probes) {
         try {
-            const row = await dbGet(`SELECT COUNT(*) AS cnt FROM ${table}`);
+            const row = await dbGet(probe);
             if (row && Number(row.cnt) > 0) {
                 await setSettingValue('setup_completed', '1');
                 if (!(await getSettingValue('setup_completed_at'))) {

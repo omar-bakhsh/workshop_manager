@@ -772,6 +772,10 @@ window.apiList = function (d) {
         bar.innerHTML =
             '<button type="button" id="globalBackBtn" style="padding:13px 18px;border:0;border-radius:999px;background:#334155;color:#fff;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;min-height:48px">رجوع</button>' +
             '<a href="' + home + '" style="padding:13px 18px;border-radius:999px;background:#0f766e;color:#fff;font-weight:900;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);min-height:48px;display:inline-flex;align-items:center">الرئيسية</a>';
+        var st = document.createElement('style');
+        st.textContent = '@media print{#globalNavBar{display:none!important}}';
+        document.head.appendChild(st);
+        document.body.style.paddingBottom = '88px';
         document.body.appendChild(bar);
         document.getElementById('globalBackBtn').onclick = function () {
             if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back();
