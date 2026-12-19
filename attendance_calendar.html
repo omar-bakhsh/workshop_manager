@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>جدول الحضور والانصراف</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0}
+body.dark-mode{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:14px;max-width:560px;margin-inline:auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px}
+h1{font-size:19px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.monthbar button{width:44px;height:44px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:18px;cursor:pointer}
+#monthTitle{font-weight:900;font-size:16px}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.weekdays div{color:var(--muted);font-size:12px;font-weight:800;padding:4px 0}
+.day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:800;font-size:14px;background:transparent;color:var(--muted)}
+.day.present{background:#ccfbf1;color:#115e59}
+.day.late{background:#f59e0b;color:#fff}
+.day.absent{background:#ef4444;color:#fff}
+.day.overtime{background:#059669;color:#fff}
+.day.incomplete{background:#8b5cf6;color:#fff}
+.day.early{background:#fde68a;color:#92400e}
+.day.today{outline:3px solid #0f766e;outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:12px;font-weight:700}
+.legend span{padding:5px 10px;border-radius:999px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.summary div{border-radius:14px;padding:12px 6px;font-weight:900}
+.sum-absent{background:#fee2e2;color:#991b1b}.sum-late{background:#fef3c7;color:#92400e}.sum-ot{background:#dcfce7;color:#166534}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.badge{padding:5px 12px;border-radius:999px;font-weight:900;font-size:12px;white-space:nowrap}
+.b-present{background:#ccfbf1;color:#115e59}.b-late{background:#f59e0b;color:#fff}.b-absent{background:#ef4444;color:#fff}
+.b-overtime{background:#059669;color:#fff}.b-incomplete{background:#8b5cf6;color:#fff}.b-early{background:#fde68a;color:#92400e}
+.times{color:var(--muted);font-size:13px;margin-top:2px}
+.back{display:inline-flex;align-items:center;gap:6px;color:#0f766e;text-decoration:none;font-weight:900;margin-bottom:12px}
+@media print{body{background:#fff}.monthbar button,.back{display:none}}
+</style>
+</head>
+<body>
+<a class="back" href="employee.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>رجوع لصفحتي</a>
+<div class="card">
+  <h1>جدول الحضور والانصراف</h1>
+  <div class="sub" id="empName">جاري التحميل...</div>
+</div>
+<div class="card">
+  <div class="monthbar">
+    <button type="button" id="prevMonth" aria-label="الشهر السابق">&#8250;</button>
+    <div id="monthTitle"></div>
+    <button type="button" id="nextMonth" aria-label="الشهر التالي">&#8249;</button>
+  </div>
+  <div class="weekdays"><div>الأحد</div><div>الاثنين</div><div>الثلاثاء</div><div>الأربعاء</div><div>الخميس</div><div>الجمعة</div><div>السبت</div></div>
+  <div class="days" id="days"></div>
+  <div class="legend">
+    <span class="b-present">حضور</span><span class="b-late">تأخير</span><span class="b-absent">غياب</span>
+    <span class="b-overtime">أوفرتايم</span><span class="b-incomplete">بصمة ناقصة</span><span class="b-early">خروج مبكر</span>
+  </div>
+</div>
+<div class="card">
+  <h1 style="font-size:16px;margin-bottom:10px">ملخص الشهر</h1>
+  <div class="summary">
+    <div class="sum-absent" id="sumAbsent">غياب: -</div>
+    <div class="sum-late" id="sumLate">تأخير: -</div>
+    <div class="sum-ot" id="sumOt">أوفرتايم: -</div>
+  </div>
+</div>
+<div class="card">
+  <h1 style="font-size:16px;margin-bottom:6px">أيام العمل</h1>
+  <div id="list"><div class="sub">جاري التحميل...</div></div>
+</div>
+<script src="public/js/app-config.js?v=20261219nav"></script>
+<script>
+(function(){
+  if(localStorage.getItem('dark_mode')==='1'||localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');
+  const token=localStorage.getItem('token')||localStorage.getItem('auth_token');
+  if(!token){location.href='login.html';return;}
+  let cur=new Date();cur.setDate(1);
+  const monthNames=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const dayNames=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hm=v=>{if(!v)return '—';const s=String(v);const m=s.match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,'0')+':'+m[2]:s;};
+  function classify(d){
+    if(!d)return null;
+    const late=Number(d.late_minutes||d.delay_minutes||0),ot=Number(d.overtime_minutes||0),early=Number(d.early_departure_minutes||0);
+    if(d.status==='incomplete'||(d.check_in&&!d.check_out)||(!d.check_in&&d.check_out))return{k:'incomplete',label:'بصمة ناقصة'};
+    if(ot>0)return{k:'overtime',label:'أوفرتايم '+(ot>=60?(Math.round(ot/6)/10)+' ساعة':ot+' دقيقة')};
+    if(late>0)return{k:'late',label:'تأخير '+late+' دقيقة'};
+    if(early>0)return{k:'early',label:'خروج مبكر '+early+' دقيقة'};
+    return{k:'present',label:'حضور'};
+  }
+  async function load(){
+    const month=cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0');
+    document.getElementById('monthTitle').textContent=monthNames[cur.getMonth()]+' '+cur.getFullYear();
+    let data;
+    try{
+      const r=await fetch('/api/attendance/my-calendar?month='+month,{headers:{'Authorization':'Bearer '+token}});
+      data=await r.json();
+      if(!r.ok)throw new Error(data.message||'تعذر التحميل');
+    }catch(e){
+      document.getElementById('list').innerHTML='<div class="sub">'+esc(e.message)+'</div>';return;
+    }
+    if(data.employee)document.getElementById('empName').textContent=(data.employee.name||'')+(data.employee.section_name?' — '+data.employee.section_name:'');
+    const byDate={};(data.days||[]).forEach(d=>byDate[String(d.date).slice(0,10)]=d);
+    const absentSet=new Set((data.absences||[]).map(a=>String(a.date).slice(0,10)));
+    const first=new Date(cur.getFullYear(),cur.getMonth(),1);
+    const daysInMonth=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
+    const today=new Date();const todayStr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    let html='';
+    for(let i=0;i<first.getDay();i++)html+='<div class="day"></div>';
+    let absent=0,lateDays=0,otMin=0;
+    const listRows=[];
+    for(let day=1;day<=daysInMonth;day++){
+      const ds=month+'-'+String(day).padStart(2,'0');
+      const d=byDate[ds];const dow=new Date(cur.getFullYear(),cur.getMonth(),day).getDay();
+      let cls='',label='';
+      if(d){
+        const c=classify(d);cls=c.k;label=c.label;
+        if(Number(d.late_minutes||d.delay_minutes||0)>0)lateDays++;
+        otMin+=Number(d.overtime_minutes||0);
+        listRows.push({ds,dow,d,c});
+      }else if(absentSet.has(ds)||(ds<todayStr&&dow!==5)){
+        cls='absent';label='غياب';absent++;
+        listRows.push({ds,dow,d:null,c:{k:'absent',label:'غياب'}});
+      }
+      html+='<div class="day '+cls+(ds===todayStr?' today':'')+'" title="'+esc(label)+'">'+day+'</div>';
+    }
+    document.getElementById('days').innerHTML=html;
+    document.getElementById('sumAbsent').textContent='غياب: '+absent+' يوم';
+    document.getElementById('sumLate').textContent='تأخير: '+lateDays+' يوم';
+    document.getElementById('sumOt').textContent='أوفرتايم: '+(Math.round(otMin/6)/10)+' ساعة';
+    document.getElementById('list').innerHTML=listRows.length?listRows.reverse().map(x=>{
+      const dateLabel=dayNames[x.dow]+'، '+Number(x.ds.slice(8,10))+' '+monthNames[cur.getMonth()];
+      const times=x.d?(hm(x.d.check_in)+' - '+hm(x.d.check_out)):'بدون بصمة';
+      return '<div class="row"><div><div style="font-weight:900">'+esc(dateLabel)+'</div><div class="times">'+esc(times)+'</div></div><span class="badge b-'+x.c.k+'">'+esc(x.c.label)+'</span></div>';
+    }).join(''):'<div class="sub">لا بيانات حضور في هذا الشهر بعد</div>';
+  }
+  document.getElementById('prevMonth').onclick=()=>{cur.setMonth(cur.getMonth()-1);load();};
+  document.getElementById('nextMonth').onclick=()=>{cur.setMonth(cur.getMonth()+1);load();};
+  load();
+})();
+</script>
+</body>
+</html>

@@ -292,6 +292,7 @@ function authorizeRole(req) {
     if (req.method === 'PUT' && /^\/sys_notifications\/\d+\/read$/.test(p)) return true;
     if (req.method === 'GET' && p === '/push/public-key') return true;
     if (req.method === 'POST' && p === '/push/subscribe') return bodySelf();
+    if (req.method === 'GET' && p === '/attendance/my-calendar') return true;
     return false;
 }
 
@@ -3113,6 +3114,28 @@ app.post('/api/attendance/import', async (req, res) => {
     } catch (e) {
         console.error('Attendance import error:', e);
         res.status(500).json({ success: false, message: 'خطأ في استيراد الحضور: ' + e.message });
+    }
+});
+
+
+app.get('/api/attendance/my-calendar', async (req, res) => {
+    try {
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        let employeeId = req.authUser && req.authUser.employee_id;
+        if ((role === 'admin' || role === 'reception') && req.query.employee_id) employeeId = req.query.employee_id;
+        if (!employeeId) return res.status(400).json({ message: 'لا يوجد موظف مرتبط بالحساب' });
+        const month = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? String(req.query.month) : new Date().toISOString().slice(0, 7);
+        const from = month + '-01';
+        const toDate = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 0);
+        const to = month + '-' + String(toDate.getDate()).padStart(2, '0');
+        const emp = await dbGet('SELECT e.id, e.name, s.name AS section_name, s.shift_start, s.shift_end FROM employees e LEFT JOIN sections s ON e.section_id = s.id WHERE e.id = ?', [employeeId]);
+        const rows = await dbAll(`SELECT date, check_in, check_out, status, COALESCE(delay_minutes,0) AS delay_minutes, COALESCE(late_minutes,0) AS late_minutes, COALESCE(early_departure_minutes,0) AS early_departure_minutes, COALESCE(overtime_minutes,0) AS overtime_minutes, COALESCE(total_hours,0) AS total_hours, shift_start, shift_end FROM attendance WHERE employee_id = ? AND date >= ? AND date <= ? ORDER BY date ASC`, [employeeId, from, to]);
+        let absences = [];
+        try { absences = await dbAll('SELECT date, reason FROM absences WHERE employee_id = ? AND date >= ? AND date <= ?', [employeeId, from, to]); } catch (e) {}
+        res.json({ month, employee: emp, days: rows || [], absences: absences || [] });
+    } catch (error) {
+        console.error('My Calendar Error:', error);
+        res.status(500).json({ message: 'خطأ في جلب تقويم الحضور: ' + error.message });
     }
 });
 
