@@ -988,8 +988,7 @@ app.post('/api/employees', async (req, res) => {
 
 
 // إشعارات Push للجوال عبر Web Push
-let webpush = null;
-try { webpush = require('web-push'); } catch (e) { webpush = null; }
+const webpush = require('./push-internal');
 async function ensureVapid() {
     if (!webpush) return null;
     const settings = await getSettingsMap();
