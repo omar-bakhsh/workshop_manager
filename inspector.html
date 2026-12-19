@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261219nonav"></script>
-    <script src="public/js/payment-entry.js?v=20261219pay1"></script>
+    <script src="public/js/payment-entry.js?v=20261219pay2"></script>
     <script src="public/js/tabby-calc.js?v=20261219"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
@@ -1461,7 +1461,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <div id="paymentEntryInlineBox"></div>
                 <div class="close-grid">
                     <button type="button" onclick="openTabbyCalc(PaymentEntry.totals('paymentEntryInline').total)" style="align-self:end;padding:11px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حاسبة رسوم تابي</button>
-                    <label>منه عربون مدفوع<input id="inlineDeposit" type="number" min="0" step="0.001" value="0"></label>
                     <label>استبدال نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
                 </div>
                 <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div><div id="inlineCloseError" style="display:none;margin:12px 0;padding:12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900"></div>
@@ -1506,7 +1505,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></span>
                 <span>الختم</span>
             </button>
-            <button type="button" class="btn-bottom btn-bottom-print" onclick="doPrint()"><span>طباعة</span>
+            <button type="button" class="btn-bottom btn-bottom-print" onclick="(currentInspection&&(currentInspection.locked_at||currentInspection.status==='invoiced'))?printTaxInvoice():doPrint()"><span>طباعة</span>
                 <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="6" y="9" width="12" height="8"/><path d="M6 9V4h12v5M6 14h12v6H6z"/></svg></span>
             </button>
             <button type="button" class="btn-bottom" onclick="resetForm()" style="background:#fee2e2; color:#b91c1c;">
@@ -1914,8 +1913,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             }
             await ensureTechnicians();
             const finalTotal = parseFloat(document.getElementById('finalTotal')?.textContent) || 0;
-            PaymentEntry.init('paymentEntryInline', finalTotal, adjustInlineCash);
-            document.getElementById('inlineDeposit').value = document.getElementById('paidAmount')?.value || '0';
+            PaymentEntry.init('paymentEntryInline', finalTotal, adjustInlineCash, currentInspectionId || 'new');
             document.getElementById('inlineCloseSummary').textContent =
                 'الإجمالي شامل الضريبة: ' + finalTotal.toFixed(2) + ' ريال. تأكد من اسم الفني بجانب كل خدمة، وعدّل توزيع الدفع إن لزم.';
             const panel = document.getElementById('inlineClosePanel');
@@ -1964,11 +1962,12 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 const num = id => parseFloat(document.getElementById(id).value) || 0;
                 const payT = PaymentEntry.totals('paymentEntryInline');
                 if (!payT.complete) { showCloseError('المتبقي ' + payT.remaining.toFixed(3) + ' ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01'); return; }
+                const printAfterClose = confirm('هل تريد إقفال الفاتورة والطباعة؟\nموافق = إقفال وطباعة الفاتورة\nإلغاء = إقفال دون طباعة');
                 const body = {
                     received_amount: payT.paid,
                     payments: payT.payments,
                     credit_reason: '',
-                    deposit_amount: num('inlineDeposit'),
+                    deposit_amount: parseFloat(document.getElementById('paidAmount')?.value)||0,
                     points_redeemed: parseInt(document.getElementById('inlinePoints').value) || 0,
                     test_driver_name: document.getElementById('testDriverName')?.value || '',
                     fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
@@ -1989,7 +1988,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 document.getElementById('inlineCloseSummary').textContent =
                     `أُغلقت الفاتورة ${data.invoice_number} هنا في نفس الكرت: الإجمالي ${Number(data.final_amount).toFixed(2)}، المدفوع ${Number(data.paid_amount).toFixed(2)}، الآجل ${Number(data.credit_amount).toFixed(2)}، الباقي للعميل ${Number(data.change_amount).toFixed(2)}`;
                 if (typeof showSuccess === 'function') showSuccess('تم تقفيل الفاتورة ' + data.invoice_number + ' في نفس الكرت');
-                printTaxInvoice();
+                if (printAfterClose) printTaxInvoice();
             } catch (e) {
                 showCloseError(e && e.message ? e.message : 'حدث خطأ غير متوقع أثناء التقفيل');
             } finally {
@@ -3917,15 +3916,12 @@ body.quotation-mode .job-only-bulk{display:none!important}
         }
 
         function printTaxInvoice() {
-            if (currentInspection && (currentInspection.locked_at || currentInspection.status === 'invoiced')) {
-                forceInvoicePrint = true;
-                document.body.classList.remove('print-quotation-mode', 'print-job-order-mode');
-                document.body.classList.add('print-invoice-mode');
-                prepareTaxInvoiceSheet(); finalizeAllPrintSheets();
-                setTimeout(function() { window.print(); forceInvoicePrint = false; }, 60);
-                return;
-            }
-            openInlineClose();
+            // طباعة الفاتورة دائمًا تطبع ورقة الفاتورة، لا أمر العمل ولا تفتح لوحة التقفيل
+            forceInvoicePrint = true;
+            document.body.classList.remove('print-quotation-mode', 'print-job-order-mode');
+            document.body.classList.add('print-invoice-mode');
+            prepareTaxInvoiceSheet(); finalizeAllPrintSheets();
+            setTimeout(function() { window.print(); setTimeout(function(){ forceInvoicePrint = false; }, 500); }, 60);
         }
 
         // ==========================================

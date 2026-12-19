@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261219nonav"></script>
-    <script src="public/js/payment-entry.js?v=20261219pay1"></script>
+    <script src="public/js/payment-entry.js?v=20261219pay2"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
@@ -527,7 +527,6 @@
         <div id="paymentEntryCloseBox"></div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
             <label>استبدال نقاط (نقطة = ريال خصم)<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
-            <label>منه عربون مدفوع<input id="closeDeposit" type="number" min="0" step="0.001" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         </div>
         <div id="closeSummary" style="margin:12px 0; font-weight:700;"></div>
         <div id="receiptVoucherBtns" style="display:none; gap:10px; flex-wrap:wrap; margin:12px 0;">
@@ -1897,7 +1896,7 @@
             document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkKashifMechanic').innerHTML=techOptions('', 'kashif_mechanic');document.getElementById('bulkKashifElectrical').innerHTML=techOptions('', 'kashif_electrical');document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrician');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanic_worker');
             const itemsTotal = items.reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
             const grandWithVat = Math.round(itemsTotal * 1.15 * 100) / 100;
-            PaymentEntry.init('paymentEntryClose', grandWithVat, adjustPayCash);
+            PaymentEntry.init('paymentEntryClose', grandWithVat, adjustPayCash, orderId);
             document.getElementById('closeSummary').textContent =
                 'الإجمالي التقريبي شامل الضريبة: ' + grandWithVat.toFixed(2) + ' ريال. عدّل توزيع الدفع إن لزم ثم اضغط تأكيد التحويل والإغلاق.';
             const panelEl = document.getElementById('closeInvoicePanel');
@@ -1935,11 +1934,12 @@
             });
             const payT = PaymentEntry.totals('paymentEntryClose');
             if (!payT.complete) { alert('المتبقي ' + payT.remaining.toFixed(3) + ' ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01'); return; }
+            const printAfterClose = confirm('هل تريد إقفال الفاتورة والطباعة؟\nموافق = إقفال وطباعة الفاتورة\nإلغاء = إقفال دون طباعة');
             const body = {
                 received_amount: payT.paid,
                 payments: payT.payments,
                 credit_reason: '',
-                deposit_amount: parseFloat(document.getElementById('closeDeposit')?.value) || 0,
+                deposit_amount: Number(currentInspection?.deposit_amount)||0,
                 points_redeemed: parseInt(document.getElementById('closePoints')?.value) || 0,
                 test_driver_name: document.getElementById('testDriverName')?.value || '',
                 fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
@@ -1958,7 +1958,7 @@
             window._lastClose = data;
             const v = document.getElementById('receiptVoucherBtns');
             if (v) v.style.display = 'flex';
-            printTaxInvoice();
+            if (printAfterClose) printTaxInvoice();
         }
         function printReceiptVoucher(full) {
             const d = window._lastClose || {};
