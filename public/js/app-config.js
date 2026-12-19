@@ -767,18 +767,23 @@ window.apiList = function (d) {
             else if (user.employee_id || user.id) home = 'employee.html?id=' + (user.employee_id || user.id);
         } catch (e) {}
         if (page === home.split('?')[0]) return;
+        if (sessionStorage.getItem('globalNavHidden') === '1') return;
         var bar = document.createElement('div');
         bar.id = 'globalNavBar';
         bar.className = 'no-print';
-        bar.style.cssText = 'position:fixed;bottom:16px;inset-inline-end:16px;z-index:1500;display:flex;gap:8px';
+        bar.style.cssText = 'position:fixed;top:10px;inset-inline-end:10px;z-index:1500;display:flex;gap:6px;opacity:.92';
         bar.innerHTML =
-            '<button type="button" id="globalBackBtn" style="padding:13px 18px;border:0;border-radius:999px;background:#334155;color:#fff;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;min-height:48px">رجوع</button>' +
-            '<a href="' + home + '" style="padding:13px 18px;border-radius:999px;background:#0f766e;color:#fff;font-weight:900;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);min-height:48px;display:inline-flex;align-items:center">الرئيسية</a>';
+            '<button type="button" id="globalBackBtn" style="padding:8px 14px;border:0;border-radius:999px;background:#334155;color:#fff;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;min-height:40px">رجوع</button>' +
+            '<a href="' + home + '" style="padding:8px 14px;border-radius:999px;background:#0f766e;color:#fff;font-weight:800;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.25);min-height:40px;display:inline-flex;align-items:center">الرئيسية</a>' +
+            '<button type="button" id="globalNavClose" title="إخفاء أزرار التنقل" style="width:40px;height:40px;border:0;border-radius:50%;background:#64748b;color:#fff;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)">×</button>';
         var st = document.createElement('style');
         st.textContent = '@media print{#globalNavBar{display:none!important}}';
         document.head.appendChild(st);
-        document.body.style.paddingBottom = '88px';
         document.body.appendChild(bar);
+        document.getElementById('globalNavClose').onclick = function () {
+            sessionStorage.setItem('globalNavHidden', '1');
+            bar.remove();
+        };
         document.getElementById('globalBackBtn').onclick = function () {
             if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back();
             else location.href = home;
