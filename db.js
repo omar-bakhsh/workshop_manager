@@ -1333,6 +1333,7 @@ async function initDatabase() {
     await safeAddColumn('inspection_items', 'technician_id', "INT NULL");
     await safeAddColumn('inspection_items', 'technician_net_income', "DOUBLE DEFAULT 0");
     await safeAddColumn('inspection_items', 'line_discount', "DOUBLE DEFAULT 0");
+    await safeAddColumn('inspection_items', 'inventory_item_id', "INT NULL");
     await safeAddColumn('inspections', 'locked_at', "DATETIME NULL");
     await safeAddColumn('inspections', 'closed_by', "VARCHAR(100) NULL");
     await safeAddColumn('inspections', 'received_amount', "DOUBLE NULL");
