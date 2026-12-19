@@ -290,6 +290,8 @@ function authorizeRole(req) {
         return req.body && req.body.recipient_type === 'employee' && String(req.body.recipient_id) === selfId;
     }
     if (req.method === 'PUT' && /^\/sys_notifications\/\d+\/read$/.test(p)) return true;
+    if (req.method === 'GET' && p === '/push/public-key') return true;
+    if (req.method === 'POST' && p === '/push/subscribe') return bodySelf();
     return false;
 }
 
