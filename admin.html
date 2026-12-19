@@ -647,6 +647,10 @@
                         <label style="font-size:12px; font-weight:700; margin-bottom:4px;"><i class="fa-solid fa-calendar-days"></i> إلى تاريخ</label>
                         <input type="date" id="attendanceToDate" style="padding:7px; font-size:13px; width:100%; border-radius:8px; border:1.5px solid var(--border-color);">
                     </div>
+                    <div class="form-group" style="margin:0;">
+                        <label style="font-size:12px; font-weight:700; margin-bottom:4px;">وقت السماح (دقيقة)</label>
+                        <input type="number" id="attendanceGrace" value="15" min="0" max="120" style="padding:7px; font-size:13px; width:100%; border-radius:8px; border:1.5px solid var(--border-color);">
+                    </div>
                     <div class="form-group" style="margin:0; display:flex; align-items:flex-end; gap:6px;">
                         <button class="btn btn-primary" style="padding:9px 14px; font-size:12.5px; font-weight:700; flex:1;" onclick="loadAttendanceReport('range')"><i class="fa-solid fa-magnifying-glass"></i> بحث</button>
                         <button class="btn btn-secondary" style="padding:9px 12px; font-size:12px;" onclick="setAttendanceTodayFilter()" title="عرض حضور اليوم">اليوم</button>
@@ -687,6 +691,10 @@
                         <span>سجلات الحضور (<span id="attRecordCount">0</span> سجل):</span>
                     </div>
                     <div style="display:flex; gap:8px;">
+                        <input type="file" id="attendanceImportFile" accept=".xls,.xlsx,.csv" style="display:none" onchange="importAttendanceFile(this)">
+                        <button class="btn" style="padding:6px 13px; font-size:12px; background:#334155; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="document.getElementById('attendanceImportFile').click()">استيراد بصمات (InOutData)</button>
+                        <button class="btn" style="padding:6px 13px; font-size:12px; background:#64748b; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="downloadAttendanceTemplate()">نموذج الاستيراد</button>
+                        <button class="btn" style="padding:6px 13px; font-size:12px; background:#64748b; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="copyAttendancePrompt()">برومبت AI</button>
                         <button class="btn btn-success" style="padding:6px 13px; font-size:12px; background:#10b981; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="exportAttendanceToExcel()">
                             <i class="fa-solid fa-file-excel"></i> تصدير إكسل
                         </button>

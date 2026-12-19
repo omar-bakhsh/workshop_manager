@@ -781,7 +781,7 @@ async function loadAttendanceReport(type = 'range') {
                     <td style="color:${delayMin > 0 ? '#dc2626' : '#64748b'}; font-weight:700;">${(delayMin/60).toFixed(1)} س</td>
                     <td style="color:${overtimeMin > 0 ? '#16a34a' : '#64748b'}; font-weight:700;">${(overtimeMin/60).toFixed(1)} س</td>
                     <td>${netBadge}</td>
-                    <td><span class="badge-status badge-status-${row.check_in ? 'success' : 'danger'}">${row.check_in ? 'حاضر' : 'غائب'}</span></td>
+                    <td><span class="badge-status badge-status-${row.check_in ? 'success' : 'danger'}">${row.status === 'missing_punch' ? 'بصمة ناقصة' : (row.check_in ? 'حاضر' : 'غائب')}</span></td>
                 </tr>`;
         }).join('');
 
@@ -926,7 +926,7 @@ function printAttendanceReport() {
                 <td style="padding:6px; border:1px solid #ccc; text-align:center; color:${delayMin > 0 ? '#b91c1c' : '#000'}">${(delayMin/60).toFixed(1)} س</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center; color:${overtimeMin > 0 ? '#15803d' : '#000'}">${(overtimeMin/60).toFixed(1)} س</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center; font-weight:bold;">${netImpact > 0 ? '+' : ''}${netImpact.toFixed(1)} ﷼</td>
-                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${row.check_in ? 'حاضر' : 'غائب'}</td>
+                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${row.status === 'missing_punch' ? 'بصمة ناقصة' : (row.check_in ? 'حاضر' : 'غائب')}</td>
             </tr>
         `;
     }).join('');
@@ -961,6 +961,7 @@ function printAttendanceReport() {
                 <div style="text-align:left; font-size:12px;">
                     <div>تاريخ الاستخراج: ${new Date().toLocaleDateString('ar-SA')}</div>
                     <div>عدد السجلات: ${currentAttendanceData.length}</div>
+                    <div>بصمة ناقصة: ${currentAttendanceData.filter(r => r.status === 'missing_punch').length} يوم</div>
                 </div>
             </div>
 
@@ -2145,3 +2146,52 @@ window.toggleAdminDarkMode = toggleAdminDarkMode;
 // Initialize!
 init();
 
+
+// استيراد بصمات جهاز الحضور InOutData.xls
+async function importAttendanceFile(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+        const punches = [];
+        for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || !r[0] || r[1] === undefined || r[1] === '') continue;
+            let dt = r[1];
+            if (typeof dt === 'number') dt = new Date(Math.round((dt - 25569) * 86400 * 1000));
+            else dt = new Date(dt);
+            if (isNaN(dt)) continue;
+            punches.push({ name: String(r[0]).trim(), datetime: dt.toISOString() });
+        }
+        if (!punches.length) { alert('لم أجد بصمات في الملف. تأكد أنه ملف InOutData من جهاز البصمة.'); return; }
+        const grace = parseInt(document.getElementById('attendanceGrace')?.value, 10) || 0;
+        const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
+        const res = await fetch('/api/attendance/import', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ punches, grace_minutes: grace })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) { alert(data.message || 'فشل الاستيراد'); return; }
+        let msg = 'تم الاستيراد: ' + data.imported_days + ' يوم حضور، تأخير ' + data.late_days + ' يوم، خروج مبكر ' + data.early_days + ' يوم، بصمة ناقصة ' + data.missing_punch + ' يوم.';
+        if (data.unmatched && data.unmatched.length) msg += '\nأسماء لم تطابق موظفًا: ' + data.unmatched.join('، ');
+        alert(msg);
+        loadAttendanceReport('range');
+    } catch (e) {
+        alert('تعذر قراءة الملف: ' + e.message);
+    } finally { input.value = ''; }
+}
+function downloadAttendanceTemplate() {
+    const csv = 'الاسم,التاريخ والوقت,رقم البصمه\nمثال موظف,2026-12-01 08:05:00,1\nمثال موظف,2026-12-01 18:02:00,1\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'attendance-import-template.csv';
+    a.click();
+}
+function copyAttendancePrompt() {
+    const text = 'عبئ نموذج استيراد الحضور: الأعمدة (الاسم، التاريخ والوقت، رقم البصمه). كل بصمة في سطر مستقل، الاسم كما هو مسجل في النظام أو اسم المستخدم، والتاريخ والوقت بصيغة YYYY-MM-DD HH:mm:ss، ولا تحذف أي بصمة ولا تدمج الحضور والانصراف في سطر واحد.';
+    navigator.clipboard.writeText(text).then(() => alert('نُسخ برومبت تعبئة نموذج الحضور'));
+}

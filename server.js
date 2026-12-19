@@ -3050,6 +3050,72 @@ app.get('/api/reports/withdrawal-list', async (req, res) => {
     }
 });
 
+
+// استيراد بصمات جهاز الحضور (InOutData.xls): اسم + تاريخ ووقت + رقم بصمة
+app.post('/api/attendance/import', async (req, res) => {
+    try {
+        const punches = Array.isArray(req.body.punches) ? req.body.punches : [];
+        const grace = Math.max(0, parseInt(req.body.grace_minutes, 10) || 0);
+        if (!punches.length) return res.status(400).json({ success: false, message: 'لا بصمات في الملف' });
+        const employees = await dbAll(`SELECT e.id, e.name, u.username, s.shift_start, s.shift_end
+            FROM employees e LEFT JOIN users u ON u.employee_id = e.id
+            LEFT JOIN sections s ON e.section_id = s.id WHERE e.is_active = 1`);
+        const norm = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const byName = new Map();
+        for (const e of employees) {
+            byName.set(norm(e.name), e);
+            if (e.username) byName.set(norm(e.username), e);
+            byName.set(norm(String(e.name || '').split(' ')[0]), byName.get(norm(String(e.name || '').split(' ')[0])) || e);
+        }
+        const groups = new Map(); const unmatched = new Set();
+        for (const p of punches) {
+            const emp = byName.get(norm(p.name));
+            if (!emp) { unmatched.add(String(p.name || '').trim()); continue; }
+            const dt = new Date(p.datetime);
+            if (isNaN(dt)) continue;
+            const date = dt.toISOString().slice(0, 10);
+            const key = emp.id + '|' + date;
+            if (!groups.has(key)) groups.set(key, { emp, date, times: [] });
+            groups.get(key).times.push(dt);
+        }
+        const toMin = t => { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+        let imported = 0, missingPunch = 0, lateDays = 0, earlyDays = 0;
+        for (const g of groups.values()) {
+            g.times.sort((a, b) => a - b);
+            const checkIn = g.times[0];
+            const checkOut = g.times.length > 1 ? g.times[g.times.length - 1] : null;
+            const shiftStart = g.emp.shift_start || '08:00';
+            const shiftEnd = g.emp.shift_end || '18:00';
+            const inMin = checkIn.getHours() * 60 + checkIn.getMinutes();
+            const late = Math.max(0, inMin - toMin(shiftStart) - grace);
+            let early = 0, overtime = 0, totalHours = 0;
+            if (checkOut) {
+                const outMin = checkOut.getHours() * 60 + checkOut.getMinutes();
+                early = Math.max(0, toMin(shiftEnd) - outMin - grace);
+                overtime = Math.max(0, outMin - toMin(shiftEnd));
+                totalHours = Math.round(((checkOut - checkIn) / 3600000) * 100) / 100;
+            } else missingPunch++;
+            if (late > 0) lateDays++;
+            if (early > 0) earlyDays++;
+            const status = checkOut ? 'present' : 'missing_punch';
+            const existing = await dbGet('SELECT id FROM attendance WHERE employee_id = ? AND date = ?', [g.emp.id, g.date]);
+            const fmt = d => d ? d.toISOString().slice(0, 19).replace('T', ' ') : null;
+            if (existing) {
+                await dbRun(`UPDATE attendance SET check_in = ?, check_out = ?, status = ?, delay_minutes = ?, late_minutes = ?, early_departure_minutes = ?, overtime_minutes = ?, total_hours = ?, shift_start = ?, shift_end = ? WHERE id = ?`,
+                    [fmt(checkIn), fmt(checkOut), status, late, late, early, overtime, totalHours, shiftStart, shiftEnd, existing.id]);
+            } else {
+                await dbRun(`INSERT INTO attendance (employee_id, date, check_in, check_out, status, delay_minutes, late_minutes, early_departure_minutes, overtime_minutes, total_hours, shift_start, shift_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [g.emp.id, g.date, fmt(checkIn), fmt(checkOut), status, late, late, early, overtime, totalHours, shiftStart, shiftEnd]);
+            }
+            imported++;
+        }
+        res.json({ success: true, imported_days: imported, missing_punch: missingPunch, late_days: lateDays, early_days: earlyDays, unmatched: [...unmatched] });
+    } catch (e) {
+        console.error('Attendance import error:', e);
+        res.status(500).json({ success: false, message: 'خطأ في استيراد الحضور: ' + e.message });
+    }
+});
+
 app.get('/api/attendance/report', async (req, res) => {
     const { date, month, employee_id, from_date, to_date } = req.query;
     try {
