@@ -415,7 +415,13 @@ async function setSettingValue(key, value) {
 
 // تثبيت قائم فيه بيانات تشغيلية لا يُفتح له المعالج أبدًا (حماية من
 // الاستيلاء على حساب المدير): يُعلَّم مكتملًا تلقائيًا كتثبيت قديم.
+async function ensureCoreTables() {
+    try { await dbRun('CREATE TABLE IF NOT EXISTS settings (`key` VARCHAR(191) PRIMARY KEY, `value` TEXT)'); } catch (e) {
+        try { await dbRun('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)'); } catch (e2) {}
+    }
+}
 async function setupRequired() {
+    await ensureCoreTables();
     if (global.__setupDone) return false;
     if ((await getSettingValue('setup_completed')) === '1') { global.__setupDone = true; return false; }
     // المستخدم الافتراضي المزروع (admin مع must_change_password) لا يعني
@@ -828,7 +834,7 @@ app.post('/api/login', async (req, res) => {
                    COALESCE(s.can_job_orders, 0) AS can_job_orders,
                    COALESCE(s.can_view_income, 1) AS can_view_income,
                    COALESCE(s.can_withdraw, 1) AS can_withdraw,
-                   s.permissions AS section_permissions
+                   NULL AS section_permissions
             FROM users u
             LEFT JOIN employees e ON u.employee_id = e.id
             LEFT JOIN sections s ON e.section_id = s.id
@@ -866,7 +872,7 @@ app.post('/api/login', async (req, res) => {
         res.status(401).json({ message: "اسم المستخدم أو كلمة المرور غير صحيحة" });
     } catch (error) {
         console.error("Login Error:", error);
-        res.status(500).json({ message: "خطأ في الخادم" });
+        res.status(500).json({ message: "خطأ في الخادم: " + (error && error.message ? error.message : "") });
     }
 });
 
@@ -2914,6 +2920,7 @@ app.post('/api/terms', async (req, res) => {
 
 app.get('/api/settings', async (req, res) => {
     try {
+        await ensureCoreTables();
         const settings = await dbAll(`SELECT * FROM settings`);
         const settingsObj = {};
         // دون تسجيل دخول: مفاتيح الهوية والتواصل العامة فقط (صفحة الدخول
