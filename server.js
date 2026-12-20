@@ -9112,17 +9112,102 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             }
             case 'employee_income': {
                 data = await dbAll(`SELECT e.id, e.name, e.specialty,
-                    COALESCE(SUM(CASE WHEN i.id IS NOT NULL THEN iit.net_income ELSE 0 END),0) AS net_income, COUNT(DISTINCT i.id) AS invoices
+                    COALESCE(SUM(CASE WHEN i.id IS NOT NULL THEN iit.net_income ELSE 0 END),0)
+                    + COALESCE((SELECT SUM(ii.technician_net_income) FROM inspection_items ii
+                        JOIN inspections i2 ON i2.id = ii.inspection_id
+                        WHERE ii.technician_id = e.id AND ii.item_type = 'labor'
+                          AND (i2.locked_at IS NOT NULL OR i2.status = 'invoiced')
+                          AND DATE(COALESCE(i2.invoiced_at, i2.locked_at)) BETWEEN ? AND ?
+                          AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x WHERE x.inspection_item_id = ii.id)),0)
+                    AS net_income, COUNT(DISTINCT i.id) AS invoices
                     FROM employees e LEFT JOIN inspection_item_technicians iit ON iit.technician_id = e.id
                     LEFT JOIN inspections i ON i.id = iit.inspection_id
                         AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
                     WHERE (? = '' OR e.name LIKE ? OR CAST(e.id AS CHAR) = ?)
                     GROUP BY e.id ORDER BY net_income DESC`,
-                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', extra_filter || '']).catch(() => []);
+                    [fromDate, toDate, fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', extra_filter || '']).catch(() => []);
                 summary = { title: 'استطلاع دخل موظف معين', total_count: data.length,
                     total_amount: +(data.reduce((s,d)=>s+(Number(d.net_income)||0),0)).toFixed(2), columns: [
                     {key:'name',title:'الموظف'},{key:'specialty',title:'التخصص'},{key:'invoices',title:'عدد الفواتير'},
                     {key:'net_income',title:'الدخل دون ضريبة'} ] };
+                break;
+            }
+
+            case 'technician_income_detail': {
+                // تقرير دخل فني معين مفصل بالبنود مجمعًا برقم الكرت، يقبل اختيار الفني (id أو اسم) والفترة
+                const techFilter = (extra_filter || '').trim();
+                const sectionLabel = wt => ({mechanic:'ميكانيكا',electrical:'كهرباء',inspection:'كشف'})[wt] || wt || 'غير محدد';
+                const splitRows = await dbAll(`SELECT iit.inspection_id AS card_no, iit.work_type, ii.service_description,
+                    ii.quantity, ii.total AS item_total, iit.share_percent, iit.net_income AS income,
+                    DATE(COALESCE(i.invoiced_at, i.locked_at)) AS day, e.name AS technician_name,
+                    COALESCE(e.commission_rate,0) AS commission_rate, ii.id AS item_id
+                    FROM inspection_item_technicians iit
+                    JOIN inspections i ON i.id = iit.inspection_id
+                    LEFT JOIN inspection_items ii ON ii.id = iit.inspection_item_id
+                    LEFT JOIN employees e ON e.id = iit.technician_id
+                    WHERE (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                      AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                      AND (? = '' OR CAST(iit.technician_id AS CHAR) = ? OR e.name LIKE ?)
+                    ORDER BY day, iit.inspection_id, ii.id`,
+                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']).catch(() => []);
+                const splitIds = new Set(splitRows.map(r => r.item_id));
+                const laborRows = await dbAll(`SELECT ii.inspection_id AS card_no, ii.work_type, ii.service_description,
+                    ii.quantity, ii.total AS item_total, 100 AS share_percent, ii.technician_net_income AS income,
+                    DATE(COALESCE(i.invoiced_at, i.locked_at)) AS day, e.name AS technician_name,
+                    COALESCE(e.commission_rate,0) AS commission_rate, ii.id AS item_id
+                    FROM inspection_items ii
+                    JOIN inspections i ON i.id = ii.inspection_id
+                    LEFT JOIN employees e ON e.id = ii.technician_id
+                    WHERE ii.item_type = 'labor' AND ii.technician_id IS NOT NULL
+                      AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                      AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                      AND (? = '' OR CAST(ii.technician_id AS CHAR) = ? OR e.name LIKE ?)
+                    ORDER BY day, ii.inspection_id, ii.id`,
+                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']).catch(() => []);
+                const noteRows = await dbAll(`SELECT cn.inspection_id AS card_no, cni.work_type,
+                    ii2.service_description, COALESCE(cni.quantity, ii2.quantity) AS quantity, -cni.amount_ex_vat AS item_total,
+                    100 AS share_percent, -cni.technician_income_reversal AS income,
+                    DATE(cn.created_at) AS day, e.name AS technician_name,
+                    COALESCE(e.commission_rate,0) AS commission_rate, NULL AS item_id
+                    FROM credit_note_items cni
+                    JOIN credit_notes cn ON cn.id = cni.credit_note_id
+                    LEFT JOIN inspection_items ii2 ON ii2.id = cni.inspection_item_id
+                    LEFT JOIN employees e ON e.id = cni.technician_id
+                    WHERE cni.technician_id IS NOT NULL AND cni.item_type = 'labor'
+                      AND DATE(cn.created_at) BETWEEN ? AND ?
+                      AND (? = '' OR CAST(cni.technician_id AS CHAR) = ? OR e.name LIKE ?)
+                    ORDER BY day, cn.inspection_id`,
+                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']).catch(() => []);
+                data = [...splitRows, ...laborRows.filter(r => !splitIds.has(r.item_id)), ...noteRows]
+                    .sort((a,b) => String(a.day).localeCompare(String(b.day)) || a.card_no - b.card_no)
+                    .map(r => {
+                        const income = Number(r.income) || 0;
+                        const share = r.share_percent == null ? 100 : Number(r.share_percent);
+                        const rate = Number(r.commission_rate) || 0;
+                        // مبلغ البند الصافي دون ضريبة بعد الخصم، ودخل الفني حصته منه، والعمولة نسبة من دخله كما في الرواتب
+                        const amount = share > 0 ? income / (share / 100) : (Number(r.item_total) || 0);
+                        return { card_no: r.card_no, technician_name: r.technician_name || '',
+                            section: sectionLabel(r.work_type), service_description: r.service_description || '',
+                            quantity: Number(r.quantity) || 1,
+                            amount: +amount.toFixed(2),
+                            share_percent: +share.toFixed(2),
+                            income: +income.toFixed(2),
+                            commission_percent: +rate.toFixed(2),
+                            commission: +(income * rate / 100).toFixed(2),
+                            day: r.day || '' };
+                    });
+                const uniqueTechs = [...new Set(data.map(d => d.technician_name).filter(Boolean))];
+                const techName = uniqueTechs.length === 1 ? uniqueTechs[0] : '';
+                summary = { title: 'استطلاع دخل فني معين' + (techName ? ' — ' + techName : ''),
+                    total_count: data.length,
+                    total_amount: +(data.reduce((s,d)=>s+(Number(d.income)||0),0)).toFixed(2), columns: [
+                    {key:'card_no',title:'رقم النظام / الكرت'},{key:'technician_name',title:'الفني'},
+                    {key:'section',title:'القسم'},
+                    {key:'service_description',title:'وصف الخدمة'},{key:'quantity',title:'الكمية'},
+                    {key:'amount',title:'مبلغ البند دون ضريبة'},{key:'share_percent',title:'حصة الفني %'},
+                    {key:'income',title:'دخل الفني دون ضريبة'},
+                    {key:'commission_percent',title:'نسبة العمولة %'},{key:'commission',title:'العمولة المستحقة'},
+                    {key:'day',title:'تاريخ اليوم'} ] };
                 break;
             }
             case 'targets':

@@ -641,6 +641,12 @@
                         <label>فلتر إضافي عند الحاجة (اسم موظف / صنف / وصف إصلاح / قسم / عميل):</label>
                         <input type="text" id="repExtraFilter" placeholder="اتركه فارغًا لعرض الكل">
                     </div>
+                <div class="rep-date-field" style="margin-top:12px;">
+                        <label>اختر الفني (لتقارير دخل الفني):</label>
+                        <select id="repTechnicianSelect" style="width:100%;padding:11px;border:1px solid #d5dde3;border-radius:8px;font-size:15px;background:#fff;">
+                            <option value="">كل الفنيين</option>
+                        </select>
+                    </div>
                 <div class="rep-actions-bar">
                     <button class="rep-main-btn btn-preview" onclick="fetchAndDisplayReport(false)">
                         <i class="fa-solid fa-magnifying-glass-chart"></i>
@@ -746,6 +752,11 @@
                     <label class="rep-radio-item" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="employee_income">
                         <span class="rep-radio-text">استطلاع دخل موظف معين</span>
+                        <span class="rep-radio-tag">موظفين</span>
+                    </label>
+                    <label class="rep-radio-item" onclick="highlightItem(this)">
+                        <input type="radio" name="reportOption" value="technician_income_detail">
+                        <span class="rep-radio-text">استطلاع دخل فني معين (مفصل بالبنود)</span>
                         <span class="rep-radio-tag">موظفين</span>
                     </label>
                     <label class="rep-radio-item" onclick="highlightItem(this)">
@@ -896,6 +907,15 @@
             const firstDay = today.slice(0, 7) + '-01';
             document.getElementById('repStartDate').value = firstDay;
             document.getElementById('repEndDate').value = today;
+            fetch('/api/employees', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } })
+                .then(r => r.json()).then(d => {
+                    const list = Array.isArray(d) ? d : (d.employees || d.data || []);
+                    const sel = document.getElementById('repTechnicianSelect');
+                    list.filter(e => e.is_active !== 0).forEach(e => {
+                        const o = document.createElement('option'); o.value = e.id;
+                        o.textContent = e.name + (e.section_name ? ' — ' + e.section_name : ''); sel.appendChild(o);
+                    });
+                }).catch(() => {});
         });
 
         function highlightItem(label) {
@@ -936,7 +956,7 @@
                 'الكل': null,
                 'استقبال وتشغيل': ['vehicle_entries','vehicle_deliveries','in_progress_cars','appointments','quotations','repair_description_search'],
                 'مالية وضرائب': ['revenue_by_section','income_expenses_pnl','vat_tax_report','vat_expenses','vat_external_revenue','vat_pos_sales','returns','corporate_accounts'],
-                'موظفون وتارجت': ['technician_performance','employee_income','targets','targets_by_section','employee_actions','employee_attendance','technicians_data'],
+                'موظفون وتارجت': ['technician_performance','employee_income','technician_income_detail','targets','targets_by_section','employee_actions','employee_attendance','technicians_data'],
                 'مخزون وقطع': ['item_movement','stocktake_form','warehouse_available'],
                 'عملاء ونقاط': ['customers_employees_data','customer_points','corporate_accounts']
             };
@@ -989,7 +1009,10 @@
 
             try {
                 Swal.fire({ title: 'جاري تجهيز التقرير واستخراج الإجماليات...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                const extra = encodeURIComponent(document.getElementById('repExtraFilter')?.value.trim() || '');
+                const techSel = document.getElementById('repTechnicianSelect');
+                const extraRaw = (repType === 'technician_income_detail' || repType === 'employee_income') && techSel && techSel.value
+                    ? techSel.value : (document.getElementById('repExtraFilter')?.value.trim() || '');
+                const extra = encodeURIComponent(extraRaw);
                 const res = await fetch(`/api/reports/comprehensive?type=${repType}&start_date=${sDate}&end_date=${eDate}&extra_filter=${extra}`, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
                 const resData = await res.json();
                 Swal.close();
@@ -1058,7 +1081,7 @@
                             v = v.replace(/﷼/g, '').replace(/,/g, '').trim();
                         }
                         const num = parseFloat(v);
-                        if (!isNaN(num) && isFinite(num) && (numericKeys.has(k) || (!k.includes('id') && !k.includes('phone') && !k.includes('date') && !k.includes('plate') && !k.includes('odometer') && !k.includes('no')))) {
+                        if (!isNaN(num) && isFinite(num) && (numericKeys.has(k) || (!k.includes('id') && !k.includes('phone') && !k.includes('date') && !k.includes('plate') && !k.includes('odometer') && !k.includes('percent') && !k.includes('no')))) {
                             sum += num;
                             hasNumber = true;
                         }
