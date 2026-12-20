@@ -58,7 +58,7 @@ th,td{border-bottom:1px solid #e2e8f0;padding:9px 6px;text-align:right}
   </div>
 </div>
 <script src="public/js/zatca-qr.js?v=2.0"></script>
-<script src="public/js/invoice-sheet.js?v=20261220print3"></script>
+<script src="public/js/invoice-sheet.js?v=20261220print4"></script>
 <script>
 let session = sessionStorage.getItem('custinv_session') || '';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -99,7 +99,9 @@ async function openInvoice(id) {
       shop: { name: shop.name || data.workshop_name, desc: shop.desc, phones: shop.phone ? [shop.phone] : [], vat: shop.vat, cr: shop.cr, logo: shop.logo },
       invoice: { number: inv.invoice_number, jobId: inv.id, dateTime: String(inv.date || '').slice(0,16).replace('T',' '),
         customer: inv.customer_name, phone: inv.customer_phone, carType: inv.car_type, model: inv.car_model,
-        plate: inv.plate_number, vin: inv.vin, odometer: inv.odometer, color: inv.car_color },
+        plate: inv.plate_number, vin: inv.vin, odometer: inv.odometer, color: inv.car_color,
+        customerType: inv.customer_type, buyerVat: inv.customer_vat_number,
+        buyerCr: inv.customer_cr_number, buyerAddress: inv.customer_national_address },
       items: (data.items || []).map(it => ({ category: it.category, desc: it.service_description, qty: it.quantity, price: it.price, total: (Number(it.total)||0) - (Number(it.line_discount)||0) })),
       totals: { services, warehouse, subtotal: inv.total_amount, deposit: inv.deposit_amount, discount: inv.discount_amount,
         net: (Number(inv.total_amount)||0) - (Number(inv.discount_amount)||0), vat: inv.vat_amount, grand: inv.final_amount,

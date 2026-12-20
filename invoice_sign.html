@@ -51,7 +51,7 @@
   </div>
 </main>
 <script src="public/js/zatca-qr.js?v=2.0"></script>
-<script src="public/js/invoice-sheet.js?v=20261220print3"></script>
+<script src="public/js/invoice-sheet.js?v=20261220print4"></script>
 <script>
   (function () {
     var token = new URLSearchParams(location.search).get('token') || '';
@@ -79,7 +79,9 @@
           invoice: { number: inv.invoice_number || ('INV-' + inv.id), jobId: inv.id,
             dateTime: String(inv.invoiced_at || '').slice(0, 16).replace('T', ' '),
             customer: inv.customer_name, phone: inv.customer_phone, carType: inv.car_type, model: inv.car_model,
-            plate: inv.plate_number, vin: inv.vin, odometer: inv.odometer, color: inv.car_color },
+            plate: inv.plate_number, vin: inv.vin, odometer: inv.odometer, color: inv.car_color,
+            customerType: inv.customer_type, buyerVat: inv.customer_vat_number,
+            buyerCr: inv.customer_cr_number, buyerAddress: inv.customer_national_address },
           items: d.items.map(function (i) { return { category: i.category, desc: i.service_description, qty: i.quantity, price: i.price, total: (Number(i.total) || 0) - (parseFloat(i.line_discount) || 0) }; }),
           totals: { services: g.services, warehouse: g.warehouse_parts, subtotal: inv.total_amount,
             deposit: inv.deposit_amount, discount: inv.discount_amount, net: (Number(inv.total_amount) || 0) - (Number(inv.discount_amount) || 0),

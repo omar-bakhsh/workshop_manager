@@ -5330,7 +5330,8 @@ app.get('/api/customer-invoices/:id', async (req, res) => {
         if (!session) return res.status(401).json({ success: false, message: 'انتهت الجلسة، تحقق من جديد' });
         const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model, car_color, vin, odometer, plate_number,
             invoice_number, status, total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
-            discount_amount, deposit_amount, closed_by, invoiced_at, created_at
+            discount_amount, deposit_amount, closed_by, invoiced_at, created_at,
+            customer_type, customer_vat_number, customer_cr_number, customer_national_address
             FROM inspections WHERE id = ? AND (status = 'invoiced' OR locked_at IS NOT NULL
             OR (invoice_number IS NOT NULL AND invoice_number <> ''))`, [req.params.id]);
         if (!insp || custInvNormPhone(insp.customer_phone) !== session.phone) {
@@ -5345,7 +5346,9 @@ app.get('/api/customer-invoices/:id', async (req, res) => {
                 cr: settings.commercial_register || '', logo: settings.workshop_logo ? ('/' + String(settings.workshop_logo).replace(/^\//, '')) : '' },
             invoice: Object.assign(custInvSummary(insp), { customer_name: insp.customer_name || '', customer_phone: insp.customer_phone || '',
                 car_type: insp.car_type || '', car_model: insp.car_model || '', car_color: insp.car_color || '',
-                vin: insp.vin || '', odometer: insp.odometer || '', deposit_amount: Number(insp.deposit_amount) || 0, closed_by: insp.closed_by || '' }), items });
+                vin: insp.vin || '', odometer: insp.odometer || '', deposit_amount: Number(insp.deposit_amount) || 0, closed_by: insp.closed_by || '',
+                customer_type: insp.customer_type || '', customer_vat_number: insp.customer_vat_number || '',
+                customer_cr_number: insp.customer_cr_number || '', customer_national_address: insp.customer_national_address || '' }), items });
     } catch (error) { res.status(500).json({ success: false, message: 'خطأ في جلب الفاتورة' }); }
 });
 

@@ -20,7 +20,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
-    <script src="public/js/invoice-sheet.js?v=20261220print3"></script>
+    <script src="public/js/invoice-sheet.js?v=20261220print4"></script>
 
     <style>
         :root {
@@ -3681,7 +3681,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 invoice: { number: txt('invDocNo'), jobId: txt('invJobRef').replace('#', ''), dateTime: txt('invIssueDate'),
                     customer: txt('invCustName'), phone: txt('invCustPhone'), carType: carParts[0] || '',
                     model: carParts[1] || '', color: carParts[2] || '', plate: txt('invPlateNo'),
-                    vin: txt('invVin'), odometer: txt('invOdometer') },
+                    vin: txt('invVin'), odometer: txt('invOdometer'),
+                    customerType: currentInspection?.customer_type, buyerVat: currentInspection?.customer_vat_number,
+                    buyerCr: currentInspection?.customer_cr_number, buyerAddress: currentInspection?.customer_national_address },
                 items: items,
                 totals: { services: services, warehouse: warehouse, subtotal: num('invSubtotalVal'),
                     deposit: parseFloat(currentInspection?.deposit_amount) || 0, discount: num('invDiscountVal'),

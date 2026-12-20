@@ -69,6 +69,11 @@
   function render(el,d){
     ensureCss();
     var shop=d.shop||{},inv=d.invoice||{},t=d.totals||{},items=d.items||[];
+    var buyerVat=String(inv.buyerVat||d.buyerVat||'').trim();
+    var buyerCr=String(inv.buyerCr||d.buyerCr||'').trim();
+    var buyerAddress=String(inv.buyerAddress||d.buyerAddress||'').trim();
+    var customerType=String(inv.customerType||d.customerType||'').toLowerCase();
+    var isStandard=customerType==='b2b'||customerType==='business'||!!buyerVat;
     var phones=(shop.phones||[]).filter(Boolean);
     var itemsHtml=items.map(function(i,idx){
       var total=Number(i.total)||0, incl=+(total*1.15).toFixed(2);
@@ -90,11 +95,11 @@
       +(shop.desc?'<p>'+esc(shop.desc)+'</p>':'')
       +(phones.length?'<p class="num" dir="ltr" style="text-align:right">'+esc(phones.join(' - '))+'</p>':'')
       +'</div><div class="en"><h2>'+esc(shop.nameEn||'Auto Care Center')+'</h2>'
-      +'<p>Simplified Tax Invoice</p>'
+      +'<p>'+(isStandard?'Standard Tax Invoice':'Simplified Tax Invoice')+'</p>'
       +(phones.length?'<p class="num">'+esc(phones.join(' - '))+'</p>':'')
       +'</div></div>'
       +'<div class="uinv-meta"><table><tbody>'
-      +row('نوع الفاتورة','فاتورة ضريبية مبسطة')
+      +row('نوع الفاتورة',isStandard?'فاتورة ضريبية':'فاتورة ضريبية مبسطة')
       +(shop.vat?row('الرقم الضريبي','<span class="num" dir="ltr">'+esc(shop.vat)+'</span>'):'')
       +(shop.cr?row('السجل التجاري','<span class="num" dir="ltr">'+esc(shop.cr)+'</span>'):'')
       +row('رقم الفاتورة','<span class="num" dir="ltr">'+esc(inv.number||'')+'</span>')
@@ -102,6 +107,9 @@
       +row('الوقت والتاريخ','<span class="num" dir="ltr">'+esc(inv.dateTime||'')+'</span>')
       +row('اسم العميل',esc(inv.customer||'عميل نقدي'))
       +row('رقم جوال العميل','<span class="num" dir="ltr">'+esc(inv.phone||'---')+'</span>')
+      +(isStandard&&buyerVat?row('الرقم الضريبي للعميل','<span class="num" dir="ltr">'+esc(buyerVat)+'</span>'):'')
+      +(isStandard&&buyerCr?row('السجل التجاري للعميل','<span class="num" dir="ltr">'+esc(buyerCr)+'</span>'):'')
+      +(isStandard&&buyerAddress?row('العنوان الوطني للعميل',esc(buyerAddress)):'')
       +'</tbody></table>'
       +'<div class="uinv-qr"><div id="uinvQrBox"></div><span>رمز الفاتورة</span></div></div>'
       +'<table class="car"><colgroup><col style="width:15%"><col style="width:19%"><col style="width:13%"><col style="width:19%"><col style="width:15%"><col style="width:19%"></colgroup><tbody><tr>'
