@@ -3662,6 +3662,24 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           </a>
         `;
       }
+      // صندوق اقتراحات الموظفين النصي: يظهر فقط عند تفعيله من الإعدادات
+      (async function(){
+        try{
+          const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';
+          const r=await fetch('/api/settings',{headers:t?{Authorization:'Bearer '+t}:{}});
+          const st=await r.json();
+          if(String(st.suggestions_enabled||'')==='false')return;
+          if(document.getElementById('suggestionsTile'))return;
+          navContainer.innerHTML += `
+            <a href="suggestions.html" class="quick-action-tile" id="suggestionsTile">
+              <div class="quick-action-icon" style="background:#fef9c3; color:#a16207;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg></div>
+              <div class="quick-action-text">
+                <div class="quick-action-title">عندي اقتراح</div>
+                <div class="quick-action-sub">اقترح وصوت على أفكار زملائك</div>
+              </div>
+            </a>`;
+        }catch(e){}
+      })();
       if (canManageParts) {
         navContainer.innerHTML += `
           <a href="inventory.html" class="quick-action-tile">

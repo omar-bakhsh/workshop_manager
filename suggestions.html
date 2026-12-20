@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صندوق اقتراحات الموظفين</title>
+<script src="public/js/app-config.js?v=20261219nonav"></script>
+<style>
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+.wrap{max-width:820px;margin:0 auto}
+h1{font-size:22px;margin:4px 0 6px}
+.sub{color:#64748b;font-size:13px;margin:0 0 14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+textarea,input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;box-sizing:border-box;font-family:inherit}
+.btn{border:0;padding:11px 18px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px;color:#fff;background:#0f766e;font-family:inherit}
+.btn.gray{background:#475569}.btn.red{background:#dc2626}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900}
+.b-pending{background:#fef3c7;color:#92400e}.b-accepted{background:#dbeafe;color:#1d4ed8}
+.b-rejected{background:#fee2e2;color:#b91c1c}.b-done{background:#dcfce7;color:#166534}
+.sug-text{font-size:16px;font-weight:700;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.meta{color:#64748b;font-size:12px;margin-top:6px}
+.reply{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.7}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.vote{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:999px;padding:8px 16px;font-weight:900;cursor:pointer;min-height:44px;font-family:inherit}
+.vote.on{background:#0f766e;border-color:#0f766e;color:#fff}
+.vote:disabled{opacity:.55;cursor:default}
+.admin-box{border-top:1px dashed #cbd5e1;margin-top:12px;padding-top:12px;display:grid;gap:8px}
+@media(max-width:640px){body{padding:10px}.admin-box{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>صندوق اقتراحات الموظفين</h1>
+<p class="sub">اكتب اقتراحك نصًا، يظهر لزملائك دون اسمك فيصوتون تأييدًا، ويرد المدير بقبول أو رفض مع السبب. المنفذ يُنسب لصاحبه.</p>
+<div id="closedBox" class="card" style="display:none">صندوق الاقتراحات مغلق حاليًا من الإعدادات.</div>
+<div class="card" id="newBox">
+  <h3 style="margin:0 0 10px">عندي اقتراح</h3>
+  <textarea id="sugText" rows="3" maxlength="1000" placeholder="مثال: نحتاج مفتاح عزم إضافي في قسم الميكانيكا حتى لا ننتظر..."></textarea>
+  <div class="row">
+    <button class="btn" id="sendBtn" onclick="sendSuggestion()">إرسال الاقتراح</button>
+    <span id="msg" style="font-weight:800;color:#059669"></span>
+  </div>
+</div>
+<div id="list"><div class="card">جارٍ التحميل...</div></div>
+</div>
+<script>
+let state={enabled:true,is_admin:false,suggestions:[]};
+const LABELS={pending:'قيد الدراسة',accepted:'مقبول',rejected:'مرفوض',done:'تم تنفيذه'};
+function h(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtDate(d){if(!d)return '';const x=new Date(String(d).replace(' ','T'));return isNaN(x)?esc(d):x.toLocaleDateString('en-GB')+' '+x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+async function load(){
+  try{
+    const r=await fetch('/api/suggestions',{headers:h()});
+    if(r.status===401||r.status===403){document.getElementById('list').innerHTML='<div class="card">سجل دخولك أولًا لعرض الاقتراحات.</div>';return}
+    state=await r.json();
+  }catch(e){document.getElementById('list').innerHTML='<div class="card">تعذر التحميل، حدث الصفحة.</div>';return}
+  document.getElementById('closedBox').style.display=state.enabled?'none':'';
+  document.getElementById('newBox').style.display=state.enabled?'':'none';
+  render();
+}
+function render(){
+  const list=document.getElementById('list');
+  if(!state.suggestions.length){list.innerHTML='<div class="card">لا اقتراحات بعد. كن أول من يقترح.</div>';return}
+  list.innerHTML=state.suggestions.map(s=>`
+  <div class="card">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <span class="badge b-${esc(s.status)}">${esc(LABELS[s.status]||s.status)}</span>
+      <span class="meta">${fmtDate(s.created_at)}</span>
+    </div>
+    <div class="sug-text" style="margin-top:10px">${esc(s.text)}</div>
+    <div class="meta">${s.author_name?('صاحب الاقتراح: '+esc(s.author_name)):(s.is_mine?'اقتراحك':'اقتراح زميل')}${s.status==='done'&&s.author_name?' — شكرًا له على الفكرة':''}</div>
+    ${s.admin_reply?`<div class="reply"><strong>رد المدير:</strong> ${esc(s.admin_reply)}${s.replied_at?`<div class="meta">${fmtDate(s.replied_at)}</div>`:''}</div>`:''}
+    <div class="row">
+      <button class="vote ${s.my_vote?'on':''}" ${s.is_mine||!state.enabled?'disabled':''} onclick="vote(${s.id})" title="${s.is_mine?'لا تصوت لاقتراحك':'تأييد الاقتراح'}">أؤيد (${Number(s.votes||0)})</button>
+    </div>
+    ${state.is_admin?`<div class="admin-box">
+      <select id="st-${s.id}">
+        <option value="pending" ${s.status==='pending'?'selected':''}>قيد الدراسة</option>
+        <option value="accepted" ${s.status==='accepted'?'selected':''}>مقبول</option>
+        <option value="rejected" ${s.status==='rejected'?'selected':''}>مرفوض</option>
+        <option value="done" ${s.status==='done'?'selected':''}>تم تنفيذه</option>
+      </select>
+      <input id="rp-${s.id}" placeholder="سبب الرد للموظف..." value="${esc(s.admin_reply||'')}">
+      <div class="row" style="margin-top:0">
+        <button class="btn" onclick="reply(${s.id})">حفظ الرد</button>
+        <button class="btn red" onclick="del(${s.id})">حذف</button>
+      </div>
+    </div>`:''}
+  </div>`).join('');
+}
+async function sendSuggestion(){
+  const text=document.getElementById('sugText').value.trim();
+  const msg=document.getElementById('msg');
+  if(text.length<3){msg.style.color='#dc2626';msg.textContent='اكتب اقتراحك أولًا';return}
+  const btn=document.getElementById('sendBtn');btn.disabled=true;
+  try{
+    const r=await fetch('/api/suggestions',{method:'POST',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify({text})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.message||'فشل الإرسال');
+    document.getElementById('sugText').value='';
+    msg.style.color='#059669';msg.textContent='تم إرسال اقتراحك';
+    await load();
+  }catch(e){msg.style.color='#dc2626';msg.textContent=e.message}
+  btn.disabled=false;
+}
+async function vote(id){
+  const r=await fetch('/api/suggestions/'+id+'/vote',{method:'POST',headers:h()});
+  if(r.ok)await load();
+}
+async function reply(id){
+  const status=document.getElementById('st-'+id).value;
+  const replyText=document.getElementById('rp-'+id).value.trim();
+  const r=await fetch('/api/suggestions/'+id+'/reply',{method:'PUT',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify({status,reply:replyText})});
+  if(r.ok)await load();else alert('فشل حفظ الرد');
+}
+async function del(id){
+  if(!confirm('حذف هذا الاقتراح نهائيًا؟'))return;
+  const r=await fetch('/api/suggestions/'+id,{method:'DELETE',headers:h()});
+  if(r.ok)await load();
+}
+load();
+</script>
+</body>
+</html>

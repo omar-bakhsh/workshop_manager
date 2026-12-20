@@ -224,6 +224,9 @@ function isAdminOnlyRoute(req) {
     if (/^\/payroll-runs\/[^/]+\/lock$/.test(p)) return true;
     // المرحلة 6: اعتماد صرف بلا كرت وتسوية الجرد للمدير فقط
     if (/^\/stock-movements\/\d+\/(approve|reject)$/.test(p)) return true;
+    // صندوق اقتراحات الموظفين: رد المدير وحذفه للمدير فقط
+    if (/^\/suggestions\/\d+\/reply$/.test(p) && req.method === 'PUT') return true;
+    if (/^\/suggestions\/\d+$/.test(p) && req.method === 'DELETE') return true;
     if (p.startsWith('/v1/') || p.startsWith('/android/')) return true; // مزامنة قاعدة كاملة
     if (p.startsWith('/settings')) return req.method !== 'GET';
     if (p === '/clients/import-default') return true;
@@ -239,7 +242,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions'
 ];
 
 function authorizeRole(req) {
@@ -296,6 +299,10 @@ function authorizeRole(req) {
     if (req.method === 'GET' && p === '/push/public-key') return true;
     if (req.method === 'POST' && p === '/push/subscribe') return bodySelf();
     if (req.method === 'GET' && p === '/attendance/my-calendar') return true;
+    // صندوق الاقتراحات: الفني يقترح ويصوت ويرى القائمة دون أسماء أصحابها
+    if (req.method === 'GET' && p === '/suggestions') return true;
+    if (req.method === 'POST' && p === '/suggestions') return true;
+    if (req.method === 'POST' && /^\/suggestions\/\d+\/vote$/.test(p)) return true;
     return false;
 }
 
@@ -2935,7 +2942,7 @@ app.get('/api/settings', async (req, res) => {
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
         const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'logo_size_px', 'public_app_url', 'company_phone', 'workshop_phone'];
         // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
-        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'warranty_stamp_size_px', 'extra_stamp_size_px', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories', 'appointments_enabled'];
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'warranty_stamp_size_px', 'extra_stamp_size_px', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories', 'appointments_enabled', 'suggestions_enabled'];
         const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
@@ -8552,6 +8559,97 @@ app.delete('/api/company-documents/:id', async (req, res) => {
     catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
+// صندوق اقتراحات الموظفين النصي: اقتراح مجهول للزملاء، تصويت تأييد،
+// رد المدير قبول/رفض/تنفيذ مع سبب يصل صاحبه إشعارًا، والمنفذ يُنسب لصاحبه.
+async function ensureSuggestions() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS employee_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER, employee_name TEXT, text TEXT NOT NULL, status TEXT DEFAULT 'pending', admin_reply TEXT, replied_by TEXT, replied_at DATETIME, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS suggestion_votes (id INTEGER PRIMARY KEY AUTOINCREMENT, suggestion_id INTEGER NOT NULL, employee_id INTEGER NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(suggestion_id, employee_id))`);
+}
+async function suggestionsEnabled() {
+    const row = await dbGet(`SELECT value FROM settings WHERE key = 'suggestions_enabled'`).catch(() => null);
+    return !row || String(row.value) !== 'false'; // مفعّل افتراضيًا، يُغلق من الإعدادات
+}
+app.get('/api/suggestions', async (req, res) => {
+    try {
+        await ensureSuggestions();
+        const enabled = await suggestionsEnabled();
+        const isAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
+        const myId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        const rows = await dbAll(`SELECT s.*, (SELECT COUNT(*) FROM suggestion_votes v WHERE v.suggestion_id = s.id) AS votes FROM employee_suggestions s ORDER BY votes DESC, s.id DESC`);
+        const myVotes = myId ? await dbAll(`SELECT suggestion_id FROM suggestion_votes WHERE employee_id = ?`, [myId]) : [];
+        const voted = new Set((myVotes || []).map(v => Number(v.suggestion_id)));
+        const list = (rows || []).map(r => {
+            const mine = myId != null && Number(r.employee_id) === myId;
+            return {
+                id: r.id, text: r.text, status: r.status || 'pending',
+                admin_reply: r.admin_reply || '', replied_by: r.replied_by || '',
+                replied_at: r.replied_at || null, created_at: r.created_at,
+                votes: Number(r.votes || 0), my_vote: voted.has(Number(r.id)), is_mine: mine,
+                // الاسم للمدير دائمًا، وللجميع عند التنفيذ نسبةً لصاحبه، ولصاحبه نفسه
+                author_name: (isAdmin || mine || r.status === 'done') ? (r.employee_name || '') : ''
+            };
+        });
+        res.json({ enabled, is_admin: isAdmin, suggestions: list });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/suggestions', async (req, res) => {
+    try {
+        await ensureSuggestions();
+        if (!(await suggestionsEnabled())) return res.status(403).json({ success: false, message: 'صندوق الاقتراحات مغلق من الإعدادات' });
+        const text = String((req.body && req.body.text) || '').trim();
+        if (text.length < 3) return res.status(400).json({ success: false, message: 'اكتب اقتراحك نصًا أولًا' });
+        if (text.length > 1000) return res.status(400).json({ success: false, message: 'الاقتراح طويل، اختصره في 1000 حرف' });
+        const employeeId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        let name = (req.authUser && req.authUser.username) || '';
+        if (employeeId) {
+            const emp = await dbGet(`SELECT name FROM employees WHERE id = ?`, [employeeId]).catch(() => null);
+            if (emp && emp.name) name = emp.name;
+        }
+        const r = await dbRun(`INSERT INTO employee_suggestions (employee_id, employee_name, text) VALUES (?, ?, ?)`, [employeeId, name, text]);
+        await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('admin', 0, 'اقتراح موظف جديد', ?, 'info')`, [text.slice(0, 200)]).catch(() => {});
+        res.json({ success: true, id: r.lastID || r.insertId });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/suggestions/:id/vote', async (req, res) => {
+    try {
+        await ensureSuggestions();
+        if (!(await suggestionsEnabled())) return res.status(403).json({ success: false, message: 'صندوق الاقتراحات مغلق من الإعدادات' });
+        const employeeId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        if (!employeeId) return res.status(400).json({ success: false, message: 'التصويت للموظفين فقط' });
+        const sug = await dbGet(`SELECT id, employee_id FROM employee_suggestions WHERE id = ?`, [req.params.id]);
+        if (!sug) return res.status(404).json({ success: false, message: 'الاقتراح غير موجود' });
+        if (Number(sug.employee_id) === employeeId) return res.status(400).json({ success: false, message: 'لا تصوت لاقتراحك' });
+        const existing = await dbGet(`SELECT id FROM suggestion_votes WHERE suggestion_id = ? AND employee_id = ?`, [req.params.id, employeeId]);
+        if (existing) await dbRun(`DELETE FROM suggestion_votes WHERE id = ?`, [existing.id]);
+        else await dbRun(`INSERT INTO suggestion_votes (suggestion_id, employee_id) VALUES (?, ?)`, [req.params.id, employeeId]);
+        const c = await dbGet(`SELECT COUNT(*) AS c FROM suggestion_votes WHERE suggestion_id = ?`, [req.params.id]);
+        res.json({ success: true, votes: Number(c.c || 0), my_vote: !existing });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/suggestions/:id/reply', async (req, res) => {
+    try {
+        await ensureSuggestions();
+        const status = String((req.body && req.body.status) || '');
+        if (!['pending', 'accepted', 'rejected', 'done'].includes(status)) return res.status(400).json({ success: false, message: 'حالة غير صحيحة' });
+        const reply = String((req.body && req.body.reply) || '').trim().slice(0, 1000);
+        const sug = await dbGet(`SELECT * FROM employee_suggestions WHERE id = ?`, [req.params.id]);
+        if (!sug) return res.status(404).json({ success: false, message: 'الاقتراح غير موجود' });
+        await dbRun(`UPDATE employee_suggestions SET status = ?, admin_reply = ?, replied_by = ?, replied_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [status, reply, (req.authUser && req.authUser.username) || 'admin', req.params.id]);
+        const labels = { pending: 'قيد الدراسة', accepted: 'مقبول', rejected: 'مرفوض', done: 'تم تنفيذه' };
+        if (sug.employee_id) await notifyEmployee(sug.employee_id, 'رد على اقتراحك', 'اقتراحك أصبح: ' + labels[status] + (reply ? ' — ' + reply : ''));
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/suggestions/:id', async (req, res) => {
+    try {
+        await ensureSuggestions();
+        await dbRun(`DELETE FROM suggestion_votes WHERE suggestion_id = ?`, [req.params.id]);
+        await dbRun(`DELETE FROM employee_suggestions WHERE id = ?`, [req.params.id]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
 
 // مؤشرات لوحة المدير البيعية
 app.get('/api/dashboard-metrics', async (req, res) => {
@@ -9397,6 +9495,8 @@ const ALLOWED_API_TABLES = [
     'messages',
     'sys_notifications',
     'employee_documents',
+    'employee_suggestions',
+    'suggestion_votes',
     'users',
     'settings'
 ];
