@@ -1118,7 +1118,9 @@ tbody tr:hover {
     .top-bar {
         padding: 8px 12px;
         min-height: 56px;
-        height: 56px;
+        height: auto;
+        flex-wrap: wrap;
+        row-gap: 8px;
     }
 
     .top-bar-left {
@@ -1134,8 +1136,11 @@ tbody tr:hover {
     }
 
     .admin-title-text {
-        font-size: 14px;
+        font-size: 15px;
         font-weight: 900;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
     }
 
     .btn-desktop-text {
@@ -1148,6 +1153,20 @@ tbody tr:hover {
 
     .top-bar-actions {
         gap: 6px;
+        flex-wrap: nowrap;
+        margin-inline-start: auto;
+    }
+
+    .notif-wrapper {
+        position: relative;
+    }
+
+    .admin-notif-popover {
+        position: fixed;
+        top: 120px;
+        inset-inline: 10px;
+        width: auto;
+        max-width: calc(100vw - 20px);
     }
 
     .action-icon-btn {
@@ -1162,7 +1181,8 @@ tbody tr:hover {
     }
 
     .content-container {
-        padding: 14px;
+        padding: 12px;
+        padding-bottom: 90px;
     }
 
     .stats-grid {
@@ -1171,8 +1191,9 @@ tbody tr:hover {
     }
 
     .stat-card {
-        padding: 14px;
+        padding: 12px;
         border-radius: 14px;
+        min-height: 0;
     }
 
     .stat-value {
