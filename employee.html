@@ -3680,6 +3680,21 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             </a>`;
         }catch(e){}
       })();
+      // استعارة الأدوات: ميزة ثانوية، رابط صغير في الروابط السريعة فقط
+      (async function(){
+        try{
+          const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';
+          const r=await fetch('/api/settings',{headers:t?{Authorization:'Bearer '+t}:{}});
+          const st=await r.json();
+          if(String(st.tool_loans_enabled||'')==='false')return;
+          if(document.getElementById('toolLoansLink'))return;
+          const a=document.createElement('a');
+          a.id='toolLoansLink';a.href='tool_loans.html';
+          a.style.cssText='display:inline-block;margin-top:10px;font-size:13px;font-weight:800;color:#0f766e;text-decoration:none';
+          a.textContent='استعارة الأدوات بين الزملاء';
+          navContainer.appendChild(a);
+        }catch(e){}
+      })();
       if (canManageParts) {
         navContainer.innerHTML += `
           <a href="inventory.html" class="quick-action-tile">

@@ -242,7 +242,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions', '/tool-loans'
 ];
 
 function authorizeRole(req) {
@@ -303,6 +303,10 @@ function authorizeRole(req) {
     if (req.method === 'GET' && p === '/suggestions') return true;
     if (req.method === 'POST' && p === '/suggestions') return true;
     if (req.method === 'POST' && /^\/suggestions\/\d+\/vote$/.test(p)) return true;
+    // استعارة الأدوات بين الموظفين: الفني يستعير ويرجع ويؤكد الاستلام لنفسه
+    if (req.method === 'GET' && p === '/tool-loans') return true;
+    if (req.method === 'POST' && p === '/tool-loans') return true;
+    if (req.method === 'POST' && /^\/tool-loans\/\d+\/(return|confirm)$/.test(p)) return true;
     return false;
 }
 
@@ -2942,7 +2946,7 @@ app.get('/api/settings', async (req, res) => {
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
         const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'logo_size_px', 'public_app_url', 'company_phone', 'workshop_phone'];
         // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
-        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'warranty_stamp_size_px', 'extra_stamp_size_px', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories', 'appointments_enabled', 'suggestions_enabled'];
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'warranty_stamp_size_px', 'extra_stamp_size_px', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories', 'appointments_enabled', 'suggestions_enabled', 'tool_loans_enabled', 'tool_loan_overdue_days'];
         const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
@@ -8650,6 +8654,118 @@ app.delete('/api/suggestions/:id', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
+// استعارة الأدوات بين الموظفين (ميزة ثانوية بصفحة خاصة): A يستعير من B
+// بكتابة اسم الأداة نصًا، يصل B إشعار بالتاريخ والوقت، A يضغط «رجعتها»
+// ثم B يضغط «استلمت» فيغلق السجل، وبينهما بانتظار تأكيد الاستلام.
+async function ensureToolLoans() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS tool_loans (id INTEGER PRIMARY KEY AUTOINCREMENT, borrower_id INTEGER NOT NULL, borrower_name TEXT, owner_id INTEGER NOT NULL, owner_name TEXT, tool_name TEXT NOT NULL, status TEXT DEFAULT 'borrowed', borrowed_at DATETIME DEFAULT CURRENT_TIMESTAMP, returned_at DATETIME, confirmed_at DATETIME, overdue_notified_at DATETIME)`);
+}
+async function toolLoansSettings() {
+    const en = await dbGet(`SELECT value FROM settings WHERE key = 'tool_loans_enabled'`).catch(() => null);
+    const od = await dbGet(`SELECT value FROM settings WHERE key = 'tool_loan_overdue_days'`).catch(() => null);
+    const days = Math.max(1, Math.min(90, parseInt(od && od.value, 10) || 3));
+    return { enabled: !en || String(en.value) !== 'false', overdue_days: days };
+}
+async function toolLoanEmployees() {
+    const rows = await dbAll(`SELECT e.id, e.name, e.specialty, s.name AS section_name FROM employees e LEFT JOIN sections s ON e.section_id = s.id WHERE e.is_active = 1 OR e.is_active IS NULL ORDER BY e.name`).catch(() => []);
+    const label = e => {
+        if (e.specialty === 'mechanic' || /ميكانيكا/.test(e.section_name || '')) return 'ميكانيكا';
+        if (e.specialty === 'electrical' || /كهرباء/.test(e.section_name || '')) return 'كهرباء';
+        if (e.specialty === 'inspection' || /كشف/.test(e.section_name || '')) return 'كشف';
+        return null;
+    };
+    return (rows || []).map(e => ({ id: e.id, name: e.name, group: label(e) })).filter(e => e.group);
+}
+app.get('/api/tool-loans', async (req, res) => {
+    try {
+        await ensureToolLoans();
+        const cfg = await toolLoansSettings();
+        const isAdmin = normalizeRole(req.authUser && req.authUser.role) === 'admin';
+        const myId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        const rows = await dbAll(`SELECT * FROM tool_loans ORDER BY id DESC LIMIT 300`);
+        const now = Date.now();
+        const list = (rows || []).filter(r => isAdmin || Number(r.borrower_id) === myId || Number(r.owner_id) === myId).map(r => ({
+            id: r.id, tool_name: r.tool_name, status: r.status || 'borrowed',
+            borrower_id: r.borrower_id, borrower_name: r.borrower_name || '',
+            owner_id: r.owner_id, owner_name: r.owner_name || '',
+            borrowed_at: r.borrowed_at, returned_at: r.returned_at, confirmed_at: r.confirmed_at,
+            overdue: r.status !== 'confirmed' && (now - new Date(String(r.borrowed_at).replace(' ', 'T')).getTime()) > cfg.overdue_days * 86400000
+        }));
+        const employees = (await toolLoanEmployees()).filter(e => Number(e.id) !== myId);
+        res.json({ enabled: cfg.enabled, overdue_days: cfg.overdue_days, is_admin: isAdmin, my_id: myId, employees, loans: list });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/tool-loans', async (req, res) => {
+    try {
+        await ensureToolLoans();
+        const cfg = await toolLoansSettings();
+        if (!cfg.enabled) return res.status(403).json({ success: false, message: 'استعارة الأدوات مغلقة من الإعدادات' });
+        const borrowerId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        if (!borrowerId) return res.status(400).json({ success: false, message: 'الاستعارة للموظفين فقط' });
+        const ownerId = Number(req.body && req.body.owner_id);
+        const toolName = String((req.body && req.body.tool_name) || '').trim().slice(0, 200);
+        if (!ownerId || ownerId === borrowerId) return res.status(400).json({ success: false, message: 'اختر موظفًا آخر صاحب الأداة' });
+        if (toolName.length < 2) return res.status(400).json({ success: false, message: 'اكتب اسم الأداة المستعارة' });
+        const emps = await toolLoanEmployees();
+        const owner = emps.find(e => Number(e.id) === ownerId);
+        if (!owner) return res.status(400).json({ success: false, message: 'صاحب الأداة يجب أن يكون من الميكانيكا أو الكهرباء أو الكشف' });
+        const me = await dbGet(`SELECT name FROM employees WHERE id = ?`, [borrowerId]).catch(() => null);
+        const borrowerName = (me && me.name) || (req.authUser && req.authUser.username) || '';
+        const r = await dbRun(`INSERT INTO tool_loans (borrower_id, borrower_name, owner_id, owner_name, tool_name) VALUES (?, ?, ?, ?, ?)`,
+            [borrowerId, borrowerName, ownerId, owner.name, toolName]);
+        const when = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' });
+        await notifyEmployee(ownerId, 'استعارة أداة', borrowerName + ' استعار منك: ' + toolName + ' — ' + when);
+        res.json({ success: true, id: r.lastID || r.insertId });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/tool-loans/:id/return', async (req, res) => {
+    try {
+        await ensureToolLoans();
+        const myId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        const loan = await dbGet(`SELECT * FROM tool_loans WHERE id = ?`, [req.params.id]);
+        if (!loan) return res.status(404).json({ success: false, message: 'سجل الاستعارة غير موجود' });
+        if (Number(loan.borrower_id) !== myId) return res.status(403).json({ success: false, message: 'المستعير وحده يعلن الإرجاع' });
+        if (loan.status !== 'borrowed') return res.status(400).json({ success: false, message: 'هذه الاستعارة ليست مفتوحة' });
+        await dbRun(`UPDATE tool_loans SET status = 'returned', returned_at = CURRENT_TIMESTAMP WHERE id = ?`, [req.params.id]);
+        const when = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' });
+        await notifyEmployee(loan.owner_id, 'إرجاع أداة بانتظار تأكيدك', (loan.borrower_name || '') + ' أرجع لك: ' + loan.tool_name + ' — ' + when + '. أكد الاستلام من صفحة استعارة الأدوات.');
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/tool-loans/:id/confirm', async (req, res) => {
+    try {
+        await ensureToolLoans();
+        const myId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        const loan = await dbGet(`SELECT * FROM tool_loans WHERE id = ?`, [req.params.id]);
+        if (!loan) return res.status(404).json({ success: false, message: 'سجل الاستعارة غير موجود' });
+        if (Number(loan.owner_id) !== myId) return res.status(403).json({ success: false, message: 'صاحب الأداة وحده يؤكد الاستلام' });
+        if (loan.status !== 'returned') return res.status(400).json({ success: false, message: 'لا إرجاع بانتظار التأكيد في هذا السجل' });
+        await dbRun(`UPDATE tool_loans SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP WHERE id = ?`, [req.params.id]);
+        const when = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' });
+        await notifyEmployee(loan.borrower_id, 'تم تأكيد استلام الأداة', (loan.owner_name || '') + ' أكد استلام: ' + loan.tool_name + ' — ' + when);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// تنبيه تأخير الاستعارة: مرة واحدة لكل سجل تجاوز مدة الإعدادات
+async function checkToolLoanOverdue() {
+    try {
+        await ensureToolLoans();
+        const cfg = await toolLoansSettings();
+        if (!cfg.enabled) return;
+        const rows = await dbAll(`SELECT * FROM tool_loans WHERE status = 'borrowed' AND overdue_notified_at IS NULL`);
+        const now = Date.now();
+        for (const r of rows || []) {
+            if ((now - new Date(String(r.borrowed_at).replace(' ', 'T')).getTime()) > cfg.overdue_days * 86400000) {
+                await notifyEmployee(r.borrower_id, 'تنبيه تأخير أداة مستعارة', 'الأداة «' + r.tool_name + '» عندك من ' + (r.owner_name || '') + ' منذ أكثر من ' + cfg.overdue_days + ' يوم. أرجعها أو حدث صاحبها.');
+                await notifyEmployee(r.owner_id, 'تنبيه تأخير أداة مستعارة', 'أداتك «' + r.tool_name + '» عند ' + (r.borrower_name || '') + ' منذ أكثر من ' + cfg.overdue_days + ' يوم ولم تُرجع بعد.');
+                await dbRun(`UPDATE tool_loans SET overdue_notified_at = CURRENT_TIMESTAMP WHERE id = ?`, [r.id]);
+            }
+        }
+    } catch (e) { /* تنبيه ثانوي لا يعطل النظام */ }
+}
+setTimeout(checkToolLoanOverdue, 60 * 1000);
+setInterval(checkToolLoanOverdue, 12 * 60 * 60 * 1000);
+
 
 // مؤشرات لوحة المدير البيعية
 app.get('/api/dashboard-metrics', async (req, res) => {
@@ -9497,6 +9613,7 @@ const ALLOWED_API_TABLES = [
     'employee_documents',
     'employee_suggestions',
     'suggestion_votes',
+    'tool_loans',
     'users',
     'settings'
 ];
