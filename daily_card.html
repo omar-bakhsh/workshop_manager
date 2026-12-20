@@ -25,7 +25,7 @@
   details.card summary{cursor:pointer;font-weight:800;font-size:16px;min-height:44px;display:flex;align-items:center}
   .import-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
   .import-tools input[type=file]{max-width:100%}
-  table{border-collapse:collapse;width:100%;min-width:1280px}
+  table{border-collapse:collapse;width:100%;min-width:1100px}
   th,td{border:1px solid var(--border);padding:7px 6px;text-align:center;font-size:13px;vertical-align:top}
   th{background:#f0f7f5}
   th small{display:block;color:var(--muted);font-weight:600;font-size:10.5px;direction:ltr}
@@ -42,21 +42,25 @@
   .tech-item strong{font-variant-numeric:tabular-nums}
   .tech-item span{color:var(--muted)}
   .empty-note{color:var(--muted);margin:0;font-size:14px}
-  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-  .sumbox{border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-  .sumbox .label{color:var(--muted);font-size:13px}
-  .sumbox .value{font-size:17px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .daily-income{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;background:var(--card)}
+  .daily-income .di-label{flex:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;padding:12px;text-align:center}
+  .daily-income .di-value{background:#333;color:#fff;font-weight:800;font-size:19px;display:flex;align-items:center;padding:12px 26px;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+  th.pay-net{background:#d9d9d9} th.pay-transfer{background:#e6e6e6} th.pay-cash{background:#f2f2f2}
+  .summary-table{min-width:0;max-width:640px}
+  .summary-table td{text-align:right;font-size:14px;padding:8px 12px}
+  .summary-table td.sumval{text-align:center;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;width:34%}
+  .summary-table tr.sumrow-strong td{background:#eee;font-weight:800}
+  .exp-date{color:var(--muted);font-size:13px;direction:ltr;unicode-bidi:isolate}
   @media (max-width:720px){
     header{padding:12px}
     .tools{width:100%}
     .tools input{flex:1}
     main{padding:10px}
     .card{padding:12px}
-    .summary{grid-template-columns:1fr 1fr}
-    .sumbox .value{font-size:16px}
+    .daily-income .di-value{font-size:16px;padding:10px 16px}
   }
   @media print{
-    @page{size:A4 landscape;margin:8mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:#555}}
+    @page{size:A4 portrait;margin:8mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:#555}}
     body{background:#fff;color:#000}
     .no-print{display:none!important}
     header{border:0;padding:0 0 8px}
@@ -74,12 +78,16 @@
     .card{padding:0 0 10px;margin-bottom:6px}
     h2{font-size:13px;margin:0 0 6px}
     .tech-item{padding:4px 9px;font-size:11px}
-    .summary{gap:6px}
-    .sumbox{padding:6px 9px}
-    .sumbox .label{font-size:11px}
-    .summary{grid-template-columns:repeat(5,1fr)}
-    .sumbox{break-inside:avoid}
-    .sumbox .value{font-size:14px}
+    .detail,.cust,.worker{min-width:0}
+    th,td{font-size:9px;padding:3px 2px}
+    .detail{font-size:8.5px} .worker{font-size:8.5px}
+    th.pay-net{background:#cfcfcf!important} th.pay-transfer{background:#e0e0e0!important} th.pay-cash{background:#efefef!important}
+    .daily-income{border-color:#999;border-radius:0;margin-bottom:10px;break-inside:avoid}
+    .daily-income .di-label{font-size:12px;padding:8px}
+    .daily-income .di-value{background:#333!important;color:#fff!important;font-size:15px;padding:8px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .summary-table{max-width:none;break-inside:avoid}
+    .summary-table td{font-size:11px;padding:5px 10px}
+    .summary-table tr.sumrow-strong td{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
 </head>
@@ -108,28 +116,15 @@
   <div class="card">
     <h2>فواتير عملاء اليوم</h2>
     <table>
+      <colgroup><col style="width:3%"><col style="width:13%"><col style="width:6.5%"><col style="width:6%"><col style="width:6%"><col style="width:5%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:6%"><col style="width:5%"><col style="width:5%"><col style="width:4.5%"><col style="width:4.5%"><col style="width:7%"></colgroup>
       <thead>
       <tr>
-        <th rowspan="2">م</th>
-        <th rowspan="2">اسم العميل</th>
-        <th rowspan="2">نوع السيارة</th>
-        <th colspan="3">الأجور</th>
-        <th colspan="2">الفني</th>
-        <th rowspan="2">قطع وخدمات خارجية</th>
-        <th colspan="5">الدفع</th>
-        <th rowspan="2">الضريبة</th>
-        <th rowspan="2">الإجمالي</th>
-      </tr>
-      <tr>
-        <th>أجور ميكانيكا</th>
-        <th>أجور كهرباء</th>
-        <th>أجور كشف</th>
-        <th>فني ميكانيكا</th>
-        <th>فني كهرباء</th>
-        <th>شبكة</th>
-        <th>تحويل</th>
-        <th>كاش</th>
-        <th>تابي</th><th>آجل</th>
+        <th>م</th><th>اسم العميل</th><th>نوع السيارة</th>
+        <th>أجور ميكانيكا</th><th>أجور كهرباء</th><th>أجور كشف</th>
+        <th>فني ميكانيكا</th><th>فني كهرباء</th>
+        <th>قطع وخدمات خارجية</th>
+        <th class="pay-net">شبكة</th><th class="pay-transfer">تحويل</th><th class="pay-cash">كاش</th>
+        <th>تابي</th><th>آجل</th><th>الإجمالي</th>
       </tr>
       </thead>
       <tbody id="rows"></tbody>
@@ -137,15 +132,12 @@
     </table>
   </div>
 
-  <div class="card">
-    <h2>دخل الفنيين (دون ضريبة)</h2>
-    <div class="tech-list" id="techSummary"></div>
-  </div>
+  <div class="daily-income" id="dailyIncome"><div class="di-label">إجمالي دخل اليوم مع الضريبة</div><div class="di-value" id="dailyIncomeValue">—</div></div>
 
   <div class="card" id="expCard">
-    <h2>مصاريف اليوم</h2>
-    <table style="min-width:800px">
-      <thead><tr><th>م</th><th>بند المصروف</th><th>التصنيف</th><th>كاش</th><th>شبكة</th><th>بنك</th><th>تابي</th><th>الإجمالي</th><th>سجّله</th><th>وافق عليه</th></tr></thead>
+    <h2>المصاريف <span class="exp-date" id="expDate"></span></h2>
+    <table style="min-width:640px">
+      <thead><tr><th>م</th><th>بند المصاريف</th><th>كاش</th><th>شبكة</th><th>حوالة</th><th>تابي</th><th>إجمالي الفرعي</th></tr></thead>
       <tbody id="expRows"></tbody>
       <tfoot id="expFoot"></tfoot>
     </table>
@@ -153,7 +145,12 @@
 
   <div class="card">
     <h2>ملخص اليوم</h2>
-    <div class="summary" id="daySummary"></div>
+    <table class="summary-table"><tbody id="daySummary"></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>دخل الفنيين (دون ضريبة)</h2>
+    <div class="tech-list" id="techSummary"></div>
   </div>
 </main>
 <script>
@@ -197,19 +194,21 @@
           + (r.parts_detail.length && partsSum(r) ? '<br>' : '') + partsSum(r) + '</td>'
           + '<td class="num">' + mz(r.payments.card) + '</td><td class="num">' + mz(r.payments.transfer) + '</td>'
           + '<td class="num">' + mz(r.payments.cash) + '</td><td class="num">' + mz(r.payments.tabby) + '</td>'
-          + '<td class="num">' + mz(r.payments.credit) + '</td><td class="num">' + mz(r.vat) + '</td>'
+          + '<td class="num">' + mz(r.payments.credit) + '</td>'
           + '<td class="num"><strong>' + m(r.grand) + '</strong></td></tr>';
       }).join('');
       document.getElementById('rows').innerHTML = d.rows.length ? rowHtml
-        : '<tr><td colspan="16">لا فواتير مقفلة في هذا اليوم.</td></tr>';
+        : '<tr><td colspan="15">لا فواتير مقفلة في هذا اليوم.</td></tr>';
       var t = d.totals;
       document.getElementById('rowsFoot').innerHTML =
-        '<tr><td colspan="3">الإجمالي</td><td class="num">' + mz(t.mech) + '</td><td class="num">' + mz(t.electrical) + '</td><td class="num">' + mz(t.inspection) + '</td>'
+        '<tr><td colspan="3"><span class="exp-date">' + esc(input.value) + '</span></td><td class="num">' + mz(t.mech) + '</td><td class="num">' + mz(t.electrical) + '</td><td class="num">' + mz(t.inspection) + '</td>'
         + '<td colspan="2"></td>'
-        + '<td>' + partsSum(t) + '</td>'
+        + '<td>اجمالي =' + (partsSum(t) ? '<br>' + partsSum(t) : '') + '</td>'
         + '<td class="num">' + mz(t.card) + '</td><td class="num">' + mz(t.transfer) + '</td><td class="num">' + mz(t.cash) + '</td>'
-        + '<td class="num">' + mz(t.tabby) + '</td><td class="num">' + mz(t.credit) + '</td><td class="num">' + mz(t.vat) + '</td>'
+        + '<td class="num">' + mz(t.tabby) + '</td><td class="num">' + mz(t.credit) + '</td>'
         + '<td class="num">' + m(t.grand) + '</td></tr>';
+      document.getElementById('dailyIncomeValue').textContent = m((Number(t.mech) + Number(t.electrical) + Number(t.inspection)) * 1.15);
+      document.getElementById('expDate').textContent = input.value;
       document.getElementById('techSummary').innerHTML = d.technicians.length ? d.technicians.map(function (x) {
         return '<div class="tech-item">' + esc(x.name) + ' <span>(' + x.invoices + ' فاتورة)</span> <strong>' + m(x.income) + ' ريال</strong></div>';
       }).join('') : '<p class="empty-note">لا دخل فنيين في هذا اليوم.</p>';
@@ -218,31 +217,34 @@
       document.getElementById('expRows').innerHTML = d.expenses.length ? d.expenses.map(function (e, i) {
         var amt = Number(e.amount_abs) || 0;
         var cell = function (method) { return e.payment_method === method ? m(amt) : mz(0); };
-        return '<tr><td>' + (i + 1) + '</td><td class="detail">' + esc(e.description) + '</td><td>' + esc(e.category || '') + '</td>'
+        return '<tr><td>' + (i + 1) + '</td><td class="detail">' + esc(e.description) + (e.category ? ' <span class="zero">(' + esc(e.category) + ')</span>' : '') + '</td>'
           + '<td>' + (['card','transfer','tabby'].includes(e.payment_method) ? mz(0) : m(amt)) + '</td>'
           + '<td>' + cell('card') + '</td><td>' + cell('transfer') + '</td><td>' + cell('tabby') + '</td>'
-          + '<td><strong>' + m(amt) + '</strong></td><td>' + esc(e.created_by || '') + '</td>'
-          + '<td>' + esc(e.approved_by || e.created_by || '') + '</td></tr>';
-      }).join('') : '<tr><td colspan="10">لا مصاريف مسجلة في هذا اليوم.</td></tr>';
+          + '<td><strong>' + m(amt) + '</strong></td></tr>';
+      }).join('') : '<tr><td colspan="7">لا مصاريف مسجلة في هذا اليوم.</td></tr>';
       var et = d.expense_totals;
       document.getElementById('expFoot').innerHTML =
-        '<tr><td colspan="3">إجمالي المصاريف</td><td>' + mz(et.cash) + '</td><td>' + mz(et.card) + '</td><td>'
-        + mz(et.transfer) + '</td><td>' + mz(et.tabby) + '</td><td>' + m(et.total) + '</td><td colspan="2"></td></tr>';
+        '<tr><td colspan="2">إجمالي المصاريف</td><td>' + mz(et.cash) + '</td><td>' + mz(et.card) + '</td><td>'
+        + mz(et.transfer) + '</td><td>' + mz(et.tabby) + '</td><td>' + m(et.total) + '</td></tr>';
 
-      var boxes = [
-        ['قبل الضريبة', t.ex_vat], ['ضريبة المبيعات', t.vat],
-        ['الإجمالي مع الضريبة', t.grand], ['المصاريف', et.total],
-        ['صافي اليوم', (t.grand - et.total)]
+      var lines = [
+        ['إيرادات الشبكة "+"', t.card, 0],
+        ['إيرادات الكاش "+"', t.cash, 0]
       ];
-      if (Number(t.credit)) boxes.push(['آجل على العملاء', t.credit]);
-      if (Number(d.tabby_fees)) boxes.push(['رسوم تابي', d.tabby_fees]);
-      var remainingBoxes = [
-        ['المتبقي كاش', d.remaining.cash, t.cash], ['المتبقي شبكة', d.remaining.card, t.card],
-        ['المتبقي بنك', d.remaining.bank, t.transfer], ['المتبقي تابي', d.remaining.tabby, t.tabby]
-      ].filter(function (b) { return Math.abs((Number(b[1]) || 0) - (Number(b[2]) || 0)) > 0.004; });
-      boxes = boxes.concat(remainingBoxes);
-      document.getElementById('daySummary').innerHTML = boxes.map(function (b) {
-        return '<div class="sumbox"><div class="label">' + b[0] + '</div><div class="value">' + m(b[1]) + ' ريال</div></div>';
+      if (Number(t.transfer)) lines.push(['إيرادات التحويل "+"', t.transfer, 0]);
+      if (Number(t.tabby)) lines.push(['إيرادات تابي "+"', t.tabby, 0]);
+      if (Number(t.credit)) lines.push(['آجل على العملاء', t.credit, 0]);
+      lines.push(['مصروفات الكاش "-"', et.cash, 0]);
+      lines.push(['مصروفات الشبكة "-"', et.card, 0]);
+      lines.push(['مصروفات البنك "-"', et.transfer, 0]);
+      if (Number(et.tabby)) lines.push(['مصروفات تابي "-"', et.tabby, 0]);
+      lines.push(['إجمالي المصروفات', et.total, 1]);
+      lines.push(['البنك المتبقي', (Number(d.remaining.card) || 0) + (Number(d.remaining.bank) || 0), 0]);
+      lines.push(['كاش المتبقي', d.remaining.cash, 0]);
+      if (Number(d.tabby_fees)) lines.push(['رسوم تابي', d.tabby_fees, 0]);
+      lines.push(['ضريبة المبيعات', t.vat, 0]);
+      document.getElementById('daySummary').innerHTML = lines.map(function (b) {
+        return '<tr class="sumrow' + (b[2] ? ' sumrow-strong' : '') + '"><td>' + b[0] + '</td><td class="sumval">' + m(b[1]) + '</td></tr>';
       }).join('');
     };
 
