@@ -2901,6 +2901,11 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <!-- Dynamically injected based on permissions -->
       </div>
       <style>#employeeInlineActions:empty{display:none}</style>
+      <div id="incomeUpdateReqWrap" style="display: none; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0;">
+        <span id="incomeUpdateReqNote" style="font-size:12px; color:var(--text-muted);"></span>
+        <button type="button" id="incomeUpdateReqBtn" style="font-size:12px; padding:6px 12px; border-radius:999px; border:1px solid var(--border, #d1d5db); background:var(--glass-surface-elevated, #fff); color:var(--text-main, #111827); cursor:pointer;">طلب تحديث الدخل من الإدارة</button>
+        <span id="incomeUpdateReqMsg" style="font-size:12px; color:#059669;"></span>
+      </div>
       <div id="employeeInlineActions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"></div>
 
       <!-- <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> الهدف المالي والحوافز (تصميم زجاجي نظيف وغير مكرر) -->
@@ -4019,6 +4024,44 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         const perms = employeeData.permissions || {};
         const canViewIncome = perms.can_view_income !== false && !employeeData.income_hidden;
         const canWithdraw = perms.can_withdraw !== false;
+
+        // زر طلب تحديث الدخل: يظهر فقط إذا لم يتحدث الدخل خلال يومين
+        (function(){
+          const wrap=document.getElementById('incomeUpdateReqWrap');
+          const btn=document.getElementById('incomeUpdateReqBtn');
+          const note=document.getElementById('incomeUpdateReqNote');
+          const msg=document.getElementById('incomeUpdateReqMsg');
+          if(!wrap||!btn) return;
+          if(!canViewIncome || !employeeData.income_update_eligible){ wrap.style.display='none'; return; }
+          wrap.style.display='flex';
+          const last=employeeData.income_last_updated_at;
+          if(note) note.textContent=last?('آخر تحديث للدخل: '+String(last).slice(0,10)):'لا يوجد تحديث دخل مسجل';
+          if(!employeeData.income_update_can_request){
+            btn.disabled=true; btn.style.opacity='0.55'; btn.style.cursor='default';
+            btn.textContent='تم إرسال طلب تحديث الدخل';
+            return;
+          }
+          btn.disabled=false;
+          btn.onclick=async()=>{
+            btn.disabled=true;
+            try{
+              const r=await fetch('/api/employee-stats/'+employeeId+'/income-update-request',{method:'POST',headers:{'Content-Type':'application/json',...(localStorage.getItem('token')?{Authorization:'Bearer '+localStorage.getItem('token')}:{})}});
+              const d=await r.json().catch(()=>({}));
+              if(r.ok){
+                btn.textContent='تم إرسال طلب تحديث الدخل';
+                if(msg) msg.textContent=d.message||'وصل طلبك إلى الإدارة';
+              }else{
+                if(msg){msg.style.color='#dc2626';msg.textContent=d.message||'تعذر إرسال الطلب';}
+                if(r.status===409){btn.textContent='تم إرسال طلب تحديث الدخل';}
+                else btn.disabled=false;
+              }
+            }catch(_e){
+              if(msg){msg.style.color='#dc2626';msg.textContent='تعذر إرسال الطلب، حاول مجددًا';}
+              btn.disabled=false;
+            }
+          };
+        })();
+
 
         // Finance Tab visibility
         const finNavBtn = document.getElementById('navBtn-tabFinance');

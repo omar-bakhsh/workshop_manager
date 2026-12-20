@@ -266,6 +266,7 @@ function authorizeRole(req) {
     const bodySelf = () => req.body && String(req.body.employee_id) === selfId;
     if (req.method === 'GET' && selfPath(/^\/employee-stats\/(\d+)$/)) return true;
     if (req.method === 'PUT' && selfPath(/^\/employee-stats\/(\d+)\/car-color$/)) return true;
+    if (req.method === 'POST' && selfPath(/^\/employee-stats\/(\d+)\/income-update-request$/)) return true;
     if (req.method === 'GET' && p === '/reports/technician-income') return true; // يفرض المعالج نفسه فقط
     if (req.method === 'GET' && selfPath(/^\/employee\/(\d+)\/(assigned-jobs|requests|documents)$/)) return true;
     if (req.method === 'GET' && selfPath(/^\/leave-requests\/employee\/(\d+)$/)) return true;
@@ -1761,6 +1762,59 @@ app.get('/api/sections-summary', async (req, res) => {
 
 // جلب إحصائيات الموظف (صفحة الموظف)
 
+
+// طلب تحديث الدخل: زر صغير للموظف يتفعل إذا لم يتحدث دخله خلال يومين،
+// يصل الإدارة إشعار داخلي، ولا يتكرر الطلب قبل 24 ساعة.
+async function ensureIncomeUpdateRequests() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS income_update_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, employee_name TEXT, last_income_at DATETIME, status TEXT DEFAULT 'pending', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+}
+function parseDbDate(v) {
+    if (!v) return null;
+    const str = String(v);
+    const d = new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(str) ? str.replace(' ', 'T') + 'Z' : str);
+    return isNaN(d.getTime()) ? null : d;
+}
+async function incomeUpdateState(employeeId) {
+    await ensureIncomeUpdateRequests();
+    const lastEntry = await dbGet(`SELECT MAX(created_at) AS last_at FROM entries WHERE employee_id = ?`, [employeeId]).catch(() => null);
+    const lastReq = await dbGet(`SELECT MAX(created_at) AS last_at FROM income_update_requests WHERE employee_id = ?`, [employeeId]).catch(() => null);
+    const now = Date.now();
+    const lastIncomeAt = parseDbDate(lastEntry && lastEntry.last_at);
+    const lastRequestAt = parseDbDate(lastReq && lastReq.last_at);
+    const eligible = !lastIncomeAt || (now - lastIncomeAt.getTime() >= 48 * 60 * 60 * 1000);
+    const cooldownUntil = lastRequestAt ? lastRequestAt.getTime() + 24 * 60 * 60 * 1000 : null;
+    const canRequest = eligible && (!cooldownUntil || now >= cooldownUntil);
+    return {
+        income_last_updated_at: lastIncomeAt ? lastIncomeAt.toISOString() : null,
+        income_update_eligible: eligible,
+        income_update_can_request: canRequest,
+        income_update_last_request_at: lastRequestAt ? lastRequestAt.toISOString() : null,
+        income_update_next_at: (!canRequest && cooldownUntil && now < cooldownUntil) ? new Date(cooldownUntil).toISOString() : null
+    };
+}
+app.post('/api/employee-stats/:id/income-update-request', async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const myId = req.authUser && req.authUser.employee_id != null ? Number(req.authUser.employee_id) : null;
+        if (!myId || myId !== id) return res.status(403).json({ message: 'يمكنك طلب تحديث دخلك أنت فقط' });
+        const emp = await dbGet('SELECT id, name, hide_income FROM employees WHERE id = ? AND is_active = 1', [id]);
+        if (!emp) return res.status(404).json({ message: 'الموظف غير موجود' });
+        if (emp.hide_income == 1) return res.status(403).json({ message: 'الدخل مخفي عنك حاليًا' });
+        const state = await incomeUpdateState(id);
+        if (!state.income_update_eligible) return res.status(409).json({ message: 'دخلك محدث خلال اليومين الماضيين', ...state });
+        if (!state.income_update_can_request) return res.status(409).json({ message: 'أرسلت طلبًا مؤخرًا، انتظر قبل إعادة الطلب', ...state });
+        await dbRun(`INSERT INTO income_update_requests (employee_id, employee_name, last_income_at) VALUES (?, ?, ?)`,
+            [id, emp.name, state.income_last_updated_at ? state.income_last_updated_at.replace('T', ' ').slice(0, 19) : null]);
+        const lastTxt = state.income_last_updated_at ? state.income_last_updated_at.slice(0, 16).replace('T', ' ') : 'لا يوجد تحديث مسجل';
+        await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('admin', 0, 'طلب تحديث دخل', ?, 'warning')`,
+            [`الموظف (${emp.name}) يطلب تحديث دخله. آخر تحديث للدخل: ${lastTxt}`]).catch(() => {});
+        res.status(201).json({ ok: true, message: 'تم إرسال طلب تحديث الدخل إلى الإدارة', ...(await incomeUpdateState(id)) });
+    } catch (error) {
+        console.error('Income update request error:', error);
+        res.status(500).json({ message: 'تعذر إرسال الطلب' });
+    }
+});
+
 app.put('/api/employee-stats/:id/car-color', async (req, res) => {
     try {
         const colors = ['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#111827','#ec4899','#0891b2'];
@@ -1818,6 +1872,7 @@ app.get('/api/employee-stats/:id', async (req, res) => {
         const absences = await dbAll(`SELECT * FROM absences WHERE employee_id = ? ORDER BY date DESC`, [id]);
 
         const isIncomeHidden = (info.hide_income == 1 || info.can_view_income === 0);
+        const incomeUpdate = isIncomeHidden ? {} : await incomeUpdateState(id).catch(() => ({}));
 
         const permissions = {
             can_view_income: !isIncomeHidden,
@@ -1839,7 +1894,8 @@ app.get('/api/employee-stats/:id', async (req, res) => {
             entries: isIncomeHidden ? [] : entries,
             withdrawals,
             absences,
-            income_hidden: isIncomeHidden
+            income_hidden: isIncomeHidden,
+            ...incomeUpdate
         });
     } catch (error) {
         console.error("Fetch Employee Stats Error:", error);
@@ -9628,6 +9684,7 @@ const ALLOWED_API_TABLES = [
     'employee_suggestions',
     'suggestion_votes',
     'tool_loans',
+    'income_update_requests',
     'users',
     'settings'
 ];
