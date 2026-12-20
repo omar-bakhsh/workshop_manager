@@ -8632,8 +8632,25 @@ app.put('/api/my-info', async (req, res) => {
         if (!name) return res.status(400).json({ success: false, message: 'الاسم مطلوب' });
         if (phone.length < 9 || phone.length > 15) return res.status(400).json({ success: false, message: 'رقم الجوال غير صحيح' });
         if (nationalId.length !== 10) return res.status(400).json({ success: false, message: 'رقم الهوية يجب أن يكون 10 أرقام' });
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(idExpiry) || isNaN(new Date(idExpiry))) return res.status(400).json({ success: false, message: 'تاريخ انتهاء الهوية غير صحيح' });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(idExpiry)) return res.status(400).json({ success: false, message: 'تاريخ انتهاء الهوية غير صحيح' });
+        const [ey, em, ed] = idExpiry.split('-').map(Number);
+        if (ey < 1900) return res.status(400).json({ success: false, message: 'أدخل تاريخ انتهاء الهوية بالميلادي لا الهجري' });
+        const expiryDate = new Date(Date.UTC(ey, em - 1, ed));
+        if (expiryDate.getUTCFullYear() !== ey || expiryDate.getUTCMonth() !== em - 1 || expiryDate.getUTCDate() !== ed)
+            return res.status(400).json({ success: false, message: 'تاريخ انتهاء الهوية غير صحيح' });
+        const dupId = await dbGet(`SELECT id FROM employees WHERE national_id = ? AND id != ?`, [nationalId, empId]).catch(() => null);
+        if (dupId) return res.status(400).json({ success: false, message: 'رقم الهوية مسجل لموظف آخر، راجع الإدارة' });
+        const oldInfo = await dbGet(`SELECT name, phone, national_id, id_expiry FROM employees WHERE id = ?`, [empId]).catch(() => null);
         await dbRun(`UPDATE employees SET name = ?, phone = ?, national_id = ?, id_expiry = ? WHERE id = ?`, [name, phone, nationalId, idExpiry, empId]);
+        // إشعار فوري للمدير عند أي تغيير يبين القديم والجديد، والحفظ فوري بلا اعتماد مسبق
+        if (oldInfo) {
+            const changes = [];
+            const cmp = (label, oldV, newV) => { if (String(oldV == null ? '' : oldV).slice(0, 10) !== String(newV == null ? '' : newV).slice(0, 10)) changes.push(label + ': القديم «' + (oldV || 'غير مسجل') + '» الجديد «' + newV + '»'); };
+            cmp('الاسم', oldInfo.name, name); cmp('الجوال', oldInfo.phone, phone);
+            cmp('رقم الهوية', oldInfo.national_id, nationalId); cmp('تاريخ انتهاء الهوية', oldInfo.id_expiry, idExpiry);
+            if (changes.length) await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('admin', 0, 'تعديل معلومات موظف', ?, 'info')`,
+                ['عدل ' + name + ' معلوماته: ' + changes.join('؛ ')]).catch(() => {});
+        }
         // تنبيه المدير فورًا إن كانت الهوية قريبة الانتهاء أو منتهية (دون تكرار في اليوم نفسه)
         const left = Math.ceil((new Date(idExpiry) - new Date(new Date().toDateString())) / 86400000);
         if (left <= 30) {
@@ -8911,6 +8928,13 @@ async function checkExpiries() {
         const today = new Date(new Date().toDateString());
         const items = [];
         const emps = await dbAll(`SELECT name, id_expiry, insurance_expiry FROM employees WHERE is_active = 1 OR is_active IS NULL`).catch(() => []);
+        // تنبيه أسبوعي مجمع واحد بمن لم يسجلوا تاريخ انتهاء هويتهم
+        const missing = (emps || []).filter(e => !e.id_expiry).map(e => e.name);
+        if (missing.length) {
+            const msg = 'موظفون لم يسجلوا تاريخ انتهاء الهوية (' + missing.length + '): ' + missing.join('، ');
+            const dupW = await dbGet(`SELECT id FROM sys_notifications WHERE recipient_type = 'admin' AND message LIKE 'موظفون لم يسجلوا تاريخ انتهاء الهوية%' AND created_at >= date('now', '-7 days')`).catch(() => null);
+            if (!dupW) await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('admin', 0, 'هويات غير مسجلة', ?, 'warning')`, [msg]).catch(() => {});
+        }
         (emps || []).forEach(e => {
             if (e.id_expiry) items.push({ label: 'هوية ' + e.name, date: e.id_expiry });
             if (e.insurance_expiry) items.push({ label: 'تأمين ' + e.name + ' الطبي', date: e.insurance_expiry });

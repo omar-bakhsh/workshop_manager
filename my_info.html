@@ -32,8 +32,9 @@ input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font-si
   <input id="phone" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
   <label>رقم الهوية</label>
   <input id="national_id" dir="ltr" inputmode="numeric" maxlength="14" placeholder="10 أرقام">
-  <label>تاريخ انتهاء الهوية</label>
-  <input id="id_expiry" type="date">
+  <label>تاريخ انتهاء الهوية (بالميلادي)</label>
+  <input id="id_expiry" type="date" oninput="showHijri()">
+  <div id="hijri" class="sub" style="margin:6px 0 0"></div>
   <button class="btn" id="saveBtn" onclick="save()">حفظ معلوماتي</button>
   <div id="msg"></div>
 </div>
@@ -41,6 +42,13 @@ input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font-si
 </div>
 <script>
 function h(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
+function showHijri(){
+  const v=document.getElementById('id_expiry').value;const el=document.getElementById('hijri');
+  if(!v){el.textContent='';return}
+  const y=Number(v.slice(0,4));
+  if(y<1900){el.textContent='أدخل التاريخ بالميلادي لا الهجري.';return}
+  try{el.textContent='يقابل هجريًا: '+new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(new Date(v+'T12:00:00'))}catch(e){el.textContent=''}
+}
 function daysLeft(d){if(!d)return null;return Math.ceil((new Date(d)-new Date(new Date().toDateString()))/86400000)}
 function renderStatus(expiry){
   const el=document.getElementById('status');const left=daysLeft(expiry);
@@ -59,7 +67,7 @@ async function load(){
     document.getElementById('phone').value=i.phone||'';
     document.getElementById('national_id').value=i.national_id||'';
     document.getElementById('id_expiry').value=String(i.id_expiry||'').slice(0,10);
-    renderStatus(i.id_expiry);
+    renderStatus(i.id_expiry);showHijri();
     document.getElementById('loading').style.display='none';
     document.getElementById('formCard').style.display='';
   }catch(e){document.getElementById('loading').textContent='تعذر التحميل، حدث الصفحة.'}
@@ -79,5 +87,6 @@ async function save(){
 }
 load();
 </script>
+<script src="public/js/notif-bell.js?v=20261220bell2"></script>
 </body>
 </html>
