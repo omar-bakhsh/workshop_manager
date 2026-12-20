@@ -658,8 +658,7 @@
                             <i class="fa-solid fa-image" style="color: #3b82f6;"></i>
                             <span>شعار المركز (Logo)</span>
                         </div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">يظهر في رأس التسعيرة وأمر
-                            العمل</div>
+                        <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">يظهر في ترويسة التسعيرة وأمر العمل والفاتورة فقط</div>
                         <div style="font-size: 11px; color: #0284c7; font-weight: 700; margin-bottom: 8px;">
                             <i class="fa-solid fa-ruler-combined"></i> المقاس الموصى به: 400×150 بكسل (PNG)
                         </div>
@@ -670,7 +669,8 @@
                                     class="fa-solid fa-image"></i> لا يوجد شعار مرفوع</span>
                         </div>
                     </div>
-                    <div style="display: flex; gap: 6px;">
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <label style="display:block;flex-basis:100%;font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px;">حجم اللوجو في المطبوعات (العرض): <input type="number" id="logoSizePx" value="130" min="40" max="260" step="5" style="width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
                         <input type="file" id="logoFileInput" accept="image/*" style="display: none;"
                             onchange="uploadBrandingFile('logo', this)">
                         <button type="button" class="btn-modern btn-primary-m"
@@ -686,81 +686,6 @@
                     </div>
                 </div>
 
-                <!-- 2. Quotation Stamp -->
-                <div
-                    style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
-                    <div>
-                        <div
-                            style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px; display: flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-file-signature" style="color: #0284c7;"></i>
-                            <span>ختم تسعيرة أجور</span>
-                        </div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">يظهر في أسفل ورقة التسعيرة
-                        </div>
-                        <div style="font-size: 11px; color: #0284c7; font-weight: 700; margin-bottom: 8px;">
-                            <i class="fa-solid fa-ruler-combined"></i> المقاس: 300×300 إلى 400×200 بكسل
-                        </div>
-                        <div class="upload-drop-zone">
-                            <img id="quoteStampPreviewImg" src="" alt="ختم التسعيرة"
-                                style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
-                            <span id="quoteStampPlaceholder"
-                                style="font-size: 12px; color: #94a3b8; text-align: center;"><i
-                                    class="fa-solid fa-stamp"></i> لا يوجد ختم تسعيرة</span>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 6px;">
-                        <input type="file" id="quoteStampFileInput" accept="image/*" style="display: none;"
-                            onchange="uploadBrandingFile('quotation_stamp', this)">
-                        <button type="button" class="btn-modern btn-primary-m"
-                            style="flex: 1; justify-content: center; font-size: 12px; background: #0284c7;"
-                            onclick="document.getElementById('quoteStampFileInput').click()">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> رفع ختم التسعيرة
-                        </button>
-                        <button type="button" id="deleteQuoteStampBtn" class="btn-modern btn-secondary-m"
-                            style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;"
-                            onclick="deleteBrandingFile('quotation_stamp')">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3. Invoice & Job Order Stamp -->
-                <div
-                    style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
-                    <div>
-                        <div
-                            style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px; display: flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-certificate" style="color: #16a34a;"></i>
-                            <span>ختم الفاتورة وأمر العمل</span>
-                        </div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">يظهر في كرت التشغيل وأمر العمل
-                            المعتمد</div>
-                        <div style="font-size: 11px; color: #16a34a; font-weight: 700; margin-bottom: 8px;">
-                            <i class="fa-solid fa-ruler-combined"></i> المقاس: 300×300 إلى 400×200 بكسل
-                        </div>
-                        <div class="upload-drop-zone">
-                            <img id="invoiceStampPreviewImg" src="" alt="ختم الفاتورة"
-                                style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
-                            <span id="invoiceStampPlaceholder"
-                                style="font-size: 12px; color: #94a3b8; text-align: center;"><i
-                                    class="fa-solid fa-stamp"></i> لا يوجد ختم فاتورة</span>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 6px;">
-                        <input type="file" id="invoiceStampFileInput" accept="image/*" style="display: none;"
-                            onchange="uploadBrandingFile('invoice_stamp', this)">
-                        <button type="button" class="btn-modern btn-primary-m"
-                            style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;"
-                            onclick="document.getElementById('invoiceStampFileInput').click()">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> رفع ختم الفاتورة
-                        </button>
-                        <button type="button" id="deleteInvoiceStampBtn" class="btn-modern btn-secondary-m"
-                            style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;"
-                            onclick="deleteBrandingFile('invoice_stamp')">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -768,13 +693,14 @@
                 <div style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px;">ختم الضمان</div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">يظهر في الفاتورة المطبوعة مكان نص الضمان</div>
+                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">يظهر في الفاتورة فقط عند تفعيله لكل فاتورة</div>
                         <div class="upload-drop-zone">
                             <img id="warrantyStampPreviewImg" src="" alt="ختم الضمان" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
                             <span id="warrantyStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px;">
+                        <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px;">حجم ختم الضمان في الفاتورة (العرض): <input type="number" id="warrantyStampSizePx" value="160" min="60" max="280" step="5" style="width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
                         <input type="text" id="warrantyStampText" value="ضمان الصيانة أسبوع دون قطع الغيار" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-weight:700;">
                         <input type="file" id="warrantyStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('warranty_stamp', this)">
                         <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('warrantyStampFileInput').click()">رفع ختم الضمان</button>
@@ -785,13 +711,14 @@
                 <div style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px;">ختم إضافي</div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">ختم ثانٍ يظهر في الفاتورة المطبوعة عند رفعه</div>
+                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">يظهر في الفاتورة فقط عند تفعيله لكل فاتورة</div>
                         <div class="upload-drop-zone">
                             <img id="extraStampPreviewImg" src="" alt="ختم إضافي" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
                             <span id="extraStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px;">
+                        <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px;">حجم الختم الإضافي في الفاتورة (العرض): <input type="number" id="extraStampSizePx" value="160" min="60" max="280" step="5" style="width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
                         <input type="text" id="extraStampText" value="لا يوجد ضمان على الجيربوكس" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-weight:700;">
                         <input type="file" id="extraStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('extra_stamp', this)">
                         <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('extraStampFileInput').click()">رفع ختم إضافي</button>
@@ -1833,6 +1760,9 @@ export const AtenzaApi = {
                 document.getElementById('workshopName').value = settings.workshop_name || 'نظام إدارة الورشة';
                 if (document.getElementById('warrantyStampText')) document.getElementById('warrantyStampText').value = settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار';
                 if (document.getElementById('extraStampText')) document.getElementById('extraStampText').value = settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس';
+                if (document.getElementById('logoSizePx')) document.getElementById('logoSizePx').value = settings.logo_size_px || 130;
+                if (document.getElementById('warrantyStampSizePx')) document.getElementById('warrantyStampSizePx').value = settings.warranty_stamp_size_px || 160;
+                if (document.getElementById('extraStampSizePx')) document.getElementById('extraStampSizePx').value = settings.extra_stamp_size_px || 160;
                 if (settings.workshop_desc) document.getElementById('workshopDesc').value = settings.workshop_desc;
                 if (settings.workshop_phone) document.getElementById('workshopPhone').value = settings.workshop_phone;
                 if (settings.vat_number) document.getElementById('vatNumber').value = settings.vat_number;
@@ -1857,8 +1787,6 @@ export const AtenzaApi = {
 
                 // Branding & Stamps Previews
                 updateBrandingPreview('logoPreviewImg', 'logoPlaceholder', 'deleteLogoBtn', settings.workshop_logo);
-                updateBrandingPreview('quoteStampPreviewImg', 'quoteStampPlaceholder', 'deleteQuoteStampBtn', settings.quotation_stamp);
-                updateBrandingPreview('invoiceStampPreviewImg', 'invoiceStampPlaceholder', 'deleteInvoiceStampBtn', settings.invoice_stamp);
                 updateBrandingPreview('warrantyStampPreviewImg', 'warrantyStampPlaceholder', 'deleteWarrantyStampBtn', settings.warranty_stamp);
                 updateBrandingPreview('extraStampPreviewImg', 'extraStampPlaceholder', 'deleteExtraStampBtn', settings.extra_stamp);
 
@@ -2139,6 +2067,9 @@ export const AtenzaApi = {
                 workshop_phone: document.getElementById('workshopPhone').value,
                 warranty_stamp_text: document.getElementById('warrantyStampText')?.value || 'ضمان الصيانة أسبوع دون قطع الغيار',
                 extra_stamp_text: document.getElementById('extraStampText')?.value || 'لا يوجد ضمان على الجيربوكس',
+                logo_size_px: String(Math.max(40, Math.min(260, parseInt(document.getElementById('logoSizePx')?.value, 10) || 130))),
+                warranty_stamp_size_px: String(Math.max(60, Math.min(280, parseInt(document.getElementById('warrantyStampSizePx')?.value, 10) || 160))),
+                extra_stamp_size_px: String(Math.max(60, Math.min(280, parseInt(document.getElementById('extraStampSizePx')?.value, 10) || 160))),
                 vat_number: document.getElementById('vatNumber').value,
                 workshop_latitude: document.getElementById('workshopLatitude').value.trim(),
                 workshop_longitude: document.getElementById('workshopLongitude').value.trim(),

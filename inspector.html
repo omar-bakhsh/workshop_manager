@@ -20,7 +20,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
-    <script src="public/js/invoice-sheet.js?v=20261220print4"></script>
+    <script src="public/js/invoice-sheet.js?v=20261220stamp1"></script>
 
     <style>
         :root {
@@ -1193,6 +1193,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
                         <span>فاتورة ضريبية</span>
                     </button>
+                    <label class="btn-action-top" style="display:inline-flex;gap:6px;align-items:center;font-weight:800;cursor:pointer;"><input type="checkbox" id="showWarrantyStamp"> ختم ضمان الصيانة</label>
+                    <label class="btn-action-top" style="display:inline-flex;gap:6px;align-items:center;font-weight:800;cursor:pointer;"><input type="checkbox" id="showExtraStamp"> ختم لا ضمان على الجيربوكس</label>
                     <button type="button" class="btn-action-top btn-bottom-save" style="background: linear-gradient(135deg, #10b981, #059669); color: white; font-weight: 800; border: none; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);" onclick="saveInspection()" title="حفظ">
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
                         <span>حفظ</span>
@@ -1205,10 +1207,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <span><i class="fa-solid fa-link"></i></span>
                         <span>رابط العميل</span>
                     </a>
-                    <label class="btn-action-top" style="background:#ecfdf5; color:#065f46; border:1.5px solid #a7f3d0; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-weight:800;" title="إظهار / إخفاء الختم الرسمي في ورقة التسعيرة وأمر العمل المطبوع">
-                        <input type="checkbox" id="includeStampCheckbox" checked onchange="toggleStampInDoc(this.checked)" style="accent-color:#059669; width:16px; height:16px; cursor:pointer;">
-                        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77z"/><path d="M14 13V8.5C14 7.12 12.88 6 11.5 6S9 7.12 9 8.5V13"/></svg> إضافة الختم</span>
-                    </label>
                     <button type="button" class="btn-action-top" onclick="safeNavigate('inspections_list.html')">
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg></span>
                         <span>السجل</span>
@@ -1494,11 +1492,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <span>الكشيف / المسؤول: <b id="inspectorNameDisplay">...</b></span>
                     <span style="font-size:10.5px; color:#64748b;">التوقيع: ...........................</span>
                 </div>
-                
-                <!-- Stamp Container (Printed when enabled) -->
-                <div id="printStampContainer" style="display:flex; align-items:center; justify-content:center; position:absolute; left:50%; transform:translateX(-50%); bottom:-5px; text-align:center; pointer-events:none; z-index:10;">
-                    <img id="printStampImg" src="" alt="الختم الرسمي" style="max-height:105px; max-width:185px; width:auto; height:auto; object-fit:contain; opacity:0.95; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.15));">
-                </div>
 
                 <div style="text-align:left; display:flex; flex-direction:column; gap:4px;">
                     <span>توقيع العميل والموافقة:</span>
@@ -1522,10 +1515,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
             <button type="button" id="convertDocBtn" class="btn-bottom" onclick="toggleConvertDoc()" style="background:#fef3c7; color:#92400e;">
                 <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M14 7a4 4 0 0 1 5.6-3.7L16 7l1 3 3.7-1A4 4 0 0 1 17 14l-9.5 9.5a2.1 2.1 0 0 1-3-3L14 11z"/></svg></span>
                 <span>تحويل</span>
-            </button>
-            <button type="button" id="mobileStampToggleBtn" class="btn-bottom" onclick="toggleMobileStamp()" style="background:#ecfdf5; color:#065f46;" title="تبديل الختم">
-                <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></span>
-                <span>الختم</span>
             </button>
             <button type="button" class="btn-bottom btn-bottom-print" onclick="(currentInspection&&(currentInspection.locked_at||currentInspection.status==='invoiced'))?printTaxInvoice():doPrint()"><span>طباعة</span>
                 <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="6" y="9" width="12" height="8"/><path d="M6 9V4h12v5M6 14h12v6H6z"/></svg></span>
@@ -2067,31 +2056,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
         // ==========================
         // <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> إدارة الشعار والأختام الرسمية في التسعيرة وأوامر العمل
         // ==========================
-        let isStampIncluded = true;
-
-        function toggleStampInDoc(checked) {
-            isStampIncluded = !!checked;
-            const mobileBtn = document.getElementById('mobileStampToggleBtn');
-            if (mobileBtn) {
-                mobileBtn.style.background = isStampIncluded ? '#ecfdf5' : '#f1f5f9';
-                mobileBtn.style.color = isStampIncluded ? '#065f46' : '#64748b';
-            }
-            applyBrandingAndStamps();
-        }
-
-        function toggleMobileStamp() {
-            const cb = document.getElementById('includeStampCheckbox');
-            if (cb) {
-                cb.checked = !cb.checked;
-                toggleStampInDoc(cb.checked);
-            } else {
-                toggleStampInDoc(!isStampIncluded);
-            }
-            if (typeof showInfo === 'function') {
-                showInfo(isStampIncluded ? 'تم تفعيل ظهور الختم في الطباعة <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>' : 'تم إخفاء الختم من الطباعة <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>');
-            }
-        }
-
         function applyBrandingAndStamps() {
             if (!appSettings) return;
 
@@ -2112,43 +2076,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 if (jcLogoEl) jcLogoEl.style.display = 'none';
             }
 
-            // 2. Select Appropriate Stamp based on document type
-            const isJob = (currentDocType === 'job_order');
-            const stampUrl = isJob ? (appSettings.invoice_stamp || appSettings.quotation_stamp) : (appSettings.quotation_stamp || appSettings.invoice_stamp);
-
-            // On-screen stamp container
-            const printStampContainer = document.getElementById('printStampContainer');
-            const printStampImg = document.getElementById('printStampImg');
-            
-            // Official Quotation Sheet Stamp
-            const opsStampImg = document.getElementById('opsStampImg');
-            const opsStampCircle = document.getElementById('opsStampCircle');
-            const opsStampText = document.getElementById('opsStampFallbackText');
-
-            // Official Job Order Sheet Stamp
-            const jcStampImg = document.getElementById('jcPrintStampImg');
-            const jcStampContainer = document.getElementById('jcPrintStampContainer');
-
-            if (isStampIncluded && stampUrl && stampUrl.trim()) {
-                const cleanStamp = stampUrl.startsWith('/') ? stampUrl : '/' + stampUrl;
-                if (printStampContainer) printStampContainer.style.display = 'flex';
-                if (printStampImg) { printStampImg.src = cleanStamp; printStampImg.style.display = 'block'; }
-                if (opsStampImg) { opsStampImg.src = cleanStamp; opsStampImg.style.display = 'block'; }
-                if (opsStampCircle) { opsStampCircle.classList.add('has-stamp-image'); opsStampCircle.style.border = 'none'; }
-                if (opsStampText) opsStampText.style.display = 'none';
-
-                if (jcStampImg) { jcStampImg.src = cleanStamp; }
-                if (jcStampContainer) { jcStampContainer.style.display = 'flex'; }
-            } else {
-                if (printStampContainer) printStampContainer.style.display = 'none';
-                if (printStampImg) { printStampImg.src = ''; printStampImg.style.display = 'none'; }
-                if (opsStampImg) { opsStampImg.src = ''; opsStampImg.style.display = 'none'; }
-                if (opsStampCircle) { opsStampCircle.classList.remove('has-stamp-image'); opsStampCircle.style.border = ''; }
-                if (opsStampText) opsStampText.style.display = 'inline';
-
-                if (jcStampImg) { jcStampImg.src = ''; }
-                if (jcStampContainer) { jcStampContainer.style.display = 'none'; }
-            }
+            const logoSize = Math.max(40, Math.min(260, parseInt(appSettings.logo_size_px, 10) || 130));
+            [shopLogoEl, opsLogoEl, jcLogoEl].forEach(el => { if (el) { el.style.width = logoSize + 'px'; el.style.maxWidth = logoSize + 'px'; el.style.maxHeight = Math.round(logoSize * 0.6) + 'px'; } });
         }
 
         async function init() {
@@ -3353,9 +3282,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
             if (jcVin) jcVin.textContent = getSafeVal('vin', 'vin');
 
             // User / Inspector
-            let user = getSafeVal('inspectorName', 'inspector_name');
-            if (!user && typeof currentUser !== 'undefined' && currentUser) {
-                user = currentUser.name || currentUser.employee_name || currentUser.username || '';
+            let user = '';
+            if (typeof currentUser !== 'undefined' && currentUser) {
+                user = currentUser.username || currentUser.name || currentUser.employee_name || '';
             }
             const jcUserName = document.getElementById('jcUserName');
             if (jcUserName) jcUserName.textContent = (user || 'ADMIN').toUpperCase();
@@ -3575,9 +3504,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
             const opsChassisEl = document.getElementById('opsChassisNo');
             if (opsChassisEl) opsChassisEl.textContent = vin || '---';
 
-            let user = getSafeVal('inspectorName', 'inspector_name');
-            if (!user && typeof currentUser !== 'undefined' && currentUser) {
-                user = currentUser.name || currentUser.employee_name || currentUser.username || '';
+            let user = '';
+            if (typeof currentUser !== 'undefined' && currentUser) {
+                user = currentUser.username || currentUser.name || currentUser.employee_name || '';
             }
             const inspectorName = document.getElementById('inspectorNameDisplay')?.textContent || (user || 'ADMIN');
             const opsUserEl = document.getElementById('opsUserName');
@@ -3671,13 +3600,11 @@ body.quotation-mode .job-only-bulk{display:none!important}
             items.forEach(i => { sections[i.category] = (sections[i.category] || 0) + i.total;
                 if (/قطع|مستودع/.test(i.category)) warehouse += i.total; else services += i.total; });
             const carParts = txt('invCarModel').split(' - ');
-            const stampImg = document.getElementById('invPrintStampImg');
-            const stampBox = document.getElementById('invPrintStampContainer');
             UnifiedInvoice.render(sheet, {
                 shop: { name: appSettings?.workshop_name || appSettings?.app_name, desc: appSettings?.workshop_desc,
                     phones: appSettings?.workshop_phone ? [appSettings.workshop_phone] : [],
                     vat: appSettings?.vat_number, cr: appSettings?.commercial_register,
-                    logo: appSettings?.workshop_logo ? ('/' + String(appSettings.workshop_logo).replace(/^\//, '')) : '' },
+                    logo: appSettings?.workshop_logo ? ('/' + String(appSettings.workshop_logo).replace(/^\//, '')) : '', logoSize: appSettings?.logo_size_px },
                 invoice: { number: txt('invDocNo'), jobId: txt('invJobRef').replace('#', ''), dateTime: txt('invIssueDate'),
                     customer: txt('invCustName'), phone: txt('invCustPhone'), carType: carParts[0] || '',
                     model: carParts[1] || '', color: carParts[2] || '', plate: txt('invPlateNo'),
@@ -3690,9 +3617,11 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     net: num('invNetTaxableVal'), vat: num('invVatVal'), grand: num('invGrandTotalCell'),
                     paid: num('invPaidVal'), remaining: num('invRemainingVal') },
                 sections: Object.keys(sections).map(k => ({ name: k, total: sections[k] })),
-                stamps: { invoiceImg: (stampBox && stampBox.style.display !== 'none' && stampImg?.src && !stampImg.src.endsWith('/')) ? stampImg.src : '',
-                    texts: ['invWarrantyStampText','invExtraStampText'].map(id=>{const e=document.getElementById(id);return e&&e.offsetParent!==null&&e.style.display!=='none'?e.textContent.trim():'';}).filter(Boolean),
-                    imgs: ['invWarrantyStampImg','invExtraStampImg'].map(id=>{const e=document.getElementById(id);return e&&e.style.display!=='none'&&e.src&&!e.src.endsWith('/')?e.src:'';}).filter(Boolean) },
+                stamps: { warrantySize: appSettings?.warranty_stamp_size_px, extraSize: appSettings?.extra_stamp_size_px,
+                    texts: [document.getElementById('showWarrantyStamp')?.checked && !appSettings?.warranty_stamp ? (appSettings?.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار') : '',
+                            document.getElementById('showExtraStamp')?.checked && !appSettings?.extra_stamp ? (appSettings?.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس') : ''].filter(Boolean),
+                    imgs: [document.getElementById('showWarrantyStamp')?.checked && appSettings?.warranty_stamp ? {src:'/' + String(appSettings.warranty_stamp).replace(/^\//,''), size:appSettings?.warranty_stamp_size_px} : null,
+                           document.getElementById('showExtraStamp')?.checked && appSettings?.extra_stamp ? {src:'/' + String(appSettings.extra_stamp).replace(/^\//,''), size:appSettings?.extra_stamp_size_px} : null].filter(Boolean) },
                 user: txt('invUserName')
             });
         }
@@ -3776,9 +3705,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
             const invVin = document.getElementById('invVin');
             if (invVin) invVin.textContent = getSafeVal('vin', 'vin') || '---';
 
-            let user = getSafeVal('inspectorName', 'inspector_name');
-            if (!user && typeof currentUser !== 'undefined' && currentUser) {
-                user = currentUser.name || currentUser.employee_name || currentUser.username || '';
+            let user = '';
+            if (typeof currentUser !== 'undefined' && currentUser) {
+                user = currentUser.username || currentUser.name || currentUser.employee_name || '';
             }
             const invUserName = document.getElementById('invUserName');
             if (invUserName) invUserName.textContent = (user || 'ADMIN').toUpperCase();
@@ -3874,18 +3803,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     }, appSettings);
                 }
 
-                // 7. Stamp
-                const stampImg = document.getElementById('invPrintStampImg');
-                const stampContainer = document.getElementById('invPrintStampContainer');
-                if (stampImg && stampContainer) {
-                    const stampSrc = appSettings?.invoice_stamp || window.APP_CONFIG?.settings?.invoice_stamp || appSettings?.quotation_stamp || window.APP_CONFIG?.settings?.quotation_stamp;
-                    if (stampSrc && (!document.getElementById('includeStampCheckbox') || document.getElementById('includeStampCheckbox').checked)) {
-                        stampImg.src = stampSrc.startsWith('/') ? stampSrc : '/' + stampSrc;
-                        stampContainer.style.display = 'flex';
-                    } else {
-                        stampContainer.style.display = 'none';
-                    }
-                }
             }
             renderUnifiedInvoiceSheet();
         }
@@ -4239,13 +4156,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <div class="ops-notes-row"><span>اعمال بعد الفك Possible appear damage after jaw</span></div>
                 <div class="ops-wishes-text">نرجو أن ينال عرضنا هذا رضاكم وشاكرين حسن تعاونكم best wishes</div>
                 <div class="ops-signatures-row">
-                    <div class="ops-stamp-box">
-                        <span>الختم Stamp</span>
-                        <div class="ops-stamp-circle" id="opsStampCircle" style="position:relative; display:flex; align-items:center; justify-content:center; min-height:65px; min-width:130px;">
-                            <img id="opsStampImg" src="" alt="الختم" style="display:none; max-height:100px; max-width:180px; width:auto; height:auto; object-fit:contain; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.15));">
-                            <span id="opsStampFallbackText">ختم الورشة</span>
-                        </div>
-                    </div>
                     <div class="ops-manager-box"><span>توقيع المسؤول Manager Sign</span><div class="ops-sign-line">................................................</div></div>
                 </div>
                 <div class="ops-bottom-info">
@@ -4425,17 +4335,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                                     تاريخ الاستلام Date: &nbsp; <span style="letter-spacing: 1px; color: #64748b;">...................................</span>
                                 </div>
                             </td>
-
-                            <!-- 3. الختم والاعتماد الرسمي للمركز (Official Workshop Stamp) -->
-                            <td style="width: 28%; vertical-align: middle; text-align: center; background: #fafafa; padding: 4px;">
-                                <div style="font-size: 10.5px; font-weight: 800; color: #1e293b; margin-bottom: 2px;">
-                                    الختم والاعتماد الرسمي
-                                    <div style="font-size: 9px; font-weight: 700; color: #64748b;">Official Workshop Stamp</div>
-                                </div>
-                                <div id="jcPrintStampContainer" style="display:none; align-items:center; justify-content:center; min-height:65px; margin:2px auto;">
-                                    <img id="jcPrintStampImg" src="" alt="ختم الفاتورة وأمر العمل" style="max-height:65px; max-width:130px; width:auto; height:auto; object-fit:contain; opacity:0.95; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.12));">
-                                </div>
-                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -4574,15 +4473,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <span>رمز الفاتورة</span>
                     </div>
                 </div>
-
-                <!-- 2. Official Stamp Container -->
-                <div class="inv-stamp-card">
-                    <span style="font-size:11px; font-weight:800; color:#475569;">الختم</span>
-                    <div id="invPrintStampContainer" style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
-                        <img id="invPrintStampImg" src="" alt="ختم الفاتورة" style="max-height:95px; max-width:170px; width:auto; height:auto; object-fit:contain; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.12));">
-                    </div>
-                </div>
-
                 <!-- 3. Signatures & User -->
                 <div class="inv-sign-card">
                     <div>

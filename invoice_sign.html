@@ -51,7 +51,7 @@
   </div>
 </main>
 <script src="public/js/zatca-qr.js?v=2.0"></script>
-<script src="public/js/invoice-sheet.js?v=20261220print4"></script>
+<script src="public/js/invoice-sheet.js?v=20261220stamp1"></script>
 <script>
   (function () {
     var token = new URLSearchParams(location.search).get('token') || '';
@@ -69,13 +69,13 @@
         var g = d.groups || {};
         var stamps = d.stamps || {}; var chosen = (new URLSearchParams(location.search).get('stamps') || '').split(',');
         var stampTexts = [], stampImgs = [];
-        if (chosen.includes('warranty')) { if (stamps.warranty) stampImgs.push('/' + stamps.warranty); else stampTexts.push(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار'); }
-        if (chosen.includes('extra')) { if (stamps.extra) stampImgs.push('/' + stamps.extra); else stampTexts.push(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس'); }
+        if (chosen.includes('warranty')) { if (stamps.warranty) stampImgs.push({src:'/' + stamps.warranty, size:stamps.warranty_size}); else stampTexts.push(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار'); }
+        if (chosen.includes('extra')) { if (stamps.extra) stampImgs.push({src:'/' + stamps.extra, size:stamps.extra_size}); else stampTexts.push(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس'); }
         var sectionTotals = {};
         d.items.forEach(function (i) { var c = i.category || 'غير محدد'; sectionTotals[c] = (sectionTotals[c] || 0) + (Number(i.total) || 0) - (parseFloat(i.line_discount) || 0); });
         var shop = d.shop || {};
         UnifiedInvoice.render(document.getElementById('unifiedInvoice'), {
-          shop: { name: shop.name || d.workshop_name, desc: shop.desc, phones: shop.phone ? [shop.phone] : [], vat: shop.vat, cr: shop.cr, logo: shop.logo },
+          shop: { name: shop.name || d.workshop_name, desc: shop.desc, phones: shop.phone ? [shop.phone] : [], vat: shop.vat, cr: shop.cr, logo: shop.logo, logoSize: shop.logo_size },
           invoice: { number: inv.invoice_number || ('INV-' + inv.id), jobId: inv.id,
             dateTime: String(inv.invoiced_at || '').slice(0, 16).replace('T', ' '),
             customer: inv.customer_name, phone: inv.customer_phone, carType: inv.car_type, model: inv.car_model,
@@ -87,7 +87,7 @@
             deposit: inv.deposit_amount, discount: inv.discount_amount, net: (Number(inv.total_amount) || 0) - (Number(inv.discount_amount) || 0),
             vat: inv.vat_amount, grand: inv.final_amount, paid: inv.paid_amount, remaining: inv.remaining_amount },
           sections: Object.keys(sectionTotals).map(function (k) { return { name: k, total: sectionTotals[k] }; }),
-          stamps: { invoiceImg: stamps.invoice ? '/' + stamps.invoice : '', texts: stampTexts, imgs: stampImgs },
+          stamps: { texts: stampTexts, imgs: stampImgs, warrantySize: stamps.warranty_size, extraSize: stamps.extra_size },
           user: inv.closed_by || '', qrTime: inv.invoiced_at
         });
         if (d.signed) {

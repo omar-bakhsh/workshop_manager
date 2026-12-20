@@ -2932,9 +2932,9 @@ app.get('/api/settings', async (req, res) => {
         const settingsObj = {};
         // دون تسجيل دخول: مفاتيح الهوية والتواصل العامة فقط (صفحة الدخول
         // وتتبع العميل)، ولا مفاتيح حساسة أبدًا. مفتاح API الجوال للمدير فقط.
-        const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'public_app_url', 'company_phone', 'workshop_phone'];
+        const PUBLIC_SETTING_KEYS = ['app_name', 'workshop_name', 'workshop_desc', 'workshop_logo', 'logo_size_px', 'public_app_url', 'company_phone', 'workshop_phone'];
         // مفاتيح يحتاجها الاستقبال/الفني للتشغيل والطباعة والحضور فقط
-        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories', 'appointments_enabled'];
+        const STAFF_SETTING_KEYS = [...PUBLIC_SETTING_KEYS, 'vat_number', 'commercial_register', 'national_address', 'invoice_stamp', 'quotation_stamp', 'warranty_stamp', 'extra_stamp', 'warranty_stamp_text', 'extra_stamp_text', 'warranty_stamp_size_px', 'extra_stamp_size_px', 'geofence_enabled', 'geofence_radius_meters', 'workshop_latitude', 'workshop_longitude', 'max_withdrawal_limit', 'item_categories', 'appointments_enabled'];
         const isAdmin = req.authUser && normalizeRole(req.authUser.role) === 'admin';
         settings.forEach(s => {
             if (!req.authUser && !PUBLIC_SETTING_KEYS.includes(s.key)) return;
@@ -4653,12 +4653,12 @@ app.get('/api/public/invoice/:token', async (req, res) => {
         }
         Object.keys(groups).forEach(k => groups[k] = Math.round(groups[k] * 100) / 100);
         res.json({ invoice: insp, items, groups,
-            stamps: { invoice: settings.invoice_stamp || null, warranty: settings.warranty_stamp || null, extra: settings.extra_stamp || null, warranty_text: settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار', extra_text: settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس' },
+            stamps: { warranty: settings.warranty_stamp || null, extra: settings.extra_stamp || null, warranty_size: settings.warranty_stamp_size_px || null, extra_size: settings.extra_stamp_size_px || null, warranty_text: settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار', extra_text: settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس' },
             workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
             shop: { name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
                 desc: settings.workshop_desc || '', phone: settings.workshop_phone || settings.company_phone || '',
                 vat: settings.vat_number || '', cr: settings.commercial_register || '',
-                logo: settings.workshop_logo ? ('/' + String(settings.workshop_logo).replace(/^\//, '')) : '' },
+                logo: settings.workshop_logo ? ('/' + String(settings.workshop_logo).replace(/^\//, '')) : '', logo_size: settings.logo_size_px || null },
             signed: !!insp.customer_signed_at });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
@@ -5343,7 +5343,7 @@ app.get('/api/customer-invoices/:id', async (req, res) => {
         res.json({ success: true, workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
             shop: { name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات', desc: settings.workshop_desc || '',
                 phone: settings.workshop_phone || settings.company_phone || '', vat: settings.vat_number || '',
-                cr: settings.commercial_register || '', logo: settings.workshop_logo ? ('/' + String(settings.workshop_logo).replace(/^\//, '')) : '' },
+                cr: settings.commercial_register || '', logo: settings.workshop_logo ? ('/' + String(settings.workshop_logo).replace(/^\//, '')) : '', logo_size: settings.logo_size_px || null },
             invoice: Object.assign(custInvSummary(insp), { customer_name: insp.customer_name || '', customer_phone: insp.customer_phone || '',
                 car_type: insp.car_type || '', car_model: insp.car_model || '', car_color: insp.car_color || '',
                 vin: insp.vin || '', odometer: insp.odometer || '', deposit_amount: Number(insp.deposit_amount) || 0, closed_by: insp.closed_by || '',

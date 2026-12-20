@@ -14,7 +14,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
-    <script src="public/js/invoice-sheet.js?v=20261220print4"></script>
+    <script src="public/js/invoice-sheet.js?v=20261220stamp1"></script>
     <style>
         body {
             background: #f8fafc;
@@ -748,17 +748,6 @@
                                     تاريخ الاستلام Date: &nbsp; <span style="letter-spacing: 1px; color: #64748b;">...................................</span>
                                 </div>
                             </td>
-
-                            <!-- 3. الختم والاعتماد الرسمي للمركز (Official Workshop Stamp) -->
-                            <td style="width: 28%; vertical-align: middle; text-align: center; background: #fafafa; padding: 4px;">
-                                <div style="font-size: 10.5px; font-weight: 800; color: #1e293b; margin-bottom: 2px;">
-                                    الختم والاعتماد الرسمي
-                                    <div style="font-size: 9px; font-weight: 700; color: #64748b;">Official Workshop Stamp</div>
-                                </div>
-                                <div id="jcPrintStampContainer" style="display:none; align-items:center; justify-content:center; min-height:65px; margin:2px auto;">
-                                    <img id="jcPrintStampImg" src="" alt="ختم الفاتورة وأمر العمل" style="max-height:65px; max-width:130px; width:auto; height:auto; object-fit:contain; opacity:0.95; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.12));">
-                                </div>
-                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -923,15 +912,6 @@
                         <small>ZATCA E-Invoice Standard</small>
                     </div>
                 </div>
-
-                <!-- 2. Official Stamp Container -->
-                <div class="inv-stamp-card">
-                    <span style="font-size:11px; font-weight:800; color:#475569;">الختم والاعتماد الرسمي Stamp</span>
-                    <div id="invPrintStampContainer" style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
-                        <img id="invPrintStampImg" src="" alt="ختم الفاتورة" style="max-height:95px; max-width:170px; width:auto; height:auto; object-fit:contain; transform:rotate(-3deg); filter:drop-shadow(0 2px 4px rgba(0,0,0,0.12));">
-                    </div>
-                </div>
-
                 <div class="inv-stamp-card" id="invWarrantyStampCard" style="display:none;">
                     <span style="font-size:11px; font-weight:800; color:#475569;">ختم الضمان Warranty</span>
                     <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
@@ -1233,22 +1213,13 @@
                 if (logoSrc) {
                     jcLogo.src = logoSrc;
                     jcLogo.style.display = 'block';
+                    const _ls = Math.max(40, Math.min(260, parseInt(appSettings?.logo_size_px, 10) || 130));
+                    jcLogo.style.width = _ls + 'px'; jcLogo.style.maxWidth = _ls + 'px'; jcLogo.style.maxHeight = Math.round(_ls * 0.6) + 'px';
                 } else {
                     jcLogo.style.display = 'none';
                 }
             }
 
-            const jcStamp = document.getElementById('jcPrintStampImg');
-            const jcStampContainer = document.getElementById('jcPrintStampContainer');
-            if (jcStamp && jcStampContainer) {
-                const stampSrc = appSettings?.invoice_stamp || window.APP_CONFIG?.settings?.invoice_stamp || appSettings?.quotation_stamp || window.APP_CONFIG?.settings?.quotation_stamp;
-                if (stampSrc) {
-                    jcStamp.src = stampSrc;
-                    jcStampContainer.style.display = 'flex';
-                } else {
-                    jcStampContainer.style.display = 'none';
-                }
-            }
 
             const jcFooterContacts = document.getElementById('jcFooterContacts');
             if (jcFooterContacts) jcFooterContacts.innerHTML = '<span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.5 2.9.7a2 2 0 0 1 1.6 1.9Z"/></svg> ' + shopPhone + '</span>';
@@ -1334,9 +1305,9 @@
             if (jcVin) jcVin.textContent = getSafeVal('vin', 'vin');
 
             // User / Inspector
-            let user = getSafeVal('inspectorName', 'inspector_name');
-            if (!user && typeof currentUser !== 'undefined' && currentUser) {
-                user = currentUser.name || currentUser.employee_name || currentUser.username || '';
+            let user = '';
+            if (typeof currentUser !== 'undefined' && currentUser) {
+                user = currentUser.username || currentUser.name || currentUser.employee_name || '';
             }
             const jcUserName = document.getElementById('jcUserName');
             if (jcUserName) jcUserName.textContent = (user || 'ADMIN').toUpperCase();
@@ -1667,13 +1638,11 @@
             items.forEach(i => { sections[i.category] = (sections[i.category] || 0) + i.total;
                 if (/قطع|مستودع/.test(i.category)) warehouse += i.total; else services += i.total; });
             const carParts = txt('invCarModel').split(' - ');
-            const stampImg = document.getElementById('invPrintStampImg');
-            const stampBox = document.getElementById('invPrintStampContainer');
             UnifiedInvoice.render(sheet, {
                 shop: { name: appSettings?.workshop_name || appSettings?.app_name, desc: appSettings?.workshop_desc,
                     phones: appSettings?.workshop_phone ? [appSettings.workshop_phone] : [],
                     vat: appSettings?.vat_number, cr: appSettings?.commercial_register,
-                    logo: appSettings?.workshop_logo ? ('/' + String(appSettings.workshop_logo).replace(/^\//, '')) : '' },
+                    logo: appSettings?.workshop_logo ? ('/' + String(appSettings.workshop_logo).replace(/^\//, '')) : '', logoSize: appSettings?.logo_size_px },
                 invoice: { number: txt('invDocNo'), jobId: txt('invJobRef').replace('#', ''), dateTime: txt('invIssueDate'),
                     customer: txt('invCustName'), phone: txt('invCustPhone'), carType: carParts[0] || '',
                     model: carParts[1] || '', color: carParts[2] || '', plate: txt('invPlateNo'),
@@ -1686,9 +1655,9 @@
                     net: num('invNetTaxableVal'), vat: num('invVatVal'), grand: num('invGrandTotalCell'),
                     paid: num('invPaidVal'), remaining: num('invRemainingVal') },
                 sections: Object.keys(sections).map(k => ({ name: k, total: sections[k] })),
-                stamps: { invoiceImg: (stampBox && stampBox.style.display !== 'none' && stampImg?.src && !stampImg.src.endsWith('/')) ? stampImg.src : '',
+                stamps: { warrantySize: appSettings?.warranty_stamp_size_px, extraSize: appSettings?.extra_stamp_size_px,
                     texts: ['invWarrantyStampText','invExtraStampText'].map(id=>{const e=document.getElementById(id);return e&&e.offsetParent!==null&&e.style.display!=='none'?e.textContent.trim():'';}).filter(Boolean),
-                    imgs: ['invWarrantyStampImg','invExtraStampImg'].map(id=>{const e=document.getElementById(id);return e&&e.style.display!=='none'&&e.src&&!e.src.endsWith('/')?e.src:'';}).filter(Boolean) },
+                    imgs: [['invWarrantyStampImg',appSettings?.warranty_stamp_size_px],['invExtraStampImg',appSettings?.extra_stamp_size_px]].map(([id,size])=>{const e=document.getElementById(id);return e&&e.style.display!=='none'&&e.src&&!e.src.endsWith('/')?{src:e.src,size:size}:null;}).filter(Boolean) },
                 user: txt('invUserName')
             });
         }
@@ -1858,18 +1827,6 @@
                     }, appSettings);
                 }
 
-                // Stamp
-                const stampImg = document.getElementById('invPrintStampImg');
-                const stampContainer = document.getElementById('invPrintStampContainer');
-                if (stampImg && stampContainer) {
-                    const stampSrc = appSettings?.invoice_stamp || window.APP_CONFIG?.settings?.invoice_stamp || appSettings?.quotation_stamp || window.APP_CONFIG?.settings?.quotation_stamp;
-                    if (stampSrc) {
-                        stampImg.src = stampSrc.startsWith('/') ? stampSrc : '/' + stampSrc;
-                        stampContainer.style.display = 'flex';
-                    } else {
-                        stampContainer.style.display = 'none';
-                    }
-                }
                 document.getElementById('invWarrantyStampCard').style.display =
                     document.getElementById('showWarrantyStamp')?.checked ? '' : 'none';
                 document.getElementById('invExtraStampCard').style.display =
@@ -1883,6 +1840,8 @@
                 if (warrantyImg && warrantySrc) {
                     warrantyImg.src = warrantySrc.startsWith('/') ? warrantySrc : '/' + warrantySrc;
                     warrantyImg.style.display = 'block';
+                    const _ws = Math.max(60, Math.min(280, parseInt(appSettings?.warranty_stamp_size_px, 10) || 160));
+                    warrantyImg.style.width = _ws + 'px'; warrantyImg.style.maxWidth = _ws + 'px'; warrantyImg.style.maxHeight = Math.round(_ws * 0.75) + 'px';
                     document.getElementById('invWarrantyStampText').style.display = 'none';
                 }
                 const extraSrc = appSettings?.extra_stamp || window.APP_CONFIG?.settings?.extra_stamp;
@@ -1890,6 +1849,8 @@
                 if (extraImg && extraSrc) {
                     extraImg.src = extraSrc.startsWith('/') ? extraSrc : '/' + extraSrc;
                     extraImg.style.display = 'block';
+                    const _es = Math.max(60, Math.min(280, parseInt(appSettings?.extra_stamp_size_px, 10) || 160));
+                    extraImg.style.width = _es + 'px'; extraImg.style.maxWidth = _es + 'px'; extraImg.style.maxHeight = Math.round(_es * 0.75) + 'px';
                     document.getElementById('invExtraStampText').style.display = 'none';
                 }
             }

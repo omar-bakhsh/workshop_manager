@@ -149,7 +149,7 @@
       return;
     }
     document.getElementById('who').textContent =
-      (user.employee_name || user.username || '') + (user.role === 'admin' ? ' — مدير' : ' — استقبال/محاسب');
+      (user.username || user.employee_name || '') + (user.role === 'admin' ? ' — مدير' : ' — استقبال/محاسب');
     if (user.role !== 'admin') {
       document.querySelectorAll('[data-admin-only]').forEach(function (el) { el.remove(); });
     }

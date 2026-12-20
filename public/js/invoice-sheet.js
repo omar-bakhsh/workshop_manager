@@ -55,7 +55,7 @@
   '.uinv .grand td{background:#ddd;font-weight:900;font-size:13.5px}',
   '.uinv .words{font-size:11.5px;font-weight:700}',
   '.uinv-stamp{margin-top:8px;text-align:center}',
-  '.uinv-stamp img{max-height:80px;max-width:160px;object-fit:contain}',
+  '.uinv-stamp img{object-fit:contain;vertical-align:middle;margin:0 6px}',
   '.uinv-stamp .txt{display:inline-block;border:2px solid #000;border-radius:8px;padding:6px 12px;font-weight:900;transform:rotate(-3deg)}',
   '.uinv-sign{display:flex;justify-content:space-between;gap:24px;margin-top:16px;font-weight:800;break-inside:avoid}',
   '.uinv-sign div{flex:1}.uinv-sign .line{border-bottom:1px solid #999;height:24px}',
@@ -83,14 +83,17 @@
     }).join('')||'<tr><td colspan="6" class="c">لا بنود</td></tr>';
     var sections=(d.sections||[]).filter(function(s){return Math.abs(Number(s.total)||0)>0.004;});
     var stampHtml='';
+    function clampSize(v,def,min,max){var n=parseInt(v,10);if(!n)n=def;return Math.max(min,Math.min(max,n));}
+    var logoSize=clampSize(shop.logoSize,130,40,260);
     if(d.stamps){
-      if(d.stamps.invoiceImg)stampHtml+='<img src="'+esc(d.stamps.invoiceImg)+'" alt="ختم الفاتورة">';
       (d.stamps.texts||[]).forEach(function(x){stampHtml+='<span class="txt">'+esc(x)+'</span> ';});
-      (d.stamps.imgs||[]).forEach(function(x){stampHtml+='<img src="'+esc(x)+'" alt="ختم">';});
+      (d.stamps.imgs||[]).forEach(function(x,idx){var src=typeof x==='string'?x:(x&&x.src);if(!src)return;
+        var sz=clampSize((x&&x.size)||(idx===0?d.stamps.warrantySize:d.stamps.extraSize),160,60,280);
+        stampHtml+='<img src="'+esc(src)+'" alt="ختم" style="width:'+sz+'px;max-width:'+sz+'px;max-height:'+Math.round(sz*0.75)+'px">';});
     }
     el.innerHTML='<div class="uinv">'
       +'<div class="uinv-head"><div>'
-      +(shop.logo?'<img src="'+esc(shop.logo)+'" alt="" style="max-height:56px;max-width:130px;object-fit:contain">':'')
+      +(shop.logo?'<img src="'+esc(shop.logo)+'" alt="" style="width:'+logoSize+'px;max-width:'+logoSize+'px;max-height:'+Math.round(logoSize*0.6)+'px;object-fit:contain">':'')
       +'<h2>'+esc(shop.name||'مركز صيانة السيارات')+'</h2>'
       +(shop.desc?'<p>'+esc(shop.desc)+'</p>':'')
       +(phones.length?'<p class="num" dir="ltr" style="text-align:right">'+esc(phones.join(' - '))+'</p>':'')

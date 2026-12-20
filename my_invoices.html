@@ -58,7 +58,7 @@ th,td{border-bottom:1px solid #e2e8f0;padding:9px 6px;text-align:right}
   </div>
 </div>
 <script src="public/js/zatca-qr.js?v=2.0"></script>
-<script src="public/js/invoice-sheet.js?v=20261220print4"></script>
+<script src="public/js/invoice-sheet.js?v=20261220stamp1"></script>
 <script>
 let session = sessionStorage.getItem('custinv_session') || '';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,7 +96,7 @@ async function openInvoice(id) {
     (data.items || []).forEach(it => { const c = it.category || 'غير محدد'; const net = (Number(it.total)||0) - (Number(it.line_discount)||0);
       sectionTotals[c] = (sectionTotals[c] || 0) + net; if (/قطع|مستودع/.test(c)) warehouse += net; else services += net; });
     UnifiedInvoice.render(document.getElementById('detail'), {
-      shop: { name: shop.name || data.workshop_name, desc: shop.desc, phones: shop.phone ? [shop.phone] : [], vat: shop.vat, cr: shop.cr, logo: shop.logo },
+      shop: { name: shop.name || data.workshop_name, desc: shop.desc, phones: shop.phone ? [shop.phone] : [], vat: shop.vat, cr: shop.cr, logo: shop.logo, logoSize: shop.logo_size },
       invoice: { number: inv.invoice_number, jobId: inv.id, dateTime: String(inv.date || '').slice(0,16).replace('T',' '),
         customer: inv.customer_name, phone: inv.customer_phone, carType: inv.car_type, model: inv.car_model,
         plate: inv.plate_number, vin: inv.vin, odometer: inv.odometer, color: inv.car_color,
