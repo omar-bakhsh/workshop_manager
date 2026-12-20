@@ -3622,6 +3622,15 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    /* فتح التبويب المطلوب عند القدوم من إشعار الجرس مثل employee.html#tabFinance */
+    (function () {
+      var wanted = (location.hash || '').replace('#', '');
+      if (['tabHome', 'tabRequests', 'tabFinance', 'tabChat'].indexOf(wanted) >= 0) {
+        document.addEventListener('DOMContentLoaded', function () { switchTab(wanted); });
+        if (document.readyState !== 'loading') switchTab(wanted);
+      }
+    })();
+
     /* --- Quick Action Buttons (Workshop Operations) --- */
     function renderQuickNavButtons() {
       const navContainer = document.getElementById('quickNavContainer');
@@ -5312,6 +5321,6 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 })();
 </script>
 
-<script src="public/js/notif-bell.js?v=20261220bell2"></script>
+<script src="public/js/notif-bell.js?v=20261220bell3"></script>
 </body>
 </html>

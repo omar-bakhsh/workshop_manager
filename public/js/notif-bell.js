@@ -15,8 +15,10 @@
     '#notifBellPanel.open{display:block}',
     '.nb-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #eef2f7;font-weight:800}',
     '.nb-head button{border:0;background:none;color:#0f766e;cursor:pointer;font-weight:700;font-size:13px}',
-    '.nb-item{padding:11px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer}',
+    '.nb-item{padding:11px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer;min-height:44px;box-sizing:border-box}',
+    '.nb-item:focus-visible{outline:2px solid #0f766e;outline-offset:-2px}',
     '.nb-item.unread{background:#f0fdfa}',
+    '.nb-open{float:left;color:#0f766e;font-size:12px;font-weight:800}',
     '.nb-title{font-weight:800;font-size:13px}',
     '.nb-msg{font-size:12.5px;color:#475569;margin-top:2px;line-height:1.6}',
     '.nb-time{font-size:11.5px;color:#94a3b8;margin-top:4px;direction:ltr;text-align:right}',
@@ -45,6 +47,33 @@
     var rel = mins < 1 ? 'الآن' : mins < 60 ? 'قبل ' + mins + ' دقيقة' : mins < 1440 ? 'قبل ' + Math.round(mins / 60) + ' ساعة' : 'قبل ' + Math.round(mins / 1440) + ' يوم';
     return rel + ' · ' + t.toLocaleString('en-GB');
   };
+  /* وجهة كل إشعار حسب نوعه، حتى يصل الضغط لصفحته المناسبة */
+  var destFor = function (n) {
+    var t = String(n.title || '') + ' ' + String(n.message || '');
+    var admin = n.recipient_type === 'admin';
+    if (/اقتراح/.test(t)) return 'suggestions.html';
+    if (/أداة|استعارة|استعار/.test(t)) return 'tool_loans.html';
+    if (/معلومات|هوية|هويات|تأمين/.test(t)) return admin ? 'employee_info.html' : 'my_info.html';
+    if (/أمر عمل|إسناد|سيارة جاهزة|تسعيرة|اكتمال بنود|كرت عمل/.test(t)) return 'job_orders_list.html';
+    if (/حضور|بصمة|انصراف|تأخير/.test(t) && !/أداة/.test(t)) return 'attendance_calendar.html';
+    if (/دخل|راتب|هدف|حافز|سحبيات|اعتماد/.test(t)) return admin ? 'admin.html' : 'employee.html#tabFinance';
+    if (/إجازة|سحب|مستند/.test(t)) return admin ? 'admin.html' : 'employee.html#tabRequests';
+    if (/محادثة|رسالة/.test(t)) return admin ? 'admin.html' : 'employee.html#tabChat';
+    return '';
+  };
+  var goDest = function (dest) {
+    if (!dest) return;
+    var parts = dest.split('#'), page = parts[0], hash = parts[1] || '';
+    var here = location.pathname.split('/').pop() || 'index.html';
+    if (page === here && hash && typeof window.switchTab === 'function') {
+      panel.classList.remove('open');
+      window.switchTab(hash);
+      history.replaceState(null, '', '#' + hash);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    location.href = dest;
+  };
   var lastUnread = -1;
   async function load() {
     try {
@@ -60,13 +89,19 @@
       var list = document.getElementById('notifBellList');
       if (!list) return;
       list.innerHTML = notifs.length ? notifs.map(function (n) {
-        return '<div class="nb-item' + (n.is_read ? '' : ' unread') + '" data-id="' + n.id + '"><div class="nb-title">' + escHtml(n.title) + '</div><div class="nb-msg">' + escHtml(n.message) + '</div><div class="nb-time">' + relTime(n.created_at) + '</div></div>';
+        var dest = destFor(n);
+        return '<div class="nb-item' + (n.is_read ? '' : ' unread') + '" data-id="' + n.id + '" data-dest="' + escHtml(dest) + '"' + (dest ? ' role="button" tabindex="0" aria-label="فتح: ' + escHtml(n.title) + '"' : '') + '>' + (dest ? '<span class="nb-open">فتح ‹</span>' : '') + '<div class="nb-title">' + escHtml(n.title) + '</div><div class="nb-msg">' + escHtml(n.message) + '</div><div class="nb-time">' + relTime(n.created_at) + '</div></div>';
       }).join('') : '<div class="nb-empty">لا توجد إشعارات</div>';
-      list.querySelectorAll('.nb-item.unread').forEach(function (el) {
-        el.addEventListener('click', async function () {
-          await fetch('/api/sys_notifications/' + el.dataset.id + '/read', { method: 'PUT', headers: headers() }).catch(function () {});
-          el.classList.remove('unread'); load();
-        });
+      list.querySelectorAll('.nb-item').forEach(function (el) {
+        var open = async function () {
+          if (el.classList.contains('unread')) {
+            await fetch('/api/sys_notifications/' + el.dataset.id + '/read', { method: 'PUT', headers: headers() }).catch(function () {});
+            el.classList.remove('unread');
+          }
+          if (el.dataset.dest) goDest(el.dataset.dest); else load();
+        };
+        el.addEventListener('click', open);
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
       });
     } catch (e) { /* الإشعارات لا تعطل الصفحة */ }
   }
