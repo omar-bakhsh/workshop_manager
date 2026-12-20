@@ -2713,7 +2713,7 @@
     .target-milestone.reached{color:#15803d}.target-milestone.reached::after{background:#16a34a}
     .target-finish{position:absolute;right:-2px;top:-24px;font-size:11px;font-weight:800;color:#b45309;white-space:nowrap}
     .target-finish::after{content:"";display:block;width:8px;height:34px;margin:2px 0 0 auto;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/8px 8px;border:1px solid #9ca3af}
-    .target-car{position:absolute;bottom:16px;left:0;width:64px;height:34px;transform:translateX(-50%);transition:left 1.1s cubic-bezier(.16,1,.3,1);z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+    .target-car{position:absolute;bottom:16px;left:0;width:64px;height:34px;transform:translateX(-50%) scaleX(-1);transition:left 1.1s cubic-bezier(.16,1,.3,1);z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
     .target-pace-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px}
     .target-pace{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(22,163,74,.12);color:#15803d}
     .target-pace.slow{background:rgba(217,119,6,.14);color:#b45309}
@@ -2806,12 +2806,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <i id="darkModeIcon" class="fa-solid fa-moon"></i>
       </button>
 
-      <!-- Notifications -->
-      <button class="icon-btn" id="notifBtn" onclick="toggleNotif()" title="الإشعارات">
-        <i class="fa-solid fa-bell"></i>
-        <span id="notifBadge" class="badge-count" style="display:none;">0</span>
-      </button>
-
+      <!-- Notifications: unified bell (notif-bell.js) mounts here -->
       <!-- Logout -->
       <button class="icon-btn" onclick="logout()" title="تسجيل الخروج" style="color: var(--danger);">
         <i class="fa-solid fa-arrow-right-from-bracket"></i>
@@ -3730,11 +3725,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           const st=await r.json();
           if(String(st.tool_loans_enabled||'')==='false')return;
           if(document.getElementById('toolLoansLink'))return;
-          const a=document.createElement('a');
-          a.id='toolLoansLink';a.href='tool_loans.html';
-          a.style.cssText='display:inline-block;margin-top:10px;font-size:13px;font-weight:800;color:#0f766e;text-decoration:none';
-          a.textContent='استعارة الأدوات بين الزملاء';
-          navContainer.appendChild(a);
+          navContainer.innerHTML += `
+            <a href="tool_loans.html" class="quick-action-tile" id="toolLoansLink">
+              <div class="quick-action-icon" style="background:#f0fdfa; color:#0f766e;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></div>
+              <div class="quick-action-text">
+                <div class="quick-action-title">استعارة الأدوات</div>
+                <div class="quick-action-sub">استعر أداة من زميل وأعدها</div>
+              </div>
+            </a>`;
         }catch(e){}
       })();
       if (canManageParts) {
@@ -5126,7 +5124,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         unreadCount = newUnread;
         isFirstNotifLoad = false;
 
-        const badge = document.getElementById('notifBadge');
+        const badge = document.getElementById('notifBadge'); if(!badge) return;
         if (badge) {
           if (unreadCount > 0) {
             badge.style.display = 'flex';
@@ -5343,6 +5341,6 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
   (document.getElementById('employeeInlineActions')||document.body).appendChild(btn);
 })();
 </script>
-<script src="public/js/notif-bell.js?v=20261220bell1"></script>
+<script src="public/js/notif-bell.js?v=20261220bell2"></script>
 </body>
 </html>

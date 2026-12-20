@@ -8,7 +8,7 @@
   var headers = function () { return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }; };
   var style = document.createElement('style');
   style.textContent = [
-    '#notifBellBtn{position:fixed;top:12px;inset-inline-end:12px;z-index:9998;width:44px;height:44px;border-radius:50%;border:1px solid #d5dde3;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}',
+    '#notifBellBtn{position:fixed;top:12px;inset-inline-end:12px;z-index:9998;width:44px;height:44px;min-height:44px!important;padding:0;border-radius:50%;border:1px solid #d5dde3;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}',
     '#notifBellBtn svg{width:22px;height:22px;fill:#334155}',
     '#notifBellBadge{position:absolute;top:-4px;inset-inline-end:-4px;min-width:20px;height:20px;border-radius:10px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}',
     '#notifBellPanel{position:fixed;top:64px;inset-inline-end:12px;z-index:9999;width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:none;direction:rtl;font-family:inherit}',
@@ -31,7 +31,12 @@
   var panel = document.createElement('div');
   panel.id = 'notifBellPanel';
   panel.innerHTML = '<div class="nb-head"><span>الإشعارات</span><button type="button" id="notifBellReadAll">تأشير الكل مقروء</button></div><div id="notifBellList"><div class="nb-empty">جارٍ التحميل…</div></div>';
-  function mount() { document.body.appendChild(btn); document.body.appendChild(panel); }
+  function mount() {
+    var host = document.querySelector('.topbar-actions');
+    if (host) { btn.classList.add('icon-btn'); btn.style.position='relative'; btn.style.top='auto'; btn.style.insetInlineEnd='auto'; btn.style.width='36px'; btn.style.height='36px'; btn.style.minHeight='36px'; btn.style.borderRadius='10px'; host.insertBefore(btn, host.children[2] || null); }
+    else document.body.appendChild(btn);
+    document.body.appendChild(panel);
+  }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
   var relTime = function (d) {
     var t = new Date(String(d).replace(' ', 'T') + (String(d).endsWith('Z') ? '' : 'Z'));
