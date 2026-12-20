@@ -291,10 +291,10 @@ function authorizeRole(req) {
     if (req.method === 'POST' && p === '/employee/documents') return true;
     if (req.method === 'DELETE' && /^\/employee\/documents\/\d+$/.test(p)) return true;
     if (req.method === 'GET' && p === '/sys_notifications') {
-        return req.query.recipient_type === 'employee' && String(req.query.recipient_id) === selfId;
+        return String(req.query.mine) === '1' || (req.query.recipient_type === 'employee' && String(req.query.recipient_id) === selfId);
     }
     if (req.method === 'PUT' && p === '/sys_notifications/read_all') {
-        return req.body && req.body.recipient_type === 'employee' && String(req.body.recipient_id) === selfId;
+        return req.body && (String(req.body.mine) === '1' || (req.body.recipient_type === 'employee' && String(req.body.recipient_id) === selfId));
     }
     if (req.method === 'PUT' && /^\/sys_notifications\/\d+\/read$/.test(p)) return true;
     if (req.method === 'GET' && p === '/push/public-key') return true;
@@ -3398,48 +3398,47 @@ app.get('/api/notifications', async (req, res) => {
     }
 });
 
-// Notifications Sys API
+// Notifications Sys API — جرس داخل التطبيق، المستلم من التوكن لا من المتصفح
+function recipientFromToken(req) {
+    const user = req.authUser || {};
+    if (normalizeRole(user.role) === 'admin') return { type: 'admin', id: null };
+    return { type: 'employee', id: user.employee_id != null ? user.employee_id : user.id };
+}
 app.get('/api/sys_notifications', async (req, res) => {
-    const { recipient_type, recipient_id } = req.query;
     try {
+        let type, id;
+        if (String(req.query.mine) === '1' || normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
+            const r = recipientFromToken(req); type = r.type; id = r.id;
+        } else { type = req.query.recipient_type || 'admin'; id = req.query.recipient_id; }
         let sql = `SELECT * FROM sys_notifications WHERE recipient_type = ?`;
-        let params = [recipient_type];
-        
-        if (recipient_type === 'employee' && recipient_id) {
-            sql += ` AND recipient_id = ?`;
-            params.push(recipient_id);
-        }
-        
+        let params = [type];
+        if (type === 'employee') { sql += ` AND recipient_id = ?`; params.push(id); }
         sql += ` ORDER BY created_at DESC LIMIT 50`;
-        const notifications = await dbAll(sql, params);
-        res.json(notifications);
-    } catch (error) {
-        res.status(500).json({ message: "Server Error" });
-    }
-});
-
-app.put('/api/sys_notifications/:id/read', async (req, res) => {
-    const { id } = req.params;
-    try {
-        await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE id = ?`, [id]);
-        res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ message: "Server Error" });
-    }
+        res.json(await dbAll(sql, params));
+    } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
 app.put('/api/sys_notifications/read_all', async (req, res) => {
-    const { recipient_type, recipient_id } = req.body;
     try {
-        if(recipient_type === 'employee') {
-            await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE recipient_type = 'employee' AND recipient_id = ?`, [recipient_id]);
+        const r = (req.body && String(req.body.mine) === '1') || normalizeRole(req.authUser && req.authUser.role) !== 'admin'
+            ? recipientFromToken(req)
+            : { type: (req.body && req.body.recipient_type) || 'admin', id: req.body && req.body.recipient_id };
+        if (r.type === 'employee') await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE recipient_type = 'employee' AND recipient_id = ?`, [r.id]);
+        else await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE recipient_type = 'admin'`);
+        res.json({ success: true });
+    } catch (error) { res.status(500).json({ message: "Server Error" }); }
+});
+
+app.put('/api/sys_notifications/:id/read', async (req, res) => {
+    try {
+        const r = recipientFromToken(req);
+        if (r.type === 'employee') {
+            await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE id = ? AND recipient_type = 'employee' AND recipient_id = ?`, [req.params.id, r.id]);
         } else {
-            await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE recipient_type = 'admin'`);
+            await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE id = ? AND recipient_type = 'admin'`, [req.params.id]);
         }
         res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ message: "Server Error" });
-    }
+    } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
 // ==========================
