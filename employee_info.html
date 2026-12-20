@@ -36,7 +36,8 @@ function renderAlerts(){
   const out=[];
   employees.forEach(e=>{
     const di=daysLeft(e.id_expiry), dn=daysLeft(e.insurance_expiry);
-    if(di!==null&&di<0)out.push('<div class="warn">هوية '+e.name+' منتهية منذ '+(-di)+' يوم</div>');
+    if(di===null)out.push('<div class="warn soon">'+e.name+' لم يسجل تاريخ انتهاء هويته بعد</div>');
+    else if(di<0)out.push('<div class="warn">هوية '+e.name+' منتهية منذ '+(-di)+' يوم</div>');
     else if(di!==null&&di<=30)out.push('<div class="warn soon">هوية '+e.name+' تنتهي بعد '+di+' يوم</div>');
     if(dn!==null&&dn<0)out.push('<div class="warn">تأمين '+e.name+' الطبي منتهٍ منذ '+(-dn)+' يوم</div>');
     else if(dn!==null&&dn<=30)out.push('<div class="warn soon">تأمين '+e.name+' الطبي ينتهي بعد '+dn+' يوم</div>');

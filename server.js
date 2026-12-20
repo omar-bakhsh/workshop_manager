@@ -242,7 +242,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions', '/tool-loans'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions', '/tool-loans', '/my-info'
 ];
 
 function authorizeRole(req) {
@@ -309,6 +309,8 @@ function authorizeRole(req) {
     if (req.method === 'GET' && p === '/tool-loans') return true;
     if (req.method === 'POST' && p === '/tool-loans') return true;
     if (req.method === 'POST' && /^\/tool-loans\/\d+\/(return|confirm)$/.test(p)) return true;
+    // معلوماتي: الموظف يرى ويعدل بياناته هو فقط (يفرض المعالج نفسه من التوكن)
+    if ((req.method === 'GET' || req.method === 'PUT') && p === '/my-info') return true;
     return false;
 }
 
@@ -8600,6 +8602,46 @@ app.post('/api/employee-info/:id/id-photo', uploadDocument.single('photo'), asyn
         const filePath = '/uploads/documents/' + req.file.filename;
         await dbRun(`UPDATE employees SET id_photo = ? WHERE id = ?`, [filePath, req.params.id]);
         res.json({ success: true, id_photo: filePath });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+
+// معلوماتي: الموظف يعبئ اسمه وجواله ورقم هويته وتاريخ انتهائها بنفسه
+// الهوية لا تظهر لزملائه: القراءة والتعديل لنفسه فقط من التوكن، والمدير يراها في معلومات الموظفين
+function normalizeDigits(v) {
+    return String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g, '');
+}
+app.get('/api/my-info', async (req, res) => {
+    try {
+        const empId = req.authUser && req.authUser.employee_id;
+        if (!empId) return res.status(403).json({ success: false, message: 'هذا الحساب غير مرتبط بموظف' });
+        const row = await dbGet(`SELECT e.id, e.name, e.phone, e.national_id, e.id_expiry, s.name AS section_name FROM employees e LEFT JOIN sections s ON s.id = e.section_id WHERE e.id = ?`, [empId]);
+        if (!row) return res.status(404).json({ success: false, message: 'لم يوجد سجل الموظف' });
+        res.json({ success: true, info: row });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/my-info', async (req, res) => {
+    try {
+        const empId = req.authUser && req.authUser.employee_id;
+        if (!empId) return res.status(403).json({ success: false, message: 'هذا الحساب غير مرتبط بموظف' });
+        const b = req.body || {};
+        const name = String(b.name || '').trim();
+        const phone = normalizeDigits(b.phone);
+        const nationalId = normalizeDigits(b.national_id);
+        const idExpiry = String(b.id_expiry || '').trim().slice(0, 10);
+        if (!name) return res.status(400).json({ success: false, message: 'الاسم مطلوب' });
+        if (phone.length < 9 || phone.length > 15) return res.status(400).json({ success: false, message: 'رقم الجوال غير صحيح' });
+        if (nationalId.length !== 10) return res.status(400).json({ success: false, message: 'رقم الهوية يجب أن يكون 10 أرقام' });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(idExpiry) || isNaN(new Date(idExpiry))) return res.status(400).json({ success: false, message: 'تاريخ انتهاء الهوية غير صحيح' });
+        await dbRun(`UPDATE employees SET name = ?, phone = ?, national_id = ?, id_expiry = ? WHERE id = ?`, [name, phone, nationalId, idExpiry, empId]);
+        // تنبيه المدير فورًا إن كانت الهوية قريبة الانتهاء أو منتهية (دون تكرار في اليوم نفسه)
+        const left = Math.ceil((new Date(idExpiry) - new Date(new Date().toDateString())) / 86400000);
+        if (left <= 30) {
+            const msg = left < 0 ? 'هوية ' + name + ' منتهية منذ ' + (-left) + ' يوم' : 'هوية ' + name + ' تنتهي بعد ' + left + ' يوم';
+            const dup = await dbGet(`SELECT id FROM sys_notifications WHERE recipient_type = 'admin' AND message = ? AND date(created_at) = date('now')`, [msg]).catch(() => null);
+            if (!dup) await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('admin', 0, 'تنبيه انتهاء هوية', ?, 'warning')`, [msg]).catch(() => {});
+        }
+        res.json({ success: true, days_left: left });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
