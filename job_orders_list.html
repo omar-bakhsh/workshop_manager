@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261220plate1"></script>
     <link rel="stylesheet" href="toast.css">
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
@@ -1075,7 +1075,7 @@
                     </td>
                     <td>
                         <div><b>${item.car_type || ''} ${item.car_model || ''}</b> ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}</div>
-                        ${item.plate_number ? `<div style="margin-top:3px;"><span class="plate-box">${item.plate_number}</span></div>` : ''}
+                        ${item.plate_number ? `<div style="margin-top:3px;"><span class="plate-box">${formatPlateDisplay(item.plate_number)}</span></div>` : ''}
                     </td>
                     <td>${statusSelectOrBadge} ${checklistBadge}</td>
                     <td><span style="font-size:12px; font-weight:600;">${techNames}</span></td>
@@ -1115,7 +1115,7 @@
                             <i class="fa-solid fa-car"></i> ${item.car_type || ''} ${item.car_model || ''}
                             ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}
                         </div>
-                        ${item.plate_number ? `<span class="plate-box">${item.plate_number}</span>` : ''}
+                        ${item.plate_number ? `<span class="plate-box">${formatPlateDisplay(item.plate_number)}</span>` : ''}
                     </div>
 
                     <div class="job-customer-row">
@@ -1255,7 +1255,7 @@
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
                 <div>
                   <div style="font-weight:900;font-size:16px">${escH(c.customer_name||'عميل')} <span dir="ltr" style="color:var(--text-muted);font-size:13px">${escH(c.customer_phone||'')}</span></div>
-                  <div style="color:var(--text-muted);font-size:13px">${escH([c.car_type,c.car_model].filter(Boolean).join(' '))} ${c.plate_number?'— لوحة '+escH(c.plate_number):''}</div>
+                  <div style="color:var(--text-muted);font-size:13px">${escH([c.car_type,c.car_model].filter(Boolean).join(' '))} ${c.plate_number?'— لوحة '+escH(formatPlateDisplay(c.plate_number)):''}</div>
                   <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
                     <span style="background:#e0f2fe;color:#075985;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">زيارات الفرع: ${c.visits}</span>
                     <span style="background:#e7f6f0;color:#0f766e;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">فواتير مغلقة: ${c.closed_count}</span>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>إعادة استهداف العملاء</title>
-<script src="public/js/app-config.js?v=20261219nonav"></script>
+<script src="public/js/app-config.js?v=20261220plate1"></script>
 <style>
 body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
 h1{font-size:22px;margin:4px 0 14px}
@@ -75,7 +75,7 @@ function render(){
   const rows=data[plan]||[]; const el=document.getElementById('list');
   if(!rows.length){el.innerHTML='<div class="empty">لا يوجد عملاء في هذه القائمة حاليًا</div>';return;}
   el.innerHTML='<div class="table-wrap"><table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th>آخر إرسال لنفس الخطة</th><th></th></tr>'+
-    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(c.plate_number||'')+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td>'+(sentDaysAgo(c)===null?'—':'قبل '+sentDaysAgo(c)+' يوم')+'</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa(data[plan]['+i+'],this)">OpenWA</button></td></tr>').join('')+'</table></div>';
+    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(formatPlateDisplay(c.plate_number))+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td>'+(sentDaysAgo(c)===null?'—':'قبل '+sentDaysAgo(c)+' يوم')+'</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa(data[plan]['+i+'],this)">OpenWA</button></td></tr>').join('')+'</table></div>';
 }
 async function sendWa(i){
   const c=data[plan][i]; const msg=messageFor(c);

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>المواعيد</title>
-<script src="public/js/app-config.js?v=20261219nonav"></script>
+<script src="public/js/app-config.js?v=20261220plate1"></script>
 <style>
   :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
   *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
@@ -73,7 +73,7 @@
       var d = await res.json();
       document.getElementById('rows').innerHTML = (d.appointments || []).length ? d.appointments.map(function (a) {
         return '<tr><td>' + esc(String(a.appointment_at).slice(0, 16).replace('T', ' ')) + '</td><td>' + esc(a.customer_name)
-          + '</td><td>' + esc(a.customer_phone) + '</td><td>' + esc(a.car_type) + '</td><td>' + esc(a.plate_number)
+          + '</td><td>' + esc(a.customer_phone) + '</td><td>' + esc(a.car_type) + '</td><td>' + esc(formatPlateDisplay(a.plate_number))
           + '</td><td>' + esc(a.service_description) + '</td><td>' + esc(a.status) + '</td><td>' + esc(a.created_by) + '</td></tr>';
       }).join('') : '<tr><td colspan="8">لا مواعيد مسجلة.</td></tr>';
     }

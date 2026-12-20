@@ -58,7 +58,7 @@ th,td{border-bottom:1px solid #e2e8f0;padding:9px 6px;text-align:right}
   </div>
 </div>
 <script src="public/js/zatca-qr.js?v=2.0"></script>
-<script src="public/js/invoice-sheet.js?v=20261220stamp1"></script>
+<script src="public/js/invoice-sheet.js?v=20261220plate1"></script>
 <script>
 let session = sessionStorage.getItem('custinv_session') || '';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -81,7 +81,7 @@ function renderList(invoices, workshop, customer) {
   if (!invoices.length) { list.innerHTML = '<p class="sub">لا توجد فواتير مسجلة برقمك بعد.</p>'; return; }
   list.innerHTML = invoices.map(inv =>
     '<div class="inv"><div><b>فاتورة ' + esc(inv.invoice_number) + '</b>' +
-    '<div class="sub" style="margin:2px 0">' + esc(String(inv.date || '').slice(0,10)) + (inv.car ? ' — ' + esc(inv.car) : '') + (inv.plate_number ? ' — ' + esc(inv.plate_number) : '') + '</div>' +
+    '<div class="sub" style="margin:2px 0">' + esc(String(inv.date || '').slice(0,10)) + (inv.car ? ' — ' + esc(inv.car) : '') + (inv.plate_number ? ' — ' + esc(formatPlateDisplay(inv.plate_number)) : '') + '</div>' +
     '<span class="badge ' + esc(inv.payment_status) + '">' + statusText(inv.payment_status) + '</span></div>' +
     '<div style="text-align:left"><b>' + money(inv.final_amount) + '</b><div style="margin-top:6px">' +
     '<button type="button" onclick="openInvoice(' + Number(inv.id) + ')">عرض</button></div></div></div>'

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>فاتورة إشعار دائن</title>
-<script src="public/js/app-config.js?v=20261219nonav"></script>
+<script src="public/js/app-config.js?v=20261220plate1"></script>
 <style>
   *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
   body{margin:0;background:#f4f6f8;color:#111}
@@ -79,7 +79,7 @@
           + row('العميل', inv.customer_name)
           + row('جوال العميل', inv.customer_phone)
           + row('السيارة', [inv.car_type, inv.car_model, inv.car_color].filter(Boolean).join(' '))
-          + row('اللوحة', inv.plate_number)
+          + row('اللوحة', formatPlateDisplay(inv.plate_number,'---'))
           + (inv.customer_vat_number ? row('الرقم الضريبي للعميل', inv.customer_vat_number) : '')
           + row('السبب', n.reason)
           + row('أصدره', n.created_by);

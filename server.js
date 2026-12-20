@@ -2,6 +2,7 @@
 // 🧩 استيراد المكتبات المطلوبة
 // ==========================
 const express = require('express');
+function formatPlateDisplayServer(plate){const s=String(plate==null?'':plate).trim();if(!s)return '';const L=s.match(/[\u0621-\u064Aa-zA-Z]/g)||[];const D=(s.match(/[0-9\u0660-\u0669]/g)||[]).map(d=>d.charCodeAt(0)<128?d:String(d.charCodeAt(0)-0x0660));if(L.length&&D.length)return L.join(' ')+' - '+D.join('');if(L.length)return L.join(' ');if(D.length)return D.join('');return s;}
 const bodyParser = require('body-parser');
 const sqlite3 = require('sqlite3').verbose();
 const cors = require('cors');
@@ -3625,7 +3626,7 @@ app.put('/api/inspections/:id', async (req, res) => {
                     await dbRun(`INSERT INTO inspection_technicians (inspection_id, technician_id) VALUES (?, ?)`, [id, tId]);
                     // إرسال إشعار فوري للفني
                     try {
-                        const carLabel = `${car_type || ''} ${car_model || ''} (${plate_number || ''})`.trim();
+                        const carLabel = `${car_type || ''} ${car_model || ''} (${formatPlateDisplayServer(plate_number)})`.trim();
                         await dbRun(`
                             INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
                             VALUES ('employee', ?, 'تم إسناد أمر عمل لك 🛠️', ?, 'info')
@@ -3681,7 +3682,7 @@ app.patch('/api/inspections/:id/status', async (req, res) => {
         if (car_status === 'ready') {
             try {
                 const insp = await dbGet(`SELECT car_type, car_model, plate_number, customer_name FROM inspections WHERE id = ?`, [id]);
-                const carLabel = insp ? `${insp.car_type || ''} ${insp.car_model || ''} (${insp.plate_number || ''})`.trim() : `#${id}`;
+                const carLabel = insp ? `${insp.car_type || ''} ${insp.car_model || ''} (${formatPlateDisplayServer(insp.plate_number)})`.trim() : `#${id}`;
                 await dbRun(`
                     INSERT INTO sys_notifications (recipient_type, title, message, type)
                     VALUES ('admin', 'سيارة جاهزة للتسليم ✅', ?, 'success')
@@ -3730,7 +3731,7 @@ app.post('/api/inspections/:id/convert-to-job', async (req, res) => {
             await dbRun(`
                 INSERT INTO sys_notifications (recipient_type, title, message, type)
                 VALUES ('admin', 'تحويل تسعيرة لأمر عمل 🚗', ?, 'info')
-            `, [`تم تحويل تسعيرة السيارة (${insp ? insp.plate_number || '' : ''}) إلى أمر عمل رقم #${id}`]);
+            `, [`تم تحويل تسعيرة السيارة (${insp ? formatPlateDisplayServer(insp.plate_number) : ''}) إلى أمر عمل رقم #${id}`]);
         } catch (ne) { }
 
         res.json({ message: "تم تحويل التسعيرة إلى أمر عمل بنجاح", id, status: 'job_order' });
@@ -5436,7 +5437,7 @@ app.patch('/api/inspections/items/:item_id/toggle', async (req, res) => {
                 await dbRun(`
                     INSERT INTO sys_notifications (recipient_type, title, message, type)
                     VALUES ('admin', 'اكتمال بنود الصيانة 🏁', ?, 'success')
-                `, [`تم إنجاز كافة خدمات السيارة (${insp ? insp.plate_number || '' : ''}) بأمر عمل #${item.inspection_id}`]);
+                `, [`تم إنجاز كافة خدمات السيارة (${insp ? formatPlateDisplayServer(insp.plate_number) : ''}) بأمر عمل #${item.inspection_id}`]);
             } catch (ne) { }
         }
 

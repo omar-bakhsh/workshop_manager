@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261220plate1"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/tabby-calc.js?v=20261219"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -20,7 +20,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
-    <script src="public/js/invoice-sheet.js?v=20261220stamp1"></script>
+    <script src="public/js/invoice-sheet.js?v=20261220plate1"></script>
 
     <style>
         :root {
@@ -562,20 +562,25 @@
         }
 
         .plate-container {
-            display: inline-flex;
-            gap: 5px;
+            display: flex;
+            gap: 2px;
             align-items: center;
             background: #f8fafc;
-            padding: 4px 7px;
+            padding: 4px;
             border-radius: 8px;
             border: 1.5px solid #cbd5e1;
             direction: rtl;
-            width: fit-content;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
         }
 
         .plate-input {
-            width: 35px;
-            height: 36px;
+            flex: 1 1 0;
+            min-width: 0;
+            width: auto;
+            max-width: 30px;
+            height: 32px;
             text-align: center;
             border: 1.5px solid #475569;
             border-radius: 6px;
@@ -583,7 +588,7 @@
             background: #ffffff;
             color: #0f172a;
             padding: 0;
-            line-height: 36px;
+            line-height: 32px;
             box-sizing: border-box;
             outline: none;
             transition: all 0.15s ease;
@@ -596,13 +601,13 @@
         }
 
         .plate-input.letter {
-            font-size: 13.5px;
+            font-size: 12.5px;
             font-family: 'Cairo', sans-serif;
             font-weight: 800;
         }
 
         .plate-input.number {
-            font-size: 14.5px;
+            font-size: 13px;
             font-family: monospace, sans-serif;
             font-weight: 800;
         }
@@ -2435,14 +2440,14 @@ body.quotation-mode .job-only-bulk{display:none!important}
             let numbers = '';
             
             if (pLArr && Array.isArray(pLArr) && pLArr.some(Boolean)) {
-                letters = pLArr.filter(Boolean).join('  ');
+                letters = pLArr.filter(Boolean).join(' ');
             }
             if (pNArr && Array.isArray(pNArr) && pNArr.some(Boolean)) {
                 numbers = pNArr.filter(Boolean).join('');
             }
             
             if (letters || numbers) {
-                if (letters && numbers) return `${letters}  -  ${numbers}`;
+                if (letters && numbers) return `${letters} - ${numbers}`;
                 return letters || numbers;
             }
             
@@ -2450,14 +2455,14 @@ body.quotation-mode .job-only-bulk{display:none!important}
             let s = String(plateStr).trim();
             if (!s || s === '-' || s === '---' || s === 'غير محدد') return '---';
             
-            const lettersMatch = s.match(/[\u0600-\u06FFa-zA-Z]/g);
-            const digitsMatch = s.match(/[0-9\u0660-\u0669]/g);
+            const lettersMatch = s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g);
+            const digitsMatch = (s.match(/[0-9\u0660-\u0669\u06F0-\u06F9]/g) || []).map(d => { const c = d.charCodeAt(0); return c < 128 ? d : String(c - (c >= 0x06F0 ? 0x06F0 : 0x0660)); });
             
-            if (lettersMatch && digitsMatch) {
-                return `${lettersMatch.join('  ')}  -  ${digitsMatch.join('')}`;
+            if (lettersMatch && digitsMatch.length) {
+                return `${lettersMatch.join(' ')} - ${digitsMatch.join('')}`;
             } else if (lettersMatch) {
-                return lettersMatch.join('  ');
-            } else if (digitsMatch) {
+                return lettersMatch.join(' ');
+            } else if (digitsMatch.length) {
                 return digitsMatch.join('');
             }
             return s;
@@ -2979,31 +2984,19 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     changeDocType('new');
                 }
 
-                // Load plate
+                // Load plate: extract letters/digits regardless of spacing or order
                 if (data.plate_number) {
                     const plateStr = String(data.plate_number).trim();
-                    const parts = plateStr.split(/\s+/);
-                    if (parts.length >= 2) {
-                        const letters = parts[0];
-                        const numbers = parts[1];
-                        document.getElementById('pL1').value = letters[0] || '';
-                        document.getElementById('pL2').value = letters[1] || '';
-                        document.getElementById('pL3').value = letters[2] || '';
-                        document.getElementById('pN1').value = numbers[0] || '';
-                        document.getElementById('pN2').value = numbers[1] || '';
-                        document.getElementById('pN3').value = numbers[2] || '';
-                        document.getElementById('pN4').value = numbers[3] || '';
-                    } else {
-                        const letters = plateStr.replace(/[^ء-يa-zA-Z]/g, '');
-                        const numbers = plateStr.replace(/[^0-9]/g, '');
-                        document.getElementById('pL1').value = letters[0] || '';
-                        document.getElementById('pL2').value = letters[1] || '';
-                        document.getElementById('pL3').value = letters[2] || '';
-                        document.getElementById('pN1').value = numbers[0] || '';
-                        document.getElementById('pN2').value = numbers[1] || '';
-                        document.getElementById('pN3').value = numbers[2] || '';
-                        document.getElementById('pN4').value = numbers[3] || '';
-                    }
+                    const letters = (plateStr.match(/[\u0621-\u064Aa-zA-Z]/g) || []).join('');
+                    const numbers = (plateStr.match(/[0-9\u0660-\u0669]/g) || []).map(d => d.charCodeAt(0) < 128 ? d : String(d.charCodeAt(0) - 0x0660)).join('');
+                    document.getElementById('pL1').value = letters[0] || '';
+                    document.getElementById('pL2').value = letters[1] || '';
+                    document.getElementById('pL3').value = letters[2] || '';
+                    document.getElementById('pN1').value = numbers[0] || '';
+                    document.getElementById('pN2').value = numbers[1] || '';
+                    document.getElementById('pN3').value = numbers[2] || '';
+                    document.getElementById('pN4').value = numbers[3] || '';
+                }
                 }
 
                 await ensureTechnicians();
@@ -3986,7 +3979,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
             dropdownEl.innerHTML = clients.map((c, idx) => {
                 const hasCar = c.last_car && (c.last_car.car_type || c.last_car.plate_number);
-                const carInfo = hasCar ? `${c.last_car.car_type || ''} ${c.last_car.car_model || ''} (${c.last_car.plate_number || ''})`.trim() : '';
+                const carInfo = hasCar ? `${c.last_car.car_type || ''} ${c.last_car.car_model || ''} (${window.formatPlateDisplay ? window.formatPlateDisplay(c.last_car.plate_number) : (c.last_car.plate_number || '')})`.trim() : '';
 
                 return `
                     <div class="autocomplete-item" data-idx="${idx}">
@@ -4040,7 +4033,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     const pL1 = document.getElementById('pL1');
                     if (pL1 && !pL1.value) {
                         const letters = car.plate_number.replace(/[^ء-يa-zA-Z]/g, '');
-                        const numbers = car.plate_number.replace(/[^0-9]/g, '');
+                        const numbers = car.plate_number.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[^0-9]/g, '');
                         document.getElementById('pL1').value = letters[0] || '';
                         document.getElementById('pL2').value = letters[1] || '';
                         document.getElementById('pL3').value = letters[2] || '';

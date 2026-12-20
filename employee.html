@@ -23,7 +23,7 @@
   <!-- Core Scripts & Toast -->
   <script src="public/js/motion.js"></script>
   <script src="public/js/motion-ui.js"></script>
-  <script src="public/js/app-config.js?v=20261219nonav"></script>
+  <script src="public/js/app-config.js?v=20261220plate1"></script>
   <link rel="stylesheet" href="toast.css?v=5.5">
   <script src="toast.js?v=5.5"></script>
   <script src="toast_helpers.js?v=5.5"></script>
@@ -4277,7 +4277,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         }
 
         container.innerHTML = jobs.map(job => {
-          const carPlate = job.plate_number || 'بدون لوحة';
+          const carPlate = formatPlateDisplay(job.plate_number,'بدون لوحة');
           const carModel = `${job.car_type || ''} ${job.car_model || ''}`.trim() || 'سيارة عميل';
           const customerName = job.customer_name || 'عميل الورشة';
           

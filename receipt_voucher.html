@@ -33,6 +33,7 @@ button.alt{background:#fff;color:#111;border:1px solid #999}
 </div>
 <script>
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function formatPlateDisplay(p){var s=String(p==null?'':p).trim();if(!s)return '';var L=s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g)||[];var D=(s.match(/[0-9\u0660-\u0669\u06F0-\u06F9]/g)||[]).map(function(d){var c=d.charCodeAt(0);return c<128?d:String(c-(c>=0x06F0?0x06F0:0x0660))});if(L.length&&D.length)return L.join(' ')+' - '+D.join('');if(L.length)return L.join(' ');if(D.length)return D.join('');return s}
 function m(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:'تابي (ذمة)',tamara:'تمارا (ذمة)'};
 (async function(){
@@ -83,7 +84,7 @@ var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:
     +'<tr><th>رقم السند</th><td class="num">'+esc(d.voucher_number)+'</td><th>التاريخ</th><td class="num">'+esc(date)+'</td></tr>'
     +'<tr><th>رقم الفاتورة</th><td class="num">'+esc(i.invoice_number||i.id)+'</td><th>كرت العمل</th><td class="num">'+esc(i.id)+'</td></tr>'
     +'<tr><th>العميل</th><td>'+esc(i.customer_name||'')+'</td><th>الجوال</th><td class="num">'+esc(i.customer_phone||'')+'</td></tr>'
-    +'<tr><th>السيارة</th><td>'+esc([i.car_type,i.car_model].filter(Boolean).join(' '))+'</td><th>اللوحة</th><td>'+esc(i.plate_number||'')+'</td></tr>'
+    +'<tr><th>السيارة</th><td>'+esc([i.car_type,i.car_model].filter(Boolean).join(' '))+'</td><th>اللوحة</th><td>'+esc(formatPlateDisplay(i.plate_number))+'</td></tr>'
     +'</table>'
     +'<table><tr><th>طريقة الدفع</th><th>المبلغ (ريال)</th></tr>'
     +(pays.length?pays.map(function(p){return '<tr><td>'+esc(METHODS[p.method]||p.method)+'</td><td class="num">'+m(p.total)+'</td></tr>'}).join('')

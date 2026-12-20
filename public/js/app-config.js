@@ -539,7 +539,7 @@
             const appName = APP_CONFIG.getAppName();
             const trackUrl = this.getTrackingUrl(cust.id);
             const car = `${cust.car_type || ''} ${cust.car_model || ''}`.trim() || 'السيارة';
-            const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
+            const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
             const total = cust.final_amount || cust.total_amount || 0;
 
             const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'} 🌹\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n<i class="fa-solid fa-sack-dollar"></i> *إجمالي التسعيرة:* ${total} ريال\n\n<i class="fa-solid fa-clipboard-list"></i> *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
@@ -550,7 +550,7 @@
             const appName = APP_CONFIG.getAppName();
             const trackUrl = this.getTrackingUrl(cust.id);
             const car = `${cust.car_type || ''} ${cust.car_model || ''}`.trim() || 'السيارة';
-            const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
+            const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
 
             const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'} <i class="fa-solid fa-gear"></i>\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n<i class="fa-solid fa-car"></i> *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
             this.sendWhatsApp(cust.customer_phone, msg);
@@ -560,7 +560,7 @@
             const appName = APP_CONFIG.getAppName();
             const trackUrl = this.getTrackingUrl(cust.id);
             const car = `${cust.car_type || ''} ${cust.car_model || ''}`.trim() || 'السيارة';
-            const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
+            const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
             const remaining = cust.remaining_amount !== undefined ? cust.remaining_amount : (cust.final_amount || 0);
 
             const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* <i class="fa-solid fa-circle-check"></i> في *${appName}*.\n\n<i class="fa-solid fa-money-bill"></i> *المبلغ المتبقي:* ${remaining} ريال\n\n<i class="fa-solid fa-file-lines"></i> *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! <i class="fa-solid fa-car"></i><i class="fa-solid fa-wind"></i>`;
@@ -587,7 +587,7 @@
                         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:15px; font-size:13px;">
                             <div><i class="fa-solid fa-user"></i> العميل: <strong>${cust.customer_name || 'بدون اسم'}</strong></div>
                             <div><i class="fa-solid fa-mobile-screen"></i> الجوال: <strong dir="ltr">${cust.customer_phone || 'غير مسجل'}</strong></div>
-                            <div><i class="fa-solid fa-car"></i> السيارة: <strong>${cust.car_type || ''} ${cust.car_model || ''} (${cust.plate_number || ''})</strong></div>
+                            <div><i class="fa-solid fa-car"></i> السيارة: <strong>${cust.car_type || ''} ${cust.car_model || ''} (${formatPlateDisplay(cust.plate_number)})</strong></div>
                         </div>
                         <div class="atenza-wa-options">
                             <button type="button" class="atenza-wa-btn atenza-wa-quote" id="waBtnQuote">
@@ -750,4 +750,17 @@ window.apiList = function (d) {
         if (Array.isArray(d[k])) return d[k];
     }
     return [];
+};
+
+// عرض اللوحة: حروف عربية منفصلة بمسافة (ر ي ح لا ريح) وأرقام إنجليزية، دون تغيير المحفوظ
+window.formatPlateDisplay = function (plate, fallback) {
+    const s = String(plate == null ? '' : plate).trim();
+    if (!s || s === '-' || s === '---') return fallback || '';
+    const letters = s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g) || [];
+    const digits = (s.match(/[0-9\u0660-\u0669\u06F0-\u06F9]/g) || [])
+        .map(d => String('0123456789'.indexOf(d) >= 0 ? d : (d.charCodeAt(0) - (d.charCodeAt(0) >= 0x06F0 ? 0x06F0 : 0x0660))));
+    if (letters.length && digits.length) return letters.join(' ') + ' - ' + digits.join('');
+    if (letters.length) return letters.join(' ');
+    if (digits.length) return digits.join('');
+    return s;
 };

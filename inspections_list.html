@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261220plate1"></script>
     <link rel="stylesheet" href="toast.css">
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
@@ -896,7 +896,7 @@
                     </td>
                     <td>
                         <div><b>${item.car_type || ''} ${item.car_model || ''}</b> ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}</div>
-                        ${item.plate_number ? `<div style="margin-top:3px;"><span class="plate-box">${item.plate_number}</span></div>` : ''}
+                        ${item.plate_number ? `<div style="margin-top:3px;"><span class="plate-box">${formatPlateDisplay(item.plate_number)}</span></div>` : ''}
                     </td>
                     <td style="text-align:center;">
                         <span style="background:var(--surface-hover); padding:3px 8px; border-radius:10px; font-weight:700; border:1px solid var(--border-color);">${item.items_count || 0}</span>
@@ -933,7 +933,7 @@
                             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 16l2-6h12l2 6M4 16h16M6 20v-4M18 20v-4"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg> ${item.car_type || ''} ${item.car_model || ''}
                             ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}
                         </div>
-                        ${item.plate_number ? `<span class="plate-box">${item.plate_number}</span>` : ''}
+                        ${item.plate_number ? `<span class="plate-box">${formatPlateDisplay(item.plate_number)}</span>` : ''}
                     </div>
 
                     <div class="card-customer-row">

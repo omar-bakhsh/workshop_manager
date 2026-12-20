@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261220plate1"></script>
     <style>
         :root {
             --primary: #2563eb;
@@ -570,10 +570,10 @@
                 document.title = appName + ' - متابعة حالة ' + (insp.car_type || 'السيارة');
             }
 
-            document.getElementById('trackCarHeader').textContent = (insp.car_type || '') + ' ' + (insp.car_model || '') + ' - ' + (insp.plate_number || '');
+            document.getElementById('trackCarHeader').textContent = (insp.car_type || '') + ' ' + (insp.car_model || '') + ' - ' + (formatPlateDisplay(insp.plate_number));
             document.getElementById('custName').textContent = insp.customer_name || 'العميل العزيز';
             document.getElementById('carTypeModel').textContent = (insp.car_type || '-') + ' ' + (insp.car_model || '');
-            document.getElementById('carPlate').textContent = insp.plate_number || '-';
+            document.getElementById('carPlate').textContent = formatPlateDisplay(insp.plate_number,'-');
             document.getElementById('carColorOdo').textContent = (insp.car_color || '-') + ' | ' + (insp.odometer ? insp.odometer + ' كم' : '-');
 
             applyStepper(insp);

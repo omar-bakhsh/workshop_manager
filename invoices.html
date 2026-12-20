@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>سجل الفواتير</title>
-<script src="public/js/app-config.js?v=20261219nonav"></script>
+<script src="public/js/app-config.js?v=20261220plate1"></script>
 <style>
   :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
   *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
@@ -109,7 +109,7 @@
           + '<td>' + esc(String(i.invoiced_at || i.locked_at || '').slice(0, 16).replace('T', ' ')) + '</td>'
           + '<td>' + esc(i.customer_name) + '</td><td>' + esc(i.customer_phone) + '</td>'
           + '<td>' + esc([i.car_type, i.car_model].filter(Boolean).join(' ')) + '</td>'
-          + '<td>' + esc(i.plate_number) + '</td><td>' + m(i.total_amount) + '</td><td>' + m(i.vat_amount) + '</td>'
+          + '<td>' + esc(formatPlateDisplay(i.plate_number)) + '</td><td>' + m(i.total_amount) + '</td><td>' + m(i.vat_amount) + '</td>'
           + '<td><strong>' + m(i.final_amount) + '</strong></td><td>' + m(i.paid_amount) + '</td>'
           + '<td>' + m(i.remaining_amount) + '</td><td>' + esc(i.payment_method || '') + '</td>'
           + '<td>' + esc(i.closed_by || '') + '</td>'

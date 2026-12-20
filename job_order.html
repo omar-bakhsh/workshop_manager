@@ -7,14 +7,14 @@
     <title>أمر عمل - Atenza App</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261220plate1"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
-    <script src="public/js/invoice-sheet.js?v=20261220stamp1"></script>
+    <script src="public/js/invoice-sheet.js?v=20261220plate1"></script>
     <style>
         body {
             background: #f8fafc;
@@ -953,7 +953,7 @@
     </div>
 
 
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261220plate1"></script>
     <script>
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
         if (!currentUser || !currentUser.role) window.location.href = 'login.html';
@@ -1066,7 +1066,7 @@
                 document.getElementById('custName').textContent = data.customer_name || '';
                 document.getElementById('custPhone').textContent = data.customer_phone || '';
                 document.getElementById('carType').textContent = data.car_type || '';
-                document.getElementById('plateNum').textContent = data.plate_number || '';
+                document.getElementById('plateNum').textContent = window.formatPlateDisplay ? window.formatPlateDisplay(data.plate_number) : (data.plate_number || '');
                 document.getElementById('carModelColor').textContent = (data.car_model || '') + ' / ' + (data.car_color || '');
                 document.getElementById('inspectorName').textContent = data.inspector_name || 'غير محدد';
                 document.getElementById('jobNotes').value = data.job_order_notes || '';
@@ -1145,14 +1145,14 @@
             let numbers = '';
             
             if (pLArr && Array.isArray(pLArr) && pLArr.some(Boolean)) {
-                letters = pLArr.filter(Boolean).join('  ');
+                letters = pLArr.filter(Boolean).join(' ');
             }
             if (pNArr && Array.isArray(pNArr) && pNArr.some(Boolean)) {
                 numbers = pNArr.filter(Boolean).join('');
             }
             
             if (letters || numbers) {
-                if (letters && numbers) return `${letters}  -  ${numbers}`;
+                if (letters && numbers) return `${letters} - ${numbers}`;
                 return letters || numbers;
             }
             
@@ -1160,14 +1160,14 @@
             let s = String(plateStr).trim();
             if (!s || s === '-' || s === '---' || s === 'غير محدد') return '---';
             
-            const lettersMatch = s.match(/[\u0600-\u06FFa-zA-Z]/g);
-            const digitsMatch = s.match(/[0-9\u0660-\u0669]/g);
+            const lettersMatch = s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g);
+            const digitsMatch = (s.match(/[0-9\u0660-\u0669\u06F0-\u06F9]/g) || []).map(d => { const c = d.charCodeAt(0); return c < 128 ? d : String(c - (c >= 0x06F0 ? 0x06F0 : 0x0660)); });
             
-            if (lettersMatch && digitsMatch) {
-                return `${lettersMatch.join('  ')}  -  ${digitsMatch.join('')}`;
+            if (lettersMatch && digitsMatch.length) {
+                return `${lettersMatch.join(' ')} - ${digitsMatch.join('')}`;
             } else if (lettersMatch) {
-                return lettersMatch.join('  ');
-            } else if (digitsMatch) {
+                return lettersMatch.join(' ');
+            } else if (digitsMatch.length) {
                 return digitsMatch.join('');
             }
             return s;
@@ -1726,7 +1726,7 @@
             if (invCarModel) invCarModel.textContent = modelColor;
 
             const invPlateNo = document.getElementById('invPlateNo');
-            if (invPlateNo) invPlateNo.textContent = currentInspection?.plate_number || '---';
+            if (invPlateNo) invPlateNo.textContent = formatPlateDisplay(currentInspection?.plate_number);
 
             const invOdometer = document.getElementById('invOdometer');
             if (invOdometer) invOdometer.textContent = currentInspection?.odometer || '---';

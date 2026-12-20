@@ -1,6 +1,17 @@
 /* ورقة فاتورة موحدة: معاينة السجل وفاتورة إقفال أمر العمل نسخة واحدة الشكل */
 (function (global) {
   'use strict';
+  function plate(p){
+    var s=String(p==null?'':p).trim();
+    if(!s||s==='-'||s==='---')return '---';
+    var letters=s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g)||[];
+    var digits=(s.match(/[0-9\u0660-\u0669\u06F0-\u06F9]/g)||[]).map(function(d){
+      var c=d.charCodeAt(0);return c<128?d:String(c-(c>=0x06F0?0x06F0:0x0660));});
+    if(letters.length&&digits.length)return letters.join(' ')+' - '+digits.join('');
+    if(letters.length)return letters.join(' ');
+    if(digits.length)return digits.join('');
+    return s;
+  }
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function money(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
   var ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
@@ -118,7 +129,7 @@
       +'<table class="car"><colgroup><col style="width:15%"><col style="width:19%"><col style="width:13%"><col style="width:19%"><col style="width:15%"><col style="width:19%"></colgroup><tbody><tr>'
       +'<td class="lbl">نوع السيارة</td><td class="val">'+esc(inv.carType||'---')+'</td>'
       +'<td class="lbl">الموديل</td><td class="val num">'+esc(inv.model||'---')+'</td>'
-      +'<td class="lbl">رقم اللوحة</td><td class="val">'+esc(inv.plate||'---')+'</td></tr><tr>'
+      +'<td class="lbl">رقم اللوحة</td><td class="val">'+esc(plate(inv.plate))+'</td></tr><tr>'
       +'<td class="lbl">رقم الشاص</td><td class="val num" dir="ltr" style="text-align:right">'+esc(inv.vin||'---')+'</td>'
       +'<td class="lbl">العداد</td><td class="val num">'+esc(inv.odometer||'---')+'</td>'
       +'<td class="lbl">لون السيارة</td><td class="val">'+esc(inv.color||'---')+'</td></tr>'
@@ -155,5 +166,6 @@
         {workshop_name:shop.name,app_name:shop.name,vat_number:shop.vat});}catch(e){}
     }
   }
-  global.UnifiedInvoice={render:render,words:words,money:money};
+  global.UnifiedInvoice={render:render,words:words,money:money,plate:plate};
+  if(typeof global.formatPlateDisplay!=='function')global.formatPlateDisplay=function(p,f){var r=plate(p);return r==='---'?(f||''):r;};
 })(typeof window!=='undefined'?window:globalThis);
