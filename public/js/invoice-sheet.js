@@ -24,20 +24,23 @@
   var CSS=[
   '.uinv{font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;font-size:12px;line-height:1.35}',
   '.uinv *{box-sizing:border-box}',
-  '.uinv .num{font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:isolate}',
+  '.uinv .num{font-variant-numeric:tabular-nums;unicode-bidi:isolate;overflow-wrap:anywhere}',
   '.uinv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2.5px solid #000;padding-bottom:6px}',
-  '.uinv-head>div{flex:1}.uinv-head h2{margin:0;font-size:17px;line-height:1.25}',
+  '.uinv-head>div{flex:1;min-width:0}.uinv-head h2{margin:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}',
   '.uinv-head p{margin:1px 0;font-size:11.5px;color:#333}',
   '.uinv-head .en{direction:ltr;text-align:left}',
   '.uinv-meta{display:flex;gap:10px;margin-top:8px;align-items:stretch}',
+  '.uinv-meta table{table-layout:fixed;min-width:0}',
+  '.uinv-meta td.lbl{width:148px}',
   '.uinv-meta table{flex:1;margin-top:0}',
-  '.uinv-qr{width:104px;border:1px solid #888;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px;gap:3px}',
-  '.uinv-qr img,.uinv-qr canvas,.uinv-qr svg{width:84px;height:84px}',
+  '.uinv-qr{flex:0 0 118px;width:118px;border:1px solid #888;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;gap:4px;overflow:hidden}',
+  '.uinv-qr #uinvQrBox{width:92px;height:92px;display:flex;align-items:center;justify-content:center;overflow:hidden}',
+  '.uinv-qr img,.uinv-qr canvas,.uinv-qr svg,.uinv-qr table{width:92px!important;height:92px!important;max-width:92px!important;max-height:92px!important;margin:0!important}',
   '.uinv-qr span{font-size:10.5px;font-weight:700}',
-  '.uinv table{width:100%;border-collapse:collapse;margin-top:8px}',
-  '.uinv th,.uinv td{border:1px solid #bbb;padding:3px 7px;text-align:right;vertical-align:middle}',
+  '.uinv table{width:100%;border-collapse:collapse;margin-top:8px;border:1px solid #999;table-layout:fixed}',
+  '.uinv th,.uinv td{border:1px solid #bbb;padding:3px 7px;text-align:right;vertical-align:middle;overflow-wrap:anywhere;word-break:break-word}',
   '.uinv th{background:#ececec;font-weight:800;text-align:center;border-color:#999}',
-  '.uinv td.lbl{background:#f5f5f5;font-weight:800;width:17%;white-space:nowrap}',
+  '.uinv td.lbl{background:#f5f5f5;font-weight:800}',
   '.uinv td.val{font-weight:700}',
   '.uinv .items{margin-top:8px}',
   '.uinv .items thead{display:table-header-group}',
@@ -101,7 +104,7 @@
       +row('رقم جوال العميل','<span class="num" dir="ltr">'+esc(inv.phone||'---')+'</span>')
       +'</tbody></table>'
       +'<div class="uinv-qr"><div id="uinvQrBox"></div><span>رمز الفاتورة</span></div></div>'
-      +'<table><tbody><tr>'
+      +'<table class="car"><colgroup><col style="width:15%"><col style="width:19%"><col style="width:13%"><col style="width:19%"><col style="width:15%"><col style="width:19%"></colgroup><tbody><tr>'
       +'<td class="lbl">نوع السيارة</td><td class="val">'+esc(inv.carType||'---')+'</td>'
       +'<td class="lbl">الموديل</td><td class="val num">'+esc(inv.model||'---')+'</td>'
       +'<td class="lbl">رقم اللوحة</td><td class="val">'+esc(inv.plate||'---')+'</td></tr><tr>'
