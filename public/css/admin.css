@@ -1923,3 +1923,39 @@ body.dark-mode .privacy-blur-btn.active {
 .th-net-remaining { background: #f8fafc !important; color: #334155 !important; }
 .td-net-remaining { background: #ffffff !important; color: #0f172a !important; }
 .action-btn-pill { background: #f1f5f9 !important; color: #334155 !important; }
+
+/* Admin mobile complementary fixes: phone rules only, desktop untouched */
+@media (max-width: 820px) {
+    #desktopSidebarToggle { display: none !important; }
+    #opsDashboard { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+    #opsDashboard > a { padding: 12px !important; min-height: 44px; }
+    #opsDashboard > a > div:first-child { font-size: 20px !important; }
+    #pendingContainer { grid-template-columns: 1fr !important; }
+    .action-icon-btn, .mobile-sidebar-toggle, .sidebar-close-btn { width: 44px !important; height: 44px !important; min-width: 44px; }
+    .admin-quick-links a { min-height: 44px; display: inline-flex; align-items: center; }
+    .section-filter-pill { min-height: 44px; }
+    body.modal-open #floatingChatBtn { display: none !important; }
+    .modal-content { width: 100% !important; max-width: 100% !important; max-height: 92dvh; }
+    .modal-header .close-btn, .modal-close-btn { width: 44px !important; height: 44px !important; min-width: 44px; }
+    .modal .btn, .modal button { min-height: 44px; }
+    .modal-footer { position: sticky; bottom: 0; display: flex; gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; }
+    .modal-footer .btn { flex: 1; }
+    .modal table, .modal thead, .modal tbody, .modal tr, .modal td { display: block; width: 100%; }
+    .modal thead { position: absolute; top: -9999px; left: -9999px; }
+    .modal tbody tr { border: 1px solid var(--border-color); border-radius: 12px; margin: 0 0 12px; padding: 10px 12px; background: #fff; }
+    .modal tbody td { border: none; border-bottom: 1px dashed var(--border-color); padding: 7px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font-size: 13px; flex-wrap: wrap; }
+    .modal tbody td:last-child { border-bottom: none; }
+    .modal tbody td::before { content: attr(data-label); font-weight: 800; color: var(--text-gray); font-size: 12px; flex: 0 0 auto; }
+    .modal tbody td button, .modal tbody td .btn { min-height: 44px; flex: 1 1 auto; }
+    .modal tbody td input, .modal tbody td select { min-height: 44px; max-width: 60%; }
+    body.dark-mode .section-stats .mini-stat-val { color: #f8fafc !important; }
+    body.dark-mode .section-stats .mini-stat-label { color: #cbd5e1 !important; }
+    body.dark-mode .table-container tr, body.dark-mode .modal tbody tr { background: #111827; border-color: #334155; color: #e2e8f0; }
+    body.dark-mode .table-container td, body.dark-mode .modal tbody td { color: #e2e8f0; border-color: #334155; }
+    body.dark-mode .table-container td::before, body.dark-mode .modal tbody td::before { color: #94a3b8; }
+    body.dark-mode #opsDashboard > a { background: #111827 !important; border-color: #334155 !important; color: #f8fafc !important; }
+    body.dark-mode .notif-item-admin { background: #1e293b; border-color: #334155; }
+    body.dark-mode .notif-item-admin, body.dark-mode .notif-item-admin * { color: #cbd5e1 !important; }
+    body.dark-mode .notif-popover-header h4 { color: #f8fafc; }
+    body.dark-mode .btn-mark-read { color: #5eead4; min-height: 44px; }
+}
