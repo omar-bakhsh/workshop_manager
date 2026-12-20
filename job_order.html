@@ -14,7 +14,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=2.0"></script>
-    <script src="public/js/invoice-sheet.js?v=20261219uinv1"></script>
+    <script src="public/js/invoice-sheet.js?v=20261220print2"></script>
     <style>
         body {
             background: #f8fafc;
@@ -300,7 +300,7 @@
             .inv-table-title { font-size: 12.5px !important; font-weight: 900 !important; background: #e2e8f0 !important; border: 1.2px solid #000 !important; border-bottom: none !important; padding: 3px 6px !important; color: #000 !important; }
             .inv-services-table { width: 100% !important; border-collapse: collapse !important; border: 1.2px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; }
             .inv-services-table th { border: 1.2px solid #000 !important; background: #f8fafc !important; font-size: 11px !important; font-weight: 800 !important; padding: 3px 4px !important; color: #000 !important; line-height: 1.15 !important; }
-            .inv-services-table td { border: 1px dashed #000 !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 8px !important; font-variant-numeric: tabular-nums !important; height: 21px !important; color: #000 !important; }
+            .inv-services-table td { border: 1px solid #bbb !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 8px !important; font-variant-numeric: tabular-nums !important; height: 21px !important; color: #000 !important; }
             .inv-services-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
             .inv-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.2px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
@@ -353,7 +353,7 @@
             /* Unified Full-Width Services Table */
             .ops-unified-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; }
             .ops-unified-table th { border: 1.2px solid #000 !important; background: #f8fafc !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 4px !important; text-align: center !important; color: #000 !important; line-height: 1.15 !important; }
-            .ops-unified-table td { border: 1px dashed #000 !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 4px !important; height: 21px !important; color: #000 !important; text-align: center !important; }
+            .ops-unified-table td { border: 1px solid #bbb !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 4px !important; height: 21px !important; color: #000 !important; text-align: center !important; }
             .ops-unified-table td.col-desc { text-align: right !important; padding-right: 6px !important; font-weight: 800 !important; font-size: 12px !important; }
             .ops-unified-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
@@ -401,7 +401,7 @@
             .jc-services-section-title { display: flex !important; justify-content: space-between !important; font-size: 14.5px !important; font-weight: 900 !important; border: 1.2px solid #000 !important; border-bottom: none !important; background: #e2e8f0 !important; padding: 4px 8px !important; color: #000 !important; }
             .jc-services-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 6px !important; }
             .jc-services-table th { border: 1.2px solid #000 !important; background: #f8fafc !important; font-size: 13px !important; font-weight: 800 !important; padding: 4px 4px !important; text-align: center !important; line-height: 1.15 !important; color: #000 !important; }
-            .jc-services-table td { border: 1px dashed #000 !important; font-size: 12.5px !important; font-weight: 700 !important; padding: 4px 5px !important; height: 25px !important; text-align: center !important; color: #000 !important; }
+            .jc-services-table td { border: 1px solid #bbb !important; font-size: 12.5px !important; font-weight: 700 !important; padding: 4px 5px !important; height: 25px !important; text-align: center !important; color: #000 !important; }
             .jc-services-table td.col-svc-desc { text-align: right !important; padding-right: 8px !important; font-weight: 800 !important; font-size: 13.5px !important; }
             .jc-services-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
             .jc-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
@@ -423,6 +423,19 @@
     </style>
 <style>@media print{.electrical-row{background:#f1f5f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
 <style>@media print{/* grayscale print */*{color:#000!important}body{filter:grayscale(1)}.electrical-row{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+<style>/* تنسيق طباعة موحد A4 */
+@media print{
+@page{size:A4 portrait;margin:8mm 8mm 12mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:Tahoma,Arial,sans-serif;font-size:10px;color:#555}}
+.ops-unified-table thead,.jc-services-table thead{display:table-header-group!important}
+.ops-unified-table td,.jc-services-table td{border:1px solid #bbb!important;padding:2.5px 5px!important;height:auto!important;font-size:11px!important;line-height:1.3!important;font-weight:600!important}
+.ops-unified-table td.col-desc,.jc-services-table td.col-svc-desc{font-size:11.5px!important;font-weight:700!important}
+.ops-unified-table th,.jc-services-table th{border:1px solid #999!important;background:#ececec!important;padding:3.5px 4px!important;font-size:11px!important;line-height:1.25!important}
+.ops-info-table td,.jc-info-table td{border:1px solid #bbb!important;padding:2.5px 6px!important;height:auto!important;font-size:11.5px!important}
+.ops-totals-table,.jc-totals-table,.ops-footer,.jc-bottom-block{break-inside:avoid!important;page-break-inside:avoid!important}
+.ops-totals-table td,.jc-totals-table td{border:1px solid #bbb!important;padding:3px 5px!important;font-size:11.5px!important}
+.ops-header-top,.jc-header{align-items:flex-start!important}
+}
+</style>
 </head>
 
 <body class="job-order-page print-job-order-mode">
