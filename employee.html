@@ -2701,7 +2701,30 @@
       opacity: 1 !important;
     }
 
-  </style>
+  
+    /* سيارة التقدم نحو الهدف */
+    .target-road-wrap{position:relative;margin:26px 6px 4px;direction:ltr}
+    .target-road{position:relative;height:34px;border-radius:10px;background:#9ca3af;overflow:visible;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+    body.dark-mode .target-road{background:#4b5563}
+    .target-road-fill{position:absolute;inset:0 auto 0 0;width:0%;border-radius:10px;background:linear-gradient(90deg,#9ca3af,#84cc16,#16a34a);transition:width 1.1s cubic-bezier(.16,1,.3,1)}
+    .target-road::after{content:"";position:absolute;left:8px;right:8px;top:50%;border-top:3px dashed rgba(255,255,255,.85)}
+    .target-milestone{position:absolute;top:-22px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#6b7280;white-space:nowrap}
+    .target-milestone::after{content:"";display:block;width:2px;height:20px;margin:1px auto 0;background:#9ca3af}
+    .target-milestone.reached{color:#15803d}.target-milestone.reached::after{background:#16a34a}
+    .target-finish{position:absolute;right:-2px;top:-24px;font-size:11px;font-weight:800;color:#b45309;white-space:nowrap}
+    .target-finish::after{content:"";display:block;width:8px;height:34px;margin:2px 0 0 auto;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/8px 8px;border:1px solid #9ca3af}
+    .target-car{position:absolute;bottom:16px;left:0;width:64px;height:34px;transform:translateX(-50%);transition:left 1.1s cubic-bezier(.16,1,.3,1);z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+    .target-pace-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px}
+    .target-pace{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(22,163,74,.12);color:#15803d}
+    .target-pace.slow{background:rgba(217,119,6,.14);color:#b45309}
+    .target-goal-badge{display:none;font-weight:800;padding:4px 10px;border-radius:999px;background:#16a34a;color:#fff}
+    .target-car-colors{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px;color:#6b7280}
+    .target-car-color{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d1d5db;cursor:pointer;padding:0}
+    .target-car-color.selected{box-shadow:0 0 0 3px #111827}
+    .target-confetti{position:absolute;inset:-30px 0 auto 0;height:70px;pointer-events:none;overflow:hidden;display:none;z-index:3}
+    .target-confetti i{position:absolute;top:-10px;width:7px;height:11px;animation:targetConfettiFall 1.8s ease-in forwards}
+    @keyframes targetConfettiFall{to{transform:translateY(80px) rotate(540deg);opacity:0}}
+</style>
 
 <style>
 /* Tablet & Safari */
@@ -2924,16 +2947,30 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             <span class="fill-label">نسبة الإنجاز نحو الهدف:</span>
             <span class="fill-rate" id="fillRateText">0%</span>
           </div>
-          <div class="fill-track-outer">
-            <div id="vaultMotivationalFill" class="fill-bar-active"></div>
+          <div class="target-road-wrap" id="targetRoadWrap">
+            <div class="target-confetti" id="targetConfetti"></div>
+            <div class="target-road">
+              <div class="target-road-fill" id="targetRoadFill"></div>
+              <span class="target-milestone" data-milestone="25" style="left:25%">25%</span>
+              <span class="target-milestone" data-milestone="50" style="left:50%">50%</span>
+              <span class="target-milestone" data-milestone="75" style="left:75%">75%</span>
+              <span class="target-finish">100%</span>
+              <svg class="target-car" id="targetCar" viewBox="0 0 64 34" aria-label="سيارة التقدم نحو الهدف">
+                <path id="targetCarBody" d="M6 22 L10 13 Q11 10 15 10 L22 10 L28 4 Q29 3 32 3 L42 3 Q45 3 47 6 L52 11 L57 13 Q60 14 60 18 L60 22 Q60 24 58 24 L53 24 A7 7 0 0 0 39 24 L25 24 A7 7 0 0 0 11 24 L8 24 Q6 24 6 22 Z" fill="#2563eb"/>
+                <path d="M24 10 L29 5 L35 5 L35 10 Z M37 5 L42 5 L46 10 L37 10 Z" fill="#dbeafe"/>
+                <circle cx="18" cy="24" r="6" fill="#111827"/><circle cx="18" cy="24" r="2.6" fill="#e5e7eb"/>
+                <circle cx="46" cy="24" r="6" fill="#111827"/><circle cx="46" cy="24" r="2.6" fill="#e5e7eb"/>
+              </svg>
+            </div>
           </div>
-          <div class="fill-markers">
-            <span>0%</span>
-            <span>25%</span>
-            <span>50%</span>
-            <span>75%</span>
-            <span>100% <i class="fa-solid fa-trophy" style="color:#f59e0b;"></i></span>
+          <div class="target-pace-row">
+            <span class="target-pace" id="targetPaceText">على المسار</span>
+            <span id="targetDailyText"></span>
+            <span class="target-goal-badge" id="targetGoalBadge">حققت الهدف</span>
+            <span id="targetOverVal"></span>
           </div>
+          <div class="target-car-colors" id="targetCarColors"><span>لون سيارتي:</span></div>
+          <div id="vaultMotivationalFill" style="display:none"></div>
           <div id="vaultMotivationalMsg" class="vault-motivational-msg" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); color: #065f46;">
             <i class="fa-solid fa-quote-right" style="color: #10b981;"></i>
             <span id="vaultMsgText">بداية موفقة، واصل التقدم!</span>
@@ -4221,6 +4258,66 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
                   vFill.style.width = fillWidth;
                 }
               }
+
+
+              // سيارة التقدم نحو الهدف (خاصة بالموظف، بلا مقارنة)
+              (function(){
+                const pct=Math.max(0,rawAchievementNum), capped=Math.min(pct,100);
+                const car=document.getElementById('targetCar'), fill=document.getElementById('targetRoadFill');
+                if(car) car.style.left='calc('+(4+capped*0.92)+'% )';
+                if(fill) fill.style.width=capped+'%';
+                document.querySelectorAll('.target-milestone').forEach(m=>m.classList.toggle('reached',pct>=Number(m.dataset.milestone)));
+                const now=new Date(), daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+                const elapsed=now.getDate(), remainingDays=Math.max(1,daysInMonth-elapsed+1);
+                const expected=(elapsed/daysInMonth)*100;
+                const pace=document.getElementById('targetPaceText'), daily=document.getElementById('targetDailyText');
+                const badge=document.getElementById('targetGoalBadge'), over=document.getElementById('targetOverVal');
+                if(pct>=100){
+                  if(pace){pace.textContent='على المسار';pace.classList.remove('slow');}
+                  if(daily) daily.textContent='';
+                  if(badge) badge.style.display='inline-block';
+                  const overAmt=Math.max(0,netIncome-target);
+                  if(over) over.textContent=overAmt>0?('فوق الهدف: '+overAmt.toLocaleString('en-US')+' ريال'):'';
+                  const key='targetGoalCelebrated_'+employeeId+'_'+now.getFullYear()+'-'+(now.getMonth()+1);
+                  if(!localStorage.getItem(key)){
+                    localStorage.setItem(key,'1');
+                    const box=document.getElementById('targetConfetti');
+                    if(box){box.style.display='block';const cols=['#16a34a','#f59e0b','#2563eb','#dc2626','#9333ea'];
+                      for(let i=0;i<36;i++){const s=document.createElement('i');s.style.left=(Math.random()*100)+'%';s.style.background=cols[i%cols.length];s.style.animationDelay=(Math.random()*0.5)+'s';box.appendChild(s);}
+                      setTimeout(()=>{box.style.display='none';box.innerHTML='';},2600);}
+                    if(navigator.vibrate) navigator.vibrate([60,40,60]);
+                  }
+                }else{
+                  if(badge) badge.style.display='none';
+                  if(over) over.textContent='';
+                  const onTrack=pct>=expected-5;
+                  if(pace){pace.textContent=onTrack?'على المسار':'يحتاج تسريع';pace.classList.toggle('slow',!onTrack);}
+                  if(daily) daily.textContent='المبلغ اليومي المطلوب: '+Math.ceil(remainingToTarget/remainingDays).toLocaleString('en-US')+' ريال';
+                }
+                const mKey='targetMilestone_'+employeeId+'_'+now.getFullYear()+'-'+(now.getMonth()+1);
+                const reached=[25,50,75].filter(x=>pct>=x).length;
+                const prev=localStorage.getItem(mKey);
+                if(prev!==null && reached>Number(prev) && navigator.vibrate) navigator.vibrate(50);
+                localStorage.setItem(mKey,String(reached));
+                const colors=['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#111827','#ec4899','#0891b2'];
+                const saved=(employeeData.info&&employeeData.info.target_car_color)||localStorage.getItem('targetCarColor_'+employeeId)||colors[0];
+                const body=document.getElementById('targetCarBody'); if(body) body.setAttribute('fill',saved);
+                const wrap=document.getElementById('targetCarColors');
+                if(wrap && !wrap.dataset.ready){
+                  wrap.dataset.ready='1';
+                  colors.forEach(c=>{
+                    const b=document.createElement('button');b.type='button';b.className='target-car-color'+(c===saved?' selected':'');
+                    b.style.background=c;b.title='لون السيارة';b.setAttribute('aria-label','اختيار لون السيارة');
+                    b.onclick=async()=>{
+                      if(body) body.setAttribute('fill',c);
+                      wrap.querySelectorAll('.target-car-color').forEach(x=>x.classList.toggle('selected',x===b));
+                      localStorage.setItem('targetCarColor_'+employeeId,c);
+                      try{await fetch('/api/employee-stats/'+employeeId+'/car-color',{method:'PUT',headers:{'Content-Type':'application/json',...(localStorage.getItem('token')?{Authorization:'Bearer '+localStorage.getItem('token')}:{})},body:JSON.stringify({color:c})});}catch(_e){}
+                    };
+                    wrap.appendChild(b);
+                  });
+                }
+              })();
 
               // رسائل التحفيز المعتمدة حسب نسبة الإنجاز
               const msgEl = document.getElementById('vaultMsgText');

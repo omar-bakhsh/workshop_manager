@@ -265,6 +265,7 @@ function authorizeRole(req) {
     const selfPath = (re) => { const m = p.match(re); return !!m && String(m[1]) === selfId; };
     const bodySelf = () => req.body && String(req.body.employee_id) === selfId;
     if (req.method === 'GET' && selfPath(/^\/employee-stats\/(\d+)$/)) return true;
+    if (req.method === 'PUT' && selfPath(/^\/employee-stats\/(\d+)\/car-color$/)) return true;
     if (req.method === 'GET' && p === '/reports/technician-income') return true; // يفرض المعالج نفسه فقط
     if (req.method === 'GET' && selfPath(/^\/employee\/(\d+)\/(assigned-jobs|requests|documents)$/)) return true;
     if (req.method === 'GET' && selfPath(/^\/leave-requests\/employee\/(\d+)$/)) return true;
@@ -1759,6 +1760,20 @@ app.get('/api/sections-summary', async (req, res) => {
 // ==========================
 
 // جلب إحصائيات الموظف (صفحة الموظف)
+
+app.put('/api/employee-stats/:id/car-color', async (req, res) => {
+    try {
+        const colors = ['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#111827','#ec4899','#0891b2'];
+        const color = String((req.body && req.body.color) || '');
+        if (!colors.includes(color)) return res.status(400).json({ message: 'لون غير صالح' });
+        await dbRun('UPDATE employees SET target_car_color = ? WHERE id = ?', [color, req.params.id]);
+        res.json({ ok: true, color });
+    } catch (error) {
+        console.error('Save target car color error:', error);
+        res.status(500).json({ message: 'تعذر حفظ لون السيارة' });
+    }
+});
+
 app.get('/api/employee-stats/:id', async (req, res) => {
     const { id } = req.params;
     try {

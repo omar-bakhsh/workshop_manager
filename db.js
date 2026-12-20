@@ -1342,6 +1342,7 @@ async function initDatabase() {
     await safeAddColumn('employees', 'insurance_company', "VARCHAR(150) NULL");
     await safeAddColumn('employees', 'insurance_class', "VARCHAR(100) NULL");
     await safeAddColumn('employees', 'insurance_expiry', "DATE NULL");
+    await safeAddColumn('employees', 'target_car_color', "VARCHAR(20) NULL");
     await safeAddColumn('inspection_items', 'item_type', "VARCHAR(20) DEFAULT 'labor'");
     await safeAddColumn('inspection_items', 'work_type', "VARCHAR(30) NULL");
     await safeAddColumn('inspection_items', 'technician_id', "INT NULL");
