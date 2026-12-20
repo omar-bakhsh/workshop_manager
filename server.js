@@ -1766,7 +1766,7 @@ app.get('/api/sections-summary', async (req, res) => {
 // طلب تحديث الدخل: زر صغير للموظف يتفعل إذا لم يتحدث دخله خلال يومين،
 // يصل الإدارة إشعار داخلي، ولا يتكرر الطلب قبل 24 ساعة.
 async function ensureIncomeUpdateRequests() {
-    await dbRun(`CREATE TABLE IF NOT EXISTS income_update_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, employee_name TEXT, last_income_at DATETIME, status TEXT DEFAULT 'pending', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS income_update_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, employee_name TEXT, last_income_at DATETIME, status VARCHAR(32) DEFAULT 'pending', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
 }
 function parseDbDate(v) {
     if (!v) return null;
@@ -8606,7 +8606,7 @@ app.post('/api/employee-info/:id/id-photo', uploadDocument.single('photo'), asyn
 
 // متابعة مستندات الشركة الرسمية وتواريخ انتهائها
 async function ensureCompanyDocs() {
-    await dbRun(`CREATE TABLE IF NOT EXISTS company_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, doc_number TEXT, issuer TEXT, issue_date DATE, expiry_date DATE, importance TEXT DEFAULT 'متوسطة', file_path TEXT, notes TEXT, created_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS company_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, doc_number TEXT, issuer TEXT, issue_date DATE, expiry_date DATE, importance VARCHAR(64) DEFAULT 'متوسطة', file_path TEXT, notes TEXT, created_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
 }
 app.get('/api/company-documents', async (req, res) => {
     try { await ensureCompanyDocs(); const rows = await dbAll(`SELECT * FROM company_documents ORDER BY expiry_date IS NULL, expiry_date ASC`); res.json(rows || []); }
@@ -8636,7 +8636,7 @@ app.delete('/api/company-documents/:id', async (req, res) => {
 // صندوق اقتراحات الموظفين النصي: اقتراح مجهول للزملاء، تصويت تأييد،
 // رد المدير قبول/رفض/تنفيذ مع سبب يصل صاحبه إشعارًا، والمنفذ يُنسب لصاحبه.
 async function ensureSuggestions() {
-    await dbRun(`CREATE TABLE IF NOT EXISTS employee_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER, employee_name TEXT, text TEXT NOT NULL, status TEXT DEFAULT 'pending', admin_reply TEXT, replied_by TEXT, replied_at DATETIME, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS employee_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER, employee_name TEXT, text TEXT NOT NULL, status VARCHAR(32) DEFAULT 'pending', admin_reply TEXT, replied_by TEXT, replied_at DATETIME, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     await dbRun(`CREATE TABLE IF NOT EXISTS suggestion_votes (id INTEGER PRIMARY KEY AUTOINCREMENT, suggestion_id INTEGER NOT NULL, employee_id INTEGER NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(suggestion_id, employee_id))`);
 }
 async function suggestionsEnabled() {
@@ -8728,7 +8728,7 @@ app.delete('/api/suggestions/:id', async (req, res) => {
 // بكتابة اسم الأداة نصًا، يصل B إشعار بالتاريخ والوقت، A يضغط «رجعتها»
 // ثم B يضغط «استلمت» فيغلق السجل، وبينهما بانتظار تأكيد الاستلام.
 async function ensureToolLoans() {
-    await dbRun(`CREATE TABLE IF NOT EXISTS tool_loans (id INTEGER PRIMARY KEY AUTOINCREMENT, borrower_id INTEGER NOT NULL, borrower_name TEXT, owner_id INTEGER NOT NULL, owner_name TEXT, tool_name TEXT NOT NULL, status TEXT DEFAULT 'borrowed', borrowed_at DATETIME DEFAULT CURRENT_TIMESTAMP, returned_at DATETIME, confirmed_at DATETIME, overdue_notified_at DATETIME)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS tool_loans (id INTEGER PRIMARY KEY AUTOINCREMENT, borrower_id INTEGER NOT NULL, borrower_name TEXT, owner_id INTEGER NOT NULL, owner_name TEXT, tool_name TEXT NOT NULL, status VARCHAR(32) DEFAULT 'borrowed', borrowed_at DATETIME DEFAULT CURRENT_TIMESTAMP, returned_at DATETIME, confirmed_at DATETIME, overdue_notified_at DATETIME)`);
 }
 async function toolLoansSettings() {
     const en = await dbGet(`SELECT value FROM settings WHERE key = 'tool_loans_enabled'`).catch(() => null);

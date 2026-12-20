@@ -49,7 +49,9 @@ async function load(){
   try{
     const r=await fetch('/api/tool-loans',{headers:h()});
     if(r.status===401||r.status===403){document.getElementById('sections').innerHTML='<div class="card">سجل دخولك أولًا لعرض استعارة الأدوات.</div>';return}
-    state=await r.json();
+    const data=await r.json().catch(()=>null);
+    if(!r.ok||!data||!Array.isArray(data.employees)||!Array.isArray(data.loans)){document.getElementById('closedBox').style.display='none';document.getElementById('sections').innerHTML='<div class="card">تعذر التحميل من الخادم'+(data&&data.message?': '+esc(data.message):'')+' — حدث الصفحة، وإن تكرر أبلغ الإدارة.</div>';return}
+    state=data;
   }catch(e){document.getElementById('sections').innerHTML='<div class="card">تعذر التحميل، حدث الصفحة.</div>';return}
   document.getElementById('closedBox').style.display=state.enabled?'none':'';
   document.getElementById('newBox').style.display=(state.enabled&&state.my_id)?'':'none';
@@ -113,6 +115,5 @@ async function act(id,kind){
 }
 load();
 </script>
-<script src="public/js/notif-bell.js?v=20261220bell1"></script>
 </body>
 </html>
