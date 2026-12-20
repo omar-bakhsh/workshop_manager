@@ -56,7 +56,7 @@ async function load(){
   document.getElementById('closedBox').style.display=state.enabled?'none':'';
   document.getElementById('newBox').style.display=(state.enabled&&state.my_id)?'':'none';
   const sel=document.getElementById('ownerSel');
-  sel.innerHTML='<option value="">اختر صاحب الأداة...</option>'+['ميكانيكا','كهرباء','كشف'].map(g=>{
+  sel.innerHTML='<option value="">اختر صاحب الأداة...</option>'+['ميكانيكا','كهرباء','كشف','ورشة'].map(g=>{
     const emps=state.employees.filter(e=>e.group===g);
     return emps.length?`<optgroup label="${g}">${emps.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</optgroup>`:'';
   }).join('');

@@ -8779,14 +8779,23 @@ async function toolLoansSettings() {
     return { enabled: !en || String(en.value) !== 'false', overdue_days: days };
 }
 async function toolLoanEmployees() {
-    const rows = await dbAll(`SELECT e.id, e.name, e.specialty, s.name AS section_name FROM employees e LEFT JOIN sections s ON e.section_id = s.id WHERE e.is_active = 1 OR e.is_active IS NULL ORDER BY e.name`).catch(() => []);
+    // كل موظفي الميكانيكا والكهرباء والكشف، باستثناء الاستقبال
+    // والإداريين والمندوب. اسم القسم قد يكون «مكانيكا» دون ياء.
+    const rows = await dbAll(`SELECT e.id, e.name, e.specialty, s.name AS section_name, u.role AS user_role FROM employees e LEFT JOIN sections s ON e.section_id = s.id LEFT JOIN users u ON u.employee_id = e.id WHERE e.is_active = 1 OR e.is_active IS NULL ORDER BY e.name`).catch(() => []);
     const label = e => {
-        if (e.specialty === 'mechanic' || /ميكانيكا/.test(e.section_name || '')) return 'ميكانيكا';
-        if (e.specialty === 'electrical' || /كهرباء/.test(e.section_name || '')) return 'كهرباء';
-        if (e.specialty === 'inspection' || /كشف/.test(e.section_name || '')) return 'كشف';
+        const sec = String(e.section_name || '');
+        const role = String(e.user_role || '').toLowerCase();
+        if (['admin', 'reception', 'delegate', 'parts_delegate'].includes(role)) return null;
+        if (/استقبال|خدمة العملاء|إدارة|ادارة|إداري|اداري|محاسب|مندوب|قطع|reception|admin|delegate/.test(sec)) return null;
+        if (e.specialty === 'mechanic' || /مكانيكا|ميكانيكا|ميكانيك|mechanic/i.test(sec)) return 'ميكانيكا';
+        if (e.specialty === 'electrical' || /كهرباء|كهربائي|electrical/i.test(sec)) return 'كهرباء';
+        if (e.specialty === 'inspection' || /كشف|فحص|inspection/i.test(sec)) return 'كشف';
+        if (role === 'technician') return 'ورشة';
         return null;
     };
-    return (rows || []).map(e => ({ id: e.id, name: e.name, group: label(e) })).filter(e => e.group);
+    const seen = new Set();
+    return (rows || []).map(e => ({ id: e.id, name: e.name, group: label(e) }))
+        .filter(e => e.group && !seen.has(Number(e.id)) && seen.add(Number(e.id)));
 }
 app.get('/api/tool-loans', async (req, res) => {
     try {
