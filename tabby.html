@@ -34,6 +34,12 @@ input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;
 .banner.wait{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
 .linkrow{display:none;margin-top:12px}
 .linkrow .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.qrwrap{display:flex;gap:16px;align-items:center;margin-top:12px}
+.qrbox{flex:none;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;text-align:center}
+.qrbox .qrcap{font-size:13px;font-weight:800;color:#334155;margin-top:8px;line-height:1.7}
+.qrbox img{display:block;margin:0 auto}
+.qrside{flex:1;min-width:0}
+@media(max-width:560px){.qrwrap{flex-direction:column}.qrside{width:100%}}
 #tbMsg{font-weight:800;margin-top:12px;line-height:1.8}
 .filters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 @media(max-width:760px){.filters{grid-template-columns:1fr 1fr}}
@@ -71,7 +77,8 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <body>
 <div class="wrap">
 <h1>تابي</h1>
-<p class="sub">ارفع طلب تابي بالمبلغ النهائي بعد رسوم تابي من الإعدادات، ويصلك تأكيد واضح إذا تمت العملية أو رفضت، وكل العمليات محفوظة في تقرير أسفل الصفحة.</p>
+<p class="sub">ارفع طلب تابي بالمبلغ النهائي بعد رسوم تابي من الإعدادات، ويصلك تأكيد واضح إذا تمت العملية أو رفضت، وكل العمليات محفوظة في تقرير أسفل الصفحة.
+<a href="https://merchant.tabby.sa" target="_blank" rel="noopener" style="font-weight:900">دخول لوحة تابي أعمال للتحقق من العمليات</a></p>
 
 <div id="tbBanner" class="banner" role="status"></div>
 
@@ -92,13 +99,21 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     <button type="button" class="btn" id="tbSubmit" onclick="submitTabby()">رفع طلب تابي</button>
     <div id="tbMsg"></div>
     <div class="linkrow" id="tbLinkRow">
-      <label for="tbLink">رابط الدفع للعميل</label>
-      <input id="tbLink" dir="ltr" readonly style="text-align:left;font-size:13px">
-      <div class="btns">
-        <button type="button" class="btn2" onclick="copyLink()">نسخ رابط الدفع</button>
-        <button type="button" class="btn2" id="tbSend" onclick="sendLink()">إرسال الرابط لجوال العميل</button>
-        <button type="button" class="btn2" onclick="checkStatus(true)">متابعة الحالة</button>
-        <button type="button" class="btn2 danger" onclick="cancelOp()">إلغاء العملية</button>
+      <div class="qrwrap">
+        <div class="qrbox">
+          <div id="tbQr" role="img" aria-label="باركود رابط دفع تابي"></div>
+          <div class="qrcap">امسح بجوال العميل للدفع</div>
+        </div>
+        <div class="qrside">
+          <label for="tbLink" style="margin-top:0">رابط الدفع للعميل</label>
+          <input id="tbLink" dir="ltr" readonly style="text-align:left;font-size:13px">
+          <div class="btns">
+            <button type="button" class="btn2" onclick="copyLink()">نسخ رابط الدفع</button>
+            <button type="button" class="btn2" id="tbSend" onclick="sendLink()">إرسال الرابط لجوال العميل</button>
+            <button type="button" class="btn2" onclick="checkStatus(true)">متابعة الحالة</button>
+            <button type="button" class="btn2 danger" onclick="cancelOp()">إلغاء العملية</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -134,9 +149,9 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     <table>
       <thead><tr>
         <th>التاريخ</th><th>العميل</th><th>الجوال</th><th>الوصف / المرجع</th>
-        <th>مبلغ الفاتورة</th><th>الرسوم</th><th>النهائي</th><th>الحالة</th><th>الفاتورة</th>
+        <th>مبلغ الفاتورة</th><th>الرسوم</th><th>النهائي</th><th>الحالة</th><th>الفاتورة</th><th class="no-print">تابي</th>
       </tr></thead>
-      <tbody id="tbReportBody"><tr><td colspan="9" class="empty">جارٍ تحميل العمليات...</td></tr></tbody>
+      <tbody id="tbReportBody"><tr><td colspan="10" class="empty">جارٍ تحميل العمليات...</td></tr></tbody>
     </table>
   </div>
   <div class="btns no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
@@ -146,6 +161,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 </div>
 </div>
 
+<script src="public/js/zatca-qr.js?v=2.0"></script>
 <script>
 var fees={fee_percent:8.5,fee_vat_percent:15,cycle_fee:28.75};
 var current=null,pollTimer=null;
@@ -196,11 +212,19 @@ function statusBadge(p){
   if(p.status==='expired')return '<span class="badge b-exp">انتهت أو أُلغيت</span>';
   return '<span class="badge b-wait">بانتظار العميل</span>';
 }
+var lastQrUrl='';
+function renderQr(url){
+  if(!url||url===lastQrUrl)return;
+  lastQrUrl=url;
+  var box=document.getElementById('tbQr');
+  if(window.ZATCA&&ZATCA.renderQR)ZATCA.renderQR(box,url,{width:220,height:220});
+  else box.innerHTML='';
+}
 function renderPayment(p){
   current=p;
   var waiting=p&&p.status==='created';
   document.getElementById('tbLinkRow').style.display=waiting&&p.checkout_url?'block':'none';
-  if(p&&p.checkout_url)document.getElementById('tbLink').value=p.checkout_url;
+  if(p&&p.checkout_url){document.getElementById('tbLink').value=p.checkout_url;renderQr(p.checkout_url)}
   if(!p)return;
   if(p.status==='closed'){
     banner('ok','تمت عملية تابي والتُقطت','المبلغ النهائي '+fmt(p.total_amount)+' ر.س — '+(p.buyer_name||'')+' — محفوظة في تقرير عمليات تابي أسفل الصفحة.');
@@ -215,7 +239,7 @@ function renderPayment(p){
     banner('bad','انتهت جلسة تابي أو أُلغيت','ارفع طلبًا جديدًا أو استخدم طريقة دفع أخرى.');
     stopPolling();
   }else{
-    banner('wait','بانتظار إكمال العميل الدفع','أرسل رابط الدفع لجوال العميل، وتتحدث الحالة هنا تلقائيًا حتى تتم أو ترفض.');
+    banner('wait','بانتظار إكمال العميل الدفع','امسح الباركود بجوال العميل أو أرسل رابط الدفع، وتتحدث الحالة هنا تلقائيًا حتى تتم أو ترفض.');
   }
 }
 function startPolling(){stopPolling();pollTimer=setInterval(function(){checkStatus(false)},5000)}
@@ -300,7 +324,7 @@ async function loadReport(){
   try{
     var r=await fetch('/api/tabby/payments?'+params.toString(),{headers:h()});
     var d=await r.json().catch(function(){return{}});
-    if(!r.ok){document.getElementById('tbReportBody').innerHTML='<tr><td colspan="9" class="empty">'+esc(d.message||'تعذر تحميل التقرير، سجل دخولك أولًا')+'</td></tr>';return}
+    if(!r.ok){document.getElementById('tbReportBody').innerHTML='<tr><td colspan="10" class="empty">'+esc(d.message||'تعذر تحميل التقرير، سجل دخولك أولًا')+'</td></tr>';return}
     var s=d.summary||{};
     preserveScroll(function(){
     document.getElementById('tbReportSummary').innerHTML=
@@ -321,12 +345,13 @@ async function loadReport(){
         '<td class="num">'+fmt(p.fees_total)+'</td>'+
         '<td class="num"><b>'+fmt(p.total_amount)+'</b></td>'+
         '<td>'+statusBadge(p)+'</td>'+
-        '<td class="num">'+esc(p.invoice_number||(p.inspection_id?'كرت '+p.inspection_id:'—'))+'</td></tr>';
+        '<td class="num">'+esc(p.invoice_number||(p.inspection_id?'كرت '+p.inspection_id:'—'))+'</td>'+
+        '<td class="no-print"><a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none;min-height:44px" href="https://merchant.tabby.sa" target="_blank" rel="noopener" title="افتح لوحة تابي وابحث برقم العملية أو جوال العميل">فتح في تابي</a></td></tr>';
     }).join('');
-    document.getElementById('tbReportBody').innerHTML=rows||'<tr><td colspan="9" class="empty">لا عمليات تابي بعد، ارفع أول طلب من الأعلى.</td></tr>';
+    document.getElementById('tbReportBody').innerHTML=rows||'<tr><td colspan="10" class="empty">لا عمليات تابي بعد، ارفع أول طلب من الأعلى.</td></tr>';
     });
   }catch(e){
-    document.getElementById('tbReportBody').innerHTML='<tr><td colspan="9" class="empty">تعذر تحميل التقرير</td></tr>';
+    document.getElementById('tbReportBody').innerHTML='<tr><td colspan="10" class="empty">تعذر تحميل التقرير</td></tr>';
   }
 }
 async function loadConfig(){
