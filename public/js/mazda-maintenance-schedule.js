@@ -6,12 +6,13 @@
 (function (global) {
     'use strict';
 
+    // ملاحظة الزيت لا تثبت لزوجة واحدة: تعرض الكمية مع بديل 5W-30 حيث ينطبق (عمر 2026-12-21).
     const MAZDA_PROFILES = {
         'CX-60': {
             id: 'CX-60',
             label: 'مازدا CX-60',
             engine: '3.3L 6 سلندر توربو / 2.5L PHEV هجين 48V',
-            oilInfo: '5.4 - 5.6 لتر مع الفلتر (5.0 - 5.2 بدون) — 0W-20',
+            oilInfo: '5.4 - 5.6 لتر مع الفلتر (5.0 - 5.2 بدون) — 0W-20 أو بديل 5W-30',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: true,
@@ -23,7 +24,7 @@
             id: 'CX-90',
             label: 'مازدا CX-90',
             engine: '3.3L توربو / هايبرد 48V',
-            oilInfo: '5.6 لتر مع الفلتر (5.3 بدون) — 0W-20',
+            oilInfo: '5.6 لتر مع الفلتر (5.3 بدون) — 0W-20 أو بديل 5W-30',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: true,
@@ -35,7 +36,7 @@
             id: 'CX-9',
             label: 'مازدا CX-9',
             engine: 'سكاي أكتيف-جي 2.5L توربو (2017-2023)',
-            oilInfo: '4.8 لتر مع الفلتر (4.5 بدون) — 5W-30',
+            oilInfo: '4.8 لتر مع الفلتر (4.5 بدون) — بديل 5W-30 معتمد',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: false,
@@ -47,7 +48,7 @@
             id: 'CX-5-TURBO',
             label: 'مازدا CX-5 توربو',
             engine: 'سكاي أكتيف-جي 2.5L توربو (2019-2025)',
-            oilInfo: '4.8 لتر مع الفلتر (4.5 بدون) — 5W-30',
+            oilInfo: '4.8 لتر مع الفلتر (4.5 بدون) — بديل 5W-30 معتمد',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: false,
@@ -59,7 +60,7 @@
             id: 'CX-5',
             label: 'مازدا CX-5',
             engine: 'سكاي أكتيف-جي 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '4.5 لتر مع الفلتر (4.3 بدون) 2.5L — 5W-30/0W-20',
+            oilInfo: '4.5 لتر مع الفلتر (4.3 بدون) 2.5L — 0W-20 أو بديل 5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -71,7 +72,7 @@
             id: 'CX-30',
             label: 'مازدا CX-30',
             engine: 'سكاي أكتيف-جي 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20/5W-30',
+            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20 أو بديل 5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -83,7 +84,7 @@
             id: 'CX-3',
             label: 'مازدا CX-3',
             engine: 'سكاي أكتيف-جي 2.0L (بدون توربو)',
-            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20/5W-30',
+            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20 أو بديل 5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -95,7 +96,7 @@
             id: 'M-6-TURBO',
             label: 'مازدا 6 توربو',
             engine: 'سكاي أكتيف-جي 2.5L توربو (2018-2021)',
-            oilInfo: '4.8 لتر — 5W-30',
+            oilInfo: '4.8 لتر — بديل 5W-30 معتمد',
             isTurbo: true,
             isAWD: false,
             isHybrid48V: false,
@@ -107,7 +108,7 @@
             id: 'M-6',
             label: 'مازدا 6',
             engine: 'سكاي أكتيف-جي 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '4.5 لتر مع الفلتر (4.3 بدون) 2.5L — 5W-30/0W-20',
+            oilInfo: '4.5 لتر مع الفلتر (4.3 بدون) 2.5L — 0W-20 أو بديل 5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -119,7 +120,7 @@
             id: 'M-3',
             label: 'مازدا 3',
             engine: 'سكاي أكتيف-جي 1.6L / 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20/5W-30',
+            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20 أو بديل 5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -283,7 +284,7 @@
             if (hasNonTurbo25Hybrid) {
                 return Object.assign({}, MAZDA_PROFILES['CX-60'], {
                     engine: '2.5L PHEV هجين 48V (بدون توربو)',
-                    oilInfo: '5.4 - 5.6 لتر مع الفلتر (5.0 - 5.2 بدون) — 0W-20',
+                    oilInfo: '5.4 - 5.6 لتر مع الفلتر (5.0 - 5.2 بدون) — 0W-20 أو بديل 5W-30',
                     isTurbo: false,
                     sparkPlugInterval: 120000
                 });
