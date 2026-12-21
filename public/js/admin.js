@@ -655,7 +655,7 @@ async function handleAddWithdrawal(e) {
 }
 
 function deleteEmployee(id) {
-    if (!confirm('🚮 هل أنت متأكد من حذف هذا الموظف نهائياً؟')) return;
+    if (!confirm('هل أنت متأكد من حذف هذا الموظف نهائياً؟')) return;
     fetch(`/api/employees/${id}`, { method: 'DELETE' }).then(res => res.ok ? loadData() : alert('فشل الحذف'));
 }
 
@@ -1135,7 +1135,7 @@ async function loadPendingRequests() {
                 </button>` : '';
 
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);">🏖️</div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);"><i class="fa-solid fa-umbrella-beach"></i></div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
                 <div style="font-weight:700;">${l.employee_name}</div>
                 <div class="stat-value" style="font-size:20px;">${l.days_count} يوم</div>
                 <div class="stat-label">${l.leave_type} (${l.start_date} - ${l.end_date})</div>
@@ -1152,7 +1152,7 @@ async function loadPendingRequests() {
             card.className = 'stat-card';
             card.style.borderRight = '4px solid var(--primary)';
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);">📁</div><span class="badge-status badge-status-warning">مستند معلق</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);"><i class="fa-solid fa-folder-open"></i></div><span class="badge-status badge-status-warning">مستند معلق</span></div>
                 <div style="font-weight:700;">${d.employee_name}</div>
                 <div class="stat-value" style="font-size:16px; font-weight:800; color:var(--text-dark);">${d.title}</div>
                 <div class="stat-label">${d.document_type} • ${d.notes || 'بدون تفاصيل'}</div>
@@ -1255,7 +1255,7 @@ async function updateChatEmployeeSelect() {
     const current = s.value;
     s.innerHTML = '<option value="">-- اختر موظفاً لبدء المحادثة --</option>' + employees.map(e => {
         const ur = unreadCounts[e.id] || 0;
-        return `<option value="${e.id}">${e.name} ${ur > 0 ? `(🔴 ${ur} جديد)` : ''}</option>`;
+        return `<option value="${e.id}">${e.name} ${ur > 0 ? `(${ur} جديد)` : ''}</option>`;
     }).join('');
     s.value = current;
 }
@@ -1444,7 +1444,7 @@ async function loadAllLeaveRequests(filterStatus = '') {
                 <tr>
                     <td style="font-weight:700;">${l.employee_name || 'موظف'} <span style="font-size:11px; color:var(--text-gray); font-weight:normal;">(${l.section_name || 'عام'})</span></td>
                     <td><span class="badge-status badge-status-info">${l.leave_type || 'إجازة اعتيادية'}</span></td>
-                    <td dir="ltr" style="font-size:12px;">${l.start_date || '---'} ➔ ${l.end_date || '---'}</td>
+                    <td dir="ltr" style="font-size:12px;">${l.start_date || '---'} إلى ${l.end_date || '---'}</td>
                     <td><strong>${l.days_count || 1}</strong> يوم</td>
                     <td style="font-size:12px; max-width:180px;">${l.reason || 'بدون تفاصيل'} ${attBtn}</td>
                     <td>${statusBadge}</td>
@@ -1454,7 +1454,7 @@ async function loadAllLeaveRequests(filterStatus = '') {
         }).join('');
     } catch(e) {
         console.error('Error loading leave requests:', e);
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">❌ تعذر تحميل البيانات</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">تعذر تحميل البيانات</td></tr>';
     }
 }
 
@@ -1502,12 +1502,12 @@ async function loadAdminDocuments() {
         }
 
         const docTypesMap = {
-            'sick_leave': { label: 'إجازة مرضية / سكليف', icon: '🩺', color: '#ef4444' },
-            'national_id': { label: 'هوية / إقامة', icon: '🪪', color: '#3b82f6' },
-            'driving_license': { label: 'رخصة قيادة', icon: '🚗', color: '#10b981' },
-            'expense_invoice': { label: 'فاتورة / مصروفات', icon: '🧾', color: '#f59e0b' },
-            'certificate': { label: 'شهادة تدريبية', icon: '📜', color: '#8b5cf6' },
-            'other': { label: 'مستند رسمي', icon: '📝', color: '#64748b' }
+            'sick_leave': { label: 'إجازة مرضية / سكليف', icon: 'fa-solid fa-stethoscope', color: '#ef4444' },
+            'national_id': { label: 'هوية / إقامة', icon: 'fa-solid fa-id-card', color: '#3b82f6' },
+            'driving_license': { label: 'رخصة قيادة', icon: 'fa-solid fa-car', color: '#10b981' },
+            'expense_invoice': { label: 'فاتورة / مصروفات', icon: 'fa-solid fa-receipt', color: '#f59e0b' },
+            'certificate': { label: 'شهادة تدريبية', icon: 'fa-solid fa-scroll', color: '#8b5cf6' },
+            'other': { label: 'مستند رسمي', icon: 'fa-solid fa-file-lines', color: '#64748b' }
         };
 
         tbody.innerHTML = docs.map(d => {
@@ -1541,7 +1541,7 @@ async function loadAdminDocuments() {
             return `
                 <tr>
                     <td style="font-weight:700;">${d.employee_name || 'موظف'} <span style="font-size:11px; color:var(--text-gray); font-weight:normal;">(${d.section_name || 'عام'})</span></td>
-                    <td><span class="badge-status" style="background:#f1f5f9; color:${meta.color}; font-weight:700;">${meta.icon} ${meta.label}</span></td>
+                    <td><span class="badge-status" style="background:#f1f5f9; color:${meta.color}; font-weight:700;"><i class="${meta.icon}"></i> ${meta.label}</span></td>
                     <td>
                         <div style="font-weight:700; font-size:13px;">${d.title}</div>
                         ${d.notes ? `<div style="font-size:11.5px; color:var(--text-gray);">${d.notes}</div>` : ''}
@@ -1556,7 +1556,7 @@ async function loadAdminDocuments() {
 
     } catch (e) {
         console.error('Error loading admin docs:', e);
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">❌ تعذر تحميل المستندات</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger); padding:15px;">تعذر تحميل المستندات</td></tr>';
     }
 }
 
@@ -1637,14 +1637,14 @@ async function uploadAndRestoreDatabase(input) {
     formData.append('backup_file', file);
 
     try {
-        if (typeof showToast === 'function') showToast('⏳ جاري رفع واستعادة قاعدة البيانات...', 'info');
+        if (typeof showToast === 'function') showToast('جاري رفع واستعادة قاعدة البيانات...', 'info');
         const res = await fetch('/api/backup/restore', {
             method: 'POST',
             body: formData
         });
         const result = await res.json();
         if (res.ok) {
-            alert('🎉 ' + result.message);
+            alert(result.message);
             closeModal('backupModal');
             location.reload();
         } else {
@@ -2081,14 +2081,14 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
             localStorage.setItem('adminPrivacyBlurPermanent', 'disabled');
             clearInterval(privacyCountdownInterval);
             updatePrivacyButtonUI(false, false);
-            if (typeof smartAlert === 'function') smartAlert('🔓 تم إلغاء التغبيش بشكل دائم');
+            if (typeof smartAlert === 'function') smartAlert('تم إلغاء التغبيش بشكل دائم');
         } else {
             privacyBlurActive = true;
             document.body.classList.add('privacy-blur-active');
             localStorage.removeItem('adminPrivacyBlurPermanent');
             clearInterval(privacyCountdownInterval);
             updatePrivacyButtonUI(true, false);
-            if (typeof smartAlert === 'function') smartAlert('🔒 تم تفعيل التغبيش الدائم لحماية الخصوصية');
+            if (typeof smartAlert === 'function') smartAlert('تم تفعيل التغبيش الدائم لحماية الخصوصية');
         }
         return;
     }
@@ -2115,13 +2115,13 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
                 document.body.classList.add('privacy-blur-active');
                 updatePrivacyButtonUI(true, false);
                 if (typeof smartAlert === 'function') {
-                    smartAlert('🔒 تم إعادة تفعيل التغبيش التلقائي لحماية الخصوصية (مرور 5 دقائق)');
+                    smartAlert('تم إعادة تفعيل التغبيش التلقائي لحماية الخصوصية (مرور 5 دقائق)');
                 }
             }
         }, 1000);
 
         if (typeof smartAlert === 'function') {
-            smartAlert('👁️ تم إظهار الأرقام (سيعاد التغبيش تلقائياً بعد 5 دقائق)');
+            smartAlert('تم إظهار الأرقام (سيعاد التغبيش تلقائياً بعد 5 دقائق)');
         }
     } else {
         // إعادة التفعيل الفوري
@@ -2131,7 +2131,7 @@ function togglePrivacyBlur(forcePermanentToggle = false) {
         localStorage.removeItem('adminPrivacyBlurPermanent');
         updatePrivacyButtonUI(true, false);
         if (typeof smartAlert === 'function') {
-            smartAlert('🔒 تم تفعيل تغبيش المعلومات الحساسة');
+            smartAlert('تم تفعيل تغبيش المعلومات الحساسة');
         }
     }
 }
