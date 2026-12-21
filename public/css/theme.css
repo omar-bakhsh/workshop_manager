@@ -92,3 +92,13 @@
   .modal-footer .btn, .modal-footer button { flex: 1 1 auto; }
   .btn-sm { min-height: 44px; padding: 6px 12px; font-size: 13px; }
 }
+
+/* زر إغلاق مضاف لأي نافذة بلا إغلاق: أعلى النافذة، لمس 44px، لا يطبع */
+@media screen {
+  .uni-modal-close { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 5;
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    border: 1px solid var(--theme-border); background: var(--theme-raised); color: var(--theme-text); }
+  .uni-modal-close svg { width: 20px; height: 20px; }
+}
+@media print { .uni-modal-close { display: none !important; } }

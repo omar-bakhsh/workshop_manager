@@ -27,12 +27,14 @@
   else document.addEventListener('DOMContentLoaded', apply);
 })();
 
-/* شريط تنقل علوي موحد للصفحات الفرعية: رجوع في البداية، عنوان، رئيسية وجرس في النهاية.
-   الصفحات ذات هيدر خاص (مدير/استقبال/موظف/كرت) والعامة والمطبوعة مستثناة حتى لا يتكرر التنقل. */
+/* شريط تنقل علوي موحد للصفحات الداخلية: رجوع في البداية، عنوان، رئيسية وجرس في النهاية.
+   المستثنى فقط صفحات البداية نفسها (مدير/استقبال/موظف) والعامة للعميل، حتى لا تبقى
+   صفحة داخلية بلا رجوع: الكرت وأمر العمل ومعاينة الفاتورة والمطبوعات الداخلية مشمولة،
+   وزر رجوعها الحالي ينتقل للشريط دون تكرار والشريط لا يظهر في الطباعة. */
 (function () {
-  var EXCLUDE = ['admin.html','reception.html','employee.html','inspector.html','job_order.html',
+  var EXCLUDE = ['admin.html','reception.html','employee.html',
     'login.html','setup.html','index.html','demo.html','toast_demo.html','track.html',
-    'my_invoices.html','invoice_sign.html','receipt_voucher.html','credit_note.html','sticker.html'];
+    'my_invoices.html'];
   var page = (location.pathname.split('/').pop() || '').toLowerCase();
   if (EXCLUDE.indexOf(page) !== -1) return;
   function user() { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch (e) { return {}; } }
@@ -40,12 +42,14 @@
     var u = user();
     if (u.role === 'admin') return 'admin.html';
     if (u.role === 'reception') return 'reception.html';
-    return 'employee.html';
+    if (u.role || u.employee_id || u.id) return 'employee.html';
+    return 'login.html';
   }
   function mount() {
     if (!document.body || document.querySelector('.uni-nav')) return;
     var u = user();
-    if (!u.role && !u.employee_id && !u.id) return;
+    /* معاينة الفاتورة رابط توقيع للعميل أيضًا: الشريط للموظف المسجل فقط */
+    if (page === 'invoice_sign.html' && !u.role && !u.employee_id && !u.id) return;
     var nav = document.createElement('nav');
     nav.className = 'uni-nav no-print';
     nav.setAttribute('aria-label', 'التنقل');
@@ -81,4 +85,67 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
+})();
+
+/* شبكة أمان إغلاق النوافذ: أي نافذة داخلية ظاهرة بلا زر إغلاق أو إلغاء
+   يضاف لها زر إغلاق واضح في أعلاها، وزر Escape يغلق النافذة الظاهرة. */
+(function () {
+  var SEL = '.modal, .modal-overlay, .cb-modal, .overlay, [id$="Modal"], [id$="modal"], dialog';
+  function visible(el) {
+    if (!el || el.classList.contains('uni-nav')) return false;
+    var cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
+  }
+  function closeControl(el) {
+    var btns = el.querySelectorAll('button, a');
+    for (var i = 0; i < btns.length; i++) {
+      var t = (btns[i].textContent || '').trim();
+      var label = (btns[i].getAttribute('aria-label') || '') + ' ' + (btns[i].className || '');
+      if (/^(×|✕|✖)$/.test(t) || /(إغلاق|إلغاء)/.test(t) || /(close|cancel)/i.test(label)) return btns[i];
+    }
+    return null;
+  }
+  function hide(el) {
+    el.classList.remove('show', 'open', 'active');
+    el.style.display = 'none';
+    if (el.tagName === 'DIALOG' && el.open) el.close();
+    document.body.style.overflow = '';
+  }
+  function ensureModalClose() {
+    if (!document.body) return;
+    var nodes = document.querySelectorAll(SEL);
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!visible(el) || el.querySelector(':scope .uni-modal-close') || closeControl(el)) continue;
+      /* الحاوية الداخلية وحدها لا تحتاج زرًا إذا كان غلافها الخارجي مغطى */
+      if (el.parentElement && el.parentElement.closest && el.parentElement.closest(SEL)) continue;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'uni-modal-close no-print';
+      btn.setAttribute('aria-label', 'إغلاق');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      btn.onclick = (function (target) { return function () { hide(target); }; })(el);
+      var card = el.firstElementChild;
+      if (card && getComputedStyle(card).position === 'static') card.style.position = 'relative';
+      (card || el).appendChild(btn);
+    }
+  }
+  function start() {
+    ensureModalClose();
+    new MutationObserver(function () { ensureModalClose(); })
+      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var nodes = document.querySelectorAll(SEL);
+      for (var i = nodes.length - 1; i >= 0; i--) {
+        if (!visible(nodes[i])) continue;
+        var ctl = closeControl(nodes[i]);
+        if (ctl && !ctl.classList.contains('uni-modal-close')) ctl.click();
+        else hide(nodes[i]);
+        break;
+      }
+    });
+  }
+  if (document.body) start();
+  else document.addEventListener('DOMContentLoaded', start);
 })();
