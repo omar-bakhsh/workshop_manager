@@ -10,8 +10,8 @@
         'CX-60': {
             id: 'CX-60',
             label: 'مازدا CX-60',
-            engine: '3.3L V6 توربو / 2.5L هجين 48V',
-            oilInfo: '6.5 لتر (3.3T) / 4.5 لتر (2.5H) — SAE 0W-20',
+            engine: '3.3L 6 سلندر توربو / 2.5L PHEV هجين 48V',
+            oilInfo: '5.4 - 5.6 لتر مع الفلتر (5.0 - 5.2 بدون) — 0W-20',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: true,
@@ -23,7 +23,7 @@
             id: 'CX-90',
             label: 'مازدا CX-90',
             engine: '3.3L توربو / هايبرد 48V',
-            oilInfo: '6.0 لتر تقريباً — SAE 0W-20',
+            oilInfo: '5.6 لتر مع الفلتر (5.3 بدون) — 0W-20',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: true,
@@ -35,7 +35,7 @@
             id: 'CX-9',
             label: 'مازدا CX-9',
             engine: 'سكاي أكتيف-جي 2.5L توربو (2017-2023)',
-            oilInfo: '5.1 لتر — 5W-30',
+            oilInfo: '4.8 لتر مع الفلتر (4.5 بدون) — 5W-30',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: false,
@@ -47,7 +47,7 @@
             id: 'CX-5-TURBO',
             label: 'مازدا CX-5 توربو',
             engine: 'سكاي أكتيف-جي 2.5L توربو (2019-2025)',
-            oilInfo: '5.1 لتر — 5W-30',
+            oilInfo: '4.8 لتر مع الفلتر (4.5 بدون) — 5W-30',
             isTurbo: true,
             isAWD: true,
             isHybrid48V: false,
@@ -59,7 +59,7 @@
             id: 'CX-5',
             label: 'مازدا CX-5',
             engine: 'سكاي أكتيف-جي 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '4.2 لتر (2.0L) / 4.5 لتر (2.5L) — 0W-20',
+            oilInfo: '4.5 لتر مع الفلتر (4.3 بدون) 2.5L — 5W-30/0W-20',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -71,7 +71,7 @@
             id: 'CX-30',
             label: 'مازدا CX-30',
             engine: 'سكاي أكتيف-جي 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '4.2 لتر (2.0L) / 4.5 لتر (2.5L)',
+            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20/5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -83,7 +83,7 @@
             id: 'CX-3',
             label: 'مازدا CX-3',
             engine: 'سكاي أكتيف-جي 2.0L (بدون توربو)',
-            oilInfo: '4.2 لتر',
+            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20/5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -107,7 +107,7 @@
             id: 'M-6',
             label: 'مازدا 6',
             engine: 'سكاي أكتيف-جي 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '4.2 لتر (2.0L) / 4.5 لتر (2.5L)',
+            oilInfo: '4.5 لتر مع الفلتر (4.3 بدون) 2.5L — 5W-30/0W-20',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -119,7 +119,7 @@
             id: 'M-3',
             label: 'مازدا 3',
             engine: 'سكاي أكتيف-جي 1.6L / 2.0L / 2.5L (بدون توربو)',
-            oilInfo: '3.9 لتر (1.6L) / 4.2 لتر (2.0L) / 4.5 لتر (2.5L)',
+            oilInfo: '4.2 لتر مع الفلتر (4.0 بدون) 2.0L — 0W-20/5W-30',
             isTurbo: false,
             isAWD: false,
             isHybrid48V: false,
@@ -128,6 +128,102 @@
             fuelFilterInterval: 60000
         }
     };
+
+
+    // جداول الصيانة الدورية المرفوعة من عمر (2026-12-21): مازدا 3 وCX-60 خليجي،
+    // وكميات زيت المحرك مازدا السعودية 2024-2026 في oilInfo أعلاه.
+    // pattern: 16 رمزًا لمسافات 10..160 ألف كم بالترتيب، R غيار، I فحص، C تنظيف، T تربيط، F ملء، . لا شيء
+    const SCHEDULES = {
+        'M-3': {
+            source: 'جدول الصيانة الدورية المقترح من مازدا (مازدا 3)',
+            notes: [
+                'سائل تبريد المحرك FL22: استبدال أول مرة عند 200,000 كم أو 10 سنوات، بعد ذلك كل 100,000 كم أو 5 سنوات',
+                'في المناطق المغبرة أو الرملية ينظف أو يغير فلتر الهواء قبل الفترات الموصى بها'
+            ],
+            items: [
+                ['تلبيس المقاعد والطارة والأرضية والرفوف', 'IIIIIIIIIIIIIIII'],
+                ['أحزمة الأمان وأقفالها', 'IIIIIIIIIIIIIIII'],
+                ['الإنارة الخارجية والداخلية / المصابيح / المساحات / السوائل', 'IIIIIIIIIIIIIIII'],
+                ['الكشف على السيور', '..I..I..I..I..I.'],
+                ['البواجي (شمعات الإشعال)', '.....R.....R....', 'توربو كل 60,000 كم، بدون توربو كل 120,000 كم'],
+                ['زيت الماكينة', 'RRRRRRRRRRRRRRRR'],
+                ['فلتر زيت الماكينة', 'RRRRRRRRRRRRRRRR'],
+                ['نظام التبريد / مستوى سائل التبريد', '...I...I...I...I'],
+                ['فلتر الهواء', 'CCRCCRCCRCCRCCRC'],
+                ['الكشف على مواسير البنزين والتوصيلات', '.I.I.I.I.I.I.I.I'],
+                ['مستوى سائل البطارية وأداء البطارية', 'IIIIIIIIIIIIIIII'],
+                ['خطوط الفرامل والخراطيم والتوصيلات', '.I.I.I.I.I.I.I.I'],
+                ['سائل الفرامل', 'IIIRIIIRIIIRIIIR'],
+                ['الكشف على فرامل اليد', 'IIIIIIIIIIIIIIII'],
+                ['وحدة كبح معززة بالطاقة', '.I.I.I.I.I.I.I.I'],
+                ['هوبات الفرامل / أقمشة الفرامل الأمامية والخلفية', 'IIIIIIIIIIIIIIII'],
+                ['عجلة القيادة والتوصيلات', '.I.I.I.I.I.I.I.I'],
+                ['نظام التعليق الأمامي والخلفي ووصلة كروية', '.I.I.I.I.I.I.I.I'],
+                ['جلود العكوس', '.I.I.I.I.I.I.I.I'],
+                ['نظام العادم والعوازل', '.......I.......I', 'فحص كل 80,000 كم'],
+                ['المزاليج والصواميل على الشاسيه والجسم', '.T.T.T.T.T.T.T.T'],
+                ['فلتر تنقية هواء المكيف', '.R.R.R.R.R.R.R.R'],
+                ['الإطارات وضغط الهواء (مع الاحتياطي)', 'IIIIIIIIIIIIIIII'],
+                ['عكس الإطارات / تهيئة TPMS', 'RRRRRRRRRRRRRRRR', 'عكس كل 10,000 كم'],
+                ['منظف الرواسب / منظف البخاخات', 'FFFFFFFFFFFFFFFF'],
+                ['فلتر بنزين', '.....R....R....R', 'تغيير كل 60,000 كم']
+            ]
+        },
+        'CX-60': {
+            source: 'جدول الصيانة الدورية المعتمد لدول الخليج (مازدا CX-60)',
+            notes: [
+                'سائل تبريد المحرك FL22: استبدال أول مرة عند 200,000 كم أو 10 سنوات، بعد ذلك كل 100,000 كم أو 5 سنوات',
+                'لأجواء الخليج الحارة والمغبرة: زيت المحرك والفلتر كل 10,000 كم أو 6 أشهر، زيت الدفرنس وعلبة التحويل كل 40,000 كم، فلتر الهواء ينظف كل 10,000 كم ويستبدل كل 30,000 كم'
+            ],
+            items: [
+                ['زيت المحرك والفلتر', 'RRRRRRRRRRRRRRRR'],
+                ['فلتر هواء المحرك', 'CCRCCRCCRCCRCCRC'],
+                ['فلتر الوقود / البنزين', '.....R....R....R', 'تغيير كل 60,000 كم (خليجي وظروف شاقة)'],
+                ['شمعات الإشعال / البواجي', '.....R.....R....', '3.3L توربو و2.5T كل 60,000 كم، 2.5L بدون توربو كل 120,000 كم'],
+                ['سيور المحرك ونظام التهجين 48V (Drive & BSG)', '..I..I..I..I..I.'],
+                ['نظام التبريد ومستوى سائل التبريد', 'IIIIIIIIIIIIIIII'],
+                ['أنابيب وخراطيم الوقود', '.I.I.I.I.I.I.I.I'],
+                ['خراطيم وأنابيب نظام الانبعاثات', '...I...I...I...I'],
+                ['نظام العادم والعوازل الحرارية', '.......I.......I', 'فحص كل 80,000 كم'],
+                ['البطارية 12V ونظام M Hybrid Boost 48V', 'IIIIIIIIIIIIIIII'],
+                ['زيت الدفرنس الأمامي والخلفي', '.I.R.I.R.I.R.I.R'],
+                ['زيت علبة التحويل AWD', '.I.R.I.R.I.R.I.R'],
+                ['أنابيب وخراطيم وتوصيلات الفرامل', '.I.I.I.I.I.I.I.I'],
+                ['سائل الفرامل', 'IIIRIIIRIIIRIIIR'],
+                ['معزز الفرامل والخراطيم', '.I.I.I.I.I.I.I.I'],
+                ['هوبات وأقمشة الفرامل الأمامية والخلفية', 'IIIIIIIIIIIIIIII'],
+                ['أذرعة وتوصيلات نظام التوجيه', '.I.I.I.I.I.I.I.I'],
+                ['التعليق الأمامي والخلفي وجوزات المقصات', '.I.I.I.I.I.I.I.I'],
+                ['جلد العكوس وعمود الدوران', '.I.I.I.I.I.I.I.I'],
+                ['تربيط مسامير وصواميل الشاصي والهيكل', '.T.T.T.T.T.T.T.T'],
+                ['حالة الهيكل الخارجي والصدأ', 'IIIIIIIIIIIIIIII'],
+                ['فلتر تنقية هواء المكيف', '.R.R.R.R.R.R.R.R'],
+                ['ضغط الإطارات ومستوى التآكل', 'IIIIIIIIIIIIIIII'],
+                ['تدوير أماكن الإطارات وتهيئة TPMS', 'RRRRRRRRRRRRRRRR', 'تدوير كل 10,000 كم'],
+                ['عدة إصلاح الإطارات الطارئة / الاحتياطي', 'IIIIIIIIIIIIIIII'],
+                ['فحص الأنوار والمساحات وقفل الكبوت وأحزمة الأمان', 'IIIIIIIIIIIIIIII'],
+                ['الاختبار الذاتي بجهاز التشخيص واختبار الطريق (M-MDS)', 'IIIIIIIIIIIIIIII'],
+                ['منظف الرواسب / منظف البخاخات', 'FFFFFFFFFFFFFFFF']
+            ]
+        }
+    };
+
+    const ACTION_WORD = { R: 'غيار', C: 'تنظيف', T: 'تربيط', F: 'ملء وتعبئة', I: 'كشف على' };
+
+    function scheduleItemsForKm(profile, km) {
+        const sched = profile && SCHEDULES[profile.id];
+        if (!sched || !km || km % 10000 !== 0 || km > 160000) return [];
+        const idx = km / 10000 - 1;
+        return sched.items
+            .filter(it => it[1][idx] && it[1][idx] !== '.')
+            .map(it => ({
+                name: it[0],
+                action: it[1][idx],
+                note: it[2] || '',
+                service_description: /^(عكس|تدوير|منظف|تلبيس)/.test(it[0]) ? it[0] : ACTION_WORD[it[1][idx]] + ' ' + it[0],
+                category: it[1][idx] === 'I' ? 'كشف' : 'مكانيكا'
+            }));
+    }
 
     /**
      * Normalize Arabic/English car type input and detect the matching Mazda profile.
@@ -151,8 +247,8 @@
         if (/cx[\s-]*60|سي\s*اكس\s*60/.test(raw)) {
             if (hasNonTurbo25Hybrid) {
                 return Object.assign({}, MAZDA_PROFILES['CX-60'], {
-                    engine: '2.5L V4 هجين 48V (بدون توربو)',
-                    oilInfo: '4.5 لتر — SAE 0W-20',
+                    engine: '2.5L PHEV هجين 48V (بدون توربو)',
+                    oilInfo: '5.4 - 5.6 لتر مع الفلتر (5.0 - 5.2 بدون) — 0W-20',
                     isTurbo: false,
                     sparkPlugInterval: 120000
                 });
@@ -346,11 +442,33 @@
             }
         }
 
+
+        // 5. بنود جدول الصيانة المرفوع (مازدا 3 / CX-60): تضاف بنود الغيار والتنظيف
+        // والتربيط والملء الناقصة من الباقة، دون حذف أي بند حالي في الباقة.
+        const schedItems = scheduleItemsForKm(profile, km).filter(si => si.action !== 'I'
+            && !isSparkPlugItem(si.name) && !isFuelFilterItem(si.name) && !isDiffOrTransferItem(si.name));
+        let addedFromSchedule = 0;
+        schedItems.forEach(si => {
+            const key = si.name.replace(/\s+/g, '');
+            const exists = items.some(i => {
+                const d = (i.service_description || '').replace(/\s+/g, '');
+                return d.includes(key.slice(0, 12)) || key.includes(d.slice(0, 12));
+            });
+            if (!exists) {
+                items.push({ service_description: si.service_description, category: si.category });
+                addedFromSchedule++;
+            }
+        });
+        if (addedFromSchedule) notes.push('أضيف ' + addedFromSchedule + ' بند من جدول صيانة ' + profile.label + ' عند ' + km.toLocaleString('en-US') + ' كم');
+        if (profile.oilInfo) notes.push('زيت المحرك: ' + profile.oilInfo);
+
         return { items, profile, km, notes };
     }
 
     global.MAZDA_MAINTENANCE = {
         PROFILES: MAZDA_PROFILES,
+        SCHEDULES,
+        scheduleItemsForKm,
         detectMazdaProfile,
         extractMaintenanceKm,
         adjustBundleItemsForCar

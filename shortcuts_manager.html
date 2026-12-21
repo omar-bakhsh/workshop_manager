@@ -197,6 +197,17 @@
             </div>
         </div>
 
+        <div class="card" style="margin-bottom:15px;">
+            <h3 style="font-size:16px; margin-bottom:8px;">استيراد باقات الصيانة الدورية</h3>
+            <p style="font-size:13px; color:var(--text-gray); margin-bottom:10px;">حمّل النموذج وعبّئه ثم ارفعه، أو انسخ برومبت الذكاء الاصطناعي ليعبّئه من جدول صيانة. كل سطر: اسم الباقة، البند، القسم. الباقة الموجودة بنفس الاسم تُحدّث بنودها.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn btn-secondary" onclick="downloadBundleTemplate()">تحميل نموذج قابل للتعبئة</button>
+                <button class="btn btn-secondary" onclick="copyBundleAiPrompt()">نسخ برومبت الذكاء الاصطناعي</button>
+                <label class="btn btn-primary" style="cursor:pointer;">رفع ملف الاستيراد<input type="file" id="bundleImportFile" accept=".csv,.txt" style="display:none;" onchange="importBundlesFile(this)"></label>
+            </div>
+            <div id="bundleImportResult" style="font-size:13px; margin-top:10px;"></div>
+        </div>
+
         <div id="bundlesList">
             <div style="text-align: center; padding: 40px; color: var(--text-gray);"> جاري تحميل الباقات...</div>
         </div>
@@ -389,6 +400,53 @@
                 const res = await fetch(`/api/inspection-bundles/${id}`, { method: 'DELETE' });
                 if (res.ok) loadBundles();
             } catch (e) { console.error(e); }
+        }
+
+
+        function downloadBundleTemplate() {
+            const csv = '\uFEFFاسم الباقة,البند,القسم\nصيانة 60,000 كم,غيار زيت المحرك والفلتر,الزيوت\nصيانة 60,000 كم,غيار فلتر البنزين,مكانيكا\nصيانة 60,000 كم,كشف على الفرامل,كشف\n';
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            a.download = 'نموذج-باقات-الصيانة.csv'; a.click(); URL.revokeObjectURL(a.href);
+        }
+        async function copyBundleAiPrompt() {
+            const prompt = 'عبّئ نموذج باقات الصيانة الدورية المرفق من جدول الصيانة الذي سأرفقه: كل سطر فيه اسم الباقة بصيغة صيانة الرقم كم (مثال صيانة 60,000 كم)، ثم البند، ثم القسم من هذه الأقسام فقط: مكانيكا، كهرباء، كشف، مخرطة، قطع خارجية، قطع وكالة، محاليل، غير محدد. بنود الغيار تبدأ بكلمة غيار وبنود الفحص بكلمة كشف على. لا تخترع بنودًا غير موجودة في الجدول، وأعد الملف CSV بنفس الأعمدة الثلاثة.';
+            try { await navigator.clipboard.writeText(prompt); alert('تم نسخ برومبت الذكاء الاصطناعي'); }
+            catch (e) { prompt && window.prompt('انسخ البرومبت:', prompt); }
+        }
+        async function importBundlesFile(input) {
+            const file = input.files && input.files[0]; if (!file) return;
+            const result = document.getElementById('bundleImportResult');
+            try {
+                const text = await file.text();
+                const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                const groups = {};
+                lines.slice(1).forEach(l => {
+                    const parts = l.split(',').map(x => x.trim());
+                    // اسم الباقة قد يحوي فاصلة آلاف: صيانة 60,000 كم,البند,القسم
+                    let name, desc, cat;
+                    if (parts.length >= 4 && /^\d{3}$/.test(parts[1].split(' ')[0])) {
+                        name = parts[0] + ',' + parts[1]; desc = parts[2]; cat = parts[3];
+                    } else { name = parts[0]; desc = parts[1]; cat = parts[2]; }
+                    if (!name || !desc) return;
+                    (groups[name] = groups[name] || []).push({ service_description: desc, category: cat || 'كشف' });
+                });
+                const existing = await (await fetch('/api/inspection-bundles')).json();
+                let done = 0;
+                for (const name of Object.keys(groups)) {
+                    const found = Array.isArray(existing) && existing.find(b => b.name === name);
+                    const res = await fetch(found ? '/api/inspection-bundles/' + found.id : '/api/inspection-bundles', {
+                        method: found ? 'PUT' : 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, icon: found ? found.icon : 'wrench', items: groups[name] })
+                    });
+                    if (!res.ok) throw new Error('فشل استيراد باقة ' + name);
+                    done++;
+                }
+                result.textContent = 'تم استيراد ' + done + ' باقة بنجاح';
+                loadBundles();
+            } catch (e) { result.textContent = e.message || 'فشل الاستيراد'; }
+            input.value = '';
         }
 
         (async () => {

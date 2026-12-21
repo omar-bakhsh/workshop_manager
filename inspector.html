@@ -14,6 +14,7 @@
     <script src="public/js/app-config.js?v=20261220plate1"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash1"></script>
+    <script src="public/js/mazda-maintenance-schedule.js?v=20261221maint1"></script>
     <script src="public/js/tabby-calc.js?v=20261219"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
@@ -2362,7 +2363,17 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 return;
             }
 
-            const items = bundle.items;
+            // تحديث بنود الصيانة الدورية حسب جدول الموديل المرفوع (مازدا 3 / CX-60)
+            let bundleItems = bundle.items;
+            let maintNotes = [];
+            try {
+                if (window.MAZDA_MAINTENANCE) {
+                    const carTypeVal = (document.getElementById('carType') || {}).value || '';
+                    const adj = window.MAZDA_MAINTENANCE.adjustBundleItemsForCar(bundle, carTypeVal);
+                    if (adj && adj.km && adj.profile) { bundleItems = adj.items; maintNotes = adj.notes || []; }
+                }
+            } catch (e) { console.error('maintenance schedule', e); }
+            const items = bundleItems;
             let addedCount = 0;
 
             items.forEach(item => {
@@ -2411,7 +2422,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             });
 
             if (typeof showSuccess === 'function') {
-                showSuccess(`تمت إضافة ${addedCount} بنود من ${bundle.name} بنجاح <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>`);
+                showSuccess(`تمت إضافة ${addedCount} بنود من ${bundle.name} بنجاح${maintNotes.length ? ' — ' + maintNotes.join(' | ') : ''} <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>`);
             }
         }
 
