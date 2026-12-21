@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#4f46e5">
   <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2806,7 +2806,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
     <div class="topbar-actions">
       <!-- Fast Refresh Button -->
-      <button class="icon-btn" id="refreshBtn" onclick="refreshDashboardData()" title="تحديث البيانات">
+      <button class="icon-btn" id="refreshBtn" onclick="location.reload()" title="تحديث البيانات">
         <i id="refreshIcon" class="fa-solid fa-arrows-rotate"></i>
       </button>
       <!-- Dark Mode Toggle -->
@@ -3819,6 +3819,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       } finally {
         if (icon) icon.className = 'fa-solid fa-right-to-bracket';
         await loadAttendance();
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -3911,7 +3912,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         const delayAlert = document.getElementById('delayAlert');
 
         if (shiftLabel && data.shift_start) {
-          shiftLabel.innerHTML = `<span>⏱️</span> <span>دوام اليوم: ${data.shift_start} - ${data.shift_end || ''}</span>`;
+          shiftLabel.innerHTML = `<span></span> <span>دوام اليوم: ${data.shift_start} - ${data.shift_end || ''}</span>`;
         }
 
         const isCheckedIn = !!data.checked_in;
@@ -4677,7 +4678,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         }
 
         const statusBadges = {
-          'pending': '<span class="status-badge-pill pill-pending">⏳ قيد مراجعة الإدارة</span>',
+          'pending': '<span class="status-badge-pill pill-pending"> قيد مراجعة الإدارة</span>',
           'approved': '<span class="status-badge-pill pill-approved"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg> تم الاعتماد</span>',
           'rejected': '<span class="status-badge-pill pill-rejected"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> تم الرفض</span>'
         };
@@ -4782,7 +4783,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
       try {
         btn.disabled = true;
-        btn.innerHTML = '<span>جاري الرفع...</span> ⏳';
+        btn.innerHTML = '<span>جاري الرفع...</span> ';
 
         const res = await fetch('/api/employee/documents', {
           method: 'POST',
@@ -4918,7 +4919,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           amount: `${req.amount} ﷼`,
           reason: req.reason || 'بدون تفاصيل',
           adminNote: req.admin_note,
-          status: req.status === 'approved' ? 'معتمد ومقبول <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>' : req.status === 'rejected' ? 'مرفوض <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>' : 'قيد المراجعة ⏳',
+          status: req.status === 'approved' ? 'معتمد ومقبول <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>' : req.status === 'rejected' ? 'مرفوض <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>' : 'قيد المراجعة ',
           dateStr
         });
       } else {
@@ -4934,7 +4935,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           daysCount: req.days_count,
           reason: req.reason || 'بدون تفاصيل',
           adminNote: req.admin_note,
-          status: req.status === 'approved' ? 'معتمد ومقبول <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>' : req.status === 'rejected' ? 'مرفوض <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>' : 'قيد المراجعة ⏳',
+          status: req.status === 'approved' ? 'معتمد ومقبول <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>' : req.status === 'rejected' ? 'مرفوض <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>' : 'قيد المراجعة ',
           dateStr
         });
       }

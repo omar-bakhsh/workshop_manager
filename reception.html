@@ -276,7 +276,7 @@
 @page{size:A4;margin:14mm}
 </style>
 <script>
-function scParse(v){if(!v)return 0;return String(v).replace(/[\u0660-\u0669]/g,function(d){return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)}).split('+').reduce(function(a,p){return a+(parseFloat(String(p).replace(/[^0-9.]/g,''))||0)},0)}
+function scParse(v){if(!v)return 0;var t=String(v).replace(/[\u0660-\u0669]/g,function(d){return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)}).replace(/\u066b/g,'.').replace(/[^0-9.+\-]/g,'');return t.split('+').reduce(function(a,p){var parts=p.split('-');return a+parts.reduce(function(x,y,i){return i===0?x+(parseFloat(y)||0):x-(parseFloat(y)||0)},0)},0)}
 function scFmt(n){return n.toFixed(2)}
 function scCalc(){
  var labor=scParse(document.getElementById('scLabor').value),mach=scParse(document.getElementById('scMachining').value),

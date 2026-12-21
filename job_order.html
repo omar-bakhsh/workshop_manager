@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>أمر عمل - Atenza App</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
@@ -1922,7 +1922,8 @@
             }));
             document.getElementById('closeOneTech').innerHTML = techOptions('', null);document.getElementById('bulkKashifMechanic').innerHTML=techOptions('', 'kashif_mechanic');document.getElementById('bulkKashifElectrical').innerHTML=techOptions('', 'kashif_electrical');document.getElementById('bulkElectrical').innerHTML=techOptions('', 'electrician');document.getElementById('bulkMechanics').innerHTML=techOptions('', 'mechanic_worker');
             const itemsTotal = items.reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
-            const grandWithVat = Math.round(itemsTotal * 1.15 * 100) / 100;
+            const discount = parseFloat(currentInspection?.discount_amount) || 0;
+            const grandWithVat = Math.round(Math.max(0, itemsTotal - discount) * 1.15 * 100) / 100;
             PaymentEntry.init('paymentEntryClose', grandWithVat, adjustPayCash, orderId);
             document.getElementById('closeSummary').textContent =
                 'الإجمالي: ' + grandWithVat.toFixed(2) + ' ريال';
@@ -1980,7 +1981,7 @@
             if (!res.ok) { alert(data.message || 'فشل إغلاق الفاتورة'); return; }
             document.getElementById('closeSummary').textContent =
                 `أُغلقت الفاتورة ${data.invoice_number}: الإجمالي ${data.final_amount.toFixed(2)}، الآجل ${data.credit_amount.toFixed(2)}، الباقي للعميل ${data.change_amount.toFixed(2)}`;
-            if (currentInspection) { currentInspection.status = 'invoiced'; currentInspection.invoice_number = data.invoice_number; currentInspection.locked_at = data.invoiced_at; }
+            if (currentInspection) { currentInspection.status = 'invoiced'; currentInspection.invoice_number = data.invoice_number; currentInspection.locked_at = data.invoiced_at; currentInspection.paid_amount = data.paid_amount ?? payT.paid; currentInspection.final_amount = data.final_amount; currentInspection.remaining_amount = data.credit_amount ?? 0; }
             document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel();
             window._lastClose = data;
             const v = document.getElementById('receiptVoucherBtns');

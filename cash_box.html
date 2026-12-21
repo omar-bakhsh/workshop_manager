@@ -1394,8 +1394,8 @@
                     <td style="border:1px solid #000; padding:5px;">${e.payment_method === 'card' ? 'شبكة' : (e.payment_method === 'bank' ? 'بنكي' : 'كاش')}</td>
                     <td style="border:1px solid #000; padding:5px; text-align:right;">${e.description}</td>
                     <td style="border:1px solid #000; padding:5px;">${e.job_order_id ? '#' + e.job_order_id : '-'}</td>
-                    <td style="border:1px solid #000; padding:5px;">${e.entry_type === 'receipt' ? e.amount.toFixed(2) : '-'}</td>
-                    <td style="border:1px solid #000; padding:5px;">${e.entry_type !== 'receipt' ? e.amount.toFixed(2) : '-'}</td>
+                    <td style="border:1px solid #000; padding:5px;">${e.entry_type === 'receipt' ? Number(e.amount||0).toFixed(2) : '-'}</td>
+                    <td style="border:1px solid #000; padding:5px;">${e.entry_type !== 'receipt' ? Number(e.amount||0).toFixed(2) : '-'}</td>
                     <td style="border:1px solid #000; padding:5px;">${e.entry_date || ''} ${e.entry_time || ''}</td>
                 </tr>
             `).join('');

@@ -607,7 +607,7 @@
                     </thead>
                     <tbody id="clientsTableBody">
                         <tr>
-                            <td colspan="7" class="empty-state">⏳ جاري تحميل بيانات العملاء...</td>
+                            <td colspan="7" class="empty-state"> جاري تحميل بيانات العملاء...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -681,7 +681,7 @@
                 </div>
 
                 <div id="importProgress" style="display: none; margin-bottom: 16px;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px;">⏳ جاري قراءة واستيراد السجلات... يرجى الانتظار</div>
+                    <div style="font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px;"> جاري قراءة واستيراد السجلات... يرجى الانتظار</div>
                 </div>
 
                 <div style="display: flex; gap: 10px; justify-content: flex-end;">
@@ -708,7 +708,7 @@
         async function loadClients() {
             const query = document.getElementById('searchInput').value.trim();
             const tableBody = document.getElementById('clientsTableBody');
-            tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">⏳ جاري التحميل...</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="7" class="empty-state"> جاري التحميل...</td></tr>`;
 
             try {
                 const url = `/api/clients?page=${currentPage}&limit=${pageSize}&search=${encodeURIComponent(query)}`;
@@ -831,7 +831,7 @@
 
             const btn = document.getElementById('saveClientBtn');
             btn.disabled = true;
-            btn.textContent = '⏳ جاري الحفظ...';
+            btn.textContent = ' جاري الحفظ...';
 
             try {
                 const res = await fetch('/api/clients', {
@@ -878,7 +878,7 @@
             const btn = document.getElementById('btnDefaultImport');
             const origText = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<span>⏳</span><span>جاري الاستيراد...</span>';
+            btn.innerHTML = '<span></span><span>جاري الاستيراد...</span>';
 
             try {
                 const res = await fetch('/api/clients/import-default', { method: 'POST' });

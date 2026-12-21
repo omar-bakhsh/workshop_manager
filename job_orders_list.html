@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#4f46e5">
     <title>أوامر العمل والسيارات بالمركز - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -736,7 +736,7 @@
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-pending" onclick="filterByCarStatus('pending')">
-                    <div class="kpi-icon" style="background: #fef3c7; color: #b45309;">⏳</div>
+                    <div class="kpi-icon" style="background: #fef3c7; color: #b45309;"></div>
                     <div class="kpi-info">
                         <h3>قيد الانتظار</h3>
                         <div class="val" id="kpiPending">…</div>
@@ -778,7 +778,7 @@
                     <label><i class="fa-solid fa-gear"></i> حالة العمل</label>
                     <select id="carStatusFilter" onchange="loadOrders()">
                         <option value="all" selected>جميع الحالات</option>
-                        <option value="pending">⏳ قيد الانتظار</option>
+                        <option value="pending"> قيد الانتظار</option>
                         <option value="in_progress">جاري العمل</option>
                         <option value="waiting_parts">بانتظار قطع غيار</option>
                         <option value="ready">جاهزة للتسليم</option>
@@ -1002,7 +1002,7 @@
 
         function getStatusLabel(st) {
             switch(st) {
-                case 'pending': return '⏳ قيد الانتظار';
+                case 'pending': return ' قيد الانتظار';
                 case 'in_progress': return '<i class="fa-solid fa-gear"></i> جاري العمل';
                 case 'waiting_parts': return '<i class="fa-solid fa-box"></i> بانتظار قطع';
                 case 'ready': return '<i class="fa-solid fa-circle-check"></i> جاهزة للتسليم';
@@ -1044,7 +1044,7 @@
                 if (canEditOrders) {
                     statusSelectOrBadge = `
                         <select class="status-select-inline status-${currentStatus}" onfocus="this.dataset.prev=this.value" onchange="updateCarStatus(${item.id}, this.value, this)">
-                            <option value="pending" ${currentStatus === 'pending' ? 'selected' : ''}>⏳ قيد الانتظار</option>
+                            <option value="pending" ${currentStatus === 'pending' ? 'selected' : ''}> قيد الانتظار</option>
                             <option value="in_progress" ${currentStatus === 'in_progress' ? 'selected' : ''}>جاري العمل</option>
                             <option value="waiting_parts" ${currentStatus === 'waiting_parts' ? 'selected' : ''}>بانتظار قطع</option>
                             <option value="ready" ${currentStatus === 'ready' ? 'selected' : ''}>جاهزة للتسليم</option>

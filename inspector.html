@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#4f46e5">
     <title>نظام الكشف الفني والتسعيرات - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1251,7 +1251,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
                     <div id="jobStatusGroup" style="display: none; align-items: center; gap: 4px;">
                         <select id="carStatusSelect" style="border: 1.5px solid #f59e0b; color: #92400e; font-weight: 800; padding: 5px 8px; border-radius: 6px; font-size: 12px;">
-                            <option value="pending">⏳ قيد الانتظار</option>
+                            <option value="pending"> قيد الانتظار</option>
                             <option value="in_progress" selected>جاري العمل</option>
                             <option value="waiting_parts">بانتظار قطع</option>
                             <option value="ready">جاهزة للتسليم</option>
@@ -1287,7 +1287,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 </div>
             </div>
             <div class="shortcuts-grid-wrap" id="bundlesShortcutsContainer">
-                <div style="color: #166534; font-size: 12px; font-weight: 600; padding: 10px;">⏳ جاري تحميل الباقات...</div>
+                <div style="color: #166534; font-size: 12px; font-weight: 600; padding: 10px;"> جاري تحميل الباقات...</div>
             </div>
         </div>
 
@@ -1640,7 +1640,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             const btn = document.getElementById('btnSaveAndExitModal');
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = '<span>⏳</span><span>جاري الحفظ ثم المغادرة...</span>';
+                btn.innerHTML = '<span></span><span>جاري الحفظ ثم المغادرة...</span>';
             }
             const saveSuccess = await saveInspection();
             if (btn) {
@@ -2739,7 +2739,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     items.push({
                         category: tr.querySelector('.cat-select')?.value || 'عام',
                         service_description: service,
-                        quantity: parseInt(tr.querySelector('.qty-input')?.value) || 1,
+                        quantity: parseFloat(tr.querySelector('.qty-input')?.value) || 1,
                         price: parseFloat(tr.querySelector('.price-input')?.value) || 0,
                         total: parseFloat(tr.querySelector('.row-total')?.textContent) || 0
                     });
@@ -2837,7 +2837,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     items.push({
                         category: catVal,
                         service_description: service,
-                        quantity: parseInt(tr.querySelector('.qty-input').value) || 1,
+                        quantity: parseFloat(tr.querySelector('.qty-input').value) || 1,
                         price: parseFloat(tr.querySelector('.price-input').value) || 0,
                         total: parseFloat(tr.querySelector('.row-total').textContent) || 0,
                         item_type: inferredType,

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#4f46e5">
     <title>Atenza App | لوحة تحكم المدير</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -284,7 +284,7 @@
                     const token = localStorage.getItem('token');
                     const headers = { 'Authorization': 'Bearer ' + token };
                     const get = async (url) => { try { const r = await fetch(url, { headers }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-                    const today = new Date().toISOString().slice(0, 10);
+                    const _d=new Date(); const today=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');
                     const [orders, zatca, actions, parts, card] = await Promise.all([
                         get('/api/inspections?limit=500'),
                         get('/api/zatca/send-list'),
@@ -299,7 +299,7 @@
                     const acts = window.apiList ? apiList(actions) : [];
                     document.getElementById('opsApprovals').textContent = acts.filter(a => a.status === 'draft' || a.status === 'pending').length;
                     const items = window.apiList ? apiList(parts) : (Array.isArray(parts) ? parts : []);
-                    document.getElementById('opsLowStock').textContent = items.filter(i => Number(i.balance || 0) <= Number(i.min_quantity || i.alert_threshold || 0)).length;
+                    document.getElementById('opsLowStock').textContent = items.filter(i => { const th=Number(i.min_quantity || i.alert_threshold || 0); return th>0 && Number(i.balance || 0) <= th; }).length;
                     const t = (card && card.totals) || {};
                     const collected = Number(t.paid_cash || 0) + Number(t.paid_card || 0) + Number(t.paid_bank || 0) + Number(t.paid_tabby || 0);
                     document.getElementById('opsCollected').textContent = collected.toLocaleString('ar-SA-u-nu-latn') + ' ريال';
@@ -632,7 +632,7 @@
                             </tr>
                         </thead>
                         <tbody id="leaveTableBody">
-                            <tr><td colspan="7" style="text-align:center; padding:20px;">⏳ جاري التحميل...</td></tr>
+                            <tr><td colspan="7" style="text-align:center; padding:20px;"> جاري التحميل...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -753,7 +753,7 @@
                             </tr>
                         </thead>
                         <tbody id="attendanceTableBody">
-                            <tr><td colspan="10" style="text-align:center; padding:20px;">⏳ جاري التحميل...</td></tr>
+                            <tr><td colspan="10" style="text-align:center; padding:20px;"> جاري التحميل...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -792,7 +792,7 @@
                             </tr>
                         </thead>
                         <tbody id="shiftTableBody">
-                            <tr><td colspan="5" style="text-align:center; padding:20px;">⏳ جاري التحميل...</td></tr>
+                            <tr><td colspan="5" style="text-align:center; padding:20px;"> جاري التحميل...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -856,7 +856,7 @@
                             </tr>
                         </thead>
                         <tbody id="adminDocsTableBody">
-                            <tr><td colspan="7" style="text-align:center; padding:20px;">⏳ جاري التحميل...</td></tr>
+                            <tr><td colspan="7" style="text-align:center; padding:20px;"> جاري التحميل...</td></tr>
                         </tbody>
                     </table>
                 </div>
