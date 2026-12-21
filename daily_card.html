@@ -51,6 +51,8 @@
   .summary-table td.sumval{text-align:center;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;width:34%}
   .summary-table tr.sumrow-strong td{background:#eee;font-weight:800}
   .exp-date{color:var(--muted);font-size:13px;direction:ltr;unicode-bidi:isolate}
+  .exp-table{min-width:0;table-layout:fixed}
+  .exp-table .detail{min-width:0;overflow-wrap:anywhere}
   @media (max-width:720px){
     header{padding:12px}
     .tools{width:100%}
@@ -58,6 +60,17 @@
     main{padding:10px}
     .card{padding:12px}
     .daily-income .di-value{font-size:16px;padding:10px 16px}
+    .exp-table{min-width:0;width:100%}
+    .exp-table,.exp-table tbody,.exp-table tfoot,.exp-table tr,.exp-table td{display:block;width:100%}
+    .exp-table thead{display:none}
+    .exp-table tr{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+    .exp-table tfoot tr{background:#f8fafb;margin-bottom:0}
+    .exp-table td{border:0;padding:3px 2px;text-align:right;font-size:12.5px}
+    .exp-table td:first-child:not(.empty-cell){display:none}
+    .exp-table .detail{font-size:13px;font-weight:700}
+    .exp-table td.exp-amt{display:flex;justify-content:space-between;gap:12px}
+    .exp-table td.exp-amt::before{content:attr(data-label);color:var(--muted);font-weight:600}
+    .exp-table td.zero-cell{display:none}
   }
   @media print{
     @page{size:A4 portrait;margin:8mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:#555}}
@@ -85,6 +98,15 @@
     .daily-income{border-color:#999;border-radius:0;margin-bottom:10px;break-inside:avoid}
     .daily-income .di-label{font-size:12px;padding:8px}
     .daily-income .di-value{background:#333!important;color:#fff!important;font-size:15px;padding:8px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .exp-table{display:table}
+    .exp-table tbody{display:table-row-group}
+    .exp-table tfoot{display:table-row-group}
+    .exp-table tr{display:table-row;border:0;padding:0;margin:0}
+    .exp-table td{display:table-cell;border:1px solid #999;padding:3px 2px}
+    .exp-table td:first-child{display:table-cell}
+    .exp-table td.exp-amt{display:table-cell}
+    .exp-table td.exp-amt::before{content:none}
+    .exp-table td.zero-cell{display:table-cell}
     .summary-table{max-width:none;break-inside:avoid}
     .summary-table td{font-size:11px;padding:5px 10px}
     .summary-table tr.sumrow-strong td{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -136,8 +158,9 @@
 
   <div class="card" id="expCard">
     <h2>المصاريف <span class="exp-date" id="expDate"></span></h2>
-    <table style="min-width:640px">
-      <thead><tr><th>م</th><th>بند المصاريف</th><th>كاش</th><th>شبكة</th><th>حوالة</th><th>تابي</th><th>إجمالي الفرعي</th></tr></thead>
+    <table class="exp-table">
+      <colgroup><col style="width:5%"><col style="width:31%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:11.5%"></colgroup>
+      <thead><tr><th>م</th><th>بند المصاريف</th><th>كاش</th><th>شبكة</th><th>حوالة</th><th>تابي</th><th>آجل</th><th>إجمالي الفرعي</th></tr></thead>
       <tbody id="expRows"></tbody>
       <tfoot id="expFoot"></tfoot>
     </table>
@@ -216,16 +239,24 @@
       document.getElementById('expCard').classList.toggle('empty-section', !d.expenses.length);
       document.getElementById('expRows').innerHTML = d.expenses.length ? d.expenses.map(function (e, i) {
         var amt = Number(e.amount_abs) || 0;
-        var cell = function (method) { return e.bucket === method ? m(amt) : mz(0); };
+        var cell = function (method, label) {
+          var has = e.bucket === method;
+          return '<td class="num exp-amt' + (has ? '' : ' zero-cell') + '" data-label="' + label + '">' + (has ? m(amt) : mz(0)) + '</td>';
+        };
         return '<tr><td>' + (i + 1) + '</td><td class="detail">' + esc(e.description) + (e.category ? ' <span class="zero">(' + esc(e.category) + ')</span>' : '') + '</td>'
-          + '<td>' + cell('cash') + '</td>'
-          + '<td>' + cell('card') + '</td><td>' + cell('transfer') + '</td><td>' + cell('tabby') + '</td>'
-          + '<td><strong>' + m(amt) + '</strong></td></tr>';
-      }).join('') : '<tr><td colspan="7">لا مصاريف مسجلة في هذا اليوم.</td></tr>';
+          + cell('cash', 'كاش') + cell('card', 'شبكة') + cell('transfer', 'حوالة')
+          + cell('tabby', 'تابي') + cell('credit', 'آجل')
+          + '<td class="num exp-amt" data-label="إجمالي الفرعي"><strong>' + m(amt) + '</strong></td></tr>';
+      }).join('') : '<tr><td class="empty-cell" colspan="8">لا مصاريف مسجلة في هذا اليوم.</td></tr>';
       var et = d.expense_totals;
+      var footCell = function (value, label) {
+        return '<td class="num exp-amt' + (Number(value) ? '' : ' zero-cell') + '" data-label="' + label + '">' + mz(value) + '</td>';
+      };
       document.getElementById('expFoot').innerHTML =
-        '<tr><td colspan="2">إجمالي المصاريف</td><td>' + mz(et.cash) + '</td><td>' + mz(et.card) + '</td><td>'
-        + mz(et.transfer) + '</td><td>' + mz(et.tabby) + '</td><td>' + m(et.total) + '</td></tr>';
+        '<tr><td colspan="2">إجمالي المصاريف</td>'
+        + footCell(et.cash, 'كاش') + footCell(et.card, 'شبكة') + footCell(et.transfer, 'حوالة')
+        + footCell(et.tabby, 'تابي') + footCell(et.credit, 'آجل')
+        + '<td class="num exp-amt" data-label="إجمالي الفرعي">' + m(et.total) + '</td></tr>';
 
       var lines = [
         ['إيرادات الشبكة "+"', t.card, 0],
