@@ -699,54 +699,85 @@ body {
     position: relative;
 }
 
-/* --- Section Cards & Tables --- */
+/* --- Section Cards & Tables: native-app folded groups --- */
 .section-card {
     background: white;
-    border-radius: 18px;
-    margin-bottom: 14px;
+    border-radius: 16px;
+    margin-bottom: 10px;
     border: 1px solid var(--border-color);
     box-shadow: var(--card-shadow);
     overflow: hidden;
 }
 
 .section-header {
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--border-color);
+    min-height: 64px;
+    padding: 10px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     cursor: pointer;
     background: #fff;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
+.section-header:hover { background: #f8fafc; }
+.section-header:active { background: #f1f5f9; }
+.section-header:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.section-header[aria-expanded="true"] { border-bottom: 1px solid var(--border-color); }
 
 .section-info {
     display: flex;
     align-items: center;
     gap: 12px;
+    min-width: 0;
 }
 
 .section-icon {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
     background: var(--primary-light);
     color: var(--primary);
-    border-radius: 10px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
 }
+.section-icon svg { width: 23px; height: 23px; }
+.section-icon--mech { background: #e0e7ff; color: #4f46e5; }
+.section-icon--elec { background: #fef3c7; color: #b45309; }
+.section-icon--inspect { background: #ccfbf1; color: #0f766e; }
+.section-icon--reception { background: #fce7f3; color: #be185d; }
+.section-icon--parts { background: #ffedd5; color: #c2410c; }
+.section-icon--admin { background: #e2e8f0; color: #334155; }
+.section-icon--lathe { background: #ede9fe; color: #6d28d9; }
+.section-icon--fluid { background: #dbeafe; color: #1d4ed8; }
+.section-icon--layers { background: #dcfce7; color: #15803d; }
+.section-pill-icon { display: inline-flex; }
+.section-pill-icon svg { width: 17px; height: 17px; }
 
+.section-title-group { min-width: 0; }
 .section-title-group h2 {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.section-subtitle {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-gray);
+    margin-top: 1px;
 }
 
 .section-stats {
     display: flex;
-    gap: 14px;
+    gap: 10px;
     align-items: center;
+    flex: 0 0 auto;
 }
 
 .mini-stat {
@@ -754,10 +785,11 @@ body {
 }
 
 .mini-stat-val {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 900;
     color: var(--primary);
     display: block;
+    white-space: nowrap;
 }
 
 .mini-stat-label {
@@ -765,6 +797,21 @@ body {
     font-weight: 700;
     color: var(--text-gray);
 }
+
+.section-chevron {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+}
+.section-chevron svg { width: 17px; height: 17px; }
+.section-header[aria-expanded="true"] .section-chevron { transform: rotate(180deg); }
 
 .section-content.collapsed {
     display: none;
@@ -1714,6 +1761,17 @@ body.dark-mode .section-header {
 body.dark-mode .section-header:hover {
     background: #1e293b;
 }
+body.dark-mode .section-subtitle { color: #94a3b8; }
+body.dark-mode .section-chevron { background: #1e293b; color: #94a3b8; }
+body.dark-mode .section-icon--mech { background: rgba(79,70,229,.25); color: #a5b4fc; }
+body.dark-mode .section-icon--elec { background: rgba(180,83,9,.25); color: #fcd34d; }
+body.dark-mode .section-icon--inspect { background: rgba(15,118,110,.25); color: #5eead4; }
+body.dark-mode .section-icon--reception { background: rgba(190,24,93,.25); color: #f9a8d4; }
+body.dark-mode .section-icon--parts { background: rgba(194,65,12,.25); color: #fdba74; }
+body.dark-mode .section-icon--admin { background: rgba(100,116,139,.3); color: #cbd5e1; }
+body.dark-mode .section-icon--lathe { background: rgba(109,40,217,.25); color: #c4b5fd; }
+body.dark-mode .section-icon--fluid { background: rgba(29,78,216,.25); color: #93c5fd; }
+body.dark-mode .section-icon--layers { background: rgba(21,128,61,.25); color: #86efac; }
 
 body.dark-mode .section-title-group h2 {
     color: #f8fafc;

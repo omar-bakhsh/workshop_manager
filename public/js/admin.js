@@ -12,6 +12,36 @@ let banks = [];
 let charts = {};
 let unreadCounts = {};
 let selectedSectionFilter = 'all';
+// Sections start folded (native-app style); only sections the manager opened stay open.
+let openSections = new Set();
+try { openSections = new Set(JSON.parse(localStorage.getItem('adminOpenSections') || '[]')); } catch (e) { openSections = new Set(); }
+function saveOpenSections() {
+    try { localStorage.setItem('adminOpenSections', JSON.stringify(Array.from(openSections))); } catch (e) { }
+}
+function sectionIconSvg(name) {
+    const n = String(name || '');
+    const paths = {
+        mech: '<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/>',
+        elec: '<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>',
+        inspect: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="m8.5 11 2 2 3.5-4"/>',
+        reception: '<path d="M4 17h16"/><path d="M12 7a6 6 0 0 1 6 6v4H6v-4a6 6 0 0 1 6-6z"/><path d="M12 7V5"/><circle cx="12" cy="4" r="1"/>',
+        parts: '<path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+        admin: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+        lathe: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/>',
+        fluid: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+        layers: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>'
+    };
+    let key = 'layers';
+    if (/مكانيكا|ميكانيكا|ميكانيك/.test(n)) key = 'mech';
+    else if (/كهرباء|كهربائي/.test(n)) key = 'elec';
+    else if (/كشف|فحص/.test(n)) key = 'inspect';
+    else if (/استقبال/.test(n)) key = 'reception';
+    else if (/قطع|مستودع|مندوب/.test(n)) key = 'parts';
+    else if (/إدار|مكتب|محاسب/.test(n)) key = 'admin';
+    else if (/مخرطة/.test(n)) key = 'lathe';
+    else if (/محاليل|زيوت/.test(n)) key = 'fluid';
+    return { key, svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key]}</svg>` };
+}
 
 // ==========================================
 // 🚀 Application Core Init
@@ -149,7 +179,7 @@ function renderSectionFilterNav() {
         const isActive = selectedSectionFilter == sec.id;
         html += `
             <div class="section-filter-pill ${isActive ? 'active' : ''}" onclick="setSectionFilter(${sec.id})">
-                <i class="fa-solid fa-folder"></i>
+                <span class="section-pill-icon">${sectionIconSvg(sec.name).svg}</span>
                 <span>${sec.name}</span>
                 <span class="pill-badge">${count}</span>
             </div>
@@ -191,35 +221,31 @@ function renderSections() {
         const sectionEmployees = employees.filter(emp => emp.section_id === section.id);
         const sectionIncome = sectionEmployees.reduce((sum, emp) => sum + (parseFloat(emp.total_income) || 0), 0);
         
-        let shiftBadge = '';
-        if (section.shift_start && section.shift_end) {
-            shiftBadge = `<span style="background:#e0e7ff; color:var(--primary); font-size:11px; padding:2px 8px; border-radius:12px; font-weight:700; margin-right:8px;"><i class="fa-solid fa-clock"></i> ${section.shift_start} - ${section.shift_end}</span>`;
-        }
+        const shiftText = (section.shift_start && section.shift_end)
+            ? ` • الوردية ${section.shift_start} - ${section.shift_end}` : '';
+        const isOpen = openSections.has(section.id);
+        const icon = sectionIconSvg(section.name);
 
         const card = document.createElement('div');
         card.className = 'section-card';
         card.innerHTML = `
-        <div class="section-header" onclick="toggleSection('section-${section.id}')">
+        <div class="section-header" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="section-${section.id}" onclick="toggleSection('section-${section.id}', ${section.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSection('section-${section.id}', ${section.id});}">
             <div class="section-info">
-                <div class="section-icon">📂</div>
-                <div class="section-title-group" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <h2 style="margin:0;">${section.name}</h2>
-                    ${shiftBadge}
+                <div class="section-icon section-icon--${icon.key}">${icon.svg}</div>
+                <div class="section-title-group">
+                    <h2>${section.name}</h2>
+                    <div class="section-subtitle">${sectionEmployees.length} موظف${shiftText}</div>
                 </div>
             </div>
-            <div class="section-stats" style="display:flex; align-items:center; gap:12px;">
-                <div class="mini-stat">
-                    <span class="mini-stat-val">${sectionEmployees.length}</span>
-                    <span class="mini-stat-label">موظف</span>
-                </div>
+            <div class="section-stats">
                 <div class="mini-stat">
                     <span class="mini-stat-val">${sectionIncome.toLocaleString('en-US')} ﷼</span>
                     <span class="mini-stat-label">دخل اليوم</span>
                 </div>
-                <div class="mini-stat" style="display:flex; align-items:center; opacity:0.6; cursor:pointer;">▼</div>
+                <span class="section-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
             </div>
         </div>
-        <div class="section-content" id="section-${section.id}">
+        <div class="section-content${isOpen ? '' : ' collapsed'}" id="section-${section.id}">
             <div class="table-container">
                 <table>
                     <thead>
@@ -280,9 +306,13 @@ function toggleAllSections() {
     if (!contents.length) return;
     const isAnyOpen = Array.from(contents).some(c => !c.classList.contains('collapsed'));
     contents.forEach(c => {
-        if (isAnyOpen) c.classList.add('collapsed');
-        else c.classList.remove('collapsed');
+        const sectionId = Number(String(c.id).replace('section-', ''));
+        if (isAnyOpen) { c.classList.add('collapsed'); openSections.delete(sectionId); }
+        else { c.classList.remove('collapsed'); openSections.add(sectionId); }
+        const header = document.querySelector(`[aria-controls="${c.id}"]`);
+        if (header) header.setAttribute('aria-expanded', String(!isAnyOpen));
     });
+    saveOpenSections();
 }
 
 // ==========================================
@@ -1331,7 +1361,17 @@ function setupEventListeners() {
     });
 }
 
-function toggleSection(id) { document.getElementById(id).classList.toggle('collapsed'); }
+function toggleSection(id, sectionId) {
+    const content = document.getElementById(id);
+    if (!content) return;
+    const nowOpen = content.classList.toggle('collapsed') === false;
+    if (sectionId != null) {
+        if (nowOpen) openSections.add(sectionId); else openSections.delete(sectionId);
+        saveOpenSections();
+    }
+    const header = document.querySelector(`[aria-controls="${id}"]`);
+    if (header) header.setAttribute('aria-expanded', String(nowOpen));
+}
 function updateDateHeader() {
     const now = new Date();
     setText('currentDateDisplay', now.toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
@@ -1419,7 +1459,7 @@ async function loadAllLeaveRequests(filterStatus = '') {
 }
 
 // ==========================================
-// 📂 Employee Documents & Sick Leaves Management
+// Employee Documents & Sick Leaves Management
 // ==========================================
 let currentDocStatusFilter = '';
 
