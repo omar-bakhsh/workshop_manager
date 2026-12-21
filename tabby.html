@@ -27,7 +27,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;
 .total{display:flex;justify-content:space-between;gap:12px;font-weight:900;font-size:18px;color:#059669;border-top:1px solid #e2e8f0;margin-top:8px;padding-top:10px}
 .total span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 .note{color:#64748b;font-size:13px;line-height:1.8;margin-top:8px}
-.banner{display:none;border-radius:12px;padding:16px;font-weight:900;font-size:17px;margin-bottom:14px;line-height:1.9}
+.banner{display:none;position:sticky;top:64px;z-index:50;border-radius:12px;padding:16px;font-weight:900;font-size:17px;margin-bottom:14px;line-height:1.9;box-shadow:0 4px 16px rgba(15,23,42,.14)}
 .banner small{display:block;font-weight:700;font-size:13px}
 .banner.ok{background:#dcfce7;border:1px solid #86efac;color:#166534}
 .banner.bad{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
@@ -178,7 +178,12 @@ function banner(kind,title,detail){
   var el=document.getElementById('tbBanner');
   el.className='banner '+kind;el.style.display='block';
   el.innerHTML=esc(title)+(detail?'<small>'+esc(detail)+'</small>':'');
-  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  /* لا تمرير قسري: الشريط ثابت أعلى الشاشة فيبقى ظاهرًا أينما مرّر المستخدم */
+}
+function preserveScroll(fn){
+  var y=window.scrollY;
+  fn();
+  if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);
 }
 function msg(text,ok){
   var el=document.getElementById('tbMsg');
@@ -297,6 +302,7 @@ async function loadReport(){
     var d=await r.json().catch(function(){return{}});
     if(!r.ok){document.getElementById('tbReportBody').innerHTML='<tr><td colspan="9" class="empty">'+esc(d.message||'تعذر تحميل التقرير، سجل دخولك أولًا')+'</td></tr>';return}
     var s=d.summary||{};
+    preserveScroll(function(){
     document.getElementById('tbReportSummary').innerHTML=
       '<span class="chip">العمليات <b>'+(s.count||0)+'</b></span>'+
       '<span class="chip">تمت <b>'+(s.success_count||0)+'</b></span>'+
@@ -318,6 +324,7 @@ async function loadReport(){
         '<td class="num">'+esc(p.invoice_number||(p.inspection_id?'كرت '+p.inspection_id:'—'))+'</td></tr>';
     }).join('');
     document.getElementById('tbReportBody').innerHTML=rows||'<tr><td colspan="9" class="empty">لا عمليات تابي بعد، ارفع أول طلب من الأعلى.</td></tr>';
+    });
   }catch(e){
     document.getElementById('tbReportBody').innerHTML='<tr><td colspan="9" class="empty">تعذر تحميل التقرير</td></tr>';
   }
