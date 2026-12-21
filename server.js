@@ -4455,9 +4455,15 @@ app.get('/api/zatca/chain/verify', async (req, res) => {
 // مصدر VAT الوحيد: المستندات المؤرشفة (فواتير وإشعارات) بتاريخ إصدارها.
 // لا تسعيرات ولا كروت غير مقفلة، والخصم داخل المستند أصلًا فلا يطرح ثانية،
 // والإشعار الدائن يخفض والإشعار المدين يرفع.
+// قرار عمر 2026-12-21: استيراد الكرت اليومي يستبعد مقصودًا من تقرير VAT
+// دون أرشفة تاريخية، فلا ينشأ له مستند مؤرشف، وأي مستند مرتبط بفاتورة
+// مستوردة (قيودها reference_type = daily_card_import) يخرج من التقرير صراحة.
+const VAT_DAILY_IMPORT_NOTE = 'استيراد الكرت اليومي يستبعد مقصودًا من تقرير VAT بقرار عمر، دون أرشفة تاريخية؛ التقرير من المستندات المؤرشفة فقط.';
 async function archivedVatDocuments(from, to) {
     const docs = await dbAll(`SELECT z.*, i.customer_name, i.customer_phone, i.payment_method
         FROM zatca_documents z LEFT JOIN inspections i ON i.id = z.inspection_id
+        WHERE NOT EXISTS (SELECT 1 FROM cash_box_entries c
+            WHERE c.job_order_id = z.inspection_id AND c.reference_type = 'daily_card_import')
         ORDER BY z.sequence_number`);
     return docs.filter(d => {
         const day = String(d.issued_at || d.created_at || '').slice(0, 10);
@@ -4489,6 +4495,7 @@ app.get('/api/reports/vat', async (req, res) => {
             output_vat: outputVat, credit_vat: creditVat,
             net_vat_due: zatcaRound(outputVat - creditVat),
             documents: inPeriod.length, zatca_status: 'not_sent',
+            vat_excluded_daily_card_import: true, vat_note: VAT_DAILY_IMPORT_NOTE,
         });
     } catch (error) {
         res.status(500).json({ message: 'خطأ في تقرير VAT: ' + error.message });
@@ -8793,12 +8800,15 @@ app.post('/api/reports/daily-card/import', async (req, res) => {
             const parts = r2(row.parts), external = r2(row.external), fluids = r2(row.fluids);
             const known = r2(mech + elec + inspAmt + parts + external + fluids);
             const other = r2(Math.max(0, exVat - known));
+            // قرار عمر 2026-12-21: فاتورة الاستيراد بلا مستند مؤرشف وتستبعد
+            // مقصودًا من تقرير VAT دون أرشفة تاريخية، وقيودها موسومة
+            // daily_card_import ليخرج أي مستند مرتبط بها من التقرير صراحة.
             const ins = await dbRun(`INSERT INTO inspections
-                (customer_name, car_type, status, car_status, invoice_kind, invoice_number,
+                (inspector_id, customer_name, car_type, status, car_status, invoice_kind, invoice_number,
                  total_amount, vat_amount, final_amount, paid_amount, remaining_amount,
                  invoiced_at, locked_at, closed_by, received_amount, payment_method, zatca_status)
-                VALUES (?, ?, 'invoiced', 'completed', 'job', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'not_sent')`,
-                [row.customer_name || 'عميل مستورد', row.car_type || '', invoiceNumber,
+                VALUES (?, ?, ?, 'invoiced', 'completed', 'job', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'not_sent')`,
+                [employees.length ? employees[0].id : null, row.customer_name || 'عميل مستورد', row.car_type || '', invoiceNumber,
                  exVat, vat, grand, grand, date + 'T12:00:00', date + 'T12:00:00', actor, grand,
                  ['cash','card','transfer','tabby'].filter(m => Number(row[m]) > 0).join('+') || 'cash']);
             const inspId = ins.lastID || ins.insertId;
@@ -8857,7 +8867,8 @@ app.post('/api/reports/daily-card/import', async (req, res) => {
             expensesImported++;
         }
         res.json({ success: true, imported, skipped, expenses_imported: expensesImported,
-            message: `استُوردت ${imported} فاتورة و${expensesImported} مصروف، وتُخطي ${skipped} مكرر أو ناقص` });
+            vat_excluded_daily_card_import: true, vat_note: VAT_DAILY_IMPORT_NOTE,
+            message: `استُوردت ${imported} فاتورة و${expensesImported} مصروف، وتُخطي ${skipped} مكرر أو ناقص. ${VAT_DAILY_IMPORT_NOTE}` });
     } catch (error) {
         res.status(500).json({ message: 'خطأ في استيراد الكرت اليومي: ' + error.message });
     }
@@ -10876,6 +10887,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     total_exempt: sumKey('exempt_amount'),
                     total_vat: sumKey('vat_amount'),
                     total_gross: sumKey('gross_total'),
+                    vat_excluded_daily_card_import: true, vat_note: VAT_DAILY_IMPORT_NOTE,
                     columns: [
                         { key: 'invoice_no', title: 'رقم المستند' },
                         { key: 'document_type', title: 'نوع المستند' },
