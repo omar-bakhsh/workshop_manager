@@ -360,6 +360,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
+<link rel="stylesheet" href="public/css/theme.css?v=1"><script src="public/js/theme.js?v=1"></script>
 </head>
 
 <body>
@@ -598,7 +599,7 @@
 
     <script>
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-        if (!currentUser || !currentUser.role) {
+        if (!currentUser || currentUser.role !== 'admin') {
             window.location.href = 'login.html';
         }
 
@@ -612,30 +613,23 @@
             alert(msg);
         }
 
+        const savedMasked = {};
         function updateProviderBoxUI(prov, info) {
             const box = document.getElementById(`box-${prov}`);
             const inp = document.getElementById(`input-${prov}`);
             const badge = document.getElementById(`badge-${prov}`);
             if (!box || !inp || !badge) return;
-
-            const val = (info && info.value !== undefined) ? info.value : inp.value.trim();
-            inp.value = val;
-
-            if (val) {
-                box.classList.add('has-key');
-                box.classList.remove('editing');
-                inp.setAttribute('readonly', 'readonly');
-                inp.type = 'password';
-                const eye = document.getElementById(`eye-${prov}`);
-                if (eye) eye.className = 'fa-solid fa-eye';
-                badge.className = 'key-status-pill saved';
-                badge.textContent = `محفوظ (${info?.masked || (val.slice(0, 6) + '••••' + val.slice(-4))}) ✓`;
-            } else {
-                box.classList.remove('has-key', 'editing');
-                inp.removeAttribute('readonly');
-                badge.className = 'key-status-pill';
-                badge.textContent = 'غير مضاف';
-            }
+            const configured = !!(info && (info.configured || info.masked));
+            savedMasked[prov] = configured ? (info.masked || '') : '';
+            inp.value = '';
+            inp.type = 'password';
+            inp.removeAttribute('readonly');
+            inp.placeholder = configured ? ('محفوظ: ' + savedMasked[prov] + ' — اتركه فارغًا للإبقاء عليه') : inp.dataset.ph || inp.placeholder;
+            if (!inp.dataset.ph && !configured) inp.dataset.ph = inp.placeholder;
+            box.classList.toggle('has-key', configured);
+            box.classList.remove('editing');
+            badge.className = configured ? 'key-status-pill saved' : 'key-status-pill';
+            badge.textContent = configured ? ('محفوظ (' + savedMasked[prov] + ')') : 'غير مضاف';
         }
 
         async function loadSavedKeys() {
@@ -654,7 +648,7 @@
                 }
 
                 PROVIDERS.forEach(p => {
-                    updateProviderBoxUI(p, data.keys ? data.keys[p] : { value: '' });
+                    updateProviderBoxUI(p, data.keys ? data.keys[p] : { configured: false });
                 });
             } catch (e) {
                 console.error(e);
@@ -775,7 +769,7 @@
                 if (!res.ok || !data.success) throw new Error(data.message || 'فشل الحفظ');
 
                 PROVIDERS.forEach(p => {
-                    updateProviderBoxUI(p, data.keys ? data.keys[p] : { value: sortedVals[p] });
+                    updateProviderBoxUI(p, data.keys ? data.keys[p] : { configured: !!sortedVals[p] });
                     const msgEl = document.getElementById(`msg-${p}`);
                     if (msgEl && !sortedVals[p]) msgEl.textContent = '';
                 });
@@ -784,7 +778,7 @@
 
                 if (alsoTest) {
                     for (const p of PROVIDERS) {
-                        if (sortedVals[p]) {
+                        if (sortedVals[p] || savedMasked[p]) {
                             await testSingleKey(p, true);
                         }
                     }
@@ -799,7 +793,7 @@
 
         async function deleteSingleKey(prov) {
             const inp = document.getElementById(`input-${prov}`);
-            if (!inp || !inp.value.trim()) {
+            if (!inp || (!inp.value.trim() && !savedMasked[prov])) {
                 notify('هذه الخانة فارغة بالفعل', 'warning');
                 return;
             }
@@ -811,7 +805,7 @@
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.message || 'فشل الحذف');
 
-                updateProviderBoxUI(prov, { value: '' });
+                updateProviderBoxUI(prov, { configured: false });
                 const msgEl = document.getElementById(`msg-${prov}`);
                 if (msgEl) msgEl.textContent = '';
                 notify(`تم حذف مفتاح ${names[prov]} بنجاح`, 'success');
@@ -828,7 +822,7 @@
                 if (!res.ok || !data.success) throw new Error(data.message || 'فشل حذف المفاتيح');
 
                 PROVIDERS.forEach(p => {
-                    updateProviderBoxUI(p, { value: '' });
+                    updateProviderBoxUI(p, { configured: false });
                     const msgEl = document.getElementById(`msg-${p}`);
                     if (msgEl) msgEl.textContent = '';
                 });
@@ -845,7 +839,7 @@
             const badge = document.getElementById(`badge-${prov}`);
             const keyVal = (inp?.value || '').trim();
 
-            if (!keyVal) {
+            if (!keyVal && !savedMasked[prov]) {
                 if (!silentToast) notify('أدخل المفتاح في الخانة أولاً قبل الاختبار', 'warning');
                 return;
             }

@@ -214,6 +214,7 @@ function technicianActsForOther(req, employeeId) {
 function isAdminOnlyRoute(req) {
     const p = req.path;
     if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
+    if (p.startsWith('/ai/') || p.startsWith('/hr/') || p.startsWith('/attendance/import-excel')) return true; // مفاتيح ذكاء وموارد بشرية: مدير فقط
     if (p === '/cash-box/opening' || p === '/cash-box/audit') return true; // افتتاحي وتدقيق: admin فقط
     if (p === '/cash-box/categories' && req.method === 'PUT') return true; // تحرير قائمة البنود من الإعدادات: admin فقط
     if (p.startsWith('/zatca/settings')) return true;
@@ -3101,6 +3102,7 @@ app.get('/api/settings', async (req, res) => {
             if (req.authUser && !isAdmin && !STAFF_SETTING_KEYS.includes(s.key)) return;
             if (s.key === 'mobile_api_key' && !isAdmin) return;
             if (s.key === 'license_key') return; // حالة الترخيص من /api/license فقط
+            if (s.key.startsWith('ai_key_')) return; // مفاتيح الذكاء لا تعود للمتصفح، مقنّعة من /api/ai/keys فقط
             settingsObj[s.key] = s.value;
         });
         res.json(settingsObj);
@@ -8828,6 +8830,442 @@ app.put('/api/my-info', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
+
+
+// مفاتيح الذكاء الاصطناعي: تُحفظ في الإعدادات ولا تعود كاملة للمتصفح أبدًا،
+// تظهر مقنّعة فقط، والحذف صريح، وترك الخانة فارغة عند الحفظ لا يمسح المحفوظ.
+const AI_PROVIDERS = ['gemini', 'groq', 'openrouter', 'deepseek'];
+function maskAiKey(v) { const s = String(v || ''); return s ? s.slice(0, 6) + '••••' + s.slice(-4) : ''; }
+async function aiKeysPayload() {
+    const keys = {};
+    for (const p of AI_PROVIDERS) {
+        const v = await getSettingValue('ai_key_' + p);
+        keys[p] = { configured: !!v, masked: maskAiKey(v) };
+    }
+    return {
+        success: true, keys,
+        primary_provider: (await getSettingValue('ai_primary_provider')) || 'gemini',
+        auto_add_services: String(await getSettingValue('ai_auto_add_services')) !== 'false'
+    };
+}
+app.get('/api/ai/keys', async (req, res) => {
+    try { res.json(await aiKeysPayload()); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/ai/keys', async (req, res) => {
+    try {
+        const b = req.body || {};
+        for (const p of AI_PROVIDERS) {
+            const v = String(b[p] || '').trim();
+            if (v) await setSettingValue('ai_key_' + p, v);
+        }
+        if (AI_PROVIDERS.includes(b.primary_provider)) await setSettingValue('ai_primary_provider', b.primary_provider);
+        if (b.auto_add_services !== undefined) await setSettingValue('ai_auto_add_services', b.auto_add_services ? 'true' : 'false');
+        res.json(await aiKeysPayload());
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/ai/keys/all', async (req, res) => {
+    try {
+        for (const p of AI_PROVIDERS) await dbRun(`DELETE FROM settings WHERE key = ?`, ['ai_key_' + p]);
+        res.json(await aiKeysPayload());
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/ai/keys/:provider', async (req, res) => {
+    try {
+        if (!AI_PROVIDERS.includes(req.params.provider)) return res.status(400).json({ success: false, message: 'مزود غير معروف' });
+        await dbRun(`DELETE FROM settings WHERE key = ?`, ['ai_key_' + req.params.provider]);
+        res.json(await aiKeysPayload());
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/ai/keys/test', async (req, res) => {
+    const prov = String((req.body || {}).provider || '');
+    if (!AI_PROVIDERS.includes(prov)) return res.status(400).json({ success: false, message: 'مزود غير معروف' });
+    const key = String((req.body || {}).api_key || '').trim() || (await getSettingValue('ai_key_' + prov)) || '';
+    if (!key) return res.json({ success: false, results: { [prov]: { ok: false, message: 'لا مفتاح مدخل أو محفوظ لهذا المزود' } } });
+    const urls = {
+        gemini: 'https://generativelanguage.googleapis.com/v1beta/models',
+        groq: 'https://api.groq.com/openai/v1/models',
+        openrouter: 'https://openrouter.ai/api/v1/models',
+        deepseek: 'https://api.deepseek.com/models'
+    };
+    try {
+        const headers = prov === 'gemini' ? { 'x-goog-api-key': key } : { Authorization: 'Bearer ' + key };
+        const r = await fetch(urls[prov], { headers, signal: AbortSignal.timeout(15000) });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+            const msg = (data.error && (data.error.message || data.error)) || ('رفض المزود المفتاح (' + r.status + ')');
+            return res.json({ success: false, results: { [prov]: { ok: false, message: String(msg).slice(0, 200) } } });
+        }
+        const models = Array.isArray(data.data) ? data.data : (Array.isArray(data.models) ? data.models : []);
+        const first = models.length ? String(models[0].id || models[0].name || 'متصل') : 'متصل';
+        res.json({ success: true, results: { [prov]: { ok: true, message: 'الاتصال ناجح', used_model: first } } });
+    } catch (e) {
+        res.json({ success: false, results: { [prov]: { ok: false, message: 'تعذر الوصول للمزود: ' + e.message } } });
+    }
+});
+
+// الموارد البشرية: جداولها الخاصة تُنشأ عند أول استخدام، والحضور نفسه
+// يبقى في جدول attendance الحالي حتى لا تتفرع الحقيقة.
+async function ensureHrTables() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS hr_biometric_map (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, biometric_code VARCHAR(64), biometric_name TEXT, department TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS hr_disciplinary (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, record_type VARCHAR(32) DEFAULT 'notice', severity VARCHAR(32) DEFAULT 'low', incident_date DATE, title TEXT, reason TEXT, action_taken TEXT, acknowledged TINYINT DEFAULT 0, created_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS hr_announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, target_section_id INTEGER, priority VARCHAR(32) DEFAULT 'normal', created_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS hr_custody (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, item_name TEXT, item_category VARCHAR(64) DEFAULT 'other', serial_number VARCHAR(128), condition_note TEXT, handed_date DATE, returned_date DATE, status VARCHAR(32) DEFAULT 'handed', created_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+    try { await dbRun(`ALTER TABLE employee_documents ADD COLUMN expiry_date DATE NULL`); } catch (e) { /* موجود */ }
+}
+function hrTodayRiyadh() { return new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10); }
+app.get('/api/hr/summary', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const cnt = async (sql, params) => { const r = await dbGet(sql, params || []).catch(() => null); return r ? Number(r.c || 0) : 0; };
+        const soon = new Date(Date.now() + 3 * 3600000 + 30 * 86400000).toISOString().slice(0, 10);
+        res.json({
+            success: true,
+            alerts_total: await cnt(`SELECT COUNT(*) AS c FROM employee_documents WHERE expiry_date IS NOT NULL AND expiry_date <= ?`, [soon]),
+            disciplinary_count: await cnt(`SELECT COUNT(*) AS c FROM hr_disciplinary WHERE record_type <> 'praise'`),
+            praise_count: await cnt(`SELECT COUNT(*) AS c FROM hr_disciplinary WHERE record_type = 'praise'`),
+            announcements_count: await cnt(`SELECT COUNT(*) AS c FROM hr_announcements`),
+            active_custody_count: await cnt(`SELECT COUNT(*) AS c FROM hr_custody WHERE status = 'handed'`),
+            biometric_mappings_count: await cnt(`SELECT COUNT(*) AS c FROM hr_biometric_map`)
+        });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/hr/biometric-map', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const rows = await dbAll(`SELECT m.*, e.name AS employee_name, s.name AS section_name FROM hr_biometric_map m LEFT JOIN employees e ON e.id = m.employee_id LEFT JOIN sections s ON s.id = e.section_id ORDER BY m.id DESC`);
+        res.json(rows || []);
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/hr/biometric-map/:id', async (req, res) => {
+    try { await ensureHrTables(); await dbRun(`DELETE FROM hr_biometric_map WHERE id = ?`, [req.params.id]); res.json({ success: true }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/hr/employee/:id/profile', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const emp = await dbGet(`SELECT e.id, e.name, e.base_salary, s.name AS section_name, s.shift_start, s.shift_end FROM employees e LEFT JOIN sections s ON s.id = e.section_id WHERE e.id = ?`, [req.params.id]);
+        if (!emp) return res.status(404).json({ success: false, message: 'الموظف غير موجود' });
+        const attendance = await dbAll(`SELECT date, check_in, check_out, status, COALESCE(delay_minutes,0) AS delay_minutes, COALESCE(early_departure_minutes,0) AS early_departure_minutes, COALESCE(overtime_minutes,0) AS overtime_minutes FROM attendance WHERE employee_id = ? ORDER BY date DESC LIMIT 60`, [emp.id]).catch(() => []);
+        const sum = (rows, k) => (rows || []).reduce((a, r) => a + Number(r[k] || 0), 0);
+        const present = (attendance || []).filter(a => a.check_in).length;
+        const absent = (attendance || []).filter(a => a.status === 'absent').length;
+        const delay = sum(attendance, 'delay_minutes') + sum(attendance, 'early_departure_minutes');
+        const overtime = sum(attendance, 'overtime_minutes');
+        const disciplinary = await dbAll(`SELECT * FROM hr_disciplinary WHERE employee_id = ? ORDER BY incident_date DESC, id DESC`, [emp.id]);
+        const custody = await dbAll(`SELECT * FROM hr_custody WHERE employee_id = ? ORDER BY id DESC`, [emp.id]);
+        const documents = await dbAll(`SELECT id, document_type, title, file_path, expiry_date FROM employee_documents WHERE employee_id = ? ORDER BY id DESC`, [emp.id]).catch(() => []);
+        const biometric = await dbAll(`SELECT biometric_code, biometric_name FROM hr_biometric_map WHERE employee_id = ?`, [emp.id]);
+        res.json({
+            success: true,
+            employee: { id: emp.id, name: emp.name, section_name: emp.section_name || 'عام', shift_start: emp.shift_start || '08:30', shift_end: emp.shift_end || '17:30' },
+            attendance_summary: { present_days: present, absent_days: absent, total_delay_minutes: delay, total_overtime_minutes: overtime, net_financial_impact: 0 },
+            attendance: attendance || [], disciplinary: disciplinary || [], custody: custody || [],
+            documents: documents || [], biometric: biometric || []
+        });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/hr/disciplinary', async (req, res) => {
+    try {
+        await ensureHrTables();
+        let sql = `SELECT d.*, e.name AS employee_name, s.name AS section_name FROM hr_disciplinary d LEFT JOIN employees e ON e.id = d.employee_id LEFT JOIN sections s ON s.id = e.section_id WHERE 1=1`;
+        const params = [];
+        if (req.query.employee_id) { sql += ` AND d.employee_id = ?`; params.push(req.query.employee_id); }
+        if (req.query.record_type) { sql += ` AND d.record_type = ?`; params.push(req.query.record_type); }
+        sql += ` ORDER BY d.incident_date DESC, d.id DESC`;
+        res.json(await dbAll(sql, params) || []);
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/hr/disciplinary', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const b = req.body || {};
+        if (!b.employee_id || !String(b.title || '').trim()) return res.status(400).json({ success: false, message: 'الموظف والعنوان مطلوبان' });
+        const r = await dbRun(`INSERT INTO hr_disciplinary (employee_id, record_type, severity, incident_date, title, reason, action_taken, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [b.employee_id, b.record_type || 'notice', b.severity || 'low', b.incident_date || hrTodayRiyadh(), String(b.title).trim(), b.reason || '', b.action_taken || '', (req.authUser && req.authUser.username) || '']);
+        res.json({ success: true, id: r.lastID || r.insertId, message: 'تم حفظ السجل' });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/hr/disciplinary/:id', async (req, res) => {
+    try { await ensureHrTables(); await dbRun(`DELETE FROM hr_disciplinary WHERE id = ?`, [req.params.id]); res.json({ success: true }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/hr/announcements', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const rows = await dbAll(`SELECT a.*, s.name AS section_name FROM hr_announcements a LEFT JOIN sections s ON s.id = a.target_section_id ORDER BY a.id DESC`);
+        res.json(rows || []);
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/hr/announcements', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const b = req.body || {};
+        if (!String(b.title || '').trim() || !String(b.body || '').trim()) return res.status(400).json({ success: false, message: 'العنوان والنص مطلوبان' });
+        const r = await dbRun(`INSERT INTO hr_announcements (title, body, target_section_id, priority, created_by) VALUES (?, ?, ?, ?, ?)`,
+            [String(b.title).trim(), String(b.body).trim(), b.target_section_id || null, b.priority || 'normal', (req.authUser && req.authUser.username) || '']);
+        res.json({ success: true, id: r.lastID || r.insertId, message: 'تم نشر التعميم' });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/hr/announcements/:id', async (req, res) => {
+    try { await ensureHrTables(); await dbRun(`DELETE FROM hr_announcements WHERE id = ?`, [req.params.id]); res.json({ success: true }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/hr/documents/expiring', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const rows = await dbAll(`SELECT d.id, d.document_type, d.title, d.file_path, d.expiry_date, e.name AS employee_name, s.name AS section_name FROM employee_documents d LEFT JOIN employees e ON e.id = d.employee_id LEFT JOIN sections s ON s.id = e.section_id ORDER BY d.expiry_date IS NULL, d.expiry_date ASC`).catch(() => []);
+        const today = new Date(hrTodayRiyadh() + 'T00:00:00Z').getTime();
+        res.json((rows || []).map(d => {
+            const days = d.expiry_date ? Math.round((new Date(String(d.expiry_date).slice(0, 10) + 'T00:00:00Z').getTime() - today) / 86400000) : null;
+            return { ...d, days_remaining: days, expiry_status: days === null ? 'unknown' : days < 0 ? 'expired' : days <= 7 ? 'critical' : days <= 30 ? 'soon' : 'valid' };
+        }));
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/hr/documents/:id/expiry', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const v = (req.body || {}).expiry_date || null;
+        if (v && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return res.status(400).json({ success: false, message: 'تاريخ غير صالح' });
+        await dbRun(`UPDATE employee_documents SET expiry_date = ? WHERE id = ?`, [v, req.params.id]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/hr/custody', async (req, res) => {
+    try {
+        await ensureHrTables();
+        let sql = `SELECT c.*, e.name AS employee_name, s.name AS section_name FROM hr_custody c LEFT JOIN employees e ON e.id = c.employee_id LEFT JOIN sections s ON s.id = e.section_id WHERE 1=1`;
+        const params = [];
+        if (req.query.employee_id) { sql += ` AND c.employee_id = ?`; params.push(req.query.employee_id); }
+        if (req.query.status) { sql += ` AND c.status = ?`; params.push(req.query.status); }
+        sql += ` ORDER BY c.id DESC`;
+        res.json(await dbAll(sql, params) || []);
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/hr/custody', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const b = req.body || {};
+        if (!b.employee_id || !String(b.item_name || '').trim()) return res.status(400).json({ success: false, message: 'الموظف واسم العهدة مطلوبان' });
+        const r = await dbRun(`INSERT INTO hr_custody (employee_id, item_name, item_category, serial_number, condition_note, handed_date, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [b.employee_id, String(b.item_name).trim(), b.item_category || 'other', b.serial_number || '', b.condition_note || '', b.handed_date || hrTodayRiyadh(), (req.authUser && req.authUser.username) || '']);
+        res.json({ success: true, id: r.lastID || r.insertId, message: 'تم تسجيل العهدة' });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/hr/custody/:id', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const st = String((req.body || {}).status || 'returned');
+        if (!['handed', 'returned', 'damaged'].includes(st)) return res.status(400).json({ success: false, message: 'حالة غير معروفة' });
+        await dbRun(`UPDATE hr_custody SET status = ?, returned_date = ? WHERE id = ?`, [st, st === 'returned' ? hrTodayRiyadh() : null, req.params.id]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/hr/custody/:id', async (req, res) => {
+    try { await ensureHrTables(); await dbRun(`DELETE FROM hr_custody WHERE id = ?`, [req.params.id]); res.json({ success: true }); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// معاينة استيراد بصمات Excel: قراءة فقط، الاعتماد في مسار commit أدناه
+// ويكتب في جدول attendance الحالي بنفس قواعد الاستيراد القائم.
+app.post('/api/attendance/import-excel/preview', upload.single('file'), async (req, res) => {
+    try {
+        await ensureHrTables();
+        if (!req.file) return res.status(400).json({ success: false, message: 'اختر ملف البصمات أولًا' });
+        const wb = xlsx.readFile(req.file.path);
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true });
+        try { fs.unlinkSync(req.file.path); } catch (e) {}
+        const employees = await dbAll(`SELECT e.id, e.name, s.name AS section_name, s.shift_start, s.shift_end FROM employees e LEFT JOIN sections s ON s.id = e.section_id WHERE e.is_active = 1`);
+        const maps = await dbAll(`SELECT * FROM hr_biometric_map`).catch(() => []);
+        const norm = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const byName = new Map((employees || []).map(e => [norm(e.name), e]));
+        const byMapName = new Map((maps || []).map(m => [norm(m.biometric_name), m]));
+        const peopleMap = new Map();
+        let totalPunches = 0, minDate = null, maxDate = null;
+        const excelToWall = v => {
+            if (typeof v === 'number' && v > 20000) {
+                const d = new Date(Math.round((v - 25569) * 86400000));
+                return d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 19);
+            }
+            const m = String(v || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            if (!m) return null;
+            return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') + ' ' + m[4].padStart(2, '0') + ':' + m[5] + ':' + (m[6] || '00');
+        };
+        for (const row of rows || []) {
+            if (!Array.isArray(row) || row.length < 2) continue;
+            let name = null, wall = null, code = '', dept = '';
+            for (const cell of row) { const w = excelToWall(cell); if (w && !wall) wall = w; }
+            if (!wall) continue;
+            const texts = row.filter(c => typeof c === 'string' && c.trim() && !excelToWall(c)).map(c => c.trim());
+            if (!texts.length) continue;
+            name = texts[0];
+            if (texts.length > 1) dept = texts[1];
+            const nums = row.filter(c => typeof c === 'number' && c < 20000);
+            if (nums.length) code = String(nums[0]);
+            totalPunches++;
+            const date = wall.slice(0, 10);
+            if (!minDate || date < minDate) minDate = date;
+            if (!maxDate || date > maxDate) maxDate = date;
+            const key = norm(name);
+            if (!peopleMap.has(key)) peopleMap.set(key, { biometric_name: name, biometric_code: code, department: dept, days: new Map() });
+            const person = peopleMap.get(key);
+            if (!person.days.has(date)) person.days.set(date, []);
+            person.days.get(date).push(wall);
+        }
+        const people = [...peopleMap.values()].map(p => {
+            const saved = byMapName.get(norm(p.biometric_name));
+            const byExact = byName.get(norm(p.biometric_name));
+            const daily = [...p.days.entries()].sort().map(([date, times]) => {
+                times.sort();
+                return { date, check_in: times[0], check_out: times.length > 1 ? times[times.length - 1] : null, punches: times.length };
+            });
+            return {
+                biometric_name: p.biometric_name, biometric_code: p.biometric_code, department: p.department,
+                matched_employee_id: saved ? saved.employee_id : (byExact ? byExact.id : null),
+                match_source: saved ? 'saved_map' : (byExact ? 'name_match' : null),
+                days_present: daily.length,
+                incomplete_days: daily.filter(d => !d.check_out).length,
+                daily_records: daily
+            };
+        });
+        res.json({
+            success: true, file_name: req.file.originalname || 'ملف البصمات',
+            total_punches: totalPunches, unmatched_count: people.filter(p => !p.matched_employee_id).length,
+            date_range: { from: minDate || '', to: maxDate || '' },
+            employees: employees || [], people
+        });
+    } catch (e) { res.status(500).json({ success: false, message: 'تعذر تحليل الملف: ' + e.message }); }
+});
+app.post('/api/attendance/import-excel/commit', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const b = req.body || {};
+        const people = Array.isArray(b.people) ? b.people : [];
+        if (!people.length) return res.status(400).json({ success: false, message: 'لا موظفين مربوطين للاعتماد' });
+        const grace = Math.max(0, parseInt(b.grace_minutes, 10) || 0);
+        const toMin = t => { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+        const wallMin = w => w ? toMin(String(w).slice(11, 16)) : null;
+        const summary = [];
+        for (const person of people) {
+            const emp = await dbGet(`SELECT e.id, e.name, s.name AS section_name, s.shift_start, s.shift_end FROM employees e LEFT JOIN sections s ON s.id = e.section_id WHERE e.id = ?`, [person.employee_id]);
+            if (!emp) continue;
+            if (b.save_mappings !== false && person.biometric_name) {
+                const exists = await dbGet(`SELECT id FROM hr_biometric_map WHERE employee_id = ? AND biometric_name = ?`, [emp.id, person.biometric_name]).catch(() => null);
+                if (!exists) await dbRun(`INSERT INTO hr_biometric_map (employee_id, biometric_code, biometric_name, department) VALUES (?, ?, ?, ?)`,
+                    [emp.id, person.biometric_code || '', person.biometric_name, person.department || '']).catch(() => {});
+            }
+            const shiftStart = b.use_custom_shift && b.custom_shift_start ? b.custom_shift_start : (emp.shift_start || '08:30');
+            const shiftEnd = b.use_custom_shift && b.custom_shift_end ? b.custom_shift_end : (emp.shift_end || '17:30');
+            let present = 0, incomplete = 0, delayTotal = 0, overtimeTotal = 0;
+            for (const d of (person.daily_records || [])) {
+                if (!d.date || !d.check_in) continue;
+                const inMin = wallMin(d.check_in), outMin = wallMin(d.check_out);
+                const late = Math.max(0, inMin - toMin(shiftStart) - grace);
+                const early = outMin !== null ? Math.max(0, toMin(shiftEnd) - outMin - grace) : 0;
+                const overtime = outMin !== null ? Math.max(0, outMin - toMin(shiftEnd)) : 0;
+                const hours = outMin !== null ? Math.round(((outMin - inMin) / 60) * 100) / 100 : 0;
+                const status = d.check_out ? 'present' : 'missing_punch';
+                if (!d.check_out) incomplete++;
+                delayTotal += late + early; overtimeTotal += overtime; present++;
+                const existing = await dbGet('SELECT id FROM attendance WHERE employee_id = ? AND date = ?', [emp.id, d.date]);
+                if (existing) {
+                    await dbRun(`UPDATE attendance SET check_in = ?, check_out = ?, status = ?, delay_minutes = ?, late_minutes = ?, early_departure_minutes = ?, overtime_minutes = ?, total_hours = ?, shift_start = ?, shift_end = ? WHERE id = ?`,
+                        [d.check_in, d.check_out || null, status, late, late, early, overtime, hours, shiftStart, shiftEnd, existing.id]);
+                } else {
+                    await dbRun(`INSERT INTO attendance (employee_id, date, check_in, check_out, status, delay_minutes, late_minutes, early_departure_minutes, overtime_minutes, total_hours, shift_start, shift_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [emp.id, d.date, d.check_in, d.check_out || null, status, late, late, early, overtime, hours, shiftStart, shiftEnd]);
+                }
+            }
+            summary.push({
+                employee_id: emp.id, employee_name: emp.name, section_name: emp.section_name || 'عام',
+                present_days: present, absent_days: 0, leave_days: 0, incomplete_days: incomplete,
+                total_delay_minutes: delayTotal, total_overtime_minutes: overtimeTotal
+            });
+        }
+        res.json({ success: true, message: 'تم اعتماد استيراد الحضور لـ ' + summary.length + ' موظف', summary });
+    } catch (e) { res.status(500).json({ success: false, message: 'خطأ في اعتماد الاستيراد: ' + e.message }); }
+});
+async function hrAttendanceSummary(q) {
+    const today = hrTodayRiyadh();
+    const start = /^\d{4}-\d{2}-\d{2}$/.test(String(q.start_date || '')) ? q.start_date : today.slice(0, 8) + '01';
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(String(q.end_date || '')) ? q.end_date : today;
+    let sql = `SELECT e.id AS employee_id, e.name AS employee_name, s.name AS section_name, s.shift_start, s.shift_end,
+        a.date, a.check_in, a.check_out, a.status,
+        COALESCE(a.delay_minutes,0) AS delay_minutes, COALESCE(a.early_departure_minutes,0) AS early_departure_minutes,
+        COALESCE(a.overtime_minutes,0) AS overtime_minutes, COALESCE(a.total_hours,0) AS total_hours
+        FROM employees e LEFT JOIN sections s ON s.id = e.section_id
+        LEFT JOIN attendance a ON a.employee_id = e.id AND a.date >= ? AND a.date <= ?
+        WHERE e.is_active = 1`;
+    const params = [start, end];
+    if (q.employee_id && q.employee_id !== 'all') { sql += ` AND e.id = ?`; params.push(q.employee_id); }
+    sql += ` ORDER BY e.name ASC, a.date ASC`;
+    const rows = await dbAll(sql, params).catch(() => []);
+    const byEmp = new Map();
+    for (const r of rows || []) {
+        if (!byEmp.has(r.employee_id)) {
+            byEmp.set(r.employee_id, {
+                employee_id: r.employee_id, employee_name: r.employee_name, section_name: r.section_name || 'عام',
+                shift_start: r.shift_start || '08:30', shift_end: r.shift_end || '17:30',
+                present_days: 0, absent_days: 0, leave_days: 0, incomplete_days: 0,
+                total_delay_minutes: 0, total_overtime_minutes: 0, total_hours: 0, days: []
+            });
+        }
+        if (!r.date) continue;
+        const e = byEmp.get(r.employee_id);
+        if (r.check_in) e.present_days++;
+        if (r.status === 'absent') e.absent_days++;
+        if (r.status === 'leave') e.leave_days++;
+        if (r.check_in && !r.check_out) e.incomplete_days++;
+        e.total_delay_minutes += Number(r.delay_minutes || 0) + Number(r.early_departure_minutes || 0);
+        e.total_overtime_minutes += Number(r.overtime_minutes || 0);
+        e.total_hours = Math.round((e.total_hours + Number(r.total_hours || 0)) * 100) / 100;
+        e.days.push(r);
+    }
+    const employees = [...byEmp.values()];
+    const totals = employees.reduce((t, e) => ({
+        present_days: t.present_days + e.present_days, absent_days: t.absent_days + e.absent_days,
+        incomplete_days: t.incomplete_days + e.incomplete_days,
+        total_delay_minutes: t.total_delay_minutes + e.total_delay_minutes,
+        total_overtime_minutes: t.total_overtime_minutes + e.total_overtime_minutes
+    }), { present_days: 0, absent_days: 0, incomplete_days: 0, total_delay_minutes: 0, total_overtime_minutes: 0 });
+    return {
+        success: true, period: { start_date: start, end_date: end },
+        single_employee_id: (q.employee_id && q.employee_id !== 'all') ? Number(q.employee_id) : null,
+        shift_settings: { shift_mode: q.shift_mode || 'section', shift_start: q.shift_start || null, shift_end: q.shift_end || null, grace_minutes: Number(q.grace_minutes || 0) },
+        employees, totals
+    };
+}
+app.get('/api/hr/attendance/summary-report', async (req, res) => {
+    try { await ensureHrTables(); res.json(await hrAttendanceSummary(req.query || {})); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/hr/attendance/recalculate', async (req, res) => {
+    try {
+        await ensureHrTables();
+        const b = req.body || {};
+        const grace = Math.max(0, parseInt(b.grace_minutes, 10) || 0);
+        const toMin = t => { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+        let sql = `SELECT a.id, a.check_in, a.check_out, s.shift_start, s.shift_end FROM attendance a LEFT JOIN employees e ON e.id = a.employee_id LEFT JOIN sections s ON s.id = e.section_id WHERE a.date >= ? AND a.date <= ?`;
+        const params = [b.start_date || '0000-01-01', b.end_date || '9999-12-31'];
+        if (b.employee_id && b.employee_id !== 'all') { sql += ` AND a.employee_id = ?`; params.push(b.employee_id); }
+        const rows = await dbAll(sql, params).catch(() => []);
+        let updated = 0;
+        for (const r of rows || []) {
+            if (!r.check_in) continue;
+            const shiftStart = b.shift_start || r.shift_start || '08:30';
+            const shiftEnd = b.shift_end || r.shift_end || '17:30';
+            const inMin = toMin(String(r.check_in).slice(11, 16));
+            const outMin = r.check_out ? toMin(String(r.check_out).slice(11, 16)) : null;
+            const late = Math.max(0, inMin - toMin(shiftStart) - grace);
+            const early = outMin !== null ? Math.max(0, toMin(shiftEnd) - outMin - grace) : 0;
+            const overtime = outMin !== null ? Math.max(0, outMin - toMin(shiftEnd)) : 0;
+            await dbRun(`UPDATE attendance SET delay_minutes = ?, late_minutes = ?, early_departure_minutes = ?, overtime_minutes = ?, shift_start = ?, shift_end = ? WHERE id = ?`,
+                [late, late, early, overtime, shiftStart, shiftEnd, r.id]);
+            updated++;
+        }
+        res.json({ success: true, message: 'تمت إعادة احتساب ' + updated + ' سجل حضور', updated });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 
 // متابعة مستندات الشركة الرسمية وتواريخ انتهائها
 async function ensureCompanyDocs() {

@@ -37,13 +37,6 @@ async function init() {
     loadAdminInspectionStats();
     checkUnreadMessages();
 
-    // Load Global Settings
-    try {
-        const settings = await fetch('/api/settings').then(r => r.json());
-        if (settings.max_withdrawal_limit) {
-            document.getElementById('globalMaxLimit').value = settings.max_withdrawal_limit;
-        }
-    } catch(e) { console.warn('Settings load error:', e); }
     
     // Dynamic Polling (Every 30s)
     setInterval(() => {
@@ -135,17 +128,6 @@ function updateDashboardKPIs() {
     try { updateCharts(); } catch (chartErr) { console.warn('Chart error:', chartErr); }
 }
 
-async function updateGlobalLimit(val) {
-    if (!val) return;
-    try {
-        await fetch('/api/settings', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ key: 'max_withdrawal_limit', value: val })
-        });
-        smartAlert('<i class="fa-solid fa-circle-check"></i> تم تحديث الحد الأعلى للسحب');
-    } catch (e) { console.error('Limit update error:', e); }
-}
 
 // ==========================================
 // 🎨 UI Rendering & Section Filter Pills
