@@ -84,6 +84,36 @@
 }
 @media print { .uni-nav { display: none !important; } }
 
+/* مؤشر اتصال أعلى الصفحة: شارة صغيرة، أحمر أوفلاين وأخضر متصل */
+@media screen {
+  .conn-bar { position: sticky; top: 0; z-index: 899; display: flex; justify-content: flex-end;
+    padding: 4px 14px; background: var(--theme-surface); border-bottom: 1px solid var(--theme-border);
+    direction: rtl; box-sizing: border-box; }
+  .conn-indicator { display: inline-flex; align-items: center; gap: 7px; flex: none;
+    min-height: 44px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--theme-border); background: var(--theme-raised);
+    color: var(--theme-text); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  .conn-indicator .conn-dot { width: 10px; height: 10px; border-radius: 50%; flex: none;
+    background: #a3a3a3; }
+  .conn-indicator.conn-online { color: #15803d; border-color: rgba(21, 128, 61, .45);
+    background: rgba(22, 163, 74, .12); }
+  .conn-indicator.conn-online .conn-dot { background: #16a34a; }
+  .conn-indicator.conn-offline { color: #b91c1c; border-color: rgba(185, 28, 28, .5);
+    background: rgba(220, 38, 38, .12); }
+  .conn-indicator.conn-offline .conn-dot { background: #dc2626;
+    animation: conn-pulse 1.2s ease-in-out infinite; }
+  .conn-indicator.conn-syncing { color: #15803d; border-color: rgba(21, 128, 61, .45);
+    background: rgba(22, 163, 74, .12); }
+  .conn-indicator.conn-syncing .conn-dot { background: #16a34a;
+    animation: conn-pulse .6s ease-in-out infinite; }
+  @keyframes conn-pulse { 50% { opacity: .35; } }
+  @media (max-width: 560px) {
+    .conn-bar { padding: 4px 10px; }
+    .conn-indicator { padding: 6px 10px; font-size: 12px; }
+  }
+}
+@media print { .conn-indicator, .conn-bar { display: none !important; } }
+
 /* نوافذ موحدة: إغلاق في نهاية الترويسة، وحفظ/إلغاء ثابتان أسفل النافذة */
 @media screen {
   .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

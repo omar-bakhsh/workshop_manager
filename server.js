@@ -360,6 +360,7 @@ function isPublicApiRoute(req) {
     if (req.method === 'GET' && /^\/customer-invoices(\/\d+)?$/.test(req.path)) return true;
     if (/^\/public\/invoice\/[A-Za-z0-9._-]+(\/sign)?$/.test(req.path)) return true; // معاينة وتوقيع العميل برابط موقّع
     if (req.method === 'GET' && req.path === '/settings') return true;
+    if (req.method === 'GET' && req.path === '/health') return true; // فحص اتصال مؤشر الأعلى، بلا بيانات
     // المرحلة 8: حالة الإعداد الأول وإكماله قبل وجود حساب مدير فعّال
     // (المعالج نفسه يرفض العمل إن وجدت بيانات تشغيلية أو اكتمل الإعداد)
     if (req.method === 'GET' && req.path === '/setup/status') return true;
@@ -559,6 +560,17 @@ async function licenseGate(res) {
     });
     return true;
 }
+
+/* فحص اتصال خفيف لمؤشر أعلى الصفحة: الخادم وقاعدة البيانات يردان */
+app.get('/api/health', async (req, res) => {
+    try {
+        await dbGet('SELECT 1 AS ok');
+        res.set('Cache-Control', 'no-store');
+        res.json({ success: true, ok: true, time: new Date().toISOString() });
+    } catch (e) {
+        res.status(503).json({ success: false, ok: false });
+    }
+});
 
 app.get('/api/setup/status', async (req, res) => {
     try {

@@ -87,6 +87,85 @@
   else mount();
 })();
 
+/* مؤشر اتصال أعلى الصفحة: أحمر أوفلاين عند انقطاع الاتصال أو تعذر الوصول
+   للخادم، وأخضر متصل عند عودته مع إشارة مزامنة. يسكن شريط التنقل الموحد
+   في الصفحات الداخلية، وشريطًا نحيفًا أعلى صفحات الأدوار، دون حجب المحتوى.
+   الضغط عليه يعيد فحص الاتصال فورًا، وعند عودة الاتصال يُطلق حدث مزامنة
+   تستمع له الصفحات لتحديث بياناتها دون إعادة تحميل تفقد إدخالًا جاريًا. */
+(function () {
+  var EXCLUDE = ['login.html','setup.html','index.html','demo.html','toast_demo.html',
+    'track.html','my_invoices.html','marketing.html'];
+  var page = (location.pathname.split('/').pop() || '').toLowerCase();
+  if (EXCLUDE.indexOf(page) !== -1) return;
+  var state = 'checking'; /* checking | online | offline | syncing */
+  var btn = null, label = null, timer = null, checking = false;
+
+  function render() {
+    if (!btn) return;
+    btn.className = 'conn-indicator no-print conn-' + state;
+    label.textContent = state === 'online' ? 'متصل'
+      : state === 'offline' ? 'أوفلاين'
+      : state === 'syncing' ? 'جارٍ المزامنة' : 'فحص الاتصال';
+    btn.setAttribute('aria-label', 'حالة الاتصال: ' + label.textContent + ' — اضغط لإعادة الفحص');
+  }
+  function setState(next) {
+    var wasOffline = state === 'offline';
+    state = next;
+    render();
+    if (next === 'online' && wasOffline) {
+      state = 'syncing'; render();
+      try { window.dispatchEvent(new CustomEvent('atenza:connection-restored')); } catch (e) {}
+      if (typeof window.__atenzaSync === 'function') {
+        try { window.__atenzaSync(); } catch (e) {}
+      }
+      setTimeout(function () { if (state === 'syncing') { state = 'online'; render(); } }, 1400);
+    }
+  }
+  function ping() {
+    if (checking) return;
+    if (navigator.onLine === false) { setState('offline'); return; }
+    checking = true;
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var kill = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
+    fetch('/api/health', { cache: 'no-store', credentials: 'same-origin',
+      signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { setState(r.ok ? 'online' : 'offline'); })
+      .catch(function () { setState('offline'); })
+      .then(function () { checking = false; if (kill) clearTimeout(kill); });
+  }
+  function mount() {
+    if (!document.body || document.querySelector('.conn-indicator')) return;
+    var u = {};
+    try { u = JSON.parse(localStorage.getItem('user') || '{}'); } catch (e) {}
+    if (page === 'invoice_sign.html' && !u.role && !u.employee_id && !u.id) return;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.innerHTML = '<span class="conn-dot" aria-hidden="true"></span><span class="conn-label"></span>';
+    label = btn.querySelector('.conn-label');
+    btn.onclick = ping;
+    var nav = document.querySelector('.uni-nav');
+    if (nav) {
+      var home = nav.querySelector('.uni-nav-home');
+      if (home) nav.insertBefore(btn, home); else nav.appendChild(btn);
+    } else {
+      var bar = document.createElement('div');
+      bar.className = 'conn-bar no-print';
+      bar.appendChild(btn);
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+    render();
+    ping();
+    timer = setInterval(ping, 15000);
+    window.addEventListener('online', ping);
+    window.addEventListener('offline', function () { setState('offline'); });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) ping();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
+
 /* شبكة أمان إغلاق النوافذ: أي نافذة داخلية ظاهرة بلا زر إغلاق أو إلغاء
    يضاف لها زر إغلاق واضح في أعلاها، وزر Escape يغلق النافذة الظاهرة. */
 (function () {
