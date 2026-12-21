@@ -2787,6 +2787,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
+<link rel="stylesheet" href="public/css/theme.css?v=1"><script src="public/js/theme.js?v=1"></script>
 </head>
 
 <body>
@@ -4190,17 +4191,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           if (targetOther <= 0) {
             if (employeeData.section_target_type === 'amount' && Number(employeeData.section_default_target) > 0) {
               targetOther = Number(employeeData.section_default_target);
-            } else if (Number(employeeData.section_target_percent) > 0) {
-              targetOther = Math.round((netIncome * (Number(employeeData.section_target_percent) / 100)) + 1000);
             }
           }
-          if (targetOther <= 0) targetOther = 3000;
 
           if (employeeData.target_amount && Number(employeeData.target_amount) > 0) {
             earnedIncentive = Number(employeeData.target_amount);
           } else if (employeeData.section_target_percent && Number(employeeData.section_target_percent) > 0) {
             earnedIncentive = Math.round(netIncome * (Number(employeeData.section_target_percent) / 100));
-          } else if (netIncome >= targetOther) {
+          } else if (targetOther > 0 && netIncome >= targetOther) {
             earnedIncentive = Math.round(targetOther * 0.10);
           } else {
             earnedIncentive = 0;
@@ -4246,34 +4244,30 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           if (target <= 0) {
             if (employeeData.section_target_type === 'amount' && Number(employeeData.section_default_target) > 0) {
               target = Number(employeeData.section_default_target);
-            } else if (Number(employeeData.section_target_percent) > 0) {
-              target = Math.round((netIncome * (Number(employeeData.section_target_percent) / 100)) + 1000);
             }
           }
-          if (target <= 0) {
-            target = isMechanics ? (netIncome < 10000 ? 10000 : 15000) : 3000;
-          }
+          const hasTarget = target > 0;
 
           const rawAchievementNum = (target > 0) ? ((netIncome / target) * 100) : 0;
-          const achievement = Math.min(rawAchievementNum, 100).toFixed(1);
+          const achievement = hasTarget ? Math.min(rawAchievementNum, 100).toFixed(1) : '—';
           const rawAchievement = rawAchievementNum.toFixed(1);
 
           // Update Dashboard & Financials General KPIs
           const dashTargetEl = document.getElementById('dashTargetPercent');
-          if (dashTargetEl) dashTargetEl.textContent = achievement + '%';
+          if (dashTargetEl) dashTargetEl.textContent = hasTarget ? achievement + '%' : '—';
           const finTargetEl = document.getElementById('finTargetAchievement');
-          if (finTargetEl) finTargetEl.textContent = achievement + '%';
+          if (finTargetEl) finTargetEl.textContent = hasTarget ? achievement + '%' : '—';
 
           if (window.Motion && window.Motion.animate) {
             const dFill = document.getElementById('dashProgressFill');
             const fFill = document.getElementById('finProgressFill');
-            if (dFill) window.Motion.animate(dFill, { width: ['0%', achievement + '%'] }, { duration: 0.9, easing: [0.16, 1, 0.3, 1] });
-            if (fFill) window.Motion.animate(fFill, { width: ['0%', achievement + '%'] }, { duration: 0.9, easing: [0.16, 1, 0.3, 1] });
+            if (dFill) window.Motion.animate(dFill, { width: ['0%', (hasTarget ? achievement : 0) + '%'] }, { duration: 0.9, easing: [0.16, 1, 0.3, 1] });
+            if (fFill) window.Motion.animate(fFill, { width: ['0%', (hasTarget ? achievement : 0) + '%'] }, { duration: 0.9, easing: [0.16, 1, 0.3, 1] });
           } else {
             const dFill = document.getElementById('dashProgressFill');
-            if (dFill) dFill.style.width = achievement + '%';
+            if (dFill) dFill.style.width = (hasTarget ? achievement : 0) + '%';
             const fFill = document.getElementById('finProgressFill');
-            if (fFill) fFill.style.width = achievement + '%';
+            if (fFill) fFill.style.width = (hasTarget ? achievement : 0) + '%';
           }
 
           // <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> Update Unified Vault Target Card (الهدف المالي والحوافز)
@@ -4287,26 +4281,26 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
               // 2. الهدف المطلوب
               const targetValEl = document.getElementById('vaultTargetVal');
-              if (targetValEl) targetValEl.textContent = target.toLocaleString('en-US') + ' ﷼';
+              if (targetValEl) targetValEl.textContent = hasTarget ? target.toLocaleString('en-US') + ' ﷼' : 'لم يُحدد لك هدف بعد';
               
               // 3. المبلغ المتبقي
-              const remainingToTarget = Math.max(0, target - netIncome);
+              const remainingToTarget = hasTarget ? Math.max(0, target - netIncome) : 0;
               const remainingValEl = document.getElementById('vaultRemainingVal');
-              if (remainingValEl) remainingValEl.textContent = remainingToTarget.toLocaleString('en-US') + ' ﷼';
+              if (remainingValEl) remainingValEl.textContent = hasTarget ? remainingToTarget.toLocaleString('en-US') + ' ﷼' : '—';
               
               // 4. نسبة الإنجاز المحققة
               const achieveRateEl = document.getElementById('vaultAchievementRateVal');
-              if (achieveRateEl) achieveRateEl.textContent = rawAchievement + '%';
+              if (achieveRateEl) achieveRateEl.textContent = hasTarget ? rawAchievement + '%' : '—';
 
               const pDisplay = document.getElementById('targetPercentDisplay');
-              if (pDisplay) pDisplay.textContent = rawAchievement + '%';
+              if (pDisplay) pDisplay.textContent = hasTarget ? rawAchievement + '%' : '—';
 
               const fillRateEl = document.getElementById('fillRateText');
-              if (fillRateEl) fillRateEl.textContent = rawAchievement + '%';
+              if (fillRateEl) fillRateEl.textContent = hasTarget ? rawAchievement + '%' : '—';
 
               const pBadge = document.getElementById('vaultPercentBadge');
               if (pBadge) {
-                pBadge.innerHTML = `<i class="fa-solid fa-chart-line"></i> <span>${rawAchievement}%</span>`;
+                pBadge.style.display = hasTarget ? '' : 'none'; pBadge.innerHTML = `<i class="fa-solid fa-chart-line"></i> <span>${rawAchievement}%</span>`;
               }
 
               const finRewardCard = document.getElementById('finMechanicRewardCard');
@@ -4328,8 +4322,10 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
               }
 
 
+              const roadWrap = document.querySelector('.motivational-fill-wrapper');
+              if (roadWrap) roadWrap.style.display = hasTarget ? '' : 'none';
               // سيارة التقدم نحو الهدف (خاصة بالموظف، بلا مقارنة)
-              (function(){
+              if (hasTarget) (function(){
                 const pct=Math.max(0,rawAchievementNum), capped=Math.min(pct,100);
                 const car=document.getElementById('targetCar'), fill=document.getElementById('targetRoadFill');
                 if(car) car.style.left='calc('+(4+capped*0.92)+'% )';
@@ -4389,7 +4385,9 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
               // رسائل التحفيز المعتمدة حسب نسبة الإنجاز
               const msgEl = document.getElementById('vaultMsgText');
-              if (msgEl) {
+              if (msgEl && !hasTarget) {
+                msgEl.textContent = 'لم يُحدد لك هدف بعد، تواصل مع الإدارة لتحديد هدفك.';
+              } else if (msgEl) {
                 if (rawAchievementNum < 25) {
                   msgEl.textContent = 'بداية موفقة، واصل التقدم!';
                 } else if (rawAchievementNum < 50) {
