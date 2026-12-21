@@ -9087,6 +9087,7 @@ async function ensureTabbyPaymentsTable() {
     // طلب تابي من الصفحة الكاملة بلا كرت: وصف العملية وبريد العميل
     try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN description TEXT`); } catch (e) { /* موجود */ }
     try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN buyer_email TEXT`); } catch (e) { /* موجود */ }
+    try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN cash_entry_id INTEGER`); } catch (e) { /* موجود */ }
 }
 async function tabbyConnection() {
     const sec = await getSettingValue('tabby_secret_key');
@@ -9144,6 +9145,60 @@ async function captureTabbyPayment(row, conn) {
     }
     return row;
 }
+
+// عملية تابي مباشرة من صفحة تابي بلا كرت عمل: تقفيل فاتورة لن ينشئ
+// قيدها، فعند اكتمالها والتقاطها يُنشأ قيد ذمة تابي قيد التسوية بمبلغ
+// الفاتورة قبل الرسوم مرة واحدة فقط، حتى تظهر في الكرت اليومي وتُسوّى
+// عند تحويل تابي للبنك. العملية المرتبطة بكرت يستثنى: قيدها من تقفيل
+// فاتورتها حتى لا يتكرر.
+async function ensureTabbyStandaloneCashEntry(row) {
+    if (!row || row.status !== 'closed' || row.inspection_id || row.cash_entry_id) return row;
+    const amount = Math.round((Number(row.invoice_amount) || 0) * 100) / 100;
+    if (!(amount > 0)) return row;
+    await ensureCashBoxInitialized();
+    const refIds = [row.payment_id, row.reference_id, String(row.id)].filter(Boolean).map(String);
+    const placeholders = refIds.map(() => '?').join(',');
+    let existing = await dbGet(
+        `SELECT id FROM cash_box_entries WHERE reference_type = 'tabby_payment'
+         AND reference_id IN (${placeholders}) ORDER BY id ASC LIMIT 1`, refIds);
+    if (!existing && row.payment_id) {
+        existing = await dbGet(
+            `SELECT id FROM cash_box_entries WHERE account = 'tabby_receivable'
+             AND entry_type = 'receipt' AND description LIKE ? ORDER BY id ASC LIMIT 1`,
+            ['%' + row.payment_id + '%']);
+    }
+    if (!existing && row.buyer_name) {
+        // قيد يدوي سابق لنفس العميل والمبلغ في يوم العملية: يُربط ولا يُكرر
+        existing = await dbGet(
+            `SELECT id FROM cash_box_entries WHERE account = 'tabby_receivable'
+             AND entry_type = 'receipt' AND reversed_by_id IS NULL
+             AND ABS(amount - ?) < 0.01 AND customer_name = ?
+             AND entry_date = date(?) ORDER BY id ASC LIMIT 1`,
+            [amount, row.buyer_name, row.created_at]);
+    }
+    let entryId = existing && existing.id;
+    if (!entryId) {
+        entryId = await insertCashEntry({
+            entry_type: 'receipt', payment_method: 'tabby',
+            signed_amount: amount, account: 'tabby_receivable',
+            category: 'تابي مباشر',
+            description: 'عملية تابي مباشرة — ' + (row.buyer_name || 'عميل') +
+                ' — ذمة تابي قيد التسوية بمبلغ الفاتورة قبل الرسوم' +
+                (row.payment_id ? ' — عملية تابي ' + row.payment_id : ''),
+            created_by: row.created_by || 'admin',
+            reference_type: 'tabby_payment',
+            reference_id: row.payment_id || row.reference_id || String(row.id),
+            customer_name: row.buyer_name || null,
+            note: row.description || null,
+            settlement_status: 'pending',
+            total_amount: Number(row.total_amount) || null
+        });
+    }
+    await dbRun(`UPDATE tabby_payments SET cash_entry_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [entryId, row.id]);
+    row.cash_entry_id = entryId;
+    return row;
+}
 async function refreshTabbyPayment(row, conn) {
     if (!row || !row.payment_id || tabbyCheckout.isTabbyTerminal(row.status)) return row;
     const r = await tabbyApi('GET', '/api/v2/payments/' + encodeURIComponent(row.payment_id), conn.sec, conn.merchant);
@@ -9154,6 +9209,7 @@ async function refreshTabbyPayment(row, conn) {
         row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
     }
     if (row.status === 'authorized') row = await captureTabbyPayment(row, conn);
+    if (row.status === 'closed') row = await ensureTabbyStandaloneCashEntry(row);
     return row;
 }
 app.post('/api/tabby/checkout', async (req, res) => {
@@ -9227,6 +9283,13 @@ app.get('/api/tabby/payments', async (req, res) => {
             for (const row of pending || []) {
                 try { await refreshTabbyPayment(row, conn); } catch (e) { /* تبقى الحالة المحفوظة */ }
             }
+        }
+        // عمليات مباشرة اكتملت قبل هذا الإصلاح: قيد ذمتها عند أول فتح للتقرير
+        const standaloneDone = await dbAll(
+            `SELECT * FROM tabby_payments WHERE status = 'closed'
+             AND inspection_id IS NULL AND cash_entry_id IS NULL ORDER BY id DESC LIMIT 15`);
+        for (const row of standaloneDone || []) {
+            try { await ensureTabbyStandaloneCashEntry(row); } catch (e) { /* يعاد في الفتح التالي */ }
         }
         const where = ['1=1'], params = [];
         const statusFilter = String(req.query.status || '').trim();

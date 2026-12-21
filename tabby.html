@@ -161,7 +161,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 </div>
 </div>
 
-<script src="public/js/zatca-qr.js?v=2.0"></script>
+<script src="public/js/zatca-qr.js?v=3.0"></script>
 <script>
 var fees={fee_percent:8.5,fee_vat_percent:15,cycle_fee:28.75};
 var current=null,pollTimer=null;
@@ -217,8 +217,8 @@ function renderQr(url){
   if(!url||url===lastQrUrl)return;
   lastQrUrl=url;
   var box=document.getElementById('tbQr');
-  if(window.ZATCA&&ZATCA.renderQR)ZATCA.renderQR(box,url,{width:220,height:220});
-  else box.innerHTML='';
+  var ok=window.ZATCA&&ZATCA.renderQR&&ZATCA.renderQR(box,url,{width:220,height:220});
+  if(!ok){box.innerHTML='';box.parentElement.style.display='none'}else box.parentElement.style.display='';
 }
 function renderPayment(p){
   current=p;
