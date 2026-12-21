@@ -81,7 +81,7 @@ const PORT = process.env.PORT || 8080;
 app.use((req, res, next) => {
     const rawPath = (req.path || '').toLowerCase();
     const blockedExts = ['.sqlite', '.sqlite3', '.db', '.env', '.bak', '.sql', '.json', '.bat', '.ps1', '.md', '.log', '.lock'];
-    const blockedRootFiles = ['/server.js', '/db.js', '/tabby-checkout.js', '/ecosystem.config.js', '/package.json', '/package-lock.json', '/procfile'];
+    const blockedRootFiles = ['/server.js', '/db.js', '/ecosystem.config.js', '/package.json', '/package-lock.json', '/procfile'];
     
     // منع الوصول المباشر لملفات الكود وقواعد البيانات
     if (blockedRootFiles.includes(rawPath) || blockedExts.some(ext => rawPath.endsWith(ext))) {
@@ -4496,26 +4496,6 @@ async function closeInvoiceHandler(req, res) {
         if (Math.abs(paidNow - received) > 0.0005) {
             return res.status(400).json({ success: false, message: `توزيع طرق الدفع (${paidNow}) لا يساوي المبلغ المستلم (${received})` });
         }
-        // عملية تابي من النظام: لا تقفيل بها إلا مكتملة وبنفس حصة تابي
-        // من الفاتورة قبل الرسوم، وتُربط بالفاتورة فلا تُستخدم مرتين.
-        // بلا tabby_payment_id يبقى التقفيل اليدوي بتابي كما كان.
-        let tabbyPaymentRow = null;
-        if (body.tabby_payment_id) {
-            await ensureTabbyPaymentsTable();
-            tabbyPaymentRow = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [Number(body.tabby_payment_id)]);
-            if (!tabbyPaymentRow || Number(tabbyPaymentRow.inspection_id) !== Number(id)) {
-                return res.status(400).json({ success: false, message: 'عملية تابي لا تخص هذا الكرت' });
-            }
-            if (!tabbyCheckout.isTabbySuccess(tabbyPaymentRow.status)) {
-                return res.status(409).json({ success: false, message: 'عملية تابي لم تكتمل بعد، تابع حالتها حتى تكتمل أو ألغها' });
-            }
-            if (tabbyPaymentRow.invoice_number) {
-                return res.status(409).json({ success: false, message: 'عملية تابي مربوطة بفاتورة سابقة' });
-            }
-            if (Math.abs((Number(tabbyPaymentRow.invoice_amount) || 0) - (parseFloat(payments.tabby) || 0)) > 0.01) {
-                return res.status(400).json({ success: false, message: 'مبلغ تابي في التوزيع لا يساوي مبلغ عملية تابي المكتملة' });
-            }
-        }
 
         const items = await dbAll(`SELECT * FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [id]);
         if (!items.length) return res.status(400).json({ success: false, message: 'لا بنود في كرت العمل للإغلاق' });
@@ -4731,8 +4711,7 @@ async function closeInvoiceHandler(req, res) {
                     customer_name: insp.customer_name || null, group_id: groupId,
                     settlement_status: (method === 'card' || method === 'tabby') ? 'pending' : null,
                     note: method === 'credit' ? String(body.credit_reason).trim()
-                        : method === 'tabby' ? 'ذمة تابي قيد التسوية — أُقفلت كتحويل بنكي وتُسوّى عند تحويل تابي'
-                            + (tabbyPaymentRow && tabbyPaymentRow.payment_id ? ' — عملية تابي ' + tabbyPaymentRow.payment_id : '') : null,
+                        : method === 'tabby' ? 'ذمة تابي قيد التسوية — أُقفلت كتحويل بنكي وتُسوّى عند تحويل تابي' : null,
                 });
                 await dbRun(`INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by) VALUES (?, ?, ?, ?, ?)`,
                     [id, method, amount, cashEntryId, actor]);
@@ -4765,10 +4744,6 @@ async function closeInvoiceHandler(req, res) {
             throw e;
         }
 
-        if (tabbyPaymentRow) {
-            await dbRun(`UPDATE tabby_payments SET invoice_number = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-                [invNum, tabbyPaymentRow.id]).catch(() => {});
-        }
         for (const inc of Object.values(incomeByTech)) {
             const tid = inc.technician_id || inc.id;
             const amt = inc.net_income || inc.income || inc.amount || 0;
@@ -7902,9 +7877,18 @@ const CASH_EXPENSE_JARD_ITEMS = [
     'عدد وأجهزة', 'إقامات + رخص عمل', 'علاجات + تأمينات طبية',
     'قروض موظفين + جمعيات', 'مواد نظافة', 'رجيعيات'
 ];
-const CASH_CATEGORY_SEED_VERSION = 3;
+// بنود المصاريف اليومية كما في برنامج حاتم (صور عمر 2026-12-21):
+// مصاريف عامة في الصندوق فقط تسجل في الكرت اليومي، لا في كرت العمل.
+const CASH_EXPENSE_HATEM_ITEMS = [
+    'تجديد إقامات', 'فواتير الكهرباء + الإنترنت', 'إيجار المحل', 'غداء',
+    'عدة ورشة', 'محاليل', 'بنزين سيارة', 'تارقت فنين',
+    'تأمينات + سدادات حكومية', 'مشروبات + ضيافة عملاء', 'الضريبة الإجمالية',
+    'أبو عزام', 'مكافآت', 'مستشفى', 'نسبة تحمل كهرباء', 'بنزين ورشة',
+    'مطالبات عسفان', 'مطالبات اختيار الذكي'
+];
+const CASH_CATEGORY_SEED_VERSION = 4;
 const CASH_CATEGORY_DEFAULTS = {
-    expense: [...CASH_EXPENSE_JARD_ITEMS,
+    expense: [...CASH_EXPENSE_JARD_ITEMS, ...CASH_EXPENSE_HATEM_ITEMS,
         'مشتريات وقطع غيار', 'إيجار وفواتير', 'ضيافة ونظافة',
         'رواتب وسلف', 'صيانة ومعدات', 'مصروفات أخرى'],
     cardExpense: ['مشتريات وقطع غيار', 'إيجار وفواتير', 'ضيافة ونظافة',
@@ -7923,6 +7907,7 @@ async function readCashCategories() {
     // ترحيل مرة واحدة: القوائم المحفوظة قبل بنود الجرد تستقبلها في قائمة
     // الصندوق العامة فقط، مع بقاء بنودها الحالية، ولا تعود إن حذفها المدير.
     const needsJardSeed = Number(custom._seedVersion || 0) < 2;
+    const needsHatemSeed = Number(custom._seedVersion || 0) < 4;
     const dedupe = names => {
         const out = [];
         for (const name of names) {
@@ -7933,7 +7918,8 @@ async function readCashCategories() {
     };
     const merge = type => dedupe([
         ...(!custom._full ? (CASH_CATEGORY_DEFAULTS[type] || [])
-            : (type === 'expense' && needsJardSeed ? CASH_EXPENSE_JARD_ITEMS : [])),
+            : (type === 'expense' ? [...(needsJardSeed ? CASH_EXPENSE_JARD_ITEMS : []),
+                ...(needsHatemSeed ? CASH_EXPENSE_HATEM_ITEMS : [])] : [])),
         ...(Array.isArray(custom[type]) ? custom[type] : [])
     ]);
     // قائمة الكرت منفصلة: إن لم تحفظ بعد، تستخرج من القائمة القديمة
@@ -7942,7 +7928,7 @@ async function readCashCategories() {
     if (Array.isArray(custom.cardExpense)) {
         cardExpense = dedupe([...(custom._full ? [] : CASH_CATEGORY_DEFAULTS.cardExpense), ...custom.cardExpense]);
     } else if (Array.isArray(custom.expense) && custom.expense.length) {
-        const legacy = custom.expense.filter(name => !CASH_EXPENSE_JARD_ITEMS.includes(cleanCashCategoryName(name)));
+        const legacy = custom.expense.filter(name => !CASH_EXPENSE_JARD_ITEMS.includes(cleanCashCategoryName(name)) && !CASH_EXPENSE_HATEM_ITEMS.includes(cleanCashCategoryName(name)));
         cardExpense = dedupe(custom._full ? legacy : [...CASH_CATEGORY_DEFAULTS.cardExpense, ...legacy]);
         if (!cardExpense.length) cardExpense = [...CASH_CATEGORY_DEFAULTS.cardExpense];
     } else {
@@ -9044,176 +9030,6 @@ app.post('/api/tabby/test', async (req, res) => {
     } catch (e) {
         res.json({ success: false, message: 'تعذر الوصول لتابي: ' + e.message });
     }
-});
-
-// إنشاء عملية تابي من تقفيل الفاتورة (روابط دفع مخصصة): جلسة دفع
-// بالمبلغ النهائي مع الرسوم من الإعدادات، رابط للعميل وإرساله لجوال
-// العميل من تابي نفسها، ومتابعة الحالة حتى تكتمل أو تلغى. الفاتورة
-// والصندوق يسجلان حصة الفاتورة قبل الرسوم ذمة تابي قيد التسوية كما هو
-// قائم، ولا تظهر الرسوم في الفاتورة.
-const tabbyCheckout = require('./tabby-checkout');
-const TABBY_API_BASE = (process.env.TABBY_API_BASE || 'https://api.tabby.sa').replace(/\/+$/, '');
-async function ensureTabbyPaymentsTable() {
-    await dbRun(`CREATE TABLE IF NOT EXISTS tabby_payments (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        inspection_id INTEGER,
-        reference_id VARCHAR(80),
-        session_id VARCHAR(120),
-        payment_id VARCHAR(120),
-        invoice_amount DECIMAL(12,2) DEFAULT 0,
-        fees_total DECIMAL(12,2) DEFAULT 0,
-        total_amount DECIMAL(12,2) DEFAULT 0,
-        status VARCHAR(32) DEFAULT 'created',
-        checkout_url TEXT,
-        buyer_name TEXT,
-        buyer_phone VARCHAR(32),
-        rejection_reason VARCHAR(64),
-        invoice_number VARCHAR(40),
-        created_by TEXT,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    )`);
-}
-async function tabbyConnection() {
-    const sec = await getSettingValue('tabby_secret_key');
-    const enabled = String(await getSettingValue('tabby_enabled')) !== 'false';
-    const merchant = (await getSettingValue('tabby_merchant_code')) || 'default';
-    return { sec, enabled, merchant };
-}
-async function tabbyApi(method, apiPath, sec, merchant, body) {
-    const r = await fetch(TABBY_API_BASE + apiPath, {
-        method,
-        headers: { Authorization: 'Bearer ' + sec, 'X-Merchant-Code': merchant, 'Content-Type': 'application/json' },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(20000)
-    });
-    const data = await r.json().catch(() => ({}));
-    return { ok: r.ok, status: r.status, data };
-}
-function tabbyPaymentPayload(row) {
-    if (!row) return null;
-    return {
-        id: row.id, inspection_id: row.inspection_id, reference_id: row.reference_id,
-        session_id: row.session_id, payment_id: row.payment_id,
-        invoice_amount: Number(row.invoice_amount) || 0,
-        fees_total: Number(row.fees_total) || 0,
-        total_amount: Number(row.total_amount) || 0,
-        status: row.status, checkout_url: row.checkout_url,
-        buyer_phone: row.buyer_phone, rejection_reason: row.rejection_reason,
-        invoice_number: row.invoice_number,
-        success: tabbyCheckout.isTabbySuccess(row.status),
-        terminal: tabbyCheckout.isTabbyTerminal(row.status),
-        message: row.status === 'rejected'
-            ? (tabbyCheckout.REJECTION_MESSAGES[row.rejection_reason] || 'تابي رفضت العملية، استخدم طريقة دفع أخرى')
-            : row.status === 'expired' ? 'انتهت جلسة تابي أو أُلغيت، أنشئ عملية جديدة أو استخدم طريقة دفع أخرى'
-            : tabbyCheckout.isTabbySuccess(row.status) ? 'اكتملت عملية تابي، قفّل الفاتورة الآن'
-            : 'بانتظار إكمال العميل الدفع من رابط تابي'
-    };
-}
-app.post('/api/tabby/checkout', async (req, res) => {
-    try {
-        const b = req.body || {};
-        const inspectionId = Number(b.inspection_id) || null;
-        const invoiceAmount = tabbyCheckout.round2(b.amount);
-        if (!inspectionId) return res.status(400).json({ success: false, message: 'كرت العمل مطلوب لإنشاء عملية تابي' });
-        if (!(invoiceAmount > 0)) return res.status(400).json({ success: false, message: 'أدخل مبلغ تابي في توزيع الدفع أولًا' });
-        const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [inspectionId]);
-        if (!insp) return res.status(404).json({ success: false, message: 'كرت العمل غير موجود' });
-        if (isInvoiceLocked(insp)) return res.status(409).json({ success: false, message: 'الفاتورة مقفلة، لا عملية تابي جديدة عليها' });
-        const phone = String(b.phone || insp.customer_phone || '').trim();
-        if (!tabbyCheckout.isValidSaudiMobile(phone)) {
-            return res.status(400).json({ success: false, message: 'رقم جوال العميل السعودي مطلوب لعملية تابي (05xxxxxxxx)' });
-        }
-        const conn = await tabbyConnection();
-        if (!conn.enabled) return res.status(409).json({ success: false, message: 'ربط تابي معطّل من الإعدادات' });
-        if (!conn.sec) return res.status(409).json({ success: false, message: 'مفاتيح تابي غير مدخلة في الإعدادات بعد' });
-        const calc = tabbyCheckout.calcTabbyTotal(invoiceAmount, await tabbyFees(), !!b.include_cycle_fee);
-        const referenceId = 'WS-' + inspectionId + '-' + Date.now().toString(36);
-        const origin = (req.protocol || 'https') + '://' + req.get('host');
-        const payload = tabbyCheckout.buildCheckoutPayload({
-            total: calc.total, merchantCode: conn.merchant, referenceId,
-            buyerName: b.customer_name || insp.customer_name, buyerPhone: phone,
-            buyerEmail: b.email, inspectionId, origin
-        });
-        const r = await tabbyApi('POST', '/api/v2/checkout', conn.sec, conn.merchant, payload);
-        if (!r.ok) {
-            const msg = (r.data && (r.data.errorMessage || r.data.message || r.data.error)) || ('تابي رد بخطأ (' + r.status + ')');
-            return res.status(502).json({ success: false, message: 'تعذر إنشاء عملية تابي: ' + String(msg).slice(0, 200) });
-        }
-        const parsed = tabbyCheckout.parseCheckoutResponse(r.data);
-        const status = parsed.status === 'rejected' ? 'rejected' : 'created';
-        await ensureTabbyPaymentsTable();
-        const actor = (req.authUser && (req.authUser.username || req.authUser.name)) || 'reception';
-        const ins = await dbRun(
-            `INSERT INTO tabby_payments (inspection_id, reference_id, session_id, payment_id, invoice_amount, fees_total, total_amount, status, checkout_url, buyer_name, buyer_phone, rejection_reason, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [inspectionId, referenceId, parsed.session_id, parsed.payment_id, calc.invoice_amount,
-             calc.fees_total, calc.total, status, parsed.checkout_url,
-             String(b.customer_name || insp.customer_name || ''), tabbyCheckout.normalizeSaudiPhone(phone),
-             parsed.rejection_reason, actor]);
-        const row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [ins.lastID || ins.insertId]);
-        res.json({ success: status !== 'rejected', payment: tabbyPaymentPayload(row),
-            message: status === 'rejected' ? tabbyPaymentPayload(row).message : 'أُنشئت عملية تابي، أرسل الرابط للعميل وتابع الحالة' });
-    } catch (e) { res.status(500).json({ success: false, message: 'تعذر إنشاء عملية تابي: ' + e.message }); }
-});
-app.get('/api/tabby/checkout', async (req, res) => {
-    try {
-        await ensureTabbyPaymentsTable();
-        const inspectionId = Number(req.query.inspection_id) || null;
-        if (!inspectionId) return res.status(400).json({ success: false, message: 'inspection_id مطلوب' });
-        const row = await dbGet(`SELECT * FROM tabby_payments WHERE inspection_id = ? ORDER BY id DESC LIMIT 1`, [inspectionId]);
-        res.json({ success: true, payment: tabbyPaymentPayload(row) });
-    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
-});
-app.get('/api/tabby/checkout/:id/status', async (req, res) => {
-    try {
-        await ensureTabbyPaymentsTable();
-        let row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [req.params.id]);
-        if (!row) return res.status(404).json({ success: false, message: 'عملية تابي غير موجودة' });
-        if (!tabbyCheckout.isTabbyTerminal(row.status) && row.payment_id) {
-            const conn = await tabbyConnection();
-            if (conn.sec) {
-                const r = await tabbyApi('GET', '/api/v2/payments/' + encodeURIComponent(row.payment_id), conn.sec, conn.merchant);
-                if (r.ok) {
-                    const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
-                    if (status !== row.status) {
-                        await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
-                        row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
-                    }
-                }
-            }
-        }
-        res.json({ success: true, payment: tabbyPaymentPayload(row) });
-    } catch (e) { res.status(500).json({ success: false, message: 'تعذر متابعة حالة تابي: ' + e.message }); }
-});
-app.post('/api/tabby/checkout/:id/send-link', async (req, res) => {
-    try {
-        await ensureTabbyPaymentsTable();
-        const row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [req.params.id]);
-        if (!row) return res.status(404).json({ success: false, message: 'عملية تابي غير موجودة' });
-        if (!row.session_id || row.status !== 'created') {
-            return res.status(409).json({ success: false, message: 'لا رابط يُرسل إلا لعملية بانتظار العميل' });
-        }
-        const conn = await tabbyConnection();
-        if (!conn.sec) return res.status(409).json({ success: false, message: 'مفاتيح تابي غير مدخلة في الإعدادات بعد' });
-        const r = await tabbyApi('POST', '/api/v2/checkout/' + encodeURIComponent(row.session_id) + '/send_hpp_link', conn.sec, conn.merchant, {});
-        if (!r.ok) return res.status(502).json({ success: false, message: 'تعذر إرسال رابط تابي لجوال العميل (' + r.status + ')، انسخ الرابط وأرسله يدويًا' });
-        res.json({ success: true, message: 'أرسلت تابي رابط الدفع لجوال العميل' });
-    } catch (e) { res.status(500).json({ success: false, message: 'تعذر إرسال رابط تابي: ' + e.message }); }
-});
-app.post('/api/tabby/checkout/:id/cancel', async (req, res) => {
-    try {
-        await ensureTabbyPaymentsTable();
-        let row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [req.params.id]);
-        if (!row) return res.status(404).json({ success: false, message: 'عملية تابي غير موجودة' });
-        if (row.status === 'created' && row.session_id) {
-            const conn = await tabbyConnection();
-            if (conn.sec) await tabbyApi('POST', '/api/v2/checkout/' + encodeURIComponent(row.session_id) + '/cancel', conn.sec, conn.merchant, {});
-            await dbRun(`UPDATE tabby_payments SET status = 'expired', updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [row.id]);
-            row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
-        }
-        res.json({ success: true, payment: tabbyPaymentPayload(row) });
-    } catch (e) { res.status(500).json({ success: false, message: 'تعذر إلغاء عملية تابي: ' + e.message }); }
 });
 
 // الموارد البشرية: جداولها الخاصة تُنشأ عند أول استخدام، والحضور نفسه

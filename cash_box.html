@@ -574,6 +574,14 @@
             box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
 
+
+        /* تسجيل مصروف يومي سريع مثل حاتم: بند، مبلغ، كاش أو بنك، وصف، حفظ */
+        .cb-pay-toggle{display:flex;gap:8px;flex-wrap:wrap}
+        .cb-pay-toggle button{flex:1 1 30%;min-height:48px;border:1.5px solid var(--cb-border);border-radius:10px;background:#fafafa;font-family:inherit;font-size:15px;font-weight:900;color:var(--cb-slate);cursor:pointer}
+        .cb-pay-toggle button.active{background:var(--cb-primary);border-color:var(--cb-primary);color:#fff}
+        .cb-pay-toggle button.cb-pay-main{flex:1 1 42%;font-size:16px}
+        .cb-more-options{margin:4px 0 10px}
+        .cb-more-options summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--cb-muted);min-height:44px;display:flex;align-items:center}
         /* --- Print Sheet --- */
         @page{size:A4 landscape;margin:10mm}
 @media print {
@@ -623,7 +631,7 @@
                     <i class="fa-solid fa-circle-plus"></i> سند قبض / إيراد (+)
                 </button>
                 <button class="cb-btn cb-btn-danger" onclick="openNewEntryModal('expense')">
-                    <i class="fa-solid fa-circle-minus"></i> سند صرف / مصروف (-)
+                    <i class="fa-solid fa-circle-minus"></i> إدخال مصروف (-)
                 </button>
                 <button class="cb-btn cb-btn-primary" onclick="openBankTransferModal()">
                     <i class="fa-solid fa-building-columns"></i> إيداع بنكي من الكاش
@@ -807,28 +815,11 @@
             </div>
             <form id="newEntryForm" onsubmit="submitNewEntry(event)">
                 <input type="hidden" id="modalEntryType" value="receipt">
+                <input type="hidden" id="modalPaymentMethod" value="cash">
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-wallet"></i> طريقة الدفع:</label>
-                    <select id="modalPaymentMethod" required>
-                        <option value="cash">نقدي / كاش (101)</option>
-                        <option value="card">شبكة / مدى (102)</option>
-                        <option value="bank">تحويل بنكي</option>
-                        <option value="tabby">تابي (ذمة قيد التسوية)</option>
-                        <option value="credit">آجل على العميل (ذمة)</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-coins"></i> المبلغ (﷼):</label>
-                    <input type="number" id="modalAmount" step="0.01" min="0.1" required placeholder="0.00">
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-tags"></i> التصنيف / البند:</label>
+                    <label><i class="fa-solid fa-tags"></i> نوع البند:</label>
                     <select id="modalCategory">
-                        <option value="إيراد متنوع">إيراد متنوع / خدمات إضافية</option>
-                        <option value="فاتورة أمر عمل">فاتورة أمر عمل</option>
                         <option value="الرواتب">الرواتب</option>
                         <option value="تارقت فنين + مكتب">تارقت فنين + مكتب</option>
                         <option value="رسوم جهاز الشبكة / pos">رسوم جهاز الشبكة / pos</option>
@@ -847,39 +838,75 @@
                         <option value="قروض موظفين + جمعيات">قروض موظفين + جمعيات</option>
                         <option value="مواد نظافة">مواد نظافة</option>
                         <option value="رجيعيات">رجيعيات</option>
+                        <option value="تجديد إقامات">تجديد إقامات</option>
+                        <option value="فواتير الكهرباء + الإنترنت">فواتير الكهرباء + الإنترنت</option>
+                        <option value="إيجار المحل">إيجار المحل</option>
+                        <option value="غداء">غداء</option>
+                        <option value="عدة ورشة">عدة ورشة</option>
+                        <option value="محاليل">محاليل</option>
+                        <option value="بنزين سيارة">بنزين سيارة</option>
+                        <option value="تارقت فنين">تارقت فنين</option>
+                        <option value="تأمينات + سدادات حكومية">تأمينات + سدادات حكومية</option>
+                        <option value="مشروبات + ضيافة عملاء">مشروبات + ضيافة عملاء</option>
+                        <option value="الضريبة الإجمالية">الضريبة الإجمالية</option>
+                        <option value="أبو عزام">أبو عزام</option>
+                        <option value="مكافآت">مكافآت</option>
+                        <option value="مستشفى">مستشفى</option>
+                        <option value="نسبة تحمل كهرباء">نسبة تحمل كهرباء</option>
+                        <option value="بنزين ورشة">بنزين ورشة</option>
+                        <option value="مطالبات عسفان">مطالبات عسفان</option>
+                        <option value="مطالبات اختيار الذكي">مطالبات اختيار الذكي</option>
                         <option value="مشتريات وقطع غيار">مشتريات وقطع غيار</option>
-                        <option value="إيجار وفواتير">إيجار وفواتير خدمات</option>
+                        <option value="إيجار وفواتير">إيجار وفواتير</option>
                         <option value="ضيافة ونظافة">ضيافة ونظافة</option>
-                        <option value="رواتب وسلف">رواتب وسلف موظفين</option>
-                        <option value="صيانة ومعدات">صيانة ومعدات ورشة</option>
+                        <option value="رواتب وسلف">رواتب وسلف</option>
+                        <option value="صيانة ومعدات">صيانة ومعدات</option>
                         <option value="مصروفات أخرى">مصروفات أخرى</option>
                     </select>
                     <button type="button" class="cb-btn cb-btn-secondary" style="min-height:44px;margin-top:6px" onclick="addCashCategory()">+ بند جديد</button>
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-file-pen"></i> البيان / تفاصيل العملية:</label>
-                    <textarea id="modalDescription" rows="3" required placeholder="اكتب وصف العملية واسم الشخص أو الجهة..."></textarea>
+                    <label><i class="fa-solid fa-coins"></i> المبلغ (﷼):</label>
+                    <input type="number" id="modalAmount" step="0.01" min="0.1" required placeholder="0.00" inputmode="decimal">
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-user"></i> اسم العميل (اختياري، لسند القبض):</label>
-                    <input type="text" id="modalCustomerName" placeholder="اسم العميل أو الجهة">
+                    <label><i class="fa-solid fa-wallet"></i> كاش أو بنك:</label>
+                    <div class="cb-pay-toggle" id="modalPayToggle">
+                        <button type="button" class="cb-pay-main active" data-method="cash" onclick="setModalPaymentMethod('cash')">كاش</button>
+                        <button type="button" class="cb-pay-main" data-method="bank" onclick="setModalPaymentMethod('bank')">البنك</button>
+                        <button type="button" data-method="card" onclick="setModalPaymentMethod('card')">شبكة</button>
+                        <button type="button" data-method="tabby" onclick="setModalPaymentMethod('tabby')">تابي</button>
+                        <button type="button" data-method="credit" onclick="setModalPaymentMethod('credit')">آجل</button>
+                    </div>
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-coins"></i> المبلغ الكامل إن كان المدفوع جزءًا منه (اختياري):</label>
-                    <input type="number" id="modalTotalAmount" step="0.01" min="0" placeholder="0.00">
+                    <label><i class="fa-solid fa-file-pen"></i> الوصف:</label>
+                    <textarea id="modalDescription" rows="2" placeholder="وصف المصروف أو الجهة (اختياري، يُكتب اسم البند إن تُرك فارغًا)"></textarea>
                 </div>
 
-                <div class="form-group">
-                    <label><i class="fa-solid fa-hashtag"></i> رقم كرت العمل / المرجع (اختياري):</label>
-                    <input type="number" id="modalJobNo" placeholder="مثال: 4945">
-                </div>
+                <details class="cb-more-options">
+                    <summary>خيارات إضافية</summary>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-user"></i> اسم العميل (اختياري، لسند القبض):</label>
+                        <input type="text" id="modalCustomerName" placeholder="اسم العميل أو الجهة">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-coins"></i> المبلغ الكامل إن كان المدفوع جزءًا منه (اختياري):</label>
+                        <input type="number" id="modalTotalAmount" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-hashtag"></i> رقم المرجع (اختياري):</label>
+                        <input type="number" id="modalJobNo" placeholder="رقم مرجع اختياري">
+                    </div>
+                </details>
 
-                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
-                    <button type="button" class="cb-btn cb-btn-secondary" onclick="closeModal('newEntryModal')">إلغاء</button>
-                    <button type="submit" class="cb-btn cb-btn-success" id="modalSubmitBtn">حفظ القيد</button>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap">
+                    <button type="button" class="cb-btn cb-btn-secondary" onclick="closeModal('newEntryModal')">إغلاق</button>
+                    <button type="button" class="cb-btn cb-btn-secondary" id="modalSaveMoreBtn" onclick="submitNewEntry(event,true)">حفظ وإضافة آخر</button>
+                    <button type="submit" class="cb-btn cb-btn-success" id="modalSubmitBtn" style="min-height:48px;flex:1">حفظ</button>
                 </div>
             </form>
         </div>
@@ -1140,9 +1167,14 @@
             } catch (e) { Swal.fire('خطأ', 'تعذر حفظ البند', 'error'); }
         }
 
+        function setModalPaymentMethod(method) {
+            document.getElementById('modalPaymentMethod').value = method;
+            document.querySelectorAll('#modalPayToggle button').forEach(b => b.classList.toggle('active', b.dataset.method === method));
+        }
+
         function openNewEntryModal(type) {
             document.getElementById('modalEntryType').value = type;
-            const titleText = type === 'receipt' ? 'تسجيل سند قبض جديد (إيراد +)' : 'تسجيل سند صرف جديد (مصروف -)';
+            const titleText = type === 'receipt' ? 'تسجيل سند قبض جديد (إيراد +)' : 'إدخال مصروف يومي (-)';
             const iconHtml = type === 'receipt' ? '<i class="fa-solid fa-circle-plus" style="color:#10b981;"></i> ' : '<i class="fa-solid fa-circle-minus" style="color:#ef4444;"></i> ';
             document.getElementById('modalEntryTitle').innerHTML = iconHtml + titleText;
             document.getElementById('modalSubmitBtn').className = type === 'receipt' ? 'cb-btn cb-btn-success' : 'cb-btn cb-btn-danger';
@@ -1151,8 +1183,11 @@
             document.getElementById('modalJobNo').value = '';
             document.getElementById('modalCustomerName').value = '';
             document.getElementById('modalTotalAmount').value = '';
+            setModalPaymentMethod('cash');
+            document.getElementById('modalSaveMoreBtn').style.display = type === 'expense' ? '' : 'none';
             document.getElementById('newEntryModal').style.display = 'flex';
             loadCashCategories(type);
+            setTimeout(() => document.getElementById('modalCategory').focus(), 50);
         }
 
         function openBankTransferModal() {
@@ -1165,13 +1200,13 @@
             document.getElementById(id).style.display = 'none';
         }
 
-        async function submitNewEntry(e) {
+        async function submitNewEntry(e, saveMore) {
             e.preventDefault();
             const entryType = document.getElementById('modalEntryType').value;
             const paymentMethod = document.getElementById('modalPaymentMethod').value;
             const amount = document.getElementById('modalAmount').value;
             const category = document.getElementById('modalCategory').value;
-            const description = document.getElementById('modalDescription').value;
+            const description = document.getElementById('modalDescription').value.trim() || category;
             const jobOrderId = document.getElementById('modalJobNo').value;
             const customerName = document.getElementById('modalCustomerName').value.trim();
             const totalAmount = document.getElementById('modalTotalAmount').value;
@@ -1194,8 +1229,15 @@
                 });
                 const resData = await res.json();
                 if (resData.success) {
-                    closeModal('newEntryModal');
                     loadCashBoxData();
+                    if (saveMore && entryType === 'expense') {
+                        document.getElementById('modalAmount').value = '';
+                        document.getElementById('modalDescription').value = '';
+                        Swal.fire({ icon: 'success', title: 'تم الحفظ', text: 'سجّل المصروف التالي', timer: 1100, showConfirmButton: false });
+                        setTimeout(() => document.getElementById('modalCategory').focus(), 50);
+                        return;
+                    }
+                    closeModal('newEntryModal');
                     if (entryType === 'receipt' && resData.id) {
                         const choice = await Swal.fire({ icon: 'success', title: 'تم تسجيل القبض',
                             text: 'طباعة سند قبض بالمبلغ المدفوع الحالي أو بالمبلغ الكامل؟',
