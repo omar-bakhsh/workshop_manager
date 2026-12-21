@@ -16,6 +16,7 @@
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
     <script src="public/js/mazda-maintenance-schedule.js?v=20261221oilalt"></script>
     <script src="public/js/tabby-calc.js?v=20261221tabby"></script>
+    <script src="public/js/tabby-payment.js?v=20261221tabbypay1"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
@@ -1498,6 +1499,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <div id="paymentEntryInlineBox"></div>
                 <div class="close-grid">
                     <button type="button" onclick="openTabbyCalc(PaymentEntry.totals('paymentEntryInline').total)" style="align-self:end;min-height:44px;padding:11px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#334155;font-weight:800;cursor:pointer">حاسبة تابي</button>
+                    <button type="button" id="inlineTabbyPayBtn" onclick="openTabbyPaymentInline()" style="align-self:end;min-height:44px;padding:11px 16px;border:0;border-radius:8px;background:#f97316;color:#fff;font-weight:900;cursor:pointer">إنشاء عملية تابي</button>
                     <label>نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
                 </div>
                 <div id="inlineCloseSummary" style="margin:12px 0;font-weight:800"></div><div id="receiptVoucherBtn" style="display:none;margin:8px 0"><button type="button" onclick="window.open('receipt_voucher.html?id='+currentInspectionId,'_blank')" style="min-height:48px;padding:10px 20px;border:1px solid #111;border-radius:10px;background:#fff;font-weight:800;cursor:pointer">سند قبض</button></div><div id="inlineCloseError" style="display:none;margin:12px 0;padding:12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-weight:900"></div>
@@ -1928,10 +1930,37 @@ body.quotation-mode .job-only-bulk{display:none!important}
         // الكاش هو الباقي: إدخال شبكة/تحويل/تابي ينقص الكاش تلقائيًا حتى
         // لا يزيد المجموع عن الإجمالي ويتوقف التقفيل. تابي يُقفل كتحويل
         // بنكي ويُسجل ذمة قيد التسوية في تقارير تابي.
+        let inlineTabbyPaymentId = null;
         function adjustInlineCash() {
             const t = PaymentEntry.totals('paymentEntryInline');
             const btn = document.getElementById('inlineCloseBtn');
             if (btn) btn.disabled = !t.complete;
+            const tabbyBtn = document.getElementById('inlineTabbyPayBtn');
+            if (tabbyBtn) {
+                tabbyBtn.style.display = t.payments.tabby > 0 ? '' : 'none';
+                tabbyBtn.textContent = inlineTabbyPaymentId ? 'عملية تابي مكتملة' : 'إنشاء عملية تابي';
+            }
+        }
+        async function openTabbyPaymentInline() {
+            const t = PaymentEntry.totals('paymentEntryInline');
+            if (!(t.payments.tabby > 0)) { alert('أدخل مبلغ تابي في توزيع الدفع أولًا'); return; }
+            if (!currentInspectionId) {
+                const saved = await saveInspection(true);
+                if (!saved || !currentInspectionId) { alert('احفظ الكرت أولًا ثم أنشئ عملية تابي'); return; }
+            }
+            TabbyPayment.open({
+                inspectionId: currentInspectionId,
+                amount: t.payments.tabby,
+                customerName: document.getElementById('custName')?.value || '',
+                customerPhone: document.getElementById('custPhone')?.value || '',
+                onComplete: p => {
+                    inlineTabbyPaymentId = p.id;
+                    adjustInlineCash();
+                    document.getElementById('inlineCloseSummary').textContent =
+                        'اكتملت عملية تابي بالمبلغ النهائي ' + Number(p.total_amount).toFixed(2) +
+                        ' ريال، وتُسجل الفاتورة بحصة تابي ' + Number(p.invoice_amount).toFixed(2) + ' ذمة قيد التسوية. قفّل الفاتورة الآن.';
+                }
+            });
         }
         async function openInlineClose() {
             if (currentDocType !== 'job_order') {
@@ -1990,10 +2019,13 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 const num = id => parseFloat(document.getElementById(id).value) || 0;
                 const payT = PaymentEntry.totals('paymentEntryInline');
                 if (!payT.complete) { showCloseError('المتبقي ' + payT.remaining.toFixed(3) + ' ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01'); return; }
+                if (payT.payments.tabby > 0 && !inlineTabbyPaymentId
+                    && !confirm('لا عملية تابي مكتملة من النظام لهذا الكرت.\nموافق = العملية تمت يدويًا خارج النظام وقفّل\nإلغاء = أنشئ عملية تابي من زر «إنشاء عملية تابي» أولًا')) return;
                 const printAfterClose = confirm('هل تريد إقفال الفاتورة والطباعة؟\nموافق = إقفال وطباعة الفاتورة\nإلغاء = إقفال دون طباعة');
                 const body = {
                     received_amount: payT.paid,
                     payments: payT.payments,
+                    tabby_payment_id: inlineTabbyPaymentId || undefined,
                     credit_reason: '',
                     deposit_amount: parseFloat(document.getElementById('paidAmount')?.value)||0,
                     points_redeemed: parseInt(document.getElementById('inlinePoints').value) || 0,

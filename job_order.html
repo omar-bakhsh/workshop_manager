@@ -10,6 +10,7 @@
     <script src="public/js/app-config.js?v=20261220plate1"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
+    <script src="public/js/tabby-payment.js?v=20261221tabbypay1"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
@@ -551,6 +552,7 @@
         <div id="paymentEntryCloseBox"></div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
             <label>نقاط<input id="closePoints" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
+            <button type="button" id="closeTabbyPayBtn" onclick="openTabbyPaymentClose()" style="display:none;align-self:end;min-height:44px;padding:11px 16px;border:0;border-radius:8px;background:#f97316;color:#fff;font-weight:900;cursor:pointer">إنشاء عملية تابي</button>
         </div>
         <div id="closeSummary" style="margin:12px 0; font-weight:700;"></div>
         <div id="receiptVoucherBtns" style="display:none; gap:10px; flex-wrap:wrap; margin:12px 0;">
@@ -1933,10 +1935,33 @@
             panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
             adjustPayCash();
         }
+        let closeTabbyPaymentId = null;
         function adjustPayCash() {
             const t = PaymentEntry.totals('paymentEntryClose');
             const btn = document.getElementById('closeConfirmBtn');
             if (btn) btn.disabled = !t.complete;
+            const tabbyBtn = document.getElementById('closeTabbyPayBtn');
+            if (tabbyBtn) {
+                tabbyBtn.style.display = t.payments.tabby > 0 ? '' : 'none';
+                tabbyBtn.textContent = closeTabbyPaymentId ? 'عملية تابي مكتملة' : 'إنشاء عملية تابي';
+            }
+        }
+        function openTabbyPaymentClose() {
+            const t = PaymentEntry.totals('paymentEntryClose');
+            if (!(t.payments.tabby > 0)) { alert('أدخل مبلغ تابي في توزيع الدفع أولًا'); return; }
+            TabbyPayment.open({
+                inspectionId: orderId,
+                amount: t.payments.tabby,
+                customerName: currentInspection?.customer_name || '',
+                customerPhone: currentInspection?.customer_phone || '',
+                onComplete: p => {
+                    closeTabbyPaymentId = p.id;
+                    adjustPayCash();
+                    document.getElementById('closeSummary').textContent =
+                        'اكتملت عملية تابي بالمبلغ النهائي ' + Number(p.total_amount).toFixed(2) +
+                        ' ريال، وتُسجل الفاتورة بحصة تابي ' + Number(p.invoice_amount).toFixed(2) + ' ذمة قيد التسوية. قفّل الفاتورة الآن.';
+                }
+            });
         }
         function applyBulkTech(workType, selectId) {
             const id = document.getElementById(selectId).value; if (!id) return;
@@ -1963,10 +1988,13 @@
             });
             const payT = PaymentEntry.totals('paymentEntryClose');
             if (!payT.complete) { alert('المتبقي ' + payT.remaining.toFixed(3) + ' ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01'); return; }
+            if (payT.payments.tabby > 0 && !closeTabbyPaymentId
+                && !confirm('لا عملية تابي مكتملة من النظام لهذا الكرت.\nموافق = العملية تمت يدويًا خارج النظام وقفّل\nإلغاء = أنشئ عملية تابي من زر «إنشاء عملية تابي» أولًا')) return;
             const printAfterClose = confirm('هل تريد إقفال الفاتورة والطباعة؟\nموافق = إقفال وطباعة الفاتورة\nإلغاء = إقفال دون طباعة');
             const body = {
                 received_amount: payT.paid,
                 payments: payT.payments,
+                tabby_payment_id: closeTabbyPaymentId || undefined,
                 credit_reason: '',
                 deposit_amount: Number(currentInspection?.deposit_amount)||0,
                 points_redeemed: parseInt(document.getElementById('closePoints')?.value) || 0,

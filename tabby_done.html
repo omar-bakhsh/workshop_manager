@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عملية تابي</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f8fafc;margin:0;padding:24px;color:#0f172a}
+.box{max-width:440px;margin:12vh auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px 24px;text-align:center}
+h1{font-size:22px;margin:0 0 12px}
+p{color:#475569;line-height:1.9;margin:0}
+</style>
+</head>
+<body>
+<div class="box">
+<h1 id="title">عملية تابي</h1>
+<p id="msg">جارٍ التحقق من حالة العملية عند المركز.</p>
+</div>
+<script>
+var s = new URLSearchParams(location.search).get('status');
+if (s === 'success') {
+  document.getElementById('title').textContent = 'شكرًا لك';
+  document.getElementById('msg').textContent = 'وصلتنا عملية تابي، وسيؤكد المركز اكتمالها من النظام. يمكنك إغلاق هذه الصفحة.';
+} else if (s === 'cancel') {
+  document.getElementById('title').textContent = 'أُلغيت العملية';
+  document.getElementById('msg').textContent = 'لم تكتمل عملية تابي. تواصل مع المركز لاختيار طريقة دفع أخرى.';
+} else {
+  document.getElementById('title').textContent = 'لم تكتمل العملية';
+  document.getElementById('msg').textContent = 'تعذر إكمال عملية تابي. تواصل مع المركز لاختيار طريقة دفع أخرى.';
+}
+</script>
+</body>
+</html>
