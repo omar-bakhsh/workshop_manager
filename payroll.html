@@ -139,7 +139,7 @@
     }).join('');
     document.querySelectorAll('[data-approve]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        var account = window.prompt('حساب صرف السحبية: cash أو bank', 'cash') || 'cash';
+        var account = window.prompt('حساب صرف السحبية: اكتب cash للكاش أو bank للبنك', 'cash') || 'cash'; if(!['cash','bank'].includes(account)){alert('اكتب cash أو bank فقط');return;}
         var r = await fetch('/api/employee-actions/' + b.dataset.approve + '/approve', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ account: account }) });
@@ -192,7 +192,7 @@
     }).join('');
     document.querySelectorAll('[data-pay]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        var account = window.prompt('حساب صرف الراتب: cash أو bank', 'cash') || 'cash';
+        if(!confirm('تأكيد صرف الراتب؟'))return; var account = window.prompt('حساب صرف الراتب: اكتب cash للكاش أو bank للبنك', 'cash') || 'cash'; if(!['cash','bank'].includes(account)){alert('اكتب cash أو bank فقط');return;}
         var period = document.getElementById('runPeriod').value;
         var r = await fetch('/api/payroll-runs/' + period + '/pay', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },

@@ -201,13 +201,13 @@ async function loadParts(){
  const fluids=parts.filter(p=>/محاليل|زيت|بخاخ|منظف|محلول|شامبو/.test((p.category||'')+' '+(p.name||'')));
  let fv=0,fp=0;$('fluidsBody').innerHTML=fluids.map(p=>{fv+=p.balance*p.purchase_price;fp+=p.balance*(p.sale_price-p.purchase_price);return `<tr><td data-label="المحلول">${esc(p.name)}</td><td data-label="الرصيد" class="${p.balance<=p.min_stock?'low':''}">${p.balance}</td><td data-label="شراء">${money(p.purchase_price)}</td><td data-label="بيع">${money(p.sale_price)}</td><td data-label="ربح الوحدة">${money(p.sale_price-p.purchase_price)}</td><td data-label="قيمة المخزون">${money(p.balance*p.purchase_price)}</td><td data-label="ربح متوقع">${money(p.balance*(p.sale_price-p.purchase_price))}</td></tr>`}).join('')||'<tr><td colspan="7">لا محاليل مسجلة بعد</td></tr>';
  $('fluidsTotals').textContent='قيمة مخزون المحاليل شراء: '+money(fv)+' ريال | ربح متوقع: '+money(fp)+' ريال';
- $('kpiParts').textContent=parts.length;$('kpiLow').textContent=parts.filter(p=>p.balance<=p.min_stock).length;
+ $('kpiParts').textContent=parts.length;$('kpiLow').textContent=parts.filter(p=>Number(p.min_stock)>0&&p.balance<=p.min_stock).length;
  $('kpiValue').textContent=money(parts.reduce((a,p)=>a+p.balance*p.purchase_price,0));
  $('kpiProfit').textContent=money(parts.reduce((a,p)=>a+p.balance*(p.sale_price-p.purchase_price),0));
 }
 async function loadPending(){const d=await api('GET','/api/stock-movements?status=pending');const rows=Array.isArray(d)?d:(d.movements||[]);
  $('kpiPending').textContent=rows.length;
- $('pendingBody').innerHTML=rows.map(m=>`<tr><td data-label="الصنف">${esc(m.part_name||m.sku)}</td><td data-label="النوع">${esc(m.movement_type)}</td><td data-label="الكمية">${m.signed_quantity}</td><td data-label="الحالة">بانتظار اعتماد المدير</td><td data-label="بواسطة">${esc(m.created_by||'')}</td></tr>`).join('')||'<tr><td colspan="6">لا حركات بانتظار الاعتماد</td></tr>'}
+ $('pendingBody').innerHTML=rows.map(m=>`<tr><td data-label="الصنف">${esc(m.part_name||m.sku)}</td><td data-label="النوع">${esc({purchase:'توريد / شراء',job_issue:'صرف لكرت عمل',issue_no_job:'صرف بلا كرت',return_to_stock:'إرجاع للمخزن',count_adjustment:'جرد وتسوية'}[m.movement_type]||m.movement_type)}</td><td data-label="الكمية">${m.signed_quantity}</td><td data-label="الحالة">بانتظار اعتماد المدير</td><td data-label="بواسطة">${esc(m.created_by||'')}</td><td data-label="إجراء">اعتماد المدير</td></tr>`).join('')||'<tr><td colspan="6">لا حركات بانتظار الاعتماد</td></tr>'}
 async function loadSuppliers(){const d=await api('GET','/api/suppliers');const sup=d.suppliers||[];
  $('quoteSupplier').innerHTML=sup.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
  $('suppliersList').innerHTML=sup.map(s=>`<div class="card"><b>${esc(s.name)}</b> ${esc(s.phone||'')} ${esc(s.notes||'')}</div>`).join('')||'<p class="hint">لا موردين بعد</p>';
