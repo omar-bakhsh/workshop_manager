@@ -3049,6 +3049,29 @@ loadPhase8();
                     document.getElementById('itemCategoriesMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
                 }
                 </script>
+<div style="max-width:900px;margin:24px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<h3 style="margin:0 0 6px">بنود الصرف والإيراد</h3>
+<p style="margin:0 0 10px;color:#64748b;font-size:13px">بند في كل سطر. تظهر في كرت العمل والصندوق، والاستقبال يقدر يضيف بندًا جديدًا أثناء العمل فيحفظ هنا.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<label style="font-weight:800">بنود الصرف<textarea id="cashExpenseCats" rows="7" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+<label style="font-weight:800">بنود الإيراد<textarea id="cashReceiptCats" rows="7" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+</div>
+<button type="button" onclick="saveCashCategories()" style="margin-top:10px;min-height:44px;padding:11px 20px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:900;cursor:pointer">حفظ البنود</button>
+<span id="cashCatsMsg" style="font-weight:800;color:#059669"></span></div>
+<script>
+(function(){var h={'Authorization':'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token'))};
+fetch('/api/cash-box/categories',{headers:h}).then(function(r){return r.json();}).then(function(d){
+if(d.categories){document.getElementById('cashExpenseCats').value=(d.categories.expense||[]).join('\n');
+document.getElementById('cashReceiptCats').value=(d.categories.receipt||[]).join('\n');}}).catch(function(){});
+window.saveCashCategories=function(){
+var lines=function(id){return document.getElementById(id).value.split('\n').map(function(x){return x.trim();}).filter(Boolean);};
+fetch('/api/cash-box/categories',{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},h),
+body:JSON.stringify({expense:lines('cashExpenseCats'),receipt:lines('cashReceiptCats')})})
+.then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+.then(function(res){var m=document.getElementById('cashCatsMsg');
+m.textContent=res.ok?'تم الحفظ':(res.d.message||'فشل الحفظ');m.style.color=res.ok?'#059669':'#dc2626';})
+.catch(function(){document.getElementById('cashCatsMsg').textContent='فشل الحفظ';});};})();
+</script>
 <div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">استطلاع فواتير العميل</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="customerInvoicesToggle" style="width:20px;height:20px"> السماح للعميل برؤية فواتيره السابقة من رابط مستقل بلا تسجيل دخول</label><p style="margin:8px 0 0;color:#64748b;font-size:13px">الرابط: <span dir="ltr">/my_invoices.html</span> — يتحقق العميل برقم جواله وآخر 4 من لوحته أو رقم فاتورة سابقة، ويرى فواتيره فقط. مغلق افتراضيًا.</p></div>
 <script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('customerInvoicesToggle');tg.checked=String(settings.customer_invoices_enabled||'')==='true';tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({customer_invoices_enabled:String(tg.checked)})});};}catch(e){}})();</script>
 <div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">صندوق اقتراحات الموظفين</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="suggestionsToggle" style="width:20px;height:20px"> تفعيل اقتراحات الموظفين النصية والتصويت عليها</label><p style="margin:8px 0 0;color:#64748b;font-size:13px">مفعّل افتراضيًا. الاقتراح يظهر للزملاء دون اسم صاحبه، ورد المدير من صفحة اقتراحات الموظفين في قائمة المزيد.</p></div>

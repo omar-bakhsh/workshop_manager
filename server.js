@@ -215,6 +215,7 @@ function isAdminOnlyRoute(req) {
     const p = req.path;
     if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
     if (p === '/cash-box/opening' || p === '/cash-box/audit') return true; // افتتاحي وتدقيق: admin فقط
+    if (p === '/cash-box/categories' && req.method === 'PUT') return true; // تحرير قائمة البنود من الإعدادات: admin فقط
     if (p.startsWith('/zatca/settings')) return true;
     if (p.startsWith('/license') || p.startsWith('/system/')) return true; // المرحلة 8: ترخيص وتحديث للمدير فقط // المرحلة 7: إعدادات ZATCA وخانات CSID للمدير فقط
     // المرحلة 5: اعتماد الإجراءات ورفضها وقفل مسيرة الرواتب للمدير فقط
@@ -7870,6 +7871,72 @@ async function insertCashEntry(f) {
          f.total_amount != null && Number(f.total_amount) > 0 ? cashRound(f.total_amount) : null]);
     return result.lastID || result.insertId;
 }
+
+
+// بنود الصرف والإيراد: قائمة قابلة للضبط من الإعدادات، وإضافة سريعة
+// من كرت العمل أو الصندوق تحفظ ليعاد استخدامها. الافتراضية كما كانت.
+const CASH_CATEGORY_DEFAULTS = {
+    expense: ['مشتريات وقطع غيار', 'إيجار وفواتير', 'ضيافة ونظافة', 'رواتب وسلف', 'صيانة ومعدات', 'مصروفات أخرى'],
+    receipt: ['إيراد متنوع', 'فاتورة أمر عمل']
+};
+function cleanCashCategoryName(v) {
+    return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+async function readCashCategories() {
+    let custom = { expense: [], receipt: [] };
+    try {
+        const row = await dbGet(`SELECT value FROM settings WHERE key = 'cash_categories'`);
+        if (row && row.value) { const parsed = JSON.parse(row.value); if (parsed && typeof parsed === 'object') custom = parsed; }
+    } catch (e) { /* قائمة افتراضية عند أي خلل */ }
+    const merge = type => {
+        const out = [];
+        for (const name of [...(custom._full ? [] : (CASH_CATEGORY_DEFAULTS[type] || [])), ...(Array.isArray(custom[type]) ? custom[type] : [])]) {
+            const clean = cleanCashCategoryName(name);
+            if (clean && !out.some(x => x.toLowerCase() === clean.toLowerCase())) out.push(clean);
+        }
+        return out.slice(0, 100);
+    };
+    return { expense: merge('expense'), receipt: merge('receipt') };
+}
+async function saveCashCategories(lists) {
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('cash_categories', ?)`,
+        [JSON.stringify({ expense: lists.expense || [], receipt: lists.receipt || [], _full: !!lists._full })]);
+}
+app.get('/api/cash-box/categories', async (req, res) => {
+    try { res.json({ success: true, categories: await readCashCategories() }); }
+    catch (error) { res.status(500).json({ success: false, message: 'خطأ في جلب بنود الصرف والإيراد: ' + error.message }); }
+});
+app.post('/api/cash-box/categories', async (req, res) => {
+    try {
+        const type = req.body && req.body.type === 'receipt' ? 'receipt' : 'expense';
+        const name = cleanCashCategoryName(req.body && req.body.name);
+        if (name.length < 2) return res.status(400).json({ success: false, message: 'اسم البند مطلوب (حرفان على الأقل)' });
+        const lists = await readCashCategories();
+        if (!lists[type].some(x => x.toLowerCase() === name.toLowerCase())) {
+            if (lists[type].length >= 100) return res.status(400).json({ success: false, message: 'وصلت قائمة البنود حدها الأقصى' });
+            lists[type].push(name);
+            lists._full = true;
+            await saveCashCategories(lists);
+        }
+        res.json({ success: true, type, name, categories: lists });
+    } catch (error) { res.status(500).json({ success: false, message: 'خطأ في حفظ البند: ' + error.message }); }
+});
+app.put('/api/cash-box/categories', async (req, res) => {
+    try {
+        const cleanList = v => {
+            const out = [];
+            for (const name of (Array.isArray(v) ? v : [])) {
+                const clean = cleanCashCategoryName(name);
+                if (clean.length >= 2 && !out.some(x => x.toLowerCase() === clean.toLowerCase())) out.push(clean);
+            }
+            return out.slice(0, 100);
+        };
+        const lists = { expense: cleanList(req.body && req.body.expense), receipt: cleanList(req.body && req.body.receipt), _full: true };
+        if (!lists.expense.length || !lists.receipt.length) return res.status(400).json({ success: false, message: 'لا تترك قائمة الصرف أو الإيراد فارغة' });
+        await saveCashCategories(lists);
+        res.json({ success: true, categories: lists });
+    } catch (error) { res.status(500).json({ success: false, message: 'خطأ في حفظ قائمة البنود: ' + error.message }); }
+});
 
 // 1. أرصدة حية + حركات (مع فلاتر الفترة/الطريقة/النوع/الحساب)
 app.get('/api/cash-box', async (req, res) => {

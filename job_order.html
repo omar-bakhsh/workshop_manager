@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261220plate1"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
+    <script src="public/js/cash-items.js?v=20261221cash1"></script>
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
@@ -519,6 +520,7 @@
 
     
     <!-- إغلاق الفاتورة داخل كرت العمل: فني مصنف لكل بند أجور + مبلغ مستلم موزع -->
+    <div class="no-print" style="max-width:900px;margin:16px auto 0;text-align:left"><button type="button" style="min-height:44px;padding:10px 18px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:900;cursor:pointer" onclick="CashItems.open({getJobId:function(){return currentInspection?currentInspection.id:null;},getCustomerName:function(){var e=document.getElementById('custName');return e?e.textContent:'';}})">بند صرف / إيراد</button></div>
     <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,.06);">
         <h3 style="margin:0 0 16px; font-size:17px;">تقفيل الفاتورة</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">

@@ -827,6 +827,7 @@
                         <option value="صيانة ومعدات">صيانة ومعدات ورشة</option>
                         <option value="مصروفات أخرى">مصروفات أخرى</option>
                     </select>
+                    <button type="button" class="cb-btn cb-btn-secondary" style="min-height:44px;margin-top:6px" onclick="addCashCategory()">+ بند جديد</button>
                 </div>
 
                 <div class="form-group">
@@ -1084,6 +1085,34 @@
             renderTable(filtered);
         }
 
+
+        async function loadCashCategories(type, selected) {
+            try {
+                const r = await fetch('/api/cash-box/categories', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || localStorage.getItem('auth_token') || '') } });
+                const d = await r.json();
+                const list = (d.categories && d.categories[type]) || [];
+                if (list.length) {
+                    const sel = document.getElementById('modalCategory');
+                    sel.innerHTML = list.map(n => '<option value="' + n.replace(/"/g, '&quot;') + '">' + n.replace(/</g, '&lt;') + '</option>').join('');
+                    if (selected) sel.value = selected;
+                }
+            } catch (e) { /* تبقى القائمة الافتراضية */ }
+        }
+        async function addCashCategory() {
+            const type = document.getElementById('modalEntryType').value;
+            const name = (prompt(type === 'receipt' ? 'اسم بند الإيراد الجديد' : 'اسم بند الصرف الجديد') || '').trim();
+            if (name.length < 2) return;
+            try {
+                const r = await fetch('/api/cash-box/categories', { method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('token') || localStorage.getItem('auth_token') || '') },
+                    body: JSON.stringify({ type, name }) });
+                const d = await r.json();
+                if (!r.ok) { Swal.fire('خطأ', d.message || 'فشل حفظ البند', 'error'); return; }
+                await loadCashCategories(type, d.name);
+                Swal.fire({ icon: 'success', title: 'حُفظ البند', text: 'سيظهر كل مرة في القائمة', timer: 1300, showConfirmButton: false });
+            } catch (e) { Swal.fire('خطأ', 'تعذر حفظ البند', 'error'); }
+        }
+
         function openNewEntryModal(type) {
             document.getElementById('modalEntryType').value = type;
             const titleText = type === 'receipt' ? 'تسجيل سند قبض جديد (إيراد +)' : 'تسجيل سند صرف جديد (مصروف -)';
@@ -1096,6 +1125,7 @@
             document.getElementById('modalCustomerName').value = '';
             document.getElementById('modalTotalAmount').value = '';
             document.getElementById('newEntryModal').style.display = 'flex';
+            loadCashCategories(type);
         }
 
         function openBankTransferModal() {

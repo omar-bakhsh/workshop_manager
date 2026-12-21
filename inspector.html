@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/app-config.js?v=20261220plate1"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
+    <script src="public/js/cash-items.js?v=20261221cash1"></script>
     <script src="public/js/tabby-calc.js?v=20261219"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
@@ -1427,6 +1428,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <option>لا يوجد ضمان على الصوفة</option>
                 </select>
                 <button type="button" class="btn-action-top" onclick="addWarrantyNote()">إضافة عبارة الضمان</button>
+                <button type="button" class="btn-action-top" style="min-height:44px" onclick="CashItems.open({getJobId:function(){return currentInspectionId;},getCustomerName:function(){var e=document.getElementById('custName');return e?e.value:'';}})">بند صرف / إيراد</button>
                 <button type="button" class="btn-action-top btn-primary-top" onclick="addNewRow()">
                     <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M12 5v14M5 12h14"/></svg> إضافة سطر جديد</span>
                 </button>
