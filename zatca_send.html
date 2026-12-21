@@ -97,7 +97,7 @@
   (function () {
     if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
     var today = new Date();
-    var iso = function (d) { return d.toISOString().slice(0, 10); };
+    var iso = function (d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
     document.getElementById('fromDate').value = iso(today);
     var tomorrow = new Date(today.getTime() + 86400000);
     document.getElementById('toDate').value = iso(tomorrow);
@@ -105,7 +105,7 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function typeLabel(t) {
-      return t === 'credit_note' ? 'إشعار دائن' : t === 'debit_note' ? 'إشعار مدين' : 'inv';
+      return t === 'credit_note' ? 'إشعار دائن' : t === 'debit_note' ? 'إشعار مدين' : 'فاتورة';
     }
     function typeCode(d) {
       if (d.invoice_type_code) return d.invoice_type_code;
@@ -134,7 +134,7 @@
         document.getElementById('empty').hidden = docs.length > 0;
         tbody.innerHTML = docs.map(function (d) {
           var issued = d.issued_at ? new Date(d.issued_at.replace(' ', 'T')) : null;
-          var date = issued && !isNaN(issued) ? issued.toISOString().slice(0, 10) : esc(d.issued_at || '');
+          var date = issued && !isNaN(issued) ? iso(issued) : esc(d.issued_at || '');
           var time = issued && !isNaN(issued) ? issued.toTimeString().slice(0, 8) : '';
           return '<tr>'
             + '<td><button class="sendbtn" data-send="' + d.id + '">إرسال</button></td>'

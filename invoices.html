@@ -84,7 +84,7 @@
 <script>
   (function () {
     if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
-    function iso(d) { return d.toISOString().slice(0, 10); }
+    function iso(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function m(n) { return (Number(n) || 0).toFixed(2); }
@@ -95,7 +95,7 @@
       load();
     };
     window.preview = async function (id, sign) {
-      var res = await fetch('/api/inspections/' + id + '/sign-link', { method: 'POST' });
+      var res = await fetch('/api/inspections/' + id + '/sign-link', { method: 'POST', headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok) { alert(data.message || 'تعذر فتح المعاينة'); return; }
       window.open(location.origin + data.path + '&view=print' + (sign === 'print' ? '&autoprint=1' : ''), '_blank');

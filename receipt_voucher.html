@@ -43,7 +43,7 @@ button.alt{background:#fff;color:#111;border:1px solid #999}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function formatPlateDisplay(p){var s=String(p==null?'':p).trim();if(!s)return '';var L=s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g)||[];var D=(s.match(/[0-9\u0660-\u0669\u06F0-\u06F9]/g)||[]).map(function(d){var c=d.charCodeAt(0);return c<128?d:String(c-(c>=0x06F0?0x06F0:0x0660))});if(L.length&&D.length)return L.join(' ')+' - '+D.join('');if(L.length)return L.join(' ');if(D.length)return D.join('');return s}
 function m(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
-var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:'تابي (ذمة)',tamara:'تمارا (ذمة)'};
+var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:'تابي (ذمة)',tamara:'تمارا (ذمة)',credit:'آجل',network:'شبكة',bank:'تحويل بنكي'};
 (async function(){
   var q=new URLSearchParams(location.search);
   var cashEntry=q.get('cash_entry');

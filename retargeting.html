@@ -38,7 +38,7 @@ input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10
   <div class="grid">
     <div><label>أيام الصيانة الدورية (تذكير بعد كم يوم من آخر زيارة)</label><input id="maintDays" type="number" min="1" value="75"></div>
     <div><label>العميل النائم بعد كم يوم</label><input id="sleepDays" type="number" min="30" value="180"></div>
-    <div><label>نسبة خصم استرجاع النائم (%) — تحددها أنت</label><input id="discount" type="number" min="0" max="100" value="15"></div>
+    <div><label>نسبة خصم استرجاع النائم (%) — تحددها أنت</label><input id="discount" type="number" min="0" max="100" placeholder="حددها أنت"></div>
     <div><label>منع تكرار الإرسال لنفس العميل والخطة (يوم) — تحددها أنت</label><input id="cooldownDays" type="number" min="0" value="30"></div>
   </div>
   <label>نص العرض الموسمي — تكتبه أنت</label>
@@ -72,7 +72,7 @@ function showPlan(p){plan=p;document.querySelectorAll('.tabs button').forEach(b=
 function messageFor(c){
   const car=((c.car_type||'')+' '+(c.car_model||'')).trim();
   if(plan==='maintenance') return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. سيارتك '+car+' قرب موعد صيانتها الدورية (آخر زيارة قبل '+c.days_since+' يوم). مر علينا في أي وقت يناسبك وسنخدمك مباشرة.';
-  if(plan==='sleeping'){const pct=document.getElementById('discount').value||15;return 'مرحبًا '+(c.customer_name||'')+'، اشتقنا لك في مركز أتينزا لصيانة مازدا. لك خصم '+pct+'% على أجور اليد في زيارتك القادمة لسيارتك '+car+'. ننتظرك في أي وقت.';}
+  if(plan==='sleeping'){const pct=document.getElementById('discount').value;return 'مرحبًا '+(c.customer_name||'')+'، اشتقنا لك في مركز أتينزا لصيانة مازدا.'+(pct?' لك خصم '+pct+'% على أجور اليد في زيارتك القادمة لسيارتك '+car+'.':' ننتظرك لخدمة سيارتك '+car+' في أي وقت.')+' ننتظرك في أي وقت.';}
   if(plan==='rating') return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. كيف سيارتك '+car+' بعد الصيانة؟ يهمنا رأيك، ويسعدنا تقييمك لنا على خرائط Google. شكرًا لثقتك.';
   const offer=document.getElementById('offerText').value.trim()||'عرض خاص لعملائنا';
   return 'مرحبًا '+(c.customer_name||'')+'، معك مركز أتينزا لصيانة مازدا. '+offer+' لسيارتك '+car+'. مر علينا في أي وقت يناسبك.';

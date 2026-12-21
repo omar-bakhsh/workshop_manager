@@ -107,7 +107,7 @@
         var z = d.zatca || {}, doc = z.document || {};
         document.getElementById('zatcaBox').innerHTML =
           '<b>هيئة الزكاة والضريبة والجمارك (ZATCA):</b> مهيأ للمشاركة مع الهيئة عند تفعيل الربط فقط؛ لم يُرسل الآن ('
-          + esc(z.status || 'not_sent') + ').'
+          + esc(z.status==='accepted'?'مقبولة':z.status==='sent'?'تم الإرسال':z.status==='rejected'?'مرفوضة':'بانتظار الإرسال') + ').'
           + '<br>نوع المستند: ' + esc(z.type_code || '381') + ' (' + (isDebit ? 'إشعار مدين' : 'إشعار دائن') + ')'
           + (doc.document_number ? ' — رقم المستند المؤرشف: ' + esc(doc.document_number) : '')
           + ((doc.uuid || n.zatca_uuid) ? '<br>UUID: <span dir="ltr">' + esc(doc.uuid || n.zatca_uuid) + '</span>' : '')

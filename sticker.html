@@ -733,7 +733,7 @@
                 document.getElementById('scheduleSelect').value = 60000;
                 highlightMatchingPreset(60000);
             } else {
-                const val = document.getElementById('scheduleSelect').value || 10000;
+                let val = document.getElementById('scheduleSelect').value || 10000; if(val==60000){val=10000;document.getElementById('scheduleSelect').value=10000;}
                 document.getElementById('plusKm').value = val;
                 highlightMatchingPreset(val);
             }
