@@ -15,7 +15,6 @@
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
     <script src="public/js/mazda-maintenance-schedule.js?v=20261221oilalt"></script>
-    <script src="public/js/tabby-calc.js?v=20261221tabby"></script>
     <script src="public/js/tabby-payment.js?v=20261221tabbypay1"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="toast.js"></script>
@@ -1498,7 +1497,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 <h3 style="margin:0 0 16px">تقفيل الفاتورة</h3>
                 <div id="paymentEntryInlineBox"></div>
                 <div class="close-grid">
-                    <button type="button" onclick="openTabbyCalc(PaymentEntry.totals('paymentEntryInline').total)" style="align-self:end;min-height:44px;padding:11px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#334155;font-weight:800;cursor:pointer">حاسبة تابي</button>
+                    <button type="button" onclick="window.open('tabby.html?amount='+encodeURIComponent(PaymentEntry.totals('paymentEntryInline').total),'_blank')" style="align-self:end;min-height:44px;padding:11px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#334155;font-weight:800;cursor:pointer">صفحة تابي</button>
                     <button type="button" id="inlineTabbyPayBtn" onclick="openTabbyPaymentInline()" style="align-self:end;min-height:44px;padding:11px 16px;border:0;border-radius:8px;background:#f97316;color:#fff;font-weight:900;cursor:pointer">إنشاء عملية تابي</button>
                     <label>نقاط<input id="inlinePoints" type="number" min="0" step="1" value="0"></label>
                 </div>

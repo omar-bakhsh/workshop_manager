@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تابي</title>
+<script src="public/js/app-config.js?v=20261219nonav"></script>
+<style>
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+.wrap{max-width:1020px;margin:0 auto}
+h1{font-size:23px;margin:4px 0 6px}
+.sub{color:#64748b;font-size:13px;margin:0 0 14px;line-height:1.8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card h2{font-size:16px;margin:0 0 4px}
+label{font-weight:800;font-size:13px;color:#334155;display:block;margin:12px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;box-sizing:border-box;font-family:inherit;background:#fff;color:inherit}
+.check{display:flex;gap:8px;align-items:center;background:#fef9c3;padding:11px;border-radius:10px;font-size:14px;margin-top:14px;cursor:pointer;font-weight:700}
+.check input{width:20px;height:20px;flex:none}
+.btn{border:0;padding:13px 22px;border-radius:10px;font-weight:900;cursor:pointer;min-height:48px;color:#fff;background:#059669;font-family:inherit;font-size:16px;width:100%;margin-top:16px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn2{border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;padding:11px 16px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px;font-family:inherit;font-size:14px;flex:1}
+.btn2.danger{background:#fff;color:#dc2626;border-color:#fecaca}
+.rowline{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}
+.rowline b{color:#2563eb;font-variant-numeric:tabular-nums;white-space:nowrap}
+.total{display:flex;justify-content:space-between;gap:12px;font-weight:900;font-size:18px;color:#059669;border-top:1px solid #e2e8f0;margin-top:8px;padding-top:10px}
+.total span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:#64748b;font-size:13px;line-height:1.8;margin-top:8px}
+.banner{display:none;border-radius:12px;padding:16px;font-weight:900;font-size:17px;margin-bottom:14px;line-height:1.9}
+.banner small{display:block;font-weight:700;font-size:13px}
+.banner.ok{background:#dcfce7;border:1px solid #86efac;color:#166534}
+.banner.bad{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.banner.wait{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.linkrow{display:none;margin-top:12px}
+.linkrow .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#tbMsg{font-weight:800;margin-top:12px;line-height:1.8}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:760px){.filters{grid-template-columns:1fr 1fr}}
+.filters label{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{background:#f1f5f9;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:800}
+.chip b{font-variant-numeric:tabular-nums}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+th,td{padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:top}
+th{background:#f8fafc;font-size:13px;color:#475569;white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;white-space:nowrap}
+.b-ok{background:#dcfce7;color:#166534}.b-bad{background:#fee2e2;color:#991b1b}
+.b-wait{background:#fef3c7;color:#92400e}.b-exp{background:#e2e8f0;color:#475569}
+.empty{color:#64748b;text-align:center;padding:22px;font-weight:700}
+@media print{
+  body{background:#fff;padding:0}
+  .no-print{display:none!important}
+  .card{box-shadow:none;border:1px solid #cbd5e1}
+  table{min-width:0;font-size:12px}
+  @page{size:A4 landscape;margin:10mm}
+}
+</style>
+<style data-ui-guard="20261221">
+@media screen and (max-width:700px){
+ img,video{max-width:100%;height:auto}
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ button,.btn{min-height:44px}
+ input,select,textarea{font-size:16px;max-width:100%}
+}
+</style>
+<link rel="stylesheet" href="public/css/theme.css?v=3"><script src="public/js/theme.js?v=3"></script>
+</head>
+<body>
+<div class="wrap">
+<h1>تابي</h1>
+<p class="sub">ارفع طلب تابي بالمبلغ النهائي بعد رسوم تابي من الإعدادات، ويصلك تأكيد واضح إذا تمت العملية أو رفضت، وكل العمليات محفوظة في تقرير أسفل الصفحة.</p>
+
+<div id="tbBanner" class="banner" role="status"></div>
+
+<div class="grid no-print">
+  <div class="card">
+    <h2>طلب تابي جديد</h2>
+    <label for="tbAmount">مبلغ الفاتورة شامل الضريبة (ريال)</label>
+    <input id="tbAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+    <label for="tbName">اسم العميل</label>
+    <input id="tbName" autocomplete="name" placeholder="اسم العميل">
+    <label for="tbPhone">جوال العميل</label>
+    <input id="tbPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" style="text-align:left">
+    <label for="tbEmail">بريد العميل (اختياري)</label>
+    <input id="tbEmail" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com" style="text-align:left">
+    <label for="tbDesc">وصف العملية (اختياري)</label>
+    <input id="tbDesc" placeholder="صيانة سيارة">
+    <label class="check"><input type="checkbox" id="tbCycle"> <span id="tbCycleLabel">إضافة رسوم عدم اكتمال دورة التحويل</span></label>
+    <button type="button" class="btn" id="tbSubmit" onclick="submitTabby()">رفع طلب تابي</button>
+    <div id="tbMsg"></div>
+    <div class="linkrow" id="tbLinkRow">
+      <label for="tbLink">رابط الدفع للعميل</label>
+      <input id="tbLink" dir="ltr" readonly style="text-align:left;font-size:13px">
+      <div class="btns">
+        <button type="button" class="btn2" onclick="copyLink()">نسخ رابط الدفع</button>
+        <button type="button" class="btn2" id="tbSend" onclick="sendLink()">إرسال الرابط لجوال العميل</button>
+        <button type="button" class="btn2" onclick="checkStatus(true)">متابعة الحالة</button>
+        <button type="button" class="btn2 danger" onclick="cancelOp()">إلغاء العملية</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>الحساب</h2>
+    <div id="tbCalc"></div>
+    <div class="total"><span>المبلغ النهائي على العميل</span><span id="tbTotal">0.00 ر.س</span></div>
+    <div class="rowline"><span>القسط على 4 دفعات</span><b id="tbInstallment">0.00 ر.س</b></div>
+    <button type="button" class="btn2" id="tbCopyTotal" style="width:100%;margin-top:12px" onclick="copyTotal()">نسخ المبلغ النهائي</button>
+    <p class="note" id="tbConnNote">الرسوم من إعدادات ربط تابي، وتغييرها هناك ينعكس هنا. مبلغ الفاتورة قبل الرسوم هو ما يُسجل ذمة تابي قيد التسوية، ولا تظهر الرسوم في الفاتورة.</p>
+  </div>
+</div>
+
+<div class="card" id="report">
+  <h2>تقرير عمليات تابي</h2>
+  <p class="sub" style="margin-bottom:12px">كل طلب مرفوع محفوظ هنا بحالته: تمت أو رفضت أو بانتظار العميل.</p>
+  <div class="filters no-print">
+    <div><label for="tbFStatus">الحالة</label>
+      <select id="tbFStatus">
+        <option value="">الكل</option>
+        <option value="success">تمت</option>
+        <option value="rejected">رفضت</option>
+        <option value="created">بانتظار العميل</option>
+        <option value="expired">انتهت أو أُلغيت</option>
+      </select></div>
+    <div><label for="tbFFrom">من تاريخ</label><input type="date" id="tbFFrom"></div>
+    <div><label for="tbFTo">إلى تاريخ</label><input type="date" id="tbFTo"></div>
+    <div><label for="tbFQ">بحث (عميل / جوال / مرجع)</label><input id="tbFQ" type="search" placeholder="ابحث هنا"></div>
+  </div>
+  <div class="chips" id="tbReportSummary"></div>
+  <div class="tblwrap">
+    <table>
+      <thead><tr>
+        <th>التاريخ</th><th>العميل</th><th>الجوال</th><th>الوصف / المرجع</th>
+        <th>مبلغ الفاتورة</th><th>الرسوم</th><th>النهائي</th><th>الحالة</th><th>الفاتورة</th>
+      </tr></thead>
+      <tbody id="tbReportBody"><tr><td colspan="9" class="empty">جارٍ تحميل العمليات...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="btns no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+    <button type="button" class="btn2" onclick="loadReport()">تحديث التقرير</button>
+    <button type="button" class="btn2" onclick="window.print()">طباعة التقرير A4</button>
+  </div>
+</div>
+</div>
+
+<script>
+var fees={fee_percent:8.5,fee_vat_percent:15,cycle_fee:28.75};
+var current=null,pollTimer=null;
+function h(){var t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
+function hj(){return Object.assign({'Content-Type':'application/json'},h())}
+function fmt(n){return (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function calc(){
+  var amount=parseFloat(document.getElementById('tbAmount').value)||0;
+  var fee=Math.round(amount*fees.fee_percent)/100;
+  var feeVat=Math.round(fee*fees.fee_vat_percent)/100;
+  var cycle=document.getElementById('tbCycle').checked?(Number(fees.cycle_fee)||0):0;
+  var total=Math.round((amount+fee+feeVat+cycle)*100)/100;
+  return{amount:amount,fee:fee,feeVat:feeVat,cycle:cycle,total:total};
+}
+function renderCalc(){
+  var c=calc();
+  document.getElementById('tbCalc').innerHTML=
+    '<div class="rowline"><span>مبلغ الفاتورة الأساسي</span><b>'+fmt(c.amount)+' ر.س</b></div>'+
+    '<div class="rowline"><span>رسوم تابي ('+fees.fee_percent+'%)</span><b>'+fmt(c.fee)+' ر.س</b></div>'+
+    '<div class="rowline"><span>ضريبة على الرسوم ('+fees.fee_vat_percent+'%)</span><b>'+fmt(c.feeVat)+' ر.س</b></div>'+
+    (c.cycle?'<div class="rowline"><span>رسوم عدم اكتمال دورة التحويل</span><b>'+fmt(c.cycle)+' ر.س</b></div>':'');
+  document.getElementById('tbTotal').textContent=fmt(c.total)+' ر.س';
+  document.getElementById('tbInstallment').textContent=fmt(c.total/4)+' ر.س';
+  var copyBtn=document.getElementById('tbCopyTotal');
+  copyBtn.disabled=!(c.total>0);copyBtn.style.opacity=c.total>0?'1':'.5';
+  document.getElementById('tbSubmit').disabled=!(c.amount>0);
+}
+function banner(kind,title,detail){
+  var el=document.getElementById('tbBanner');
+  el.className='banner '+kind;el.style.display='block';
+  el.innerHTML=esc(title)+(detail?'<small>'+esc(detail)+'</small>':'');
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function msg(text,ok){
+  var el=document.getElementById('tbMsg');
+  el.style.color=ok?'#166534':'#b91c1c';el.textContent=text||'';
+}
+function statusBadge(p){
+  if(p.success)return '<span class="badge b-ok">تمت</span>';
+  if(p.status==='rejected')return '<span class="badge b-bad">رفضت</span>';
+  if(p.status==='expired')return '<span class="badge b-exp">انتهت أو أُلغيت</span>';
+  return '<span class="badge b-wait">بانتظار العميل</span>';
+}
+function renderPayment(p){
+  current=p;
+  var waiting=p&&p.status==='created';
+  document.getElementById('tbLinkRow').style.display=waiting&&p.checkout_url?'block':'none';
+  if(p&&p.checkout_url)document.getElementById('tbLink').value=p.checkout_url;
+  if(!p)return;
+  if(p.success){
+    banner('ok','تمت عملية تابي','المبلغ النهائي '+fmt(p.total_amount)+' ر.س — '+(p.buyer_name||'')+' — محفوظة في تقرير عمليات تابي أسفل الصفحة.');
+    stopPolling();
+  }else if(p.status==='rejected'){
+    banner('bad','رفضت تابي العملية',p.message||'استخدم طريقة دفع أخرى، والعملية محفوظة في التقرير.');
+    stopPolling();
+  }else if(p.status==='expired'){
+    banner('bad','انتهت جلسة تابي أو أُلغيت','ارفع طلبًا جديدًا أو استخدم طريقة دفع أخرى.');
+    stopPolling();
+  }else{
+    banner('wait','بانتظار إكمال العميل الدفع','أرسل رابط الدفع لجوال العميل، وتتحدث الحالة هنا تلقائيًا حتى تتم أو ترفض.');
+  }
+}
+function startPolling(){stopPolling();pollTimer=setInterval(function(){checkStatus(false)},5000)}
+function stopPolling(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+async function submitTabby(){
+  var c=calc();
+  var phone=document.getElementById('tbPhone').value.trim();
+  if(!(c.amount>0)){msg('أدخل مبلغ الفاتورة أولًا',false);return}
+  if(!phone){msg('رقم جوال العميل مطلوب لطلب تابي',false);document.getElementById('tbPhone').focus();return}
+  var btn=document.getElementById('tbSubmit');
+  btn.disabled=true;btn.textContent='جارٍ رفع طلب تابي...';msg('',true);
+  try{
+    var r=await fetch('/api/tabby/checkout',{method:'POST',headers:hj(),body:JSON.stringify({
+      amount:c.amount,phone:phone,
+      customer_name:document.getElementById('tbName').value.trim(),
+      email:document.getElementById('tbEmail').value.trim(),
+      description:document.getElementById('tbDesc').value.trim(),
+      include_cycle_fee:document.getElementById('tbCycle').checked
+    })});
+    var d=await r.json().catch(function(){return{}});
+    if(!d.payment){banner('bad','تعذر رفع طلب تابي',d.message||'حاول مرة أخرى');return}
+    renderPayment(d.payment);
+    if(d.payment.status==='created')startPolling();
+    loadReport();
+  }catch(e){banner('bad','تعذر رفع طلب تابي',e.message)}
+  finally{btn.textContent='رفع طلب تابي';renderCalc()}
+}
+async function checkStatus(manual){
+  if(!current)return;
+  try{
+    var r=await fetch('/api/tabby/checkout/'+current.id+'/status',{headers:h()});
+    var d=await r.json().catch(function(){return{}});
+    if(r.ok&&d.payment){var was=current.status;renderPayment(d.payment);if(d.payment.status!==was)loadReport()}
+    else if(manual)msg(d.message||'تعذر متابعة الحالة',false);
+  }catch(e){if(manual)msg('تعذر متابعة الحالة: '+e.message,false)}
+}
+async function sendLink(){
+  if(!current)return;
+  var btn=document.getElementById('tbSend');btn.disabled=true;
+  try{
+    var r=await fetch('/api/tabby/checkout/'+current.id+'/send-link',{method:'POST',headers:hj(),body:'{}'});
+    var d=await r.json().catch(function(){return{}});
+    msg(d.message||(r.ok?'أُرسل الرابط':'تعذر الإرسال'),r.ok);
+  }catch(e){msg('تعذر إرسال الرابط: '+e.message,false)}
+  finally{btn.disabled=false}
+}
+async function cancelOp(){
+  if(!current||!confirm('إلغاء عملية تابي الحالية؟'))return;
+  try{
+    var r=await fetch('/api/tabby/checkout/'+current.id+'/cancel',{method:'POST',headers:hj(),body:'{}'});
+    var d=await r.json().catch(function(){return{}});
+    if(r.ok&&d.payment){renderPayment(d.payment);loadReport()}
+    else msg(d.message||'تعذر إلغاء العملية',false);
+  }catch(e){msg('تعذر إلغاء العملية: '+e.message,false)}
+}
+function copyText(text,done){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text,done)})}
+  else fallbackCopy(text,done);
+}
+function fallbackCopy(text,done){
+  var ta=document.createElement('textarea');ta.value=text;
+  ta.style.cssText='position:fixed;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{if(document.execCommand('copy'))done()}catch(e){}
+  document.body.removeChild(ta);
+}
+function copyLink(){copyText(document.getElementById('tbLink').value,function(){msg('نُسخ رابط الدفع',true)})}
+function copyTotal(){
+  var c=calc();if(!(c.total>0))return;
+  copyText(c.total.toFixed(2),function(){
+    var btn=document.getElementById('tbCopyTotal');
+    btn.textContent='تم النسخ: '+c.total.toFixed(2);
+    setTimeout(function(){btn.textContent='نسخ المبلغ النهائي'},1800);
+  });
+}
+async function loadReport(){
+  var params=new URLSearchParams();
+  var st=document.getElementById('tbFStatus').value;if(st)params.set('status',st);
+  var from=document.getElementById('tbFFrom').value;if(from)params.set('from',from);
+  var to=document.getElementById('tbFTo').value;if(to)params.set('to',to);
+  var q=document.getElementById('tbFQ').value.trim();if(q)params.set('q',q);
+  try{
+    var r=await fetch('/api/tabby/payments?'+params.toString(),{headers:h()});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok){document.getElementById('tbReportBody').innerHTML='<tr><td colspan="9" class="empty">'+esc(d.message||'تعذر تحميل التقرير، سجل دخولك أولًا')+'</td></tr>';return}
+    var s=d.summary||{};
+    document.getElementById('tbReportSummary').innerHTML=
+      '<span class="chip">العمليات <b>'+(s.count||0)+'</b></span>'+
+      '<span class="chip">تمت <b>'+(s.success_count||0)+'</b></span>'+
+      '<span class="chip">رفضت <b>'+(s.rejected_count||0)+'</b></span>'+
+      '<span class="chip">بانتظار العميل <b>'+(s.pending_count||0)+'</b></span>'+
+      '<span class="chip">فواتير تمت <b>'+fmt(s.success_invoice_total)+' ر.س</b></span>'+
+      '<span class="chip">رسومها <b>'+fmt(s.success_fees_total)+' ر.س</b></span>'+
+      '<span class="chip">نهائي تمت <b>'+fmt(s.success_total)+' ر.س</b></span>';
+    var rows=(d.payments||[]).map(function(p){
+      var date=String(p.created_at||'').slice(0,16).replace('T',' ');
+      return '<tr><td class="num"><bdi dir="ltr">'+esc(date)+'</bdi></td>'+
+        '<td>'+esc(p.buyer_name||'—')+'</td>'+
+        '<td class="num"><bdi dir="ltr">'+esc(p.buyer_phone||'—')+'</bdi></td>'+
+        '<td>'+esc(p.description||'—')+'<br><small><bdi dir="ltr">'+esc(p.reference_id||'')+'</bdi></small></td>'+
+        '<td class="num">'+fmt(p.invoice_amount)+'</td>'+
+        '<td class="num">'+fmt(p.fees_total)+'</td>'+
+        '<td class="num"><b>'+fmt(p.total_amount)+'</b></td>'+
+        '<td>'+statusBadge(p)+'</td>'+
+        '<td class="num">'+esc(p.invoice_number||(p.inspection_id?'كرت '+p.inspection_id:'—'))+'</td></tr>';
+    }).join('');
+    document.getElementById('tbReportBody').innerHTML=rows||'<tr><td colspan="9" class="empty">لا عمليات تابي بعد، ارفع أول طلب من الأعلى.</td></tr>';
+  }catch(e){
+    document.getElementById('tbReportBody').innerHTML='<tr><td colspan="9" class="empty">تعذر تحميل التقرير</td></tr>';
+  }
+}
+async function loadConfig(){
+  try{
+    var r=await fetch('/api/tabby/config',{headers:h()});
+    var d=await r.json().catch(function(){return{}});
+    if(d&&d.fees){
+      fees=d.fees;
+      document.getElementById('tbCycleLabel').textContent='إضافة رسوم عدم اكتمال دورة التحويل ('+fmt(fees.cycle_fee)+' ريال)';
+    }
+    if(d&&!d.configured)banner('bad','مفاتيح تابي غير مدخلة بعد','أدخلها من صفحة الإعدادات في بطاقة ربط تابي، ثم ارفع الطلب من هنا.');
+    else if(d&&d.enabled===false)banner('bad','ربط تابي معطّل','فعّله من صفحة الإعدادات في بطاقة ربط تابي.');
+  }catch(e){/* تبقى الرسوم الافتراضية */}
+  renderCalc();
+}
+['tbAmount','tbCycle'].forEach(function(id){
+  document.getElementById(id).addEventListener('input',renderCalc);
+  document.getElementById(id).addEventListener('change',renderCalc);
+});
+['tbFStatus','tbFFrom','tbFTo'].forEach(function(id){
+  document.getElementById(id).addEventListener('change',loadReport);
+});
+var searchTimer=null;
+document.getElementById('tbFQ').addEventListener('input',function(){
+  clearTimeout(searchTimer);searchTimer=setTimeout(loadReport,350);
+});
+(function init(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('amount'))document.getElementById('tbAmount').value=q.get('amount');
+  if(q.get('name'))document.getElementById('tbName').value=q.get('name');
+  if(q.get('phone'))document.getElementById('tbPhone').value=q.get('phone');
+  renderCalc();loadConfig();loadReport();
+})();
+</script>
+</body>
+</html>

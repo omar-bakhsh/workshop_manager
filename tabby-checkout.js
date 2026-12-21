@@ -50,17 +50,19 @@ function buildCheckoutPayload(opts) {
     };
     const email = String(o.buyerEmail || '').trim();
     if (email) buyer.email = email;
+    const description = String(o.description || '').trim()
+        || (o.inspectionId ? 'صيانة سيارة — كرت عمل ' + o.inspectionId : 'صيانة سيارة — مركز أتينزا');
     return {
         payment: {
             amount: total,
             currency: 'SAR',
-            description: 'صيانة سيارة — كرت عمل ' + (o.inspectionId || ''),
+            description,
             buyer,
             shipping_address: { city: 'Jeddah', address: 'Jeddah', zip: '00000' },
             order: {
                 reference_id: String(o.referenceId || ''),
                 items: [{
-                    title: 'صيانة سيارة — كرت عمل ' + (o.inspectionId || ''),
+                    title: description,
                     quantity: 1,
                     unit_price: total,
                     category: 'Automotive',

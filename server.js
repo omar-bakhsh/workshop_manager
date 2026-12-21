@@ -9084,6 +9084,9 @@ async function ensureTabbyPaymentsTable() {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
+    // طلب تابي من الصفحة الكاملة بلا كرت: وصف العملية وبريد العميل
+    try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN description TEXT`); } catch (e) { /* موجود */ }
+    try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN buyer_email TEXT`); } catch (e) { /* موجود */ }
 }
 async function tabbyConnection() {
     const sec = await getSettingValue('tabby_secret_key');
@@ -9110,8 +9113,11 @@ function tabbyPaymentPayload(row) {
         fees_total: Number(row.fees_total) || 0,
         total_amount: Number(row.total_amount) || 0,
         status: row.status, checkout_url: row.checkout_url,
-        buyer_phone: row.buyer_phone, rejection_reason: row.rejection_reason,
-        invoice_number: row.invoice_number,
+        buyer_name: row.buyer_name, buyer_phone: row.buyer_phone,
+        buyer_email: row.buyer_email, description: row.description,
+        rejection_reason: row.rejection_reason,
+        invoice_number: row.invoice_number, created_by: row.created_by,
+        created_at: row.created_at, updated_at: row.updated_at,
         success: tabbyCheckout.isTabbySuccess(row.status),
         terminal: tabbyCheckout.isTabbyTerminal(row.status),
         message: row.status === 'rejected'
@@ -9126,12 +9132,13 @@ app.post('/api/tabby/checkout', async (req, res) => {
         const b = req.body || {};
         const inspectionId = Number(b.inspection_id) || null;
         const invoiceAmount = tabbyCheckout.round2(b.amount);
-        if (!inspectionId) return res.status(400).json({ success: false, message: 'كرت العمل مطلوب لإنشاء عملية تابي' });
-        if (!(invoiceAmount > 0)) return res.status(400).json({ success: false, message: 'أدخل مبلغ تابي في توزيع الدفع أولًا' });
-        const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [inspectionId]);
-        if (!insp) return res.status(404).json({ success: false, message: 'كرت العمل غير موجود' });
-        if (isInvoiceLocked(insp)) return res.status(409).json({ success: false, message: 'الفاتورة مقفلة، لا عملية تابي جديدة عليها' });
-        const phone = String(b.phone || insp.customer_phone || '').trim();
+        if (!(invoiceAmount > 0)) return res.status(400).json({ success: false, message: 'أدخل مبلغ الفاتورة أولًا' });
+        // كرت العمل اختياري: من تقفيل الفاتورة يرتبط بها، ومن صفحة
+        // تابي الكاملة طلب مستقل ببيانات العميل والمبلغ والوصف
+        const insp = inspectionId ? await dbGet(`SELECT * FROM inspections WHERE id = ?`, [inspectionId]) : null;
+        if (inspectionId && !insp) return res.status(404).json({ success: false, message: 'كرت العمل غير موجود' });
+        if (insp && isInvoiceLocked(insp)) return res.status(409).json({ success: false, message: 'الفاتورة مقفلة، لا عملية تابي جديدة عليها' });
+        const phone = String(b.phone || (insp && insp.customer_phone) || '').trim();
         if (!tabbyCheckout.isValidSaudiMobile(phone)) {
             return res.status(400).json({ success: false, message: 'رقم جوال العميل السعودي مطلوب لعملية تابي (05xxxxxxxx)' });
         }
@@ -9139,12 +9146,13 @@ app.post('/api/tabby/checkout', async (req, res) => {
         if (!conn.enabled) return res.status(409).json({ success: false, message: 'ربط تابي معطّل من الإعدادات' });
         if (!conn.sec) return res.status(409).json({ success: false, message: 'مفاتيح تابي غير مدخلة في الإعدادات بعد' });
         const calc = tabbyCheckout.calcTabbyTotal(invoiceAmount, await tabbyFees(), !!b.include_cycle_fee);
-        const referenceId = 'WS-' + inspectionId + '-' + Date.now().toString(36);
+        const referenceId = 'WS-' + (inspectionId || 'T') + '-' + Date.now().toString(36);
         const origin = (req.protocol || 'https') + '://' + req.get('host');
+        const description = String(b.description || '').trim().slice(0, 200);
         const payload = tabbyCheckout.buildCheckoutPayload({
             total: calc.total, merchantCode: conn.merchant, referenceId,
-            buyerName: b.customer_name || insp.customer_name, buyerPhone: phone,
-            buyerEmail: b.email, inspectionId, origin
+            buyerName: b.customer_name || (insp && insp.customer_name), buyerPhone: phone,
+            buyerEmail: b.email, inspectionId, description, origin
         });
         const r = await tabbyApi('POST', '/api/v2/checkout', conn.sec, conn.merchant, payload);
         if (!r.ok) {
@@ -9156,11 +9164,12 @@ app.post('/api/tabby/checkout', async (req, res) => {
         await ensureTabbyPaymentsTable();
         const actor = (req.authUser && (req.authUser.username || req.authUser.name)) || 'reception';
         const ins = await dbRun(
-            `INSERT INTO tabby_payments (inspection_id, reference_id, session_id, payment_id, invoice_amount, fees_total, total_amount, status, checkout_url, buyer_name, buyer_phone, rejection_reason, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO tabby_payments (inspection_id, reference_id, session_id, payment_id, invoice_amount, fees_total, total_amount, status, checkout_url, buyer_name, buyer_phone, buyer_email, description, rejection_reason, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [inspectionId, referenceId, parsed.session_id, parsed.payment_id, calc.invoice_amount,
              calc.fees_total, calc.total, status, parsed.checkout_url,
-             String(b.customer_name || insp.customer_name || ''), tabbyCheckout.normalizeSaudiPhone(phone),
+             String(b.customer_name || (insp && insp.customer_name) || ''), tabbyCheckout.normalizeSaudiPhone(phone),
+             String(b.email || '').trim(), description || payload.payment.description,
              parsed.rejection_reason, actor]);
         const row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [ins.lastID || ins.insertId]);
         res.json({ success: status !== 'rejected', payment: tabbyPaymentPayload(row),
@@ -9174,6 +9183,67 @@ app.get('/api/tabby/checkout', async (req, res) => {
         if (!inspectionId) return res.status(400).json({ success: false, message: 'inspection_id مطلوب' });
         const row = await dbGet(`SELECT * FROM tabby_payments WHERE inspection_id = ? ORDER BY id DESC LIMIT 1`, [inspectionId]);
         res.json({ success: true, payment: tabbyPaymentPayload(row) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// تقرير عمليات تابي: كل طلب مرفوع من الصفحة الكاملة أو تقفيل فاتورة
+// محفوظ هنا بحالته، والمعلقة تُحدّث من تابي قبل العرض حتى يظهر
+// تمت أو رفضت دون فتح كل عملية على حدة.
+app.get('/api/tabby/payments', async (req, res) => {
+    try {
+        await ensureTabbyPaymentsTable();
+        const conn = await tabbyConnection();
+        if (conn.sec) {
+            const pending = await dbAll(
+                `SELECT * FROM tabby_payments WHERE status = 'created' AND payment_id IS NOT NULL ORDER BY id DESC LIMIT 15`);
+            for (const row of pending || []) {
+                try {
+                    const r = await tabbyApi('GET', '/api/v2/payments/' + encodeURIComponent(row.payment_id), conn.sec, conn.merchant);
+                    if (r.ok) {
+                        const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
+                        if (status !== row.status) {
+                            await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
+                        }
+                    }
+                } catch (e) { /* تبقى الحالة المحفوظة */ }
+            }
+        }
+        const where = ['1=1'], params = [];
+        const statusFilter = String(req.query.status || '').trim();
+        if (['created', 'authorized', 'closed', 'rejected', 'expired'].includes(statusFilter)) {
+            where.push('status = ?'); params.push(statusFilter);
+        } else if (statusFilter === 'success') {
+            where.push(`status IN ('authorized','closed')`);
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.from || ''))) {
+            where.push('date(created_at) >= ?'); params.push(req.query.from);
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.to || ''))) {
+            where.push('date(created_at) <= ?'); params.push(req.query.to);
+        }
+        const q = String(req.query.q || '').trim();
+        if (q) {
+            where.push('(buyer_name LIKE ? OR buyer_phone LIKE ? OR reference_id LIKE ? OR invoice_number LIKE ? OR description LIKE ?)');
+            for (let i = 0; i < 5; i++) params.push('%' + q + '%');
+        }
+        const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 200));
+        const rows = await dbAll(
+            `SELECT * FROM tabby_payments WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit}`, params);
+        const payments = (rows || []).map(tabbyPaymentPayload);
+        const sum = (list, key) => Math.round(list.reduce((a, p) => a + (Number(p[key]) || 0), 0) * 100) / 100;
+        const done = payments.filter(p => p.success);
+        res.json({
+            success: true, payments,
+            summary: {
+                count: payments.length,
+                success_count: done.length,
+                rejected_count: payments.filter(p => p.status === 'rejected').length,
+                pending_count: payments.filter(p => p.status === 'created').length,
+                expired_count: payments.filter(p => p.status === 'expired').length,
+                success_invoice_total: sum(done, 'invoice_amount'),
+                success_fees_total: sum(done, 'fees_total'),
+                success_total: sum(done, 'total_amount')
+            }
+        });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.get('/api/tabby/checkout/:id/status', async (req, res) => {
