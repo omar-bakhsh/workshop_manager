@@ -1534,6 +1534,7 @@ async function initDatabase() {
     await safeAddColumn('inspection_items', 'vat_category', "VARCHAR(20) DEFAULT 'standard'");
     await safeAddColumn('inspection_items', 'vat_exemption_reason', "TEXT NULL");
     await safeAddColumn('credit_notes', 'sequence_number', "INT NULL");
+    await safeAddColumn('credit_notes', 'idempotency_key', "VARCHAR(160) NULL");
     await safeAddColumn('credit_notes', 'document_hash', "TEXT NULL");
     await safeAddColumn('credit_notes', 'previous_hash', "TEXT NULL");
 
@@ -1852,6 +1853,7 @@ async function seedInitialData() {
         try {
             await safeCreateIndex('inspections', 'idx_inspections_created_at', '`created_at`');
             await safeCreateUniqueIndex('inspections', 'uq_inspections_close_idempotency', '`close_idempotency_key`');
+            await safeCreateUniqueIndex('credit_notes', 'uq_credit_notes_idempotency', '`idempotency_key`');
             await safeCreateIndex('inspections', 'idx_inspections_inspector', '`inspector_id`');
             await safeCreateIndex('inspections', 'idx_inspections_car_status', '`car_status`');
             await safeCreateIndex('inspections', 'idx_inspections_plate', '`plate_number`');

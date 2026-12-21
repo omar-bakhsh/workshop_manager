@@ -81,7 +81,7 @@ const PORT = process.env.PORT || 8080;
 app.use((req, res, next) => {
     const rawPath = (req.path || '').toLowerCase();
     const blockedExts = ['.sqlite', '.sqlite3', '.db', '.env', '.bak', '.sql', '.json', '.bat', '.ps1', '.md', '.log', '.lock'];
-    const blockedRootFiles = ['/server.js', '/db.js', '/tabby-checkout.js', '/ecosystem.config.js', '/package.json', '/package-lock.json', '/procfile'];
+    const blockedRootFiles = ['/server.js', '/db.js', '/tabby-checkout.js', '/tabby-refund-core.js', '/ecosystem.config.js', '/package.json', '/package-lock.json', '/procfile'];
     
     // منع الوصول المباشر لملفات الكود وقواعد البيانات
     if (blockedRootFiles.includes(rawPath) || blockedExts.some(ext => rawPath.endsWith(ext))) {
@@ -5206,6 +5206,33 @@ app.get('/api/credit-notes/:id', async (req, res) => {
         res.status(500).json({ message: 'خطأ في جلب الإشعار: ' + error.message });
     }
 });
+// منع تكرار إصدار الإشعار بنفس مفتاح الواجهة (ضغطتان/إعادة بعد انقطاع):
+// عمود + فهرس فريد، والإعادة ترجع الإشعار نفسه لا إشعارًا ثانيًا.
+let creditNoteIdemReady = null;
+function ensureCreditNoteIdempotency() {
+    if (!creditNoteIdemReady) {
+        creditNoteIdemReady = (async () => {
+            try { await dbRun(`ALTER TABLE credit_notes ADD COLUMN idempotency_key VARCHAR(160)`); } catch (e) { /* موجود */ }
+            try { await dbRun(`CREATE UNIQUE INDEX uq_credit_notes_idempotency ON credit_notes (idempotency_key)`); } catch (e) { /* موجود أو صيغة محرك */ }
+        })().catch(e => { creditNoteIdemReady = null; throw e; });
+    }
+    return creditNoteIdemReady;
+}
+async function creditNoteByIdempotencyKey(key) {
+    if (!key) return null;
+    await ensureCreditNoteIdempotency();
+    return dbGet(`SELECT * FROM credit_notes WHERE idempotency_key = ?`, [key]);
+}
+async function sendCreditNoteReplay(res, note) {
+    note.items = await dbAll(
+        `SELECT * FROM credit_note_items WHERE credit_note_id = ? ORDER BY id`, [note.id]);
+    return res.status(200).json({
+        success: true, replayed: true,
+        message: 'هذا الإشعار صدر سابقًا بنفس الطلب: ' + note.note_number,
+        note, subtotal: Number(note.subtotal), vat_amount: Number(note.vat_amount),
+        total_amount: Number(note.total_amount),
+    });
+}
 app.post('/api/inspections/:id/credit-notes', async (req, res) => {
     if (await licenseGate(res)) return;
     const { id } = req.params;
@@ -5214,6 +5241,16 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
     try {
         const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [id]);
         if (!insp) return res.status(404).json({ message: 'أمر العمل غير موجود' });
+        const idempotencyKey = String(body.tabby_idempotency_key || body.idempotency_key || '').trim().slice(0, 160) || null;
+        if (idempotencyKey) {
+            const priorNote = await creditNoteByIdempotencyKey(idempotencyKey);
+            if (priorNote) {
+                if (Number(priorNote.inspection_id) !== Number(id)) {
+                    return res.status(409).json({ success: false, code: 'KEY_REUSED', message: 'مفتاح منع التكرار مستخدم لإشعار على فاتورة أخرى؛ حدّث الصفحة وحاول من جديد' });
+                }
+                return sendCreditNoteReplay(res, priorNote);
+            }
+        }
         if (!isInvoiceLocked(insp)) {
             return res.status(409).json({ success: false, message: 'الإشعار الدائن/المدين لفاتورة مقفلة فقط؛ الفاتورة غير مقفلة بعد' });
         }
@@ -5344,6 +5381,36 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
         const buyerResult = await resolveBuyer(insp, {});
         if (buyerResult.error) return res.status(400).json({ success: false, message: buyerResult.error });
         const actor = cashActor(req);
+        // رد تابي: استرداد فعلي من تابي قبل إصدار الإشعار، وفشله أو غياب
+        // عملية مرتبطة مغلقة كافية يمنع الإصدار فلا يبقى العميل مدينًا لتابي
+        // بعد رد محاسبي. الرسوم ترد متناسبة للعميل، وقيد الإشعار أدناه يعكس
+        // حصة الفاتورة فقط. يسري على التوزيع الافتراضي إن خصص حصة لتابي.
+        let tabbyRefund = null;
+        if (noteType === 'credit' && Number(split.tabby) > 0) {
+            await ensureTabbyPaymentsTable();
+            const linkedPending = await dbAll(
+                `SELECT * FROM tabby_payments WHERE inspection_id = ? AND status IN ('created','authorized')`, [id]);
+            const conn0 = await tabbyConnection();
+            if (conn0.sec && conn0.enabled) for (const row of linkedPending || []) {
+                try { await refreshTabbyPayment(row, conn0); } catch (e) { /* يحكم الاسترداد على الحالة المحفوظة */ }
+            }
+            try {
+                tabbyRefund = await tabbyRefundService().refundForCreditNote({
+                    inspectionId: Number(id), invoiceShare: split.tabby,
+                    idempotencyKey, actor, reason, today: cashToday(),
+                    isDayClosed: async day => !!(day && await closedDayRow(day)),
+                });
+            } catch (e) {
+                // ضغطتان متزامنتان: الأولى أصدرت وربطت الاسترداد، فالثانية ترجع إشعارها
+                if (idempotencyKey) {
+                    const raced = await creditNoteByIdempotencyKey(idempotencyKey).catch(() => null);
+                    if (raced && Number(raced.inspection_id) === Number(id)) {
+                        return sendCreditNoteReplay(res, raced);
+                    }
+                }
+                return res.status(e.status || 502).json({ success: false, code: e.code, message: e.message });
+            }
+        }
         // رقم الإشعار من تسلسل مستندات ZATCA الموحد بلا فجوات
         let noteNumber = null;
         let zatcaDoc = null;
@@ -5353,15 +5420,17 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
         const sign = noteType === 'credit' ? -1 : 1;
         let noteId = null;
 
+        // DDL قبل المعاملة: داخلها في MySQL يسبب implicit commit
+        await ensureCreditNoteIdempotency();
         await dbRun('BEGIN TRANSACTION');
         try {
             const ins = await dbRun(
                 `INSERT INTO credit_notes
                  (note_number, note_type, inspection_id, original_invoice_number, reason,
-                  subtotal, vat_amount, total_amount, zatca_uuid, zatca_status, created_by)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_sent', ?)`,
+                  subtotal, vat_amount, total_amount, zatca_uuid, zatca_status, created_by, idempotency_key)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_sent', ?, ?)`,
                 ['PENDING-' + zatcaUuid, noteType, id, insp.invoice_number || null, reason,
-                 subtotal, vatAmount, totalAmount, zatcaUuid, actor]);
+                 subtotal, vatAmount, totalAmount, zatcaUuid, actor, idempotencyKey]);
             noteId = ins.lastID || ins.insertId;
             const noteVatAmounts = { standard: 0, zero: 0, exempt: 0 };
             for (const l of lines) {
@@ -5462,9 +5531,19 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
                 Number(id), null, sign * totalAmount, reason,
                 `${noteNumber} على فاتورة ${insp.invoice_number || id}: دون ضريبة ${subtotal} VAT ${vatAmount} إجمالي ${totalAmount}`,
                 actor);
+            // ربط أحداث استرداد تابي برقم الإشعار داخل معاملته نفسها:
+            // إما يصدران معًا أو لا يصدر شيء، فلا عكس ذمة مكرر عند الإعادة.
+            if (tabbyRefund) await tabbyRefundService().markCreditNote(tabbyRefund.consumed, noteNumber);
             await dbRun('COMMIT');
         } catch (e) {
             try { await dbRun('ROLLBACK'); } catch (ignored) {}
+            // سباق ضغطتين بنفس المفتاح: الفهرس الفريد منع الثاني، فيرجع الأول
+            if (idempotencyKey) {
+                const raced = await creditNoteByIdempotencyKey(idempotencyKey).catch(() => null);
+                if (raced && Number(raced.inspection_id) === Number(id)) {
+                    return sendCreditNoteReplay(res, raced);
+                }
+            }
             throw e;
         }
 
@@ -5475,6 +5554,10 @@ app.post('/api/inspections/:id/credit-notes', async (req, res) => {
             success: true,
             message: noteType === 'credit' ? 'تم إصدار الإشعار الدائن' : 'تم إصدار الإشعار المدين',
             note, refund_split: split,
+            tabby_refund: tabbyRefund ? {
+                invoice_share: tabbyRefund.invoice_share,
+                tabby_amount: tabbyRefund.tabby_amount,
+            } : null,
             subtotal, vat_amount: vatAmount, total_amount: totalAmount,
             zatca: zatcaDocSummary(zatcaDoc),
         });
@@ -8864,7 +8947,7 @@ app.get('/api/reports/daily-card', async (req, res) => {
             `SELECT id, entry_type, description, category, payment_method, account, signed_amount, amount,
                     created_by, approved_by, entry_date, note, reference_type, reference_id
              FROM cash_box_entries
-             WHERE entry_type IN ('expense','advance','salary','fee_expense','credit_note_expense','credit_note_refund')
+             WHERE entry_type IN ('expense','advance','salary','fee_expense','credit_note_expense','credit_note_refund','tabby_refund')
                AND reversed_by_id IS NULL
                AND date(COALESCE(entry_date, created_at)) = date(?)
              ORDER BY id`, [date]).catch(() => []);
@@ -9286,8 +9369,17 @@ app.post('/api/tabby/test', async (req, res) => {
 // والصندوق يسجلان حصة الفاتورة قبل الرسوم ذمة تابي قيد التسوية كما هو
 // قائم، ولا تظهر الرسوم في الفاتورة.
 const tabbyCheckout = require('./tabby-checkout');
+const tabbyRefundCore = require('./tabby-refund-core');
 const TABBY_API_BASE = (process.env.TABBY_API_BASE || 'https://api.tabby.sa').replace(/\/+$/, '');
-async function ensureTabbyPaymentsTable() {
+let tabbyTablesReady = null;
+function ensureTabbyPaymentsTable() {
+    if (!tabbyTablesReady) {
+        tabbyTablesReady = ensureTabbyPaymentsTableInner()
+            .catch(e => { tabbyTablesReady = null; throw e; });
+    }
+    return tabbyTablesReady;
+}
+async function ensureTabbyPaymentsTableInner() {
     await dbRun(`CREATE TABLE IF NOT EXISTS tabby_payments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         inspection_id INTEGER,
@@ -9311,6 +9403,35 @@ async function ensureTabbyPaymentsTable() {
     try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN description TEXT`); } catch (e) { /* موجود */ }
     try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN buyer_email TEXT`); } catch (e) { /* موجود */ }
     try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN cash_entry_id INTEGER`); } catch (e) { /* موجود */ }
+    // الدفعة 2: مجاميع الاسترداد على العملية وجدول أحداثه مصدر الحقيقة
+    for (const col of [
+        'refunded_invoice_amount DECIMAL(12,2) DEFAULT 0',
+        'refunded_total_amount DECIMAL(12,2) DEFAULT 0',
+        'needs_credit_note INTEGER DEFAULT 0',
+        'refund_synced_at DATETIME',
+        'closed_at DATETIME',
+    ]) {
+        try { await dbRun(`ALTER TABLE tabby_payments ADD COLUMN ${col}`); } catch (e) { /* موجود */ }
+    }
+    await dbRun(`CREATE TABLE IF NOT EXISTS tabby_refunds (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tabby_payment_id INTEGER NOT NULL,
+        reference_id VARCHAR(160) UNIQUE,
+        tabby_refund_id VARCHAR(120) UNIQUE,
+        idempotency_key VARCHAR(160) UNIQUE,
+        invoice_amount DECIMAL(12,2) DEFAULT 0,
+        tabby_amount DECIMAL(12,2) DEFAULT 0,
+        accounted_invoice_amount DECIMAL(12,2) DEFAULT 0,
+        source VARCHAR(32),
+        status VARCHAR(32) DEFAULT 'pending',
+        reason TEXT,
+        cash_entry_id INTEGER,
+        credit_note_number VARCHAR(40),
+        consumed_by_key TEXT,
+        refunded_at DATETIME,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
 }
 async function tabbyConnection() {
     const sec = await getSettingValue('tabby_secret_key');
@@ -9342,6 +9463,13 @@ function tabbyPaymentPayload(row) {
         rejection_reason: row.rejection_reason,
         invoice_number: row.invoice_number, created_by: row.created_by,
         created_at: row.created_at, updated_at: row.updated_at,
+        refunded_invoice_amount: Number(row.refunded_invoice_amount) || 0,
+        refunded_total_amount: Number(row.refunded_total_amount) || 0,
+        remaining_invoice_amount: Math.round(((Number(row.invoice_amount) || 0)
+            - (Number(row.refunded_invoice_amount) || 0)) * 100) / 100,
+        needs_credit_note: !!(Number(row.needs_credit_note) || row.needs_credit_note === true),
+        refundable: row.status === 'closed' && !row.inspection_id
+            && (Number(row.invoice_amount) || 0) - (Number(row.refunded_invoice_amount) || 0) > 0.004,
         success: tabbyCheckout.isTabbySuccess(row.status),
         terminal: tabbyCheckout.isTabbyTerminal(row.status),
         message: row.status === 'rejected'
@@ -9363,7 +9491,8 @@ async function captureTabbyPayment(row, conn) {
     if (!r.ok) return row;
     const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
     if (status !== row.status) {
-        await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
+        await dbRun(`UPDATE tabby_payments SET status = ?, closed_at = CASE WHEN ? = 'closed' AND closed_at IS NULL THEN ? ELSE closed_at END, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [status, status, cashToday(), row.id]);
         row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
     }
     return row;
@@ -9401,13 +9530,20 @@ async function ensureTabbyStandaloneCashEntry(row) {
     }
     let entryId = existing && existing.id;
     if (!entryId) {
+        const closedDay = String(row.closed_at || row.created_at || '').slice(0, 10);
+        const dayChoice = tabbyRefundCore.chooseEntryDate({
+            closedAt: row.closed_at, createdAt: row.created_at, today: cashToday(),
+            isDayClosed: !!(closedDay && await closedDayRow(closedDay)),
+        });
         entryId = await insertCashEntry({
             entry_type: 'receipt', payment_method: 'tabby',
             signed_amount: amount, account: 'tabby_receivable',
             category: 'تابي مباشر',
             description: 'عملية تابي مباشرة — ' + (row.buyer_name || 'عميل') +
                 ' — ذمة تابي قيد التسوية بمبلغ الفاتورة قبل الرسوم' +
-                (row.payment_id ? ' — عملية تابي ' + row.payment_id : ''),
+                (row.payment_id ? ' — عملية تابي ' + row.payment_id : '') +
+                (dayChoice.dayWasClosed ? ' — اكتملت في يوم مقفل (' + dayChoice.originalDay + ') فأُرخت بيوم الاكتشاف' : ''),
+            entry_date: dayChoice.entry_date,
             created_by: row.created_by || 'admin',
             reference_type: 'tabby_payment',
             reference_id: row.payment_id || row.reference_id || String(row.id),
@@ -9428,13 +9564,100 @@ async function refreshTabbyPayment(row, conn) {
     if (!r.ok) return row;
     const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
     if (status !== row.status) {
-        await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
+        await dbRun(`UPDATE tabby_payments SET status = ?, closed_at = CASE WHEN ? = 'closed' AND closed_at IS NULL THEN ? ELSE closed_at END, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [status, status, cashToday(), row.id]);
         row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
     }
     if (row.status === 'authorized') row = await captureTabbyPayment(row, conn);
     if (row.status === 'closed') row = await ensureTabbyStandaloneCashEntry(row);
     return row;
 }
+// خدمة استرداد تابي (الدفعة 2): مثيل واحد حتى يعمل قفل كل عملية ضد
+// الضغطتين، والمفاتيح تُقرأ من الإعدادات عند كل نداء ولا تصل للمتصفح.
+// الصلاحية خادميًا: الاستقبال كامل في عمليات تابي واستردادها وإشعارها
+// (قرار عمر 2026-12-21) عبر بادئة /tabby في مصفوفة الأدوار، والمفاتيح
+// وإعدادات الربط (/tabby/settings و/tabby/test) للمدير فقط، والموظف
+// العادي (technician) مرفوض من كل مسارات تابي.
+const tabbyRefundStore = {
+    getPayment: id => dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [id]),
+    listPaymentsByInspection: id => dbAll(
+        `SELECT * FROM tabby_payments WHERE inspection_id = ? ORDER BY id DESC`, [id]),
+    updatePayment: async (id, f) => {
+        const keys = Object.keys(f);
+        if (keys.length) await dbRun(
+            `UPDATE tabby_payments SET ${keys.map(k => k + ' = ?').join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [...keys.map(k => f[k]), id]);
+    },
+    listRefunds: pid => dbAll(`SELECT * FROM tabby_refunds WHERE tabby_payment_id = ? ORDER BY id`, [pid]),
+    getRefund: id => dbGet(`SELECT * FROM tabby_refunds WHERE id = ?`, [id]),
+    getRefundByKey: key => dbGet(`SELECT * FROM tabby_refunds WHERE idempotency_key = ?`, [key]),
+    createRefund: async f => {
+        try {
+            const ins = await dbRun(
+                `INSERT INTO tabby_refunds (tabby_payment_id, reference_id, tabby_refund_id, idempotency_key,
+                    invoice_amount, tabby_amount, accounted_invoice_amount, source, status, reason,
+                    consumed_by_key, refunded_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [f.tabby_payment_id, f.reference_id, f.tabby_refund_id || null, f.idempotency_key,
+                 f.invoice_amount, f.tabby_amount, f.accounted_invoice_amount || 0, f.source, f.status,
+                 f.reason || null, f.consumed_by_key || null, f.refunded_at || null]);
+            return dbGet(`SELECT * FROM tabby_refunds WHERE id = ?`, [ins.lastID || ins.insertId]);
+        } catch (e) { // سباق ضغطتين: القيد الفريد يرجع الحدث نفسه
+            const dup = await dbGet(`SELECT * FROM tabby_refunds WHERE idempotency_key = ?`, [f.idempotency_key])
+                .catch(() => null);
+            if (dup) return dup;
+            throw e;
+        }
+    },
+    updateRefund: async (id, f) => {
+        const keys = Object.keys(f);
+        if (keys.length) await dbRun(
+            `UPDATE tabby_refunds SET ${keys.map(k => k + ' = ?').join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [...keys.map(k => f[k]), id]);
+    },
+    getCashEntry: id => dbGet(`SELECT * FROM cash_box_entries WHERE id = ?`, [id]),
+};
+let tabbyRefundServiceInstance = null;
+function tabbyRefundService() {
+    if (!tabbyRefundServiceInstance) {
+        tabbyRefundServiceInstance = tabbyRefundCore.createTabbyRefundService({
+            store: tabbyRefundStore,
+            insertCashEntry,
+            withTransaction,
+            tabbyApi: async (method, apiPath, body) => {
+                const conn = await tabbyConnection();
+                if (!conn.enabled || !conn.sec) {
+                    // المزامنة القرائية تتخطى بهدوء، والاسترداد الفعلي يفشل بوضوح
+                    if (method === 'GET') return { ok: false, status: 409, data: {} };
+                    throw new tabbyRefundCore.RefundError(
+                        conn.enabled ? 'NO_KEYS' : 'DISABLED', 409,
+                        conn.enabled ? 'مفاتيح تابي غير مدخلة في الإعدادات بعد'
+                            : 'ربط تابي معطّل من الإعدادات');
+                }
+                return tabbyApi(method, apiPath, conn.sec, conn.merchant, body);
+            },
+        });
+    }
+    return tabbyRefundServiceInstance;
+}
+// مزامنة استرداد تم من لوحة تابي: العملية المغلقة تُحدّث، وعكس ذمة
+// المباشرة مرة واحدة، والمرتبطة بكرت توسم بحاجتها لإشعار دائن.
+async function syncTabbyDashboardRefunds(row, actor) {
+    if (!row || row.status !== 'closed' || !row.payment_id) return row;
+    try {
+        await ensureTabbyPaymentsTable();
+        await ensureCashBoxInitialized();
+        if (!row.inspection_id) row = await ensureTabbyStandaloneCashEntry(row);
+        await tabbyRefundService().syncDashboardRefunds(row, {
+            actor, today: cashToday(),
+            isDayClosed: async day => !!(day && await closedDayRow(day)),
+        });
+        return await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
+    } catch (e) {
+        return row; // فشل المزامنة لا يعطل عرض العملية أو التقرير
+    }
+}
+
 app.post('/api/tabby/checkout', async (req, res) => {
     try {
         const b = req.body || {};
@@ -9514,6 +9737,23 @@ app.get('/api/tabby/payments', async (req, res) => {
         for (const row of standaloneDone || []) {
             try { await ensureTabbyStandaloneCashEntry(row); } catch (e) { /* يعاد في الفتح التالي */ }
         }
+        // مزامنة استردادات لوحة تابي للمغلقة غير المستردة كليًا إن لم
+        // تُزامن منذ 30 دقيقة، حتى 15 عملية، وفشل واحدة لا يعطل التقرير
+        if (conn.sec && conn.enabled) {
+            const closedRows = await dbAll(
+                `SELECT * FROM tabby_payments WHERE status = 'closed' AND payment_id IS NOT NULL
+                 ORDER BY refund_synced_at ASC, id ASC LIMIT 50`);
+            const staleBefore = Date.now() - 30 * 60 * 1000;
+            let synced = 0;
+            for (const row of closedRows || []) {
+                if (synced >= 15) break;
+                if ((Number(row.refunded_invoice_amount) || 0) >= (Number(row.invoice_amount) || 0) - 0.004) continue;
+                const last = row.refund_synced_at ? new Date(String(row.refund_synced_at).replace(' ', 'T')).getTime() : 0;
+                if (last && last > staleBefore) continue;
+                await syncTabbyDashboardRefunds(row, cashActor(req));
+                synced++;
+            }
+        }
         const where = ['1=1'], params = [];
         const statusFilter = String(req.query.status || '').trim();
         if (['created', 'authorized', 'closed', 'rejected', 'expired'].includes(statusFilter)) {
@@ -9536,20 +9776,10 @@ app.get('/api/tabby/payments', async (req, res) => {
         const rows = await dbAll(
             `SELECT * FROM tabby_payments WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit}`, params);
         const payments = (rows || []).map(tabbyPaymentPayload);
-        const sum = (list, key) => Math.round(list.reduce((a, p) => a + (Number(p[key]) || 0), 0) * 100) / 100;
-        const done = payments.filter(p => p.success);
         res.json({
             success: true, payments,
-            summary: {
-                count: payments.length,
-                success_count: done.length,
-                rejected_count: payments.filter(p => p.status === 'rejected').length,
-                pending_count: payments.filter(p => p.status === 'created').length,
-                expired_count: payments.filter(p => p.status === 'expired').length,
-                success_invoice_total: sum(done, 'invoice_amount'),
-                success_fees_total: sum(done, 'fees_total'),
-                success_total: sum(done, 'total_amount')
-            }
+            // ملخص صافٍ بعد الاستردادات مع الإجمالي والمسترد ظاهرين
+            summary: tabbyRefundCore.summarizePayments(payments)
         });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
@@ -9562,6 +9792,7 @@ app.get('/api/tabby/checkout/:id/status', async (req, res) => {
             const conn = await tabbyConnection();
             if (conn.sec) row = await refreshTabbyPayment(row, conn);
         }
+        if (row.status === 'closed') row = await syncTabbyDashboardRefunds(row, cashActor(req));
         res.json({ success: true, payment: tabbyPaymentPayload(row) });
     } catch (e) { res.status(500).json({ success: false, message: 'تعذر متابعة حالة تابي: ' + e.message }); }
 });
@@ -9593,6 +9824,43 @@ app.post('/api/tabby/checkout/:id/cancel', async (req, res) => {
         }
         res.json({ success: true, payment: tabbyPaymentPayload(row) });
     } catch (e) { res.status(500).json({ success: false, message: 'تعذر إلغاء عملية تابي: ' + e.message }); }
+});
+
+// استرداد عملية تابي مباشرة مغلقة من صفحة تابي (كامل أو جزئي بحصة
+// الفاتورة، والرسوم ترد متناسبة للعميل). الاستقبال كالمدير هنا،
+// والمرتبطة بكرت تُرفض وتُسترد بإشعار دائن على فاتورتها.
+app.post('/api/tabby/checkout/:id/refund', async (req, res) => {
+    try {
+        await ensureTabbyPaymentsTable();
+        await ensureCashBoxInitialized();
+        let row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'عملية تابي غير موجودة' });
+        if (row.status === 'closed' && !row.inspection_id) row = await ensureTabbyStandaloneCashEntry(row);
+        const b = req.body || {};
+        const out = await tabbyRefundService().refundStandalone({
+            paymentId: row.id,
+            invoiceShare: b.invoice_share,
+            idempotencyKey: b.idempotency_key,
+            actor: cashActor(req),
+            reason: String(b.reason || '').slice(0, 200) || null,
+            today: cashToday(),
+            isDayClosed: async day => !!(day && await closedDayRow(day)),
+        });
+        const fresh = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
+        res.json({
+            success: true, payment: tabbyPaymentPayload(fresh),
+            refund: {
+                invoice_amount: Number(out.event.invoice_amount),
+                tabby_amount: Number(out.event.tabby_amount),
+                replayed: !!out.replayed,
+            },
+            message: 'تم استرداد تابي: حصة فاتورة ' + Number(out.event.invoice_amount).toFixed(2) +
+                ' من نهائي ' + Number(out.event.tabby_amount).toFixed(2) +
+                '، وعُكس قيد الذمة بحصة الفاتورة فقط',
+        });
+    } catch (e) {
+        res.status(e.status || 500).json({ success: false, code: e.code, message: e.message });
+    }
 });
 
 // الموارد البشرية: جداولها الخاصة تُنشأ عند أول استخدام، والحضور نفسه
@@ -11033,7 +11301,7 @@ const crypto = require('crypto');
 // (تقفيل فاتورة، إشعار، تحصيل، صندوق) حتى لا تتجاوز قفل الفاتورة.
 const READ_ONLY_API_TABLES = [
     'inspections', 'inspection_items', 'cash_box_entries',
-    'credit_notes', 'credit_note_items'
+    'credit_notes', 'credit_note_items', 'tabby_payments', 'tabby_refunds'
 ];
 const ALLOWED_API_TABLES = [
     'inspections',

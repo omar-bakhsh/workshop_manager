@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acct-batch1-'));
-for (const f of ['server.js', 'db.js', 'import_clients.js', 'push-internal.js', 'tabby-checkout.js', 'package.json']) {
+for (const f of ['server.js', 'db.js', 'import_clients.js', 'push-internal.js', 'tabby-checkout.js', 'tabby-refund-core.js', 'package.json']) {
   fs.copyFileSync(path.join(repo, f), path.join(tmp, f));
 }
 const nm = process.env.NODE_MODULES_DIR || path.join(repo, 'node_modules');

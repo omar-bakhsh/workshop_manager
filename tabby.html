@@ -55,6 +55,15 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .badge{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;white-space:nowrap}
 .b-ok{background:#dcfce7;color:#166534}.b-bad{background:#fee2e2;color:#991b1b}
 .b-wait{background:#fef3c7;color:#92400e}.b-exp{background:#e2e8f0;color:#475569}
+.b-refund{background:#ffedd5;color:#9a3412}
+.rowwarn{color:#b45309;font-size:12px;font-weight:800;margin-top:4px;line-height:1.7}
+.actcell{display:flex;gap:6px;flex-wrap:wrap}
+.actcell .btn2{flex:none;display:inline-flex;align-items:center;text-decoration:none}
+.dlgwrap{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100;padding:16px;box-sizing:border-box;overflow-y:auto}
+.dlg{background:#fff;border-radius:14px;max-width:460px;margin:8vh auto 0;padding:18px;box-shadow:0 12px 40px rgba(15,23,42,.25)}
+.dlg h2{font-size:17px;margin:0 0 6px}
+.dlg .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#rfMsg{font-weight:800;margin-top:12px;line-height:1.8;color:#b91c1c}
 .empty{color:#64748b;text-align:center;padding:22px;font-weight:700}
 @media print{
   body{background:#fff;padding:0}
@@ -161,6 +170,24 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 </div>
 </div>
 
+<div class="dlgwrap no-print" id="rfWrap" role="dialog" aria-modal="true" aria-labelledby="rfTitle">
+  <div class="dlg card">
+    <h2 id="rfTitle">استرداد عملية تابي</h2>
+    <p class="sub" id="rfInfo" style="margin-bottom:4px"></p>
+    <label for="rfAmount">مبلغ الاسترداد بحصة الفاتورة (ريال)</label>
+    <input id="rfAmount" type="number" min="0" step="0.01" inputmode="decimal">
+    <div class="rowline" style="margin-top:10px"><span>يُسترد من تابي فعليًا (مع الرسوم متناسبة)</span><b id="rfEstimate">0.00 ر.س</b></div>
+    <p class="note">ينقص دين العميل عند تابي بالمبلغ النهائي، ويُعكس قيد الذمة بحصة الفاتورة فقط.</p>
+    <label for="rfReason">السبب (اختياري)</label>
+    <input id="rfReason" placeholder="سبب الاسترداد">
+    <div id="rfMsg"></div>
+    <div class="btns">
+      <button type="button" class="btn2 danger" id="rfConfirm" onclick="confirmRefund()">تأكيد الاسترداد</button>
+      <button type="button" class="btn2" id="rfCancel" onclick="closeRefund()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <script src="public/js/zatca-qr.js?v=3.0"></script>
 <script>
 var fees={fee_percent:8.5,fee_vat_percent:15,cycle_fee:28.75};
@@ -206,6 +233,10 @@ function msg(text,ok){
   el.style.color=ok?'#166534':'#b91c1c';el.textContent=text||'';
 }
 function statusBadge(p){
+  if(p.status==='closed'&&p.refunded_invoice_amount>0&&p.remaining_invoice_amount<=0.004)
+    return '<span class="badge b-refund">مسترد كليًا</span>';
+  if(p.status==='closed'&&p.refunded_invoice_amount>0)
+    return '<span class="badge b-refund">تمت — مسترد جزئيًا '+fmt(p.refunded_invoice_amount)+'</span>';
   if(p.status==='closed')return '<span class="badge b-ok">تمت والتُقطت</span>';
   if(p.status==='authorized')return '<span class="badge b-wait">وافقت تابي — بانتظار الالتقاط</span>';
   if(p.status==='rejected')return '<span class="badge b-bad">رفضت</span>';
@@ -332,9 +363,14 @@ async function loadReport(){
       '<span class="chip">تمت <b>'+(s.success_count||0)+'</b></span>'+
       '<span class="chip">رفضت <b>'+(s.rejected_count||0)+'</b></span>'+
       '<span class="chip">بانتظار العميل <b>'+(s.pending_count||0)+'</b></span>'+
-      '<span class="chip">فواتير تمت <b>'+fmt(s.success_invoice_total)+' ر.س</b></span>'+
-      '<span class="chip">رسومها <b>'+fmt(s.success_fees_total)+' ر.س</b></span>'+
-      '<span class="chip">نهائي تمت <b>'+fmt(s.success_total)+' ر.س</b></span>';
+      '<span class="chip">فواتير تمت قبل الاسترداد <b>'+fmt(s.success_invoice_gross)+' ر.س</b></span>'+
+      '<span class="chip">مسترد بحصة الفاتورة <b>'+fmt(s.refunded_invoice_total)+' ر.س</b></span>'+
+      '<span class="chip">صافي فواتير تمت <b>'+fmt(s.success_invoice_total)+' ر.س</b></span>'+
+      '<span class="chip">مسترد من تابي نهائي <b>'+fmt(s.refunded_total)+' ر.س</b></span>'+
+      '<span class="chip">صافي نهائي تمت <b>'+fmt(s.success_total)+' ر.س</b></span>'+
+      (s.needs_credit_note_count?'<span class="chip">تحتاج إشعارًا دائنًا <b>'+s.needs_credit_note_count+'</b></span>':'');
+    reportPayments={};
+    (d.payments||[]).forEach(function(p){reportPayments[p.id]=p});
     var rows=(d.payments||[]).map(function(p){
       var date=String(p.created_at||'').slice(0,16).replace('T',' ');
       return '<tr><td class="num"><bdi dir="ltr">'+esc(date)+'</bdi></td>'+
@@ -344,9 +380,12 @@ async function loadReport(){
         '<td class="num">'+fmt(p.invoice_amount)+'</td>'+
         '<td class="num">'+fmt(p.fees_total)+'</td>'+
         '<td class="num"><b>'+fmt(p.total_amount)+'</b></td>'+
-        '<td>'+statusBadge(p)+'</td>'+
+        '<td>'+statusBadge(p)+(p.needs_credit_note?'<div class="rowwarn">استُرد من لوحة تابي — يحتاج إشعارًا دائنًا على فاتورته</div>':'')+'</td>'+
         '<td class="num">'+esc(p.invoice_number||(p.inspection_id?'كرت '+p.inspection_id:'—'))+'</td>'+
-        '<td class="no-print"><a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none;min-height:44px" href="https://merchant.tabby.sa" target="_blank" rel="noopener" title="افتح لوحة تابي وابحث برقم العملية أو جوال العميل">فتح في تابي</a></td></tr>';
+        '<td class="no-print"><div class="actcell">'+
+          (p.refundable?'<button type="button" class="btn2 danger" onclick="openRefund('+p.id+')">استرداد</button>':'')+
+          '<a class="btn2" href="https://merchant.tabby.sa" target="_blank" rel="noopener" title="افتح لوحة تابي وابحث برقم العملية أو جوال العميل">فتح في تابي</a>'+
+        '</div></td></tr>';
     }).join('');
     document.getElementById('tbReportBody').innerHTML=rows||'<tr><td colspan="10" class="empty">لا عمليات تابي بعد، ارفع أول طلب من الأعلى.</td></tr>';
     });
@@ -354,6 +393,55 @@ async function loadReport(){
     document.getElementById('tbReportBody').innerHTML='<tr><td colspan="10" class="empty">تعذر تحميل التقرير</td></tr>';
   }
 }
+var reportPayments={},refundTarget=null,refundKey=null;
+function newKey(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():'k-'+Date.now()+'-'+Math.floor(Math.random()*1e9)}
+function parseAmount(v){return parseFloat(String(v||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}))||0}
+function refundEstimate(){
+  if(!refundTarget)return 0;
+  var share=parseAmount(document.getElementById('rfAmount').value);
+  var remaining=Number(refundTarget.remaining_invoice_amount)||0;
+  if(share>=remaining-0.004)return Math.round(((Number(refundTarget.total_amount)||0)-(Number(refundTarget.refunded_total_amount)||0))*100)/100;
+  if(!(Number(refundTarget.invoice_amount)>0))return share;
+  return Math.round(share*(Number(refundTarget.total_amount)||0)/(Number(refundTarget.invoice_amount)||1)*100)/100;
+}
+function renderRefundEstimate(){document.getElementById('rfEstimate').textContent=fmt(refundEstimate())+' ر.س'}
+function openRefund(id){
+  refundTarget=reportPayments[id];
+  if(!refundTarget)return;
+  refundKey=newKey();
+  document.getElementById('rfInfo').textContent=(refundTarget.buyer_name||'عميل')+' — حصة فاتورة '+fmt(refundTarget.invoice_amount)+' ر.س، نهائي تابي '+fmt(refundTarget.total_amount)+' ر.س، القابل للاسترداد بحصة الفاتورة '+fmt(refundTarget.remaining_invoice_amount)+' ر.س.';
+  document.getElementById('rfAmount').value=Number(refundTarget.remaining_invoice_amount).toFixed(2);
+  document.getElementById('rfReason').value='';
+  document.getElementById('rfMsg').textContent='';
+  document.getElementById('rfWrap').style.display='block';
+  renderRefundEstimate();
+  document.getElementById('rfAmount').focus();
+}
+function closeRefund(){document.getElementById('rfWrap').style.display='none';refundTarget=null}
+async function confirmRefund(){
+  if(!refundTarget)return;
+  var share=parseAmount(document.getElementById('rfAmount').value);
+  var msgEl=document.getElementById('rfMsg');
+  if(!(share>0)){msgEl.textContent='أدخل مبلغ الاسترداد بحصة الفاتورة أولًا';return}
+  if(share>Number(refundTarget.remaining_invoice_amount)+0.004){msgEl.textContent='المبلغ يتجاوز القابل للاسترداد ('+fmt(refundTarget.remaining_invoice_amount)+' ر.س)';return}
+  var btn=document.getElementById('rfConfirm'),cancel=document.getElementById('rfCancel');
+  btn.disabled=true;cancel.disabled=true;btn.textContent='جارٍ الاسترداد من تابي...';msgEl.textContent='';
+  try{
+    var r=await fetch('/api/tabby/checkout/'+refundTarget.id+'/refund',{method:'POST',headers:hj(),body:JSON.stringify({
+      invoice_share:Math.round(share*100)/100,
+      reason:document.getElementById('rfReason').value.trim(),
+      idempotency_key:refundKey
+    })});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok||!d.success){msgEl.textContent=d.message||'تعذر الاسترداد، حاول مرة أخرى من نفس الحوار';return}
+    closeRefund();
+    banner('ok','تم استرداد تابي',d.message||'');
+    loadReport();
+  }catch(e){msgEl.textContent='تعذر الاسترداد: '+e.message+' — أعد المحاولة من نفس الحوار حتى لا يتكرر'}
+  finally{btn.disabled=false;cancel.disabled=false;btn.textContent='تأكيد الاسترداد'}
+}
+document.getElementById('rfAmount').addEventListener('input',renderRefundEstimate);
+document.getElementById('rfWrap').addEventListener('click',function(e){if(e.target===this)closeRefund()});
 async function loadConfig(){
   try{
     var r=await fetch('/api/tabby/config',{headers:h()});
