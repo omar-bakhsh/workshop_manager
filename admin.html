@@ -9,7 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <link rel="stylesheet" href="toast.css?v=5.2">
-    <link rel="stylesheet" href="public/css/admin.css?v=6.1">
+    <link rel="stylesheet" href="public/css/admin.css?v=6.2">
     <script src="toast.js?v=5.0"></script>
     <script src="toast_helpers.js?v=5.0"></script>
     <script src="public/js/motion.js"></script>
@@ -31,7 +31,8 @@
 #adminQuickNav a,#adminQuickNav summary{padding:6px 9px!important;font-size:13px!important;flex:0 0 auto}
 #adminQuickNav button{padding:6px 10px!important;font-size:13px!important;flex:0 0 auto}
 #adminQuickNav strong,#adminCurrentUser{flex:0 0 auto;font-size:13px!important}
-#adminNavSearch{flex:0 0 130px!important;min-width:130px!important;padding:6px 9px!important;font-size:13px!important}
+#adminQuickNav .admin-nav-links{flex-wrap:nowrap;flex:0 0 auto}
+#adminNavSearch{flex:0 0 130px!important;min-width:130px!important;margin-inline-start:0!important;padding:6px 9px!important;font-size:13px!important}
 #adminMoreNav>div{position:fixed!important;top:auto!important;inset-inline-start:10px!important;max-width:calc(100vw - 20px)}
 #floatingChatBtn{width:48px!important;height:48px!important;bottom:16px!important;left:16px!important;font-size:20px!important}
 #floatingChatClose{width:28px!important;height:28px!important;top:-14px!important;left:-14px!important;font-size:14px!important}
@@ -49,12 +50,17 @@
 </head>
 
 <body>
-<div id="adminQuickNav" style="position:sticky;top:0;z-index:999;background:#fff;border-bottom:1px solid #e3e8ec;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-<strong>المدير</strong>
-<a href="admin.html">الرئيسية</a><a href="job_orders_list.html">أوامر العمل</a><a href="reception.html" style="background:#0f766e;color:#fff;font-weight:900">دخول واجهة الاستقبال</a><span id="adminCurrentUser" style="font-weight:800;color:#334155"></span>
-<a href="invoices.html">الفواتير</a><a href="daily_card.html">الكرت اليومي</a><a href="reports.html">التقارير</a><a href="settings.html">الإعدادات</a>
+<div id="adminQuickNav" style="position:sticky;top:0;z-index:999;background:#fff;border-bottom:1px solid #e3e8ec;padding:8px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<strong class="admin-nav-brand">المدير</strong>
+<nav class="admin-nav-links" aria-label="تنقل المدير">
+<a href="admin.html">الرئيسية</a>
+<a href="reception.html" class="admin-nav-primary">دخول واجهة الاستقبال</a>
+<a href="invoices.html">الفواتير</a>
+<a href="daily_card.html">الكرت اليومي</a>
+<a href="reports.html">التقارير</a>
+<a href="settings.html">الإعدادات</a>
 <details id="adminMoreNav" style="position:relative">
-<summary style="color:#0f766e;font-weight:800;padding:7px 12px;border-radius:9px;background:#f1f5f4;cursor:pointer;list-style:none">المزيد ▾</summary>
+<summary>المزيد ▾</summary>
 <div style="position:absolute;top:calc(100% + 6px);inset-inline-start:0;background:#fff;border:1px solid #e3e8ec;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.15);padding:8px;display:flex;flex-direction:column;gap:4px;min-width:220px;z-index:1000">
 <a href="inventory.html">المستودع والقطع</a>
 <a href="employees_manager.html">الموظفون</a>
@@ -68,9 +74,33 @@
 <a href="zatca_send.html">إرسال الهيئة</a>
 </div>
 </details>
-<button type="button" onclick="logout()" style="padding:9px 14px;border:0;border-radius:9px;background:#dc2626;color:#fff;font-weight:800;cursor:pointer">تسجيل الخروج</button><input id="adminNavSearch" type="search" placeholder="ابحث عن صفحة..." style="flex:1;min-width:160px;padding:9px;border:1px solid #d5dde3;border-radius:9px">
+</nav>
+<input id="adminNavSearch" type="search" placeholder="ابحث عن صفحة..." aria-label="ابحث عن صفحة">
+<span id="adminCurrentUser" class="admin-user-chip"></span>
+<button type="button" class="admin-nav-logout" onclick="logout()">تسجيل الخروج</button>
 </div>
-<style>#adminQuickNav a{color:#0f766e;text-decoration:none;font-weight:700;padding:7px 10px;border-radius:9px;background:#f1f5f4}#adminQuickNav a:hover{background:#ccfbf1}#adminMoreNav summary::-webkit-details-marker{display:none}body.dark-mode #adminQuickNav{background:#111827!important;border-color:#1e293b!important;color:#f8fafc}body.dark-mode #adminQuickNav a,body.dark-mode #adminMoreNav summary{background:#1e293b!important;color:#5eead4!important}body.dark-mode #adminMoreNav>div{background:#111827!important;border-color:#1e293b!important}body.dark-mode #adminNavSearch{background:#0b0f19;color:#f8fafc;border-color:#334155!important}</style>
+<style>
+#adminQuickNav .admin-nav-brand{font-size:15px;font-weight:900;color:#0f172a;padding-inline-end:2px}
+#adminQuickNav .admin-nav-links{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#adminQuickNav a,#adminQuickNav summary,#adminQuickNav button,#adminNavSearch{min-height:40px;display:inline-flex;align-items:center;box-sizing:border-box;border-radius:10px;font-size:14px}
+#adminQuickNav a{color:#0f766e;text-decoration:none;font-weight:700;padding:8px 12px;background:#f1f5f4}
+#adminQuickNav a:hover{background:#ccfbf1}
+#adminQuickNav a.admin-nav-primary{background:#0f766e;color:#fff;font-weight:900}
+#adminQuickNav a.admin-nav-primary:hover{background:#115e59}
+#adminMoreNav summary{color:#0f766e;font-weight:800;padding:8px 12px;background:#f1f5f4;cursor:pointer;list-style:none}
+#adminMoreNav summary::-webkit-details-marker{display:none}
+#adminNavSearch{flex:0 1 220px;min-width:150px;margin-inline-start:auto;padding:8px 12px;border:1px solid #d5dde3;background:#fff;color:#0f172a}
+#adminQuickNav .admin-user-chip{display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;padding:8px 12px;border:1px solid #e3e8ec;border-radius:999px;background:#f8fafc;color:#334155;font-weight:800;font-size:13px;white-space:nowrap}
+#adminQuickNav .admin-nav-logout{padding:8px 14px;border:0;background:#dc2626;color:#fff;font-weight:800;cursor:pointer}
+#adminQuickNav .admin-nav-logout:hover{background:#b91c1c}
+body.dark-mode #adminQuickNav{background:#111827!important;border-color:#1e293b!important;color:#f8fafc}
+body.dark-mode #adminQuickNav .admin-nav-brand{color:#f8fafc}
+body.dark-mode #adminQuickNav a,body.dark-mode #adminMoreNav summary{background:#1e293b!important;color:#5eead4!important}
+body.dark-mode #adminQuickNav a.admin-nav-primary{background:#0f766e!important;color:#fff!important}
+body.dark-mode #adminMoreNav>div{background:#111827!important;border-color:#1e293b!important}
+body.dark-mode #adminNavSearch{background:#0b0f19;color:#f8fafc;border-color:#334155!important}
+body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#334155;color:#e2e8f0}
+</style>
 <script>(function(){const more=document.getElementById('adminMoreNav');document.getElementById('adminNavSearch').addEventListener('input',function(){const q=this.value.trim();let moreMatch=false;let sideMatch=false;document.querySelectorAll('#adminQuickNav a,.sidebar-nav .nav-item').forEach(a=>{const hit=!q||a.textContent.includes(q);a.style.display=hit?'':'none';if(hit&&q&&more.contains(a))moreMatch=true;if(hit&&q&&a.closest('.sidebar-nav'))sideMatch=true});more.open=!!q&&moreMatch;more.style.display=!q||moreMatch?'':'none';const sb=document.getElementById('adminSidebar'),ov=document.getElementById('sidebarOverlay');if(q&&sideMatch&&window.innerWidth<=820){sb.classList.add('open');if(ov)ov.classList.add('open')}});try{const u=JSON.parse(localStorage.getItem('user')||'{}');const el=document.getElementById('adminCurrentUser');if(el)el.textContent='المستخدم: '+(u.username||u.employee_name||u.name||'admin')+' — مدير';}catch(e){} document.addEventListener('click',function(e){if(more.open&&!more.contains(e.target))more.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')more.open=false})})();</script>
 
     <!-- Sidebar Overlay for Mobile -->
@@ -190,6 +220,19 @@
                 </div>
                 
                 <div class="top-bar-actions">
+                    <!-- Employee Chat Toggle Button -->
+                    <button class="action-icon-btn chat-toggle-btn" onclick="toggleAdminChat()" title="دردشة الموظفين المباشرة" style="position:relative;">
+                        <span><i class="fa-solid fa-comments"></i></span>
+                        <span class="btn-desktop-text">الدردشة</span>
+                        <span id="chatBadge" class="badge-dot-admin" style="display:none; top:-3px; right:-3px; background:#ef4444;">0</span>
+                    </button>
+
+                    <!-- Print Withdrawal List -->
+                    <button class="action-icon-btn" onclick="printWithdrawalList()" title="طباعة كشف السحبيات">
+                        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+                        <span class="btn-desktop-text">كشف السحبيات</span>
+                    </button>
+
                     <!-- Privacy Blur Mode (تغبيش المعلومات الحساسة) -->
                     <button id="privacyBlurBtn" class="action-icon-btn privacy-blur-btn active" onclick="togglePrivacyBlur()" title="تغبيش / إظهار المعلومات الحساسة (مفعل تلقائياً)">
                         <span id="privacyBlurIcon"><i class="fa-solid fa-eye-slash"></i></span>
@@ -201,19 +244,6 @@
                     <button id="themeToggleBtn" class="action-icon-btn theme-toggle-btn" onclick="toggleAdminDarkMode()" title="تبديل الوضع الليلي / الفاتح">
                         <span id="themeToggleIcon"><i class="fa-solid fa-moon"></i></span>
                         <span class="btn-desktop-text" id="themeToggleText">الوضع الليلي</span>
-                    </button>
-
-                    <!-- Print Withdrawal List -->
-                    <button class="action-icon-btn" onclick="printWithdrawalList()" title="طباعة كشف السحبيات">
-                        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
-                        <span class="btn-desktop-text">كشف السحبيات</span>
-                    </button>
-
-                    <!-- Employee Chat Toggle Button -->
-                    <button class="action-icon-btn chat-toggle-btn" onclick="toggleAdminChat()" title="دردشة الموظفين المباشرة" style="position:relative;">
-                        <span><i class="fa-solid fa-comments"></i></span>
-                        <span class="btn-desktop-text">الدردشة</span>
-                        <span id="chatBadge" class="badge-dot-admin" style="display:none; top:-3px; right:-3px; background:#ef4444;">0</span>
                     </button>
 
                     <!-- Notification Bell with Dropdown -->
