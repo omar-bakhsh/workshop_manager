@@ -1727,6 +1727,34 @@ async function seedInitialData() {
 // ==========================
 // 📤 وظائف النسخ الاحتياطي والاستعادة العامة
 // ==========================
+// مفاتيح سرية في جدول الإعدادات لا تخرج في أي نسخة احتياطية أبدًا
+// (مفاتيح تابي والذكاء والجوال وOpenWA وإشعارات الجوال)، وتبقى
+// محفوظة عند الاستعادة فلا تمسحها نسخة بلا مفاتيح ولا تكتب فوقها
+// أو تعيد إحياءها نسخة قديمة سربتها.
+function isSecretSettingKey(key) {
+    const k = String(key || '');
+    return k === 'tabby_secret_key' || k === 'tabby_public_key'
+        || k === 'mobile_api_key' || k === 'openwa_api_key'
+        || k === 'ai_api_key' || k.startsWith('ai_key_')
+        || k === 'vapid_private_key' || k === 'vapid_public_key';
+}
+function withoutSecretSettings(tableName, rows) {
+    if (tableName !== 'settings' || !Array.isArray(rows)) return rows;
+    return rows.filter(r => !isSecretSettingKey(r && r.key));
+}
+async function captureSecretSettings() {
+    try {
+        const rows = await dbAll('SELECT `key`, `value` FROM settings');
+        return (rows || []).filter(r => isSecretSettingKey(r.key));
+    } catch (e) { return []; }
+}
+async function restoreSecretSettings(rows) {
+    for (const r of rows || []) {
+        try {
+            await dbRun('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [r.key, r.value]);
+        } catch (e) { /* إعدادات غير موجودة بعد */ }
+    }
+}
 async function exportDatabaseJson() {
     const tables = [
         'sections',
@@ -1777,7 +1805,10 @@ async function exportDatabaseJson() {
 
     for (const table of tables) {
         try {
-            backupData.tables[table] = await dbAll(`SELECT * FROM \`${table}\``);
+            const rows = await dbAll(`SELECT * FROM \`${table}\``);
+            backupData.tables[table] = table === 'settings'
+                ? (rows || []).filter(r => !isSecretSettingKey(r.key))
+                : rows;
         } catch (e) {
             backupData.tables[table] = [];
         }
@@ -1832,6 +1863,7 @@ async function restoreDatabaseFromJson(jsonData) {
     if (!jsonData || !jsonData.tables) {
         throw new Error('بيانات النسخ الاحتياطي غير صالحة: ملف غير متوافق');
     }
+    const secretSettings = await captureSecretSettings();
 
     let totalRestored = 0;
     const tableStats = {};
@@ -1843,7 +1875,7 @@ async function restoreDatabaseFromJson(jsonData) {
             try { await conn.query("SET SESSION sql_mode = ''"); } catch (e) {}
 
             for (const tableName of Object.keys(jsonData.tables)) {
-                const rows = jsonData.tables[tableName];
+                const rows = withoutSecretSettings(tableName, jsonData.tables[tableName]);
                 if (!Array.isArray(rows) || rows.length === 0) continue;
 
                 const existingCols = await getTableColumnNames(tableName, conn);
@@ -1887,7 +1919,7 @@ async function restoreDatabaseFromJson(jsonData) {
         try {
             await dbRun('BEGIN TRANSACTION');
             for (const tableName of Object.keys(jsonData.tables)) {
-                const rows = jsonData.tables[tableName];
+                const rows = withoutSecretSettings(tableName, jsonData.tables[tableName]);
                 if (!Array.isArray(rows) || rows.length === 0) continue;
 
                 const existingCols = await getTableColumnNames(tableName);
@@ -1936,10 +1968,12 @@ async function restoreDatabaseFromJson(jsonData) {
 
     try { await cleanDuplicateEmployees(); } catch (e) {}
 
+    await restoreSecretSettings(secretSettings);
     return { totalRestored, tableStats };
 }
 
 async function restoreFromSqliteDatabase(sqliteFilePath) {
+    const secretSettings = await captureSecretSettings();
     const sqlite3 = require('sqlite3').verbose();
     const srcDb = new sqlite3.Database(sqliteFilePath, sqlite3.OPEN_READONLY);
     const sqliteGetAll = (query) => new Promise((resolve, reject) => {
@@ -1964,7 +1998,7 @@ async function restoreFromSqliteDatabase(sqliteFilePath) {
                         const existingCols = await getTableColumnNames(tableName, conn);
                         if (!existingCols || existingCols.size === 0) continue;
 
-                        const rows = await sqliteGetAll(`SELECT * FROM \`${tableName}\``);
+                        const rows = withoutSecretSettings(tableName, await sqliteGetAll(`SELECT * FROM \`${tableName}\``));
                         if (!rows || rows.length === 0) continue;
 
                         // تفريغ الجدول قبل النقل لمنع التكرار
@@ -2006,7 +2040,7 @@ async function restoreFromSqliteDatabase(sqliteFilePath) {
                 for (const tableName of sourceTables) {
                     try {
                         const existingCols = await getTableColumnNames(tableName);
-                        const rows = await sqliteGetAll(`SELECT * FROM \`${tableName}\``);
+                        const rows = withoutSecretSettings(tableName, await sqliteGetAll(`SELECT * FROM \`${tableName}\``));
                         if (!rows || rows.length === 0) continue;
 
                         // تفريغ الجدول قبل النقل لمنع التكرار
@@ -2055,6 +2089,7 @@ async function restoreFromSqliteDatabase(sqliteFilePath) {
 
     try { await cleanDuplicateEmployees(); } catch (e) {}
 
+    await restoreSecretSettings(secretSettings);
     return { totalRestored, tableStats };
 }
 

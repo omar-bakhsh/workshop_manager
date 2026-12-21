@@ -6017,26 +6017,16 @@ app.get('/api/backup/download-json', async (req, res) => {
     }
 });
 
-// تحميل نسخة احتياطية (ملف مباشر)
+// تحميل نسخة احتياطية: JSON دائمًا حتى لا يخرج ملف قاعدة البيانات
+// الخام بمفاتيحه السرية (تابي والذكاء والجوال) في أي بيئة
 app.get('/api/backup', async (req, res) => {
     try {
         const date = new Date().toISOString().split('T')[0];
-        if (isMySQL || req.query.format === 'json') {
-            const backupData = await exportDatabaseJson();
-            const backupJson = JSON.stringify(backupData, null, 2);
-            res.setHeader('Content-disposition', `attachment; filename=backup_workshop_${date}.json`);
-            res.setHeader('Content-type', 'application/json');
-            return res.send(backupJson);
-        } else {
-            const currentDbPath = path.join(__dirname, 'db.sqlite');
-            const filename = `backup_workshop_${date}.sqlite`;
-            res.download(currentDbPath, filename, (err) => {
-                if (err) {
-                    console.error("Backup Download Error:", err);
-                    res.status(500).send("Could not download backup");
-                }
-            });
-        }
+        const backupData = await exportDatabaseJson();
+        const backupJson = JSON.stringify(backupData, null, 2);
+        res.setHeader('Content-disposition', `attachment; filename=backup_workshop_${date}.json`);
+        res.setHeader('Content-type', 'application/json');
+        return res.send(backupJson);
     } catch (err) {
         console.error("Backup Download Error:", err);
         res.status(500).send("Could not download backup: " + err.message);
@@ -8981,23 +8971,28 @@ app.post('/api/tabby/settings', async (req, res) => {
         const sec = String(b.secret_key || '').trim();
         if (pub && !/^pk(_test)?_/.test(pub)) return res.status(400).json({ success: false, message: 'المفتاح العام يجب أن يبدأ بـ pk_' });
         if (sec && !/^sk(_test)?_/.test(sec)) return res.status(400).json({ success: false, message: 'المفتاح السري يجب أن يبدأ بـ sk_' });
-        if (pub) await setSettingValue('tabby_public_key', pub);
-        if (sec) await setSettingValue('tabby_secret_key', sec);
-        if (b.merchant_code !== undefined) await setSettingValue('tabby_merchant_code', String(b.merchant_code || 'default').trim() || 'default');
-        if (b.enabled !== undefined) await setSettingValue('tabby_enabled', b.enabled ? 'true' : 'false');
+        // التحقق من كل القيم قبل حفظ أي شيء، فلا يظهر فشل الحفظ
+        // بينما المفاتيح أو بعض الرسوم انحفظت فعلًا
         const feeFields = [['fee_percent', 'tabby_fee_percent', 100], ['fee_vat_percent', 'tabby_fee_vat_percent', 100], ['cycle_fee', 'tabby_cycle_fee', 100000]];
+        const feesToSave = [];
         for (const [field, key, max] of feeFields) {
             if (b[field] === undefined || b[field] === '') continue;
             const v = parseFloat(String(b[field]).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
             if (!isFinite(v) || v < 0 || v > max) return res.status(400).json({ success: false, message: 'قيمة رسوم غير صحيحة: ' + field });
-            await setSettingValue(key, String(v));
+            feesToSave.push([key, String(v)]);
         }
+        if (pub) await setSettingValue('tabby_public_key', pub);
+        if (sec) await setSettingValue('tabby_secret_key', sec);
+        if (b.merchant_code !== undefined) await setSettingValue('tabby_merchant_code', String(b.merchant_code || 'default').trim() || 'default');
+        if (b.enabled !== undefined) await setSettingValue('tabby_enabled', b.enabled ? 'true' : 'false');
+        for (const [key, value] of feesToSave) await setSettingValue(key, value);
         res.json(await tabbySettingsPayload());
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.delete('/api/tabby/settings/keys', async (req, res) => {
     try {
         await dbRun(`DELETE FROM settings WHERE key IN ('tabby_public_key','tabby_secret_key')`);
+        await setSettingValue('tabby_enabled', 'false');
         res.json(await tabbySettingsPayload());
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
