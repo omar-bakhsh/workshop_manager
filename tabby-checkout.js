@@ -98,8 +98,9 @@ function parseCheckoutResponse(data) {
     };
 }
 
-// حالات الدفع عند تابي: CREATED بانتظار العميل، AUTHORIZED/CLOSED نجاح،
-// REJECTED/EXPIRED فشل نهائي (جلسة تنتهي بعد 20 دقيقة افتراضيًا)
+// حالات الدفع عند تابي: CREATED بانتظار العميل، AUTHORIZED وافقت تابي
+// وحجزت المبلغ لكن التسوية لا تتم إلا بعد طلب الالتقاط (capture) منا،
+// CLOSED التُقطت كاملة فتُسوّى، REJECTED/EXPIRED فشل نهائي.
 function mapPaymentStatus(raw) {
     const s = String(raw || '').toUpperCase();
     if (s === 'AUTHORIZED') return 'authorized';
@@ -114,7 +115,17 @@ function isTabbySuccess(status) {
 }
 
 function isTabbyTerminal(status) {
-    return isTabbySuccess(status) || status === 'rejected' || status === 'expired';
+    // AUTHORIZED ليست نهائية: ما زال علينا التقاطها حتى تُسوّى
+    return status === 'closed' || status === 'rejected' || status === 'expired';
+}
+
+// طلب التقاط كامل المبلغ النهائي بعد موافقة تابي؛ reference_id ثابت
+// مشتق من مرجع العملية حتى لا تكرر إعادة المحاولة الالتقاط
+function buildCapturePayload(total, referenceId) {
+    return {
+        amount: round2(total).toFixed(2),
+        reference_id: 'capture-' + String(referenceId || '')
+    };
 }
 
 const REJECTION_MESSAGES = {
@@ -129,6 +140,7 @@ module.exports = {
     normalizeSaudiPhone,
     isValidSaudiMobile,
     buildCheckoutPayload,
+    buildCapturePayload,
     parseCheckoutResponse,
     mapPaymentStatus,
     isTabbySuccess,

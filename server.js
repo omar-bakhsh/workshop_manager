@@ -9123,9 +9123,38 @@ function tabbyPaymentPayload(row) {
         message: row.status === 'rejected'
             ? (tabbyCheckout.REJECTION_MESSAGES[row.rejection_reason] || 'تابي رفضت العملية، استخدم طريقة دفع أخرى')
             : row.status === 'expired' ? 'انتهت جلسة تابي أو أُلغيت، أنشئ عملية جديدة أو استخدم طريقة دفع أخرى'
-            : tabbyCheckout.isTabbySuccess(row.status) ? 'اكتملت عملية تابي، قفّل الفاتورة الآن'
+            : row.status === 'authorized' ? 'وافقت تابي على العملية، بانتظار تأكيد الالتقاط حتى تتم التسوية'
+            : row.status === 'closed' ? 'اكتملت عملية تابي والتُقطت، قفّل الفاتورة الآن'
             : 'بانتظار إكمال العميل الدفع من رابط تابي'
     };
+}
+// تحديث حالة عملية تابي من تابي نفسها، والتقاطها كاملة فور موافقتها
+// (AUTHORIZED) لأن التسوية لا تتم إلا للملتقطة؛ الالتقاط بمفتاح ثابت
+// مشتق من مرجع العملية فإعادة المحاولة لا تكرره.
+async function captureTabbyPayment(row, conn) {
+    const r = await tabbyApi('POST',
+        '/api/v2/payments/' + encodeURIComponent(row.payment_id) + '/captures',
+        conn.sec, conn.merchant,
+        tabbyCheckout.buildCapturePayload(row.total_amount, row.reference_id));
+    if (!r.ok) return row;
+    const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
+    if (status !== row.status) {
+        await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
+        row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
+    }
+    return row;
+}
+async function refreshTabbyPayment(row, conn) {
+    if (!row || !row.payment_id || tabbyCheckout.isTabbyTerminal(row.status)) return row;
+    const r = await tabbyApi('GET', '/api/v2/payments/' + encodeURIComponent(row.payment_id), conn.sec, conn.merchant);
+    if (!r.ok) return row;
+    const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
+    if (status !== row.status) {
+        await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
+        row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
+    }
+    if (row.status === 'authorized') row = await captureTabbyPayment(row, conn);
+    return row;
 }
 app.post('/api/tabby/checkout', async (req, res) => {
     try {
@@ -9194,17 +9223,9 @@ app.get('/api/tabby/payments', async (req, res) => {
         const conn = await tabbyConnection();
         if (conn.sec) {
             const pending = await dbAll(
-                `SELECT * FROM tabby_payments WHERE status = 'created' AND payment_id IS NOT NULL ORDER BY id DESC LIMIT 15`);
+                `SELECT * FROM tabby_payments WHERE status IN ('created','authorized') AND payment_id IS NOT NULL ORDER BY id DESC LIMIT 15`);
             for (const row of pending || []) {
-                try {
-                    const r = await tabbyApi('GET', '/api/v2/payments/' + encodeURIComponent(row.payment_id), conn.sec, conn.merchant);
-                    if (r.ok) {
-                        const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
-                        if (status !== row.status) {
-                            await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
-                        }
-                    }
-                } catch (e) { /* تبقى الحالة المحفوظة */ }
+                try { await refreshTabbyPayment(row, conn); } catch (e) { /* تبقى الحالة المحفوظة */ }
             }
         }
         const where = ['1=1'], params = [];
@@ -9253,16 +9274,7 @@ app.get('/api/tabby/checkout/:id/status', async (req, res) => {
         if (!row) return res.status(404).json({ success: false, message: 'عملية تابي غير موجودة' });
         if (!tabbyCheckout.isTabbyTerminal(row.status) && row.payment_id) {
             const conn = await tabbyConnection();
-            if (conn.sec) {
-                const r = await tabbyApi('GET', '/api/v2/payments/' + encodeURIComponent(row.payment_id), conn.sec, conn.merchant);
-                if (r.ok) {
-                    const status = tabbyCheckout.mapPaymentStatus(r.data && r.data.status);
-                    if (status !== row.status) {
-                        await dbRun(`UPDATE tabby_payments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, row.id]);
-                        row = await dbGet(`SELECT * FROM tabby_payments WHERE id = ?`, [row.id]);
-                    }
-                }
-            }
+            if (conn.sec) row = await refreshTabbyPayment(row, conn);
         }
         res.json({ success: true, payment: tabbyPaymentPayload(row) });
     } catch (e) { res.status(500).json({ success: false, message: 'تعذر متابعة حالة تابي: ' + e.message }); }

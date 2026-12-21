@@ -185,7 +185,8 @@ function msg(text,ok){
   el.style.color=ok?'#166534':'#b91c1c';el.textContent=text||'';
 }
 function statusBadge(p){
-  if(p.success)return '<span class="badge b-ok">تمت</span>';
+  if(p.status==='closed')return '<span class="badge b-ok">تمت والتُقطت</span>';
+  if(p.status==='authorized')return '<span class="badge b-wait">وافقت تابي — بانتظار الالتقاط</span>';
   if(p.status==='rejected')return '<span class="badge b-bad">رفضت</span>';
   if(p.status==='expired')return '<span class="badge b-exp">انتهت أو أُلغيت</span>';
   return '<span class="badge b-wait">بانتظار العميل</span>';
@@ -196,9 +197,12 @@ function renderPayment(p){
   document.getElementById('tbLinkRow').style.display=waiting&&p.checkout_url?'block':'none';
   if(p&&p.checkout_url)document.getElementById('tbLink').value=p.checkout_url;
   if(!p)return;
-  if(p.success){
-    banner('ok','تمت عملية تابي','المبلغ النهائي '+fmt(p.total_amount)+' ر.س — '+(p.buyer_name||'')+' — محفوظة في تقرير عمليات تابي أسفل الصفحة.');
+  if(p.status==='closed'){
+    banner('ok','تمت عملية تابي والتُقطت','المبلغ النهائي '+fmt(p.total_amount)+' ر.س — '+(p.buyer_name||'')+' — محفوظة في تقرير عمليات تابي أسفل الصفحة.');
     stopPolling();
+  }else if(p.status==='authorized'){
+    banner('wait','وافقت تابي على العملية','جارٍ تأكيد الالتقاط حتى تتم التسوية، وتتحدث الحالة هنا تلقائيًا.');
+    startPolling();
   }else if(p.status==='rejected'){
     banner('bad','رفضت تابي العملية',p.message||'استخدم طريقة دفع أخرى، والعملية محفوظة في التقرير.');
     stopPolling();
@@ -229,7 +233,7 @@ async function submitTabby(){
     var d=await r.json().catch(function(){return{}});
     if(!d.payment){banner('bad','تعذر رفع طلب تابي',d.message||'حاول مرة أخرى');return}
     renderPayment(d.payment);
-    if(d.payment.status==='created')startPolling();
+    if(d.payment.status==='created'||d.payment.status==='authorized')startPolling();
     loadReport();
   }catch(e){banner('bad','تعذر رفع طلب تابي',e.message)}
   finally{btn.textContent='رفع طلب تابي';renderCalc()}

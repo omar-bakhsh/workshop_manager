@@ -6,8 +6,8 @@
     var state = { opts: null, payment: null, timer: null, fees: null };
     var STATUS_AR = {
         created: 'بانتظار إكمال العميل الدفع',
-        authorized: 'اكتملت عملية تابي',
-        closed: 'اكتملت عملية تابي',
+        authorized: 'وافقت تابي، جارٍ تأكيد الالتقاط',
+        closed: 'اكتملت عملية تابي والتُقطت',
         rejected: 'رفضت تابي العملية',
         expired: 'انتهت جلسة تابي أو أُلغيت'
     };
@@ -121,7 +121,7 @@
             var d = await r.json().catch(function () { return {}; });
             if (!r.ok || !d.payment) { showStatus(d.message || 'تعذر إنشاء عملية تابي', false); return; }
             renderPayment(d.payment);
-            if (d.payment.status === 'created') startPolling();
+            if (d.payment.status === 'created' || d.payment.status === 'authorized') startPolling();
         } catch (e) { showStatus('تعذر إنشاء عملية تابي: ' + e.message, false); }
         finally { btn.disabled = false; if (!state.payment || state.payment.terminal) btn.textContent = state.payment ? 'إنشاء عملية تابي جديدة' : 'إنشاء عملية تابي'; }
     }
