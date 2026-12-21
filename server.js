@@ -2025,6 +2025,59 @@ app.delete('/api/entries/:id', async (req, res) => {
 // 📂 إدارة السحوبات والغيابات
 // ==========================
 
+
+// سحبية /api/withdrawals المعتمدة تنشئ قيد صندوق advance مرة واحدة
+// بمرجع withdrawal، فتظهر في الكرت اليومي دون تكرار مع مسار
+// employee-actions الذي مرجعه employee_action. الرفض بعد الاعتماد
+// يعكس القيد فلا يبقى محسوبًا.
+async function ensureWithdrawalCashEntry(withdrawal, actor, opts = {}) {
+    if (!withdrawal || withdrawal.status !== 'approved') return null;
+    await ensureCashBoxInitialized();
+    const existing = await dbGet(
+        `SELECT id FROM cash_box_entries
+         WHERE reference_type = 'withdrawal' AND reference_id = ? AND reversed_by_id IS NULL`,
+        [String(withdrawal.id)]).catch(() => null);
+    if (existing) return existing.id;
+    const method = ['cash', 'bank'].includes(opts.payment_method) ? opts.payment_method
+        : (['cash', 'bank'].includes(withdrawal.payment_method) ? withdrawal.payment_method : 'cash');
+    const emp = await dbGet('SELECT name FROM employees WHERE id = ?', [withdrawal.employee_id]).catch(() => null);
+    const rawDate = opts.entry_date || withdrawal.date;
+    const entryDate = rawDate instanceof Date
+        ? rawDate.getFullYear() + '-' + String(rawDate.getMonth() + 1).padStart(2, '0') + '-' + String(rawDate.getDate()).padStart(2, '0')
+        : String(rawDate || cashToday()).slice(0, 10);
+    return insertCashEntry({
+        entry_type: 'advance', payment_method: method,
+        signed_amount: -Math.abs(Number(withdrawal.amount) || 0), account: method,
+        category: 'سحبية موظف',
+        description: 'سحبية موظف ' + (emp && emp.name ? emp.name : '#' + withdrawal.employee_id)
+            + (withdrawal.reason ? ' — ' + withdrawal.reason : ''),
+        created_by: actor || 'admin', approved_by: actor || 'admin',
+        entry_date: entryDate,
+        reference_type: 'withdrawal', reference_id: String(withdrawal.id),
+    });
+}
+async function reverseWithdrawalCashEntry(withdrawal, actor) {
+    if (!withdrawal) return null;
+    await ensureCashBoxInitialized();
+    const original = await dbGet(
+        `SELECT * FROM cash_box_entries
+         WHERE reference_type = 'withdrawal' AND reference_id = ? AND reversed_by_id IS NULL`,
+        [String(withdrawal.id)]).catch(() => null);
+    if (!original) return null;
+    const rid = await insertCashEntry({
+        entry_type: 'reversal', payment_method: original.payment_method,
+        signed_amount: -Number(original.signed_amount), account: original.account,
+        category: original.category,
+        description: 'عكس قيد سحبية مرفوضة #' + withdrawal.id + ': ' + original.description,
+        created_by: actor || 'admin', approved_by: actor || 'admin',
+        entry_date: cashToday(),
+        reference_type: 'withdrawal', reference_id: String(withdrawal.id),
+        reverses_id: original.id, reason: 'رفض السحبية بعد اعتمادها',
+    });
+    await dbRun('UPDATE cash_box_entries SET reversed_by_id = ? WHERE id = ?', [rid, original.id]);
+    return rid;
+}
+
 // إضافة سحب جديد (طلب أو مباشر)
 app.post('/api/withdrawals', async (req, res) => {
     const { employee_id, amount, reason, date, status } = req.body;
@@ -2033,11 +2086,17 @@ app.post('/api/withdrawals', async (req, res) => {
     }
 
     const withdrawalStatus = normalizeRole(req.authUser && req.authUser.role) === 'technician' ? 'pending' : (status || 'pending');
-    const withdrawalDate = date || new Date().toISOString().split('T')[0];
+    const withdrawalDate = date || cashToday();
 
     try {
-        await dbRun(`INSERT INTO withdrawals (employee_id, amount, reason, date, status) VALUES (?, ?, ?, ?, ?)`,
+        const inserted = await dbRun(`INSERT INTO withdrawals (employee_id, amount, reason, date, status) VALUES (?, ?, ?, ?, ?)`,
             [employee_id, amount, reason, withdrawalDate, withdrawalStatus]);
+        if (withdrawalStatus === 'approved') {
+            await ensureWithdrawalCashEntry(
+                { id: inserted.lastID || inserted.insertId, employee_id, amount, reason, date: withdrawalDate, status: 'approved' },
+                (req.authUser && req.authUser.username) || 'admin',
+                { payment_method: req.body.payment_method || req.body.account, entry_date: withdrawalDate });
+        }
         
         // Notification for admin
         const emp = await dbGet('SELECT name FROM employees WHERE id = ?', [employee_id]);
@@ -2061,9 +2120,21 @@ app.put('/api/withdrawals/:id/status', async (req, res) => {
     }
 
     try {
+        const before = await dbGet('SELECT * FROM withdrawals WHERE id = ?', [id]);
+        if (!before) {
+            return res.status(404).json({ message: "طلب السحب غير موجود." });
+        }
         await dbRun(`UPDATE withdrawals SET status = ?, admin_note = ? WHERE id = ?`, [status, admin_note, id]);
-        
-        const withdrawal = await dbGet('SELECT employee_id FROM withdrawals WHERE id = ?', [id]);
+        const actor = (req.authUser && req.authUser.username) || 'admin';
+        if (status === 'approved') {
+            await ensureWithdrawalCashEntry({ ...before, status: 'approved' }, actor,
+                { payment_method: req.body.payment_method || req.body.account,
+                  entry_date: before.status === 'approved' ? before.date : cashToday() });
+        } else if (before.status === 'approved') {
+            await reverseWithdrawalCashEntry(before, actor);
+        }
+
+        const withdrawal = before;
         if(withdrawal) {
             await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type) VALUES ('employee', ?, 'رد على طلب سحب', 'تم تغيير حالة طلب السحب الخاص بك: ${status}', 'info')`, [withdrawal.employee_id]);
         }
@@ -2159,15 +2230,18 @@ app.post('/api/withdrawals/batch', async (req, res) => {
         return res.status(400).json({ message: "بيانات غير مكتملة" });
     }
 
-    const withdrawalDate = date || new Date().toISOString().split('T')[0];
+    const withdrawalDate = date || cashToday();
 
     try {
-        const promises = employee_ids.map(id => 
-            dbRun(`INSERT INTO withdrawals (employee_id, amount, reason, date, status) VALUES (?, ?, ?, ?, 'approved')`, 
-                [id, amount, reason, withdrawalDate])
-        );
-
-        await Promise.all(promises);
+        for (const id of employee_ids) {
+            const inserted = await dbRun(
+                `INSERT INTO withdrawals (employee_id, amount, reason, date, status) VALUES (?, ?, ?, ?, 'approved')`,
+                [id, amount, reason, withdrawalDate]);
+            await ensureWithdrawalCashEntry(
+                { id: inserted.lastID || inserted.insertId, employee_id: id, amount, reason, date: withdrawalDate, status: 'approved' },
+                (req.authUser && req.authUser.username) || 'admin',
+                { payment_method: req.body.payment_method || req.body.account, entry_date: withdrawalDate });
+        }
         res.json({ message: `تم إضافة السحوبات لـ ${employee_ids.length} موظف بنجاح` });
     } catch (error) {
         console.error("Batch Withdrawal Error:", error);
@@ -7718,7 +7792,10 @@ const CASH_METHOD_ACCOUNT = {
 };
 const cashRound = n => Math.round((Number(n) || 0) * 100) / 100;
 const cashActor = req => (req.authUser && req.authUser.username) || 'admin';
-const cashToday = () => new Date().toISOString().slice(0, 10);
+// تاريخ القيد بتوقيت الرياض (UTC+3 بلا توقيت صيفي) لا UTC،
+// فمصروف فجرًا بتوقيت الرياض يظهر في كرت يومه لا اليوم السابق.
+const cashToday = (now = new Date()) => new Date(now.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+const cashNowTime = () => new Date(Date.now() + 3 * 3600 * 1000).toLocaleTimeString('en-US', { timeZone: 'UTC' });
 let cashBoxReady = false;
 
 async function ensureCashBoxInitialized() {
@@ -7785,7 +7862,7 @@ async function insertCashEntry(f) {
         [f.entry_type, f.payment_method || 'cash', Math.abs(cashRound(f.signed_amount)),
          cashRound(f.signed_amount), f.account, f.category || null, f.description,
          f.job_order_id || null, f.created_by, balances[f.account] || 0,
-         f.entry_date || cashToday(), f.entry_time || new Date().toLocaleTimeString('en-US'),
+         f.entry_date || cashToday(), f.entry_time || cashNowTime(),
          f.reference_type || null, f.reference_id != null ? String(f.reference_id) : null,
          f.customer_name || null, f.note || null, f.group_id || null,
          f.reverses_id || null, f.reason || null, f.settlement_status || null,
@@ -8356,6 +8433,8 @@ function dailyExpenseBucket(e) {
     if (e.account === 'bank' || e.payment_method === 'bank' || e.payment_method === 'transfer') return 'transfer';
     if (e.account === 'card_pending' || e.payment_method === 'card') return 'card';
     if (e.account === 'tabby_receivable' || e.payment_method === 'tabby') return 'tabby';
+    // آجل على العميل ذمة لا درج: لا يصنف كاشًا ولا يخصم من كاش المتبقي.
+    if (e.account === 'customer_receivable' || e.payment_method === 'credit') return 'credit';
     return 'cash';
 }
 app.get('/api/reports/daily-card', async (req, res) => {
@@ -8424,20 +8503,27 @@ app.get('/api/reports/daily-card', async (req, res) => {
         }
         const expenses = await dbAll(
             `SELECT id, entry_type, description, category, payment_method, account, signed_amount, amount,
-                    created_by, approved_by, entry_date, note
+                    created_by, approved_by, entry_date, note, reference_type, reference_id
              FROM cash_box_entries
-             WHERE entry_type IN ('expense','advance','salary','fee_expense','credit_note_expense')
+             WHERE entry_type IN ('expense','advance','salary','fee_expense','credit_note_expense','credit_note_refund')
                AND reversed_by_id IS NULL
                AND date(COALESCE(entry_date, created_at)) = date(?)
              ORDER BY id`, [date]).catch(() => []);
         const tabbyFees = r2(expenses.filter(e => e.entry_type === 'fee_expense' && dailyExpenseBucket(e) === 'tabby')
             .reduce((sum, e) => sum + Math.abs(Number(e.signed_amount) || Number(e.amount) || 0), 0));
-        const expenseTotals = { cash: 0, card: 0, transfer: 0, tabby: 0, total: 0 };
+        const expenseTotals = { cash: 0, card: 0, transfer: 0, tabby: 0, credit: 0, total: 0 };
+        // رد الإشعار الدائن يخصم من متبقي طريقته، لكن إجمالي المصاريف
+        // لا يعدّه مرتين إذا مديونية الإشعار نفسه محسوبة في اليوم ذاته.
+        const creditExpenseRefs = new Set(expenses
+            .filter(e => e.entry_type === 'credit_note_expense' && e.reference_id != null)
+            .map(e => String(e.reference_id)));
         for (const e of expenses) {
             const amt = Math.abs(Number(e.signed_amount) || Number(e.amount) || 0);
             const method = dailyExpenseBucket(e);
             if (method) expenseTotals[method] = r2(expenseTotals[method] + amt);
-            expenseTotals.total = r2(expenseTotals.total + amt);
+            const countedInTotal = e.entry_type === 'credit_note_refund'
+                && e.reference_id != null && creditExpenseRefs.has(String(e.reference_id));
+            if (!countedInTotal) expenseTotals.total = r2(expenseTotals.total + amt);
         }
         const balances = await cashBalances().catch(() => ({}));
         res.json({ date, rows, totals, technicians: Object.values(techDay),
@@ -8446,7 +8532,8 @@ app.get('/api/reports/daily-card', async (req, res) => {
             remaining: { cash: r2(totals.cash - expenseTotals.cash),
                 bank: r2(totals.transfer - expenseTotals.transfer),
                 card: r2(totals.card - expenseTotals.card),
-                tabby: r2(totals.tabby - expenseTotals.tabby) },
+                tabby: r2(totals.tabby - expenseTotals.tabby),
+                credit: r2(totals.credit - expenseTotals.credit) },
             balances });
     } catch (error) {
         res.status(500).json({ message: 'خطأ في الكرت اليومي: ' + error.message });
