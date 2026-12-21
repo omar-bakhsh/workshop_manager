@@ -9,12 +9,12 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <link rel="stylesheet" href="toast.css?v=5.2">
-    <link rel="stylesheet" href="public/css/admin.css?v=6.0">
+    <link rel="stylesheet" href="public/css/admin.css?v=6.1">
     <script src="toast.js?v=5.0"></script>
     <script src="toast_helpers.js?v=5.0"></script>
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js?v=2.2"></script>
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261221nobottom"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
 <style>
@@ -70,7 +70,7 @@
 </details>
 <button type="button" onclick="logout()" style="padding:9px 14px;border:0;border-radius:9px;background:#dc2626;color:#fff;font-weight:800;cursor:pointer">تسجيل الخروج</button><input id="adminNavSearch" type="search" placeholder="ابحث عن صفحة..." style="flex:1;min-width:160px;padding:9px;border:1px solid #d5dde3;border-radius:9px">
 </div>
-<style>#adminQuickNav a{color:#0f766e;text-decoration:none;font-weight:700;padding:7px 10px;border-radius:9px;background:#f1f5f4}#adminQuickNav a:hover{background:#ccfbf1}#adminMoreNav summary::-webkit-details-marker{display:none}body.dark-mode #adminQuickNav{background:#111827!important;border-color:#1e293b!important;color:#f8fafc}body.dark-mode #adminQuickNav a,body.dark-mode #adminMoreNav summary{background:#1e293b!important;color:#5eead4!important}body.dark-mode #adminMoreNav>div{background:#111827!important;border-color:#1e293b!important}body.dark-mode #adminNavSearch{background:#0b0f19;color:#f8fafc;border-color:#334155!important}body.dark-mode .admin-quick-links a{background:#1e293b!important;color:#5eead4!important}</style>
+<style>#adminQuickNav a{color:#0f766e;text-decoration:none;font-weight:700;padding:7px 10px;border-radius:9px;background:#f1f5f4}#adminQuickNav a:hover{background:#ccfbf1}#adminMoreNav summary::-webkit-details-marker{display:none}body.dark-mode #adminQuickNav{background:#111827!important;border-color:#1e293b!important;color:#f8fafc}body.dark-mode #adminQuickNav a,body.dark-mode #adminMoreNav summary{background:#1e293b!important;color:#5eead4!important}body.dark-mode #adminMoreNav>div{background:#111827!important;border-color:#1e293b!important}body.dark-mode #adminNavSearch{background:#0b0f19;color:#f8fafc;border-color:#334155!important}</style>
 <script>(function(){const more=document.getElementById('adminMoreNav');document.getElementById('adminNavSearch').addEventListener('input',function(){const q=this.value.trim();let moreMatch=false;let sideMatch=false;document.querySelectorAll('#adminQuickNav a,.sidebar-nav .nav-item').forEach(a=>{const hit=!q||a.textContent.includes(q);a.style.display=hit?'':'none';if(hit&&q&&more.contains(a))moreMatch=true;if(hit&&q&&a.closest('.sidebar-nav'))sideMatch=true});more.open=!!q&&moreMatch;more.style.display=!q||moreMatch?'':'none';const sb=document.getElementById('adminSidebar'),ov=document.getElementById('sidebarOverlay');if(q&&sideMatch&&window.innerWidth<=820){sb.classList.add('open');if(ov)ov.classList.add('open')}});try{const u=JSON.parse(localStorage.getItem('user')||'{}');const el=document.getElementById('adminCurrentUser');if(el)el.textContent='المستخدم: '+(u.username||u.employee_name||u.name||'admin')+' — مدير';}catch(e){} document.addEventListener('click',function(e){if(more.open&&!more.contains(e.target))more.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')more.open=false})})();</script>
 
     <!-- Sidebar Overlay for Mobile -->
@@ -346,12 +346,6 @@
                         <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
                         <div>جاري تحميل الأقسام والموظفين...</div>
                     </div>
-                </div>
-                <div class="admin-quick-links" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
-                    <a href="job_orders_list.html" style="color:#0f766e;text-decoration:none;font-weight:800;padding:9px 14px;border-radius:9px;background:#f1f5f4">أوامر العمل</a>
-                    <a href="reception.html" style="color:#0f766e;text-decoration:none;font-weight:800;padding:9px 14px;border-radius:9px;background:#f1f5f4">الاستقبال</a>
-                    <a href="invoices.html" style="color:#0f766e;text-decoration:none;font-weight:800;padding:9px 14px;border-radius:9px;background:#f1f5f4">الفواتير</a>
-                    <a href="daily_card.html" style="color:#0f766e;text-decoration:none;font-weight:800;padding:9px 14px;border-radius:9px;background:#f1f5f4">الكرت اليومي</a>
                 </div>
             </div>
         </main>
