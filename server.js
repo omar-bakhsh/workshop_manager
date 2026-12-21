@@ -8345,6 +8345,19 @@ app.post('/api/reports/daily-card/import', async (req, res) => {
 });
 // الكرت اليومي القابل للطباعة: فواتير اليوم ومحاليل وقطع ومخارط ودخل كل
 // فني لكل فاتورة وطرق الدفع ورسوم تابي ومصاريف اليوم بمعتمدها والإجماليات.
+// تصنيف مصروف الكرت اليومي حسب حسابه الحقيقي لا افتراض الكاش:
+// البنك تحويل، رسوم تابي على تابي، رسوم الشبكة على الشبكة،
+// ومديونية الإشعار الدائن التزام بلا حساب نقدي فلا تخصم من درج.
+function dailyExpenseBucket(e) {
+    if (e.entry_type === 'credit_note_expense') return null;
+    const text = String(e.description || '') + ' ' + String(e.category || '');
+    if (e.entry_type === 'fee_expense' && /تابي|tabby/i.test(text)) return 'tabby';
+    if (e.entry_type === 'fee_expense' && /شبكة|مدى|card|network/i.test(text)) return 'card';
+    if (e.account === 'bank' || e.payment_method === 'bank' || e.payment_method === 'transfer') return 'transfer';
+    if (e.account === 'card_pending' || e.payment_method === 'card') return 'card';
+    if (e.account === 'tabby_receivable' || e.payment_method === 'tabby') return 'tabby';
+    return 'cash';
+}
 app.get('/api/reports/daily-card', async (req, res) => {
     try {
         const date = String(req.query.date || cashToday()).slice(0, 10);
@@ -8410,31 +8423,30 @@ app.get('/api/reports/daily-card', async (req, res) => {
             rows.push(row);
         }
         const expenses = await dbAll(
-            `SELECT id, description, category, payment_method, account, signed_amount, amount,
+            `SELECT id, entry_type, description, category, payment_method, account, signed_amount, amount,
                     created_by, approved_by, entry_date, note
              FROM cash_box_entries
              WHERE entry_type IN ('expense','advance','salary','fee_expense','credit_note_expense')
+               AND reversed_by_id IS NULL
                AND date(COALESCE(entry_date, created_at)) = date(?)
              ORDER BY id`, [date]).catch(() => []);
-        const tabbyFees = r2(expenses.filter(e => e.entry_type === 'fee_expense' || /تابي|tabby/i.test(String(e.description || '') + String(e.category || '')))
+        const tabbyFees = r2(expenses.filter(e => e.entry_type === 'fee_expense' && dailyExpenseBucket(e) === 'tabby')
             .reduce((sum, e) => sum + Math.abs(Number(e.signed_amount) || Number(e.amount) || 0), 0));
         const expenseTotals = { cash: 0, card: 0, transfer: 0, tabby: 0, total: 0 };
         for (const e of expenses) {
             const amt = Math.abs(Number(e.signed_amount) || Number(e.amount) || 0);
-            if (e.entry_type === 'credit_note_expense') { expenseTotals.total = r2(expenseTotals.total + amt); continue; }
-            const method = e.payment_method === 'card' ? 'card' : e.payment_method === 'transfer' ? 'transfer'
-                : e.payment_method === 'tabby' ? 'tabby' : 'cash';
-            expenseTotals[method] = r2(expenseTotals[method] + amt);
+            const method = dailyExpenseBucket(e);
+            if (method) expenseTotals[method] = r2(expenseTotals[method] + amt);
             expenseTotals.total = r2(expenseTotals.total + amt);
         }
         const balances = await cashBalances().catch(() => ({}));
         res.json({ date, rows, totals, technicians: Object.values(techDay),
-            expenses: expenses.map(e => ({ ...e, amount_abs: Math.abs(Number(e.signed_amount) || Number(e.amount) || 0) })),
+            expenses: expenses.map(e => ({ ...e, bucket: dailyExpenseBucket(e), amount_abs: Math.abs(Number(e.signed_amount) || Number(e.amount) || 0) })),
             expense_totals: expenseTotals, tabby_fees: tabbyFees,
             remaining: { cash: r2(totals.cash - expenseTotals.cash),
                 bank: r2(totals.transfer - expenseTotals.transfer),
                 card: r2(totals.card - expenseTotals.card),
-                tabby: r2(totals.tabby - tabbyFees) },
+                tabby: r2(totals.tabby - expenseTotals.tabby) },
             balances });
     } catch (error) {
         res.status(500).json({ message: 'خطأ في الكرت اليومي: ' + error.message });

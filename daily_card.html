@@ -216,9 +216,9 @@
       document.getElementById('expCard').classList.toggle('empty-section', !d.expenses.length);
       document.getElementById('expRows').innerHTML = d.expenses.length ? d.expenses.map(function (e, i) {
         var amt = Number(e.amount_abs) || 0;
-        var cell = function (method) { return e.payment_method === method ? m(amt) : mz(0); };
+        var cell = function (method) { return e.bucket === method ? m(amt) : mz(0); };
         return '<tr><td>' + (i + 1) + '</td><td class="detail">' + esc(e.description) + (e.category ? ' <span class="zero">(' + esc(e.category) + ')</span>' : '') + '</td>'
-          + '<td>' + (['card','transfer','tabby'].includes(e.payment_method) ? mz(0) : m(amt)) + '</td>'
+          + '<td>' + cell('cash') + '</td>'
           + '<td>' + cell('card') + '</td><td>' + cell('transfer') + '</td><td>' + cell('tabby') + '</td>'
           + '<td><strong>' + m(amt) + '</strong></td></tr>';
       }).join('') : '<tr><td colspan="7">لا مصاريف مسجلة في هذا اليوم.</td></tr>';
@@ -241,6 +241,7 @@
       lines.push(['إجمالي المصروفات', et.total, 1]);
       lines.push(['البنك المتبقي', (Number(d.remaining.card) || 0) + (Number(d.remaining.bank) || 0), 0]);
       lines.push(['كاش المتبقي', d.remaining.cash, 0]);
+      if (Number(t.tabby) || Number(et.tabby)) lines.push(['تابي المتبقي', d.remaining.tabby, 0]);
       if (Number(d.tabby_fees)) lines.push(['رسوم تابي', d.tabby_fees, 0]);
       lines.push(['ضريبة المبيعات', t.vat, 0]);
       document.getElementById('daySummary').innerHTML = lines.map(function (b) {
