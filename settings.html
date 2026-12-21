@@ -3092,6 +3092,44 @@ m.textContent=res.ok?'تم الحفظ':(res.d.message||'فشل الحفظ');m.st
 <div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">حد السحب اليومي</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;flex-wrap:wrap">الحد الأقصى للسحب اليومي <input type="number" id="maxWithdrawalLimit" min="0" step="any" inputmode="decimal" placeholder="الحد" style="width:140px;padding:10px;border:1px solid #cbd5e1;border-radius:8px"> ريال <span id="maxWithdrawalMsg" style="font-weight:800"></span></label><p style="margin:8px 0 0;color:#64748b;font-size:13px">يُحفظ تلقائيًا عند تغييره، ومكانه الإعدادات فقط.</p></div>
 <script>(async function(){try{const settings=await fetch('/api/settings').then(r=>r.json());const inp=document.getElementById('maxWithdrawalLimit');if(settings.max_withdrawal_limit)inp.value=settings.max_withdrawal_limit;inp.onchange=async()=>{const msg=document.getElementById('maxWithdrawalMsg');const v=String(inp.value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();if(!v)return;const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({max_withdrawal_limit:v})});msg.textContent=r.ok?'تم الحفظ':'فشل الحفظ';msg.style.color=r.ok?'#059669':'#dc2626';};}catch(e){}})();</script>
 <div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">مفاتيح الذكاء الاصطناعي</h3><p style="margin:0 0 10px;color:#64748b;font-size:13px">مفاتيح Gemini وGroq وOpenRouter وDeepSeek للمدير فقط، وتظهر مقنّعة ولا تعود كاملة للمتصفح.</p><a href="ai_keys.html" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:9px;background:#0f766e;color:#fff;font-weight:800;text-decoration:none">إدارة مفاتيح الذكاء</a></div>
+<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<h3 style="margin:0 0 8px">ربط تابي</h3>
+<p style="margin:0 0 12px;color:#64748b;font-size:13px">مفاتيح تابي للإنتاج من لوحة تابي أعمال، للمدير فقط وتظهر مقنّعة ولا تعود كاملة للمتصفح. اترك خانة المفتاح فارغة إن لم يتغير. رسوم تابي هنا تستخدمها حاسبة تابي في الاستقبال وكرت العمل.</p>
+<label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="tabbyEnabled" checked style="width:20px;height:20px"> تفعيل ربط تابي</label>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<div><label>المفتاح العام API</label><input id="tabbyPublicKey" type="password" dir="ltr" autocomplete="off" placeholder="pk_..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"><div id="tabbyPublicMasked" dir="ltr" style="color:#64748b;font-size:12px;margin-top:4px"></div></div>
+<div><label>المفتاح السري API</label><input id="tabbySecretKey" type="password" dir="ltr" autocomplete="off" placeholder="sk_..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"><div id="tabbySecretMasked" dir="ltr" style="color:#64748b;font-size:12px;margin-top:4px"></div></div>
+<div><label>رمز التاجر</label><input id="tabbyMerchantCode" dir="ltr" value="default" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
+<div><label>رسوم العمليات %</label><input id="tabbyFeePercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
+<div><label>ضريبة على الرسوم %</label><input id="tabbyFeeVatPercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
+<div><label>رسوم عدم اكتمال دورة التحويل (ريال)</label><input id="tabbyCycleFee" type="number" min="0" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+<button type="button" onclick="saveTabbySettings()" style="min-height:44px;padding:11px 20px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حفظ ربط تابي</button>
+<button type="button" onclick="testTabbySettings()" style="min-height:44px;padding:11px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;color:#334155;font-weight:900;cursor:pointer">اختبار الاتصال بتابي</button>
+<button type="button" onclick="deleteTabbyKeys()" style="min-height:44px;padding:11px 20px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#dc2626;font-weight:900;cursor:pointer">حذف المفاتيح</button>
+<span id="tabbyMsg" style="font-weight:800;align-self:center"></span>
+</div>
+</div>
+<script>
+(function(){const h=()=>({Authorization:'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token')||'')});
+const msg=(t,ok)=>{const m=document.getElementById('tabbyMsg');m.textContent=t;m.style.color=ok?'#059669':'#dc2626';};
+function fill(d){if(!d||!d.success)return;document.getElementById('tabbyEnabled').checked=d.enabled!==false;
+document.getElementById('tabbyMerchantCode').value=d.merchant_code||'default';
+document.getElementById('tabbyPublicMasked').textContent=d.public_key&&d.public_key.configured?('محفوظ: '+d.public_key.masked):'غير محفوظ بعد';
+document.getElementById('tabbySecretMasked').textContent=d.secret_key&&d.secret_key.configured?('محفوظ: '+d.secret_key.masked):'غير محفوظ بعد';
+if(d.fees){document.getElementById('tabbyFeePercent').value=d.fees.fee_percent;document.getElementById('tabbyFeeVatPercent').value=d.fees.fee_vat_percent;document.getElementById('tabbyCycleFee').value=d.fees.cycle_fee;}}
+fetch('/api/tabby/settings',{headers:h()}).then(r=>r.json()).then(fill).catch(()=>{});
+window.saveTabbySettings=async function(){const body={enabled:document.getElementById('tabbyEnabled').checked,merchant_code:document.getElementById('tabbyMerchantCode').value.trim(),fee_percent:document.getElementById('tabbyFeePercent').value,fee_vat_percent:document.getElementById('tabbyFeeVatPercent').value,cycle_fee:document.getElementById('tabbyCycleFee').value};
+const pub=document.getElementById('tabbyPublicKey').value.trim();if(pub)body.public_key=pub;
+const sec=document.getElementById('tabbySecretKey').value.trim();if(sec)body.secret_key=sec;
+try{const r=await fetch('/api/tabby/settings',{method:'POST',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify(body)});const d=await r.json();
+if(r.ok){fill(d);document.getElementById('tabbyPublicKey').value='';document.getElementById('tabbySecretKey').value='';msg('تم حفظ ربط تابي',true);}else msg(d.message||'فشل الحفظ',false);}catch(e){msg('فشل الحفظ',false);}};
+window.testTabbySettings=async function(){msg('جارٍ اختبار الاتصال...',true);
+try{const r=await fetch('/api/tabby/test',{method:'POST',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify({secret_key:document.getElementById('tabbySecretKey').value.trim(),merchant_code:document.getElementById('tabbyMerchantCode').value.trim()})});const d=await r.json();msg(d.message||(d.success?'الاتصال ناجح':'فشل الاتصال'),!!d.success);}catch(e){msg('تعذر اختبار الاتصال',false);}};
+window.deleteTabbyKeys=async function(){if(!confirm('حذف مفاتيح تابي المحفوظة؟'))return;
+try{const r=await fetch('/api/tabby/settings/keys',{method:'DELETE',headers:h()});const d=await r.json();if(r.ok){fill(d);msg('حُذفت مفاتيح تابي',true);}else msg(d.message||'فشل الحذف',false);}catch(e){msg('فشل الحذف',false);}};})();
+</script>
 <div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">حجز المواعيد</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="appointmentsToggle" style="width:20px;height:20px"> تفعيل حجز المواعيد في شاشة الاستقبال (اختياري)</label></div>
 <script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('appointmentsToggle');tg.checked=String(settings.appointments_enabled||'')==='true';tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({appointments_enabled:String(tg.checked)})});};}catch(e){}})();</script>
 <div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">

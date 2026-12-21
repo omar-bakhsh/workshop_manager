@@ -1,6 +1,19 @@
 // حاسبة رسوم تابي المتقدمة — نافذة منبثقة مشتركة
 (function () {
     var currentTotal = 0;
+    // رسوم تابي من إعدادات ربط تابي، والقيم الافتراضية حتى تصل الإعدادات
+    var fees = { fee_percent: 8.5, fee_vat_percent: 15, cycle_fee: 28.75 };
+    function loadFees() {
+        var token = localStorage.getItem('token') || localStorage.getItem('auth_token') || '';
+        fetch('/api/tabby/config', { headers: { Authorization: 'Bearer ' + token } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d && d.fees) { fees = d.fees; syncFeeLabels(); calc(); } })
+            .catch(function () { /* تبقى الرسوم الافتراضية */ });
+    }
+    function syncFeeLabels() {
+        var lbl = document.getElementById('tabbyIncompleteLabel');
+        if (lbl) lbl.textContent = 'إضافة رسوم عدم اكتمال المبلغ في دورة التحويل (' + fmt(fees.cycle_fee) + ' ريال)';
+    }
     var copyTimer = null;
     var copyIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     var checkIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -17,7 +30,7 @@
             '<div style="padding:18px">' +
             '<label style="font-weight:800;font-size:14px">مبلغ الفاتورة شامل الضريبة (ريال سعودي)</label>' +
             '<input id="tabbyAmount" type="number" min="0" step="0.01" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:17px;margin:8px 0 12px;box-sizing:border-box">' +
-            '<label style="display:flex;gap:8px;align-items:center;background:#fef9c3;padding:11px;border-radius:10px;font-size:14px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="tabbyIncomplete" style="width:20px;height:20px"> إضافة رسوم عدم اكتمال المبلغ في دورة التحويل (28.75 ريال)</label>' +
+            '<label style="display:flex;gap:8px;align-items:center;background:#fef9c3;padding:11px;border-radius:10px;font-size:14px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="tabbyIncomplete" style="width:20px;height:20px"> <span id="tabbyIncompleteLabel">إضافة رسوم عدم اكتمال المبلغ في دورة التحويل</span></label>' +
             '<label style="display:flex;gap:8px;align-items:center;background:#dcfce7;padding:11px;border-radius:10px;font-size:14px;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="tabbyOnCustomer" checked style="width:20px;height:20px"> تحميل نسبة تابي على العميل</label>' +
             '<div id="tabbyResult" style="background:#f8fafc;border-radius:12px;padding:14px;font-size:15px;line-height:2"></div>' +
             '<button type="button" id="tabbyCopyTotal" style="width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;border-radius:10px;font-weight:800;font-size:15px;margin-top:12px;cursor:pointer">' + copyIcon + '<span>نسخ المبلغ النهائي</span></button>' +
@@ -35,9 +48,9 @@
     }
     function calc() {
         var amount = parseFloat(document.getElementById('tabbyAmount').value) || 0;
-        var fee = amount * 0.085;
-        var feeVat = fee * 0.15;
-        var extra = document.getElementById('tabbyIncomplete').checked ? 28.75 : 0;
+        var fee = amount * (fees.fee_percent / 100);
+        var feeVat = fee * (fees.fee_vat_percent / 100);
+        var extra = document.getElementById('tabbyIncomplete').checked ? fees.cycle_fee : 0;
         var onCustomer = document.getElementById('tabbyOnCustomer').checked;
         var total = onCustomer ? amount + fee + feeVat + extra : amount;
         currentTotal = Math.round(total * 100) / 100;
@@ -49,8 +62,8 @@
         }
         document.getElementById('tabbyResult').innerHTML =
             row('مبلغ الفاتورة الأساسي', fmt(amount) + ' ر.س') +
-            row('رسوم العمليات (8.5%)', fmt(fee) + ' ر.س') +
-            row('ضريبة على رسوم العمليات (15%)', fmt(feeVat) + ' ر.س') +
+            row('رسوم العمليات (' + fees.fee_percent + '%)', fmt(fee) + ' ر.س') +
+            row('ضريبة على رسوم العمليات (' + fees.fee_vat_percent + '%)', fmt(feeVat) + ' ر.س') +
             (extra ? row('رسوم عدم اكتمال دورة التحويل', fmt(extra) + ' ر.س') : '') +
             '<div style="display:flex;justify-content:space-between;font-weight:900;color:#059669"><span>الإجمالي النهائي</span><span>' + fmt(total) + ' ر.س</span></div>' +
             '<div style="display:flex;justify-content:space-between;font-weight:900;margin-top:8px"><span>مبلغ الفاتورة مقسم على 4 دفعات</span><span>' + fmt(total / 4) + ' ر.س</span></div>' +
@@ -95,6 +108,8 @@
     }
     window.openTabbyCalc = function (amount) {
         ensureModal();
+        syncFeeLabels();
+        loadFees();
         var input = document.getElementById('tabbyAmount');
         if (amount !== undefined && amount !== null && !isNaN(amount)) input.value = amount;
         calc();

@@ -215,6 +215,7 @@ function isAdminOnlyRoute(req) {
     const p = req.path;
     if (p.startsWith('/backup') || p.startsWith('/admin/')) return true;
     if (p.startsWith('/ai/') || p.startsWith('/hr/') || p.startsWith('/attendance/import-excel')) return true; // مفاتيح ذكاء وموارد بشرية: مدير فقط
+    if (p.startsWith('/tabby/settings') || p.startsWith('/tabby/test')) return true; // مفاتيح تابي: مدير فقط، ورسوم الحاسبة من /tabby/config
     if (p === '/cash-box/opening' || p === '/cash-box/audit') return true; // افتتاحي وتدقيق: admin فقط
     if (p === '/cash-box/categories' && req.method === 'PUT') return true; // تحرير قائمة البنود من الإعدادات: admin فقط
     if (p.startsWith('/zatca/settings')) return true;
@@ -244,7 +245,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions', '/tool-loans', '/my-info'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions', '/tool-loans', '/my-info', '/tabby'
 ];
 
 function authorizeRole(req) {
@@ -3103,6 +3104,7 @@ app.get('/api/settings', async (req, res) => {
             if (s.key === 'mobile_api_key' && !isAdmin) return;
             if (s.key === 'license_key') return; // حالة الترخيص من /api/license فقط
             if (s.key.startsWith('ai_key_')) return; // مفاتيح الذكاء لا تعود للمتصفح، مقنّعة من /api/ai/keys فقط
+            if (s.key.startsWith('tabby_')) return; // مفاتيح تابي ورسومها من /api/tabby/settings مقنّعة للمدير، والحاسبة من /api/tabby/config
             settingsObj[s.key] = s.value;
         });
         res.json(settingsObj);
@@ -8940,6 +8942,87 @@ app.post('/api/ai/keys/test', async (req, res) => {
         res.json({ success: true, results: { [prov]: { ok: true, message: 'الاتصال ناجح', used_model: first } } });
     } catch (e) {
         res.json({ success: false, results: { [prov]: { ok: false, message: 'تعذر الوصول للمزود: ' + e.message } } });
+    }
+});
+
+// ربط تابي: المفاتيح تُحفظ في الإعدادات للمدير فقط ولا تعود كاملة
+// للمتصفح أبدًا، تظهر مقنّعة فقط، وترك الخانة فارغة لا يمسح المحفوظ.
+// رسوم تابي قابلة للضبط هنا وتستخدمها حاسبة تابي عبر /api/tabby/config
+// الذي يرجع الرسوم فقط دون أي مفتاح.
+const TABBY_FEE_DEFAULTS = { fee_percent: 8.5, fee_vat_percent: 15, cycle_fee: 28.75 };
+async function tabbyFees() {
+    const num = async (key, def) => { const v = parseFloat(await getSettingValue(key)); return isFinite(v) && v >= 0 ? v : def; };
+    return {
+        fee_percent: await num('tabby_fee_percent', TABBY_FEE_DEFAULTS.fee_percent),
+        fee_vat_percent: await num('tabby_fee_vat_percent', TABBY_FEE_DEFAULTS.fee_vat_percent),
+        cycle_fee: await num('tabby_cycle_fee', TABBY_FEE_DEFAULTS.cycle_fee)
+    };
+}
+async function tabbySettingsPayload() {
+    const pub = await getSettingValue('tabby_public_key');
+    const sec = await getSettingValue('tabby_secret_key');
+    return {
+        success: true,
+        public_key: { configured: !!pub, masked: maskAiKey(pub) },
+        secret_key: { configured: !!sec, masked: maskAiKey(sec) },
+        merchant_code: (await getSettingValue('tabby_merchant_code')) || 'default',
+        enabled: String(await getSettingValue('tabby_enabled')) !== 'false',
+        fees: await tabbyFees()
+    };
+}
+app.get('/api/tabby/settings', async (req, res) => {
+    try { res.json(await tabbySettingsPayload()); }
+    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/tabby/settings', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const pub = String(b.public_key || '').trim();
+        const sec = String(b.secret_key || '').trim();
+        if (pub && !/^pk(_test)?_/.test(pub)) return res.status(400).json({ success: false, message: 'المفتاح العام يجب أن يبدأ بـ pk_' });
+        if (sec && !/^sk(_test)?_/.test(sec)) return res.status(400).json({ success: false, message: 'المفتاح السري يجب أن يبدأ بـ sk_' });
+        if (pub) await setSettingValue('tabby_public_key', pub);
+        if (sec) await setSettingValue('tabby_secret_key', sec);
+        if (b.merchant_code !== undefined) await setSettingValue('tabby_merchant_code', String(b.merchant_code || 'default').trim() || 'default');
+        if (b.enabled !== undefined) await setSettingValue('tabby_enabled', b.enabled ? 'true' : 'false');
+        const feeFields = [['fee_percent', 'tabby_fee_percent', 100], ['fee_vat_percent', 'tabby_fee_vat_percent', 100], ['cycle_fee', 'tabby_cycle_fee', 100000]];
+        for (const [field, key, max] of feeFields) {
+            if (b[field] === undefined || b[field] === '') continue;
+            const v = parseFloat(String(b[field]).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+            if (!isFinite(v) || v < 0 || v > max) return res.status(400).json({ success: false, message: 'قيمة رسوم غير صحيحة: ' + field });
+            await setSettingValue(key, String(v));
+        }
+        res.json(await tabbySettingsPayload());
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.delete('/api/tabby/settings/keys', async (req, res) => {
+    try {
+        await dbRun(`DELETE FROM settings WHERE key IN ('tabby_public_key','tabby_secret_key')`);
+        res.json(await tabbySettingsPayload());
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.get('/api/tabby/config', async (req, res) => {
+    try {
+        const sec = await getSettingValue('tabby_secret_key');
+        res.json({ success: true, enabled: String(await getSettingValue('tabby_enabled')) !== 'false', configured: !!sec, fees: await tabbyFees() });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/tabby/test', async (req, res) => {
+    const b = req.body || {};
+    const sec = String(b.secret_key || '').trim() || (await getSettingValue('tabby_secret_key')) || '';
+    const merchant = String(b.merchant_code || '').trim() || (await getSettingValue('tabby_merchant_code')) || 'default';
+    if (!sec) return res.json({ success: false, message: 'لا مفتاح سري مدخل أو محفوظ لتابي' });
+    try {
+        // السعودية على api.tabby.sa، وقائمة الويبهوك قراءة فقط لا تنشئ عملية دفع
+        const r = await fetch('https://api.tabby.sa/api/v1/webhooks', {
+            headers: { Authorization: 'Bearer ' + sec, 'X-Merchant-Code': merchant },
+            signal: AbortSignal.timeout(15000)
+        });
+        if (r.status === 401 || r.status === 403) return res.json({ success: false, message: 'تابي رفض المفتاح السري أو رمز التاجر (' + r.status + ')' });
+        if (!r.ok) return res.json({ success: false, message: 'تابي رد بخطأ (' + r.status + ')، تحقق من المفاتيح ورمز التاجر' });
+        res.json({ success: true, message: 'الاتصال بتابي ناجح والمفتاح مقبول' });
+    } catch (e) {
+        res.json({ success: false, message: 'تعذر الوصول لتابي: ' + e.message });
     }
 });
 
