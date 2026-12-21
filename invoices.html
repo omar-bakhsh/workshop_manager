@@ -101,6 +101,31 @@
       if (!res.ok) { alert(data.message || 'تعذر فتح المعاينة'); return; }
       window.open(location.origin + data.path + '&view=print' + (sign === 'print' ? '&autoprint=1' : ''), '_blank');
     };
+    window.collect = async function (id, remaining, btn) {
+      var amountText = prompt('مبلغ تحصيل ذمة الفاتورة (المتبقي ' + m(remaining) + ' ريال):', m(remaining));
+      if (amountText === null) return;
+      var amount = parseFloat(amountText);
+      if (!(amount > 0)) { alert('أدخل مبلغًا أكبر من الصفر'); return; }
+      var methodText = prompt('طريقة التحصيل: اكتب 1 كاش، 2 شبكة، 3 تحويل بنكي', '1');
+      if (methodText === null) return;
+      var method = { '1': 'cash', '2': 'card', '3': 'transfer' }[String(methodText).trim()];
+      if (!method) { alert('طريقة تحصيل غير صالحة'); return; }
+      if (!btn.dataset.collectKey) btn.dataset.collectKey = 'inv-' + id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      btn.disabled = true;
+      try {
+        var res = await fetch('/api/inspections/' + id + '/collect-receivable', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+          body: JSON.stringify({ amount: amount, method: method, idempotency_key: btn.dataset.collectKey })
+        });
+        var d = await res.json().catch(function () { return {}; });
+        if (!res.ok) { alert(d.message || 'تعذر تحصيل الذمة'); btn.disabled = false; return; }
+        delete btn.dataset.collectKey;
+        alert('تم التحصيل. المتبقي الآن ' + m(d.remaining_amount) + ' ريال');
+        if (d.cash_entry_id) window.open('receipt_voucher.html?cash_entry=' + d.cash_entry_id, '_blank');
+        load();
+      } catch (e) { alert('تعذر الاتصال بالخادم'); btn.disabled = false; }
+    };
     window.load = async function () {
       var q = new URLSearchParams({
         from: document.getElementById('fromDate').value,
@@ -126,7 +151,9 @@
           + '<td><button class="act" onclick="preview(' + i.id + ',false)">معاينة</button>'
           + '<button class="act" onclick="preview(' + i.id + ',\'print\')">طباعة</button>'
           + '<a class="act" style="text-decoration:none;display:inline-block;" href="receipt_voucher.html?id=' + i.id + '" target="_blank">سند قبض</a>'
-          + '<a class="act" style="text-decoration:none;display:inline-block;" href="job_order.html?id=' + i.id + '">الكرت</a></td></tr>';
+          + '<a class="act" style="text-decoration:none;display:inline-block;" href="job_order.html?id=' + i.id + '">الكرت</a>'
+          + (Number(i.remaining_amount) > 0 ? '<button class="act" onclick="collect(' + i.id + ',' + Number(i.remaining_amount) + ',this)">تحصيل ذمة</button>' : '')
+          + '</td></tr>';
       }).join('') : '<tr><td colspan="15">لا فواتير في هذه الفترة.</td></tr>';
       var term = document.getElementById('searchInput').value.trim();
       document.getElementById('closedSummary').textContent = term

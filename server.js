@@ -144,6 +144,7 @@ const {
     dbRun,
     dbGet,
     dbAll,
+    withTransaction,
     initDatabase,
     autoMigrateFromSqliteIfEmpty,
     isMySQL,
@@ -3627,6 +3628,10 @@ app.post('/api/inspections', async (req, res) => {
         bulk_kashif_mechanic_id, bulk_kashif_electrical_id, bulk_mechanic_worker_id, bulk_electrician_id
     } = req.body;
 
+    if (status === 'invoiced') {
+        return res.status(400).json({ success: false, code: 'INVOICED_VIA_CLOSE_ONLY',
+            message: 'لا يصبح الكرت فاتورة عند الإنشاء؛ أغلقه من مسار تقفيل الفاتورة لتسجيل القيود والمستند' });
+    }
     try {
         await dbRun('BEGIN TRANSACTION');
 
@@ -3643,6 +3648,7 @@ app.post('/api/inspections', async (req, res) => {
             effectiveInspectorId = firstEmp ? firstEmp.id : null;
         }
         if (!effectiveInspectorId) {
+            try { await dbRun('ROLLBACK'); } catch (e) { }
             return res.status(400).json({ message: 'لا يوجد موظفون في النظام. الرجاء إضافة موظف واحد على الأقل قبل حفظ التسعيرة.' });
         }
 
@@ -3738,6 +3744,10 @@ app.put('/api/inspections/:id', async (req, res) => {
         const existingRow = await dbGet(`SELECT status, locked_at FROM inspections WHERE id = ?`, [id]);
         if (!existingRow) return res.status(404).json({ message: 'السجل غير موجود' });
         if (isInvoiceLocked(existingRow)) return lockedResponse(res);
+        if (status === 'invoiced') {
+            return res.status(400).json({ success: false, code: 'INVOICED_VIA_CLOSE_ONLY',
+                message: 'لا يتحول الكرت إلى فاتورة بالتعديل؛ أغلقه من مسار تقفيل الفاتورة لتسجيل القيود والمستند' });
+        }
         await dbRun('BEGIN TRANSACTION');
 
         await dbRun(`
@@ -3830,7 +3840,11 @@ app.patch('/api/inspections/:id/status', async (req, res) => {
     const { id } = req.params;
     const { status, car_status, job_order_notes } = req.body;
     // قيم الحالة المعتمدة في الكود الحالي فقط؛ غيرها يُرفض ولا يُخزَّن
-    const VALID_STATUSES = ['new', 'quotation', 'job_order', 'invoiced'];
+    if (status === 'invoiced') {
+        return res.status(400).json({ success: false, code: 'INVOICED_VIA_CLOSE_ONLY',
+            message: 'لا يتحول الكرت إلى فاتورة بتغيير الحالة؛ أغلقه من مسار تقفيل الفاتورة لتسجيل القيود والمستند' });
+    }
+    const VALID_STATUSES = ['new', 'quotation', 'job_order'];
     const VALID_CAR_STATUSES = ['pending', 'in_progress', 'waiting_parts', 'ready', 'completed'];
     if (status && !VALID_STATUSES.includes(status)) {
         return res.status(400).json({ message: `قيمة status غير صالحة: ${status}` });
@@ -4228,7 +4242,7 @@ function stripQrReference(xml) {
 // (MAX+1 داخل المعاملة) وبصمة مرتبطة بالسابق. لا اتصال خارجي.
 async function archiveZatcaDocument(input) {
     const last = await dbGet(
-        `SELECT sequence_number, document_hash FROM zatca_documents ORDER BY sequence_number DESC LIMIT 1`);
+        `SELECT sequence_number, document_hash FROM zatca_documents ORDER BY sequence_number DESC LIMIT 1${isMySQL ? ' FOR UPDATE' : ''}`);
     const sequence = (last ? Number(last.sequence_number) : 0) + 1;
     const previousHash = last ? last.document_hash : ZATCA_GENESIS_HASH;
     const prefix = input.document_type === 'credit_note' ? 'CN'
@@ -4438,16 +4452,25 @@ app.get('/api/zatca/chain/verify', async (req, res) => {
         res.status(500).json({ message: 'خطأ في التحقق من السلسلة: ' + error.message });
     }
 });
+// مصدر VAT الوحيد: المستندات المؤرشفة (فواتير وإشعارات) بتاريخ إصدارها.
+// لا تسعيرات ولا كروت غير مقفلة، والخصم داخل المستند أصلًا فلا يطرح ثانية،
+// والإشعار الدائن يخفض والإشعار المدين يرفع.
+async function archivedVatDocuments(from, to) {
+    const docs = await dbAll(`SELECT z.*, i.customer_name, i.customer_phone, i.payment_method
+        FROM zatca_documents z LEFT JOIN inspections i ON i.id = z.inspection_id
+        ORDER BY z.sequence_number`);
+    return docs.filter(d => {
+        const day = String(d.issued_at || d.created_at || '').slice(0, 10);
+        return day >= from && day <= to;
+    });
+}
+function vatDocumentSign(d) { return d.document_type === 'credit_note' ? -1 : 1; }
 // تقرير VAT للفترة من المستندات المقفلة المؤرشفة فقط
 app.get('/api/reports/vat', async (req, res) => {
     try {
         const from = req.query.from || '1970-01-01';
         const to = req.query.to || '2999-12-31';
-        const docs = await dbAll(`SELECT * FROM zatca_documents ORDER BY sequence_number`);
-        const inPeriod = docs.filter(d => {
-            const day = String(d.issued_at || d.created_at || '').slice(0, 10);
-            return day >= from && day <= to;
-        });
+        const inPeriod = await archivedVatDocuments(from, to);
         const sum = (list, key) => zatcaRound(list.reduce((s, d) => s + (Number(d[key]) || 0), 0));
         const invoices = inPeriod.filter(d => d.document_type === 'standard_invoice'
             || d.document_type === 'simplified_invoice');
@@ -4488,7 +4511,25 @@ async function closeInvoiceHandler(req, res) {
     try {
         const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?`, [id]);
         if (!insp) return res.status(404).json({ message: "أمر العمل غير موجود" });
-        if (isInvoiceLocked(insp)) return lockedResponse(res);
+        // إعادة محاولة بنفس مفتاح الإغلاق تعيد الفاتورة نفسها دون قيود جديدة
+        const closeIdempotencyKey = String(body.idempotency_key || '').trim().slice(0, 100) || null;
+        if (isInvoiceLocked(insp)) {
+            if (closeIdempotencyKey && insp.close_idempotency_key === closeIdempotencyKey) {
+                return res.json({
+                    success: true, idempotent_replay: true,
+                    message: 'الفاتورة مقفلة أصلًا بنفس مفتاح الإغلاق؛ لم تُسجل قيود جديدة',
+                    id: Number(id), invoice_number: insp.invoice_number,
+                    invoiced_at: insp.invoiced_at, status: 'invoiced',
+                    vat_amount: Number(insp.vat_amount) || 0,
+                    final_amount: Number(insp.final_amount) || 0,
+                    paid_amount: Number(insp.paid_amount) || 0,
+                    credit_amount: Number(insp.remaining_amount) || 0,
+                    change_amount: 0,
+                    remaining_amount: Number(insp.remaining_amount) || 0,
+                });
+            }
+            return lockedResponse(res);
+        }
 
         if (body.received_amount === undefined || body.received_amount === null || body.received_amount === ''
             || isNaN(parseFloat(body.received_amount)) || parseFloat(body.received_amount) < 0) {
@@ -4671,8 +4712,33 @@ async function closeInvoiceHandler(req, res) {
             }
         }
 
+        let closeReplayRow = null;
         await dbRun('BEGIN TRANSACTION');
         try {
+            // إعادة فحص داخل المعاملة (وقفل الصف في MySQL): إغلاق متزامن
+            // ثانٍ يرى الفاتورة مقفلة فلا يكرر القيود ولا المستند.
+            const lockedRow = await dbGet(
+                `SELECT id, status, locked_at, invoice_number, invoiced_at, vat_amount,
+                        final_amount, paid_amount, remaining_amount, close_idempotency_key
+                 FROM inspections WHERE id = ?${isMySQL ? ' FOR UPDATE' : ''}`, [id]);
+            if (isInvoiceLocked(lockedRow)) {
+                if (closeIdempotencyKey && lockedRow.close_idempotency_key === closeIdempotencyKey) {
+                    closeReplayRow = lockedRow;
+                } else {
+                    const lockedErr = new Error('الفاتورة مقفلة أصلًا');
+                    lockedErr.code = 'INVOICE_LOCKED';
+                    throw lockedErr;
+                }
+            }
+            if (!closeReplayRow) {
+            const orphanRow = await dbGet(
+                `SELECT COUNT(*) AS cnt FROM cash_box_entries
+                 WHERE group_id = ? AND entry_type = 'receipt'`, [groupId]);
+            if (orphanRow && Number(orphanRow.cnt) > 0) {
+                const orphanErr = new Error('توجد قيود قبض سابقة لهذا الكرت دون فاتورة مقفلة؛ راجعها قبل الإغلاق حتى لا تتكرر');
+                orphanErr.code = 'ORPHAN_INVOICE_ENTRIES';
+                throw orphanErr;
+            }
             zatcaDoc = await archiveZatcaDocument({
                 document_type: buyer.invoice_type === 'standard' ? 'standard_invoice' : 'simplified_invoice',
                 inspection_id: Number(id), uuid: zatcaUuid, issued_at: nowIso,
@@ -4758,6 +4824,7 @@ async function closeInvoiceHandler(req, res) {
                     total_amount = ?, vat_amount = ?, final_amount = ?,
                     paid_amount = ?, remaining_amount = ?,
                     locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?, deposit_amount = ?, points_redeemed = ?,
+                    close_idempotency_key = COALESCE(?, close_idempotency_key),
                     test_driver_name = COALESCE(?, test_driver_name),
                     fault_inspector_name = COALESCE(?, fault_inspector_name)
                 WHERE id = ?`,
@@ -4765,18 +4832,33 @@ async function closeInvoiceHandler(req, res) {
                  zatcaUuid, zatcaDoc.document_hash, buyer.client_id, buyer.customer_type,
                  buyer.vat_number || null, buyer.national_address || null,
                  taxable, vat, finalAmount, applied, credit,
-                 nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), pointsRedeemed,
+                 nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), pointsRedeemed, closeIdempotencyKey,
                  body.test_driver_name !== undefined ? String(body.test_driver_name || '') : null,
                  body.fault_inspector_name !== undefined ? String(body.fault_inspector_name || '') : null, id]);
             await cashAudit('invoice_close', Number(id), null, finalAmount,
                 credit > 0 ? String(body.credit_reason).trim() : null,
                 `فاتورة ${invNum} مستلم ${received} آجل ${credit} باقي ${change}`, actor);
+            }
             await dbRun('COMMIT');
         } catch (e) {
             try { await dbRun('ROLLBACK'); } catch (ignored) {}
             throw e;
         }
 
+        if (closeReplayRow) {
+            return res.json({
+                success: true, idempotent_replay: true,
+                message: 'الفاتورة مقفلة أصلًا بنفس مفتاح الإغلاق؛ لم تُسجل قيود جديدة',
+                id: Number(id), invoice_number: closeReplayRow.invoice_number,
+                invoiced_at: closeReplayRow.invoiced_at, status: 'invoiced',
+                vat_amount: Number(closeReplayRow.vat_amount) || 0,
+                final_amount: Number(closeReplayRow.final_amount) || 0,
+                paid_amount: Number(closeReplayRow.paid_amount) || 0,
+                credit_amount: Number(closeReplayRow.remaining_amount) || 0,
+                change_amount: 0,
+                remaining_amount: Number(closeReplayRow.remaining_amount) || 0,
+            });
+        }
         if (tabbyPaymentRow) {
             await dbRun(`UPDATE tabby_payments SET invoice_number = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
                 [invNum, tabbyPaymentRow.id]).catch(() => {});
@@ -4798,6 +4880,10 @@ async function closeInvoiceHandler(req, res) {
             zatca: zatcaDocSummary(zatcaDoc),
         });
     } catch (error) {
+        if (error.code === 'INVOICE_LOCKED') return lockedResponse(res);
+        if (error.code === 'ORPHAN_INVOICE_ENTRIES') {
+            return res.status(409).json({ success: false, code: error.code, message: error.message });
+        }
         console.error("Close Invoice Error:", error);
         res.status(500).json({ message: "خطأ في إغلاق الفاتورة: " + error.message });
     }
@@ -4896,7 +4982,7 @@ app.get('/api/inspections/:id/receipt-voucher', async (req, res) => {
             .reduce((s, n) => s + (Number(n.total_amount) || 0), 0));
         const debit_total = r2(creditNotes.filter(n => n.note_type === 'debit')
             .reduce((s, n) => s + (Number(n.total_amount) || 0), 0));
-        const paidNet = r2(payments.reduce((s, p) => s + (Number(p.total) || 0), 0));
+        const paidNet = r2(payments.filter(p => p.method !== 'credit').reduce((s, p) => s + (Number(p.total) || 0), 0));
         const netInvoice = r2((Number(insp.final_amount) || 0) - credit_total + debit_total);
         const remaining_amount = r2(Math.max(0, netInvoice - paidNet));
         const settings = await getSettingsMap().catch(() => ({}));
@@ -4910,6 +4996,117 @@ app.get('/api/inspections/:id/receipt-voucher', async (req, res) => {
 
 app.post('/api/inspections/:id/close-invoice', closeInvoiceHandler);
 app.post('/api/inspections/:id/convert-to-invoice', closeInvoiceHandler);
+
+// تحصيل ذمة عميل مخصص لفاتورة مقفلة: سند قبض يخفض الذمة والمتبقي
+// ويسجل القيد مرة واحدة (idempotency_key اختياري من الواجهة).
+// المتبقي من صافي الفاتورة بعد الإشعارات ناقص المقبوض الفعلي (دون الآجل نفسه)،
+// وللفواتير القديمة بلا سجل دفعات يُعتمد عمود المتبقي كما هو معروض.
+app.post('/api/inspections/:id/collect-receivable', async (req, res) => {
+    const { id } = req.params;
+    const body = req.body || {};
+    const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+    const amount = r2(body.amount);
+    const method = String(body.method || 'cash');
+    const idempotencyKey = String(body.idempotency_key || '').trim().slice(0, 100) || null;
+    if (!(amount > 0)) return res.status(400).json({ success: false, message: 'مبلغ التحصيل مطلوب وأكبر من الصفر' });
+    if (!['cash', 'card', 'transfer'].includes(method)) {
+        return res.status(400).json({ success: false, message: 'طريقة التحصيل كاش أو شبكة أو تحويل بنكي' });
+    }
+    try {
+        await ensureCashBoxInitialized();
+        const actor = cashActor(req);
+        const result = await withTransaction(async () => {
+            const insp = await dbGet(`SELECT * FROM inspections WHERE id = ?${isMySQL ? ' FOR UPDATE' : ''}`, [id]);
+            if (!insp) { const e = new Error('الفاتورة غير موجودة'); e.status = 404; throw e; }
+            if (!isInvoiceLocked(insp)) {
+                const e = new Error('تحصيل الذمة لفاتورة مقفلة فقط'); e.status = 409; throw e;
+            }
+            const remainingOf = async () => {
+                const pays = await dbGet(`SELECT COUNT(*) AS cnt,
+                    COALESCE(SUM(CASE WHEN method != 'credit' THEN amount ELSE 0 END), 0) AS paid
+                    FROM invoice_payments WHERE inspection_id = ?`, [id]);
+                if (!pays || Number(pays.cnt) === 0) {
+                    return { remaining: r2(Math.max(0, Number(insp.remaining_amount) || 0)),
+                        paid: r2(Number(insp.paid_amount) || 0) };
+                }
+                const notes = await dbAll(`SELECT note_type, COALESCE(SUM(total_amount), 0) AS total
+                    FROM credit_notes WHERE inspection_id = ? GROUP BY note_type`, [id]);
+                let net = Number(insp.final_amount) || 0;
+                for (const n of notes) net += (n.note_type === 'debit' ? 1 : -1) * (Number(n.total) || 0);
+                const paid = r2(pays.paid);
+                return { remaining: r2(Math.max(0, net - paid)), paid };
+            };
+            const groupId = idempotencyKey ? `collect-${id}-${idempotencyKey}` : null;
+            if (groupId) {
+                const existing = await dbGet(`SELECT * FROM cash_box_entries
+                    WHERE group_id = ? AND entry_type = 'receipt' ORDER BY id LIMIT 1`, [groupId]);
+                if (existing) {
+                    const now = await remainingOf();
+                    return { replay: true, cash_entry_id: existing.id,
+                        amount: r2(existing.signed_amount), method: existing.payment_method,
+                        remaining_amount: now.remaining, paid_amount: now.paid,
+                        invoice_number: insp.invoice_number || null };
+                }
+            }
+            const before = await remainingOf();
+            if (before.remaining <= 0.005) {
+                const e = new Error('لا متبقي على هذه الفاتورة للتحصيل'); e.status = 409; throw e;
+            }
+            if (amount > before.remaining + 0.005) {
+                const e = new Error(`مبلغ التحصيل ${amount} يتجاوز المتبقي ${before.remaining}`); e.status = 400; throw e;
+            }
+            const account = { cash: 'cash', card: 'card_pending', transfer: 'bank' }[method];
+            const entryGroup = groupId || `collect-${id}-${Date.now()}`;
+            const cashEntryId = await insertCashEntry({
+                entry_type: 'receipt', payment_method: method, signed_amount: amount,
+                account, category: 'تحصيل ذمة عميل',
+                description: `تحصيل ذمة فاتورة ${insp.invoice_number || id} — ${insp.customer_name || 'عميل'}`,
+                job_order_id: Number(id), created_by: actor,
+                reference_type: 'receivable_collection',
+                reference_id: insp.invoice_number || String(id),
+                customer_name: insp.customer_name || null, group_id: entryGroup,
+                settlement_status: method === 'card' ? 'pending' : null,
+                total_amount: Number(insp.final_amount) || null,
+            });
+            // خفض ذمة العميل بقدر رصيدها المسجل لهذا الكرت (لا رصيد سالب لذمة قديمة بلا قيد)
+            const recvRow = await dbGet(`SELECT COALESCE(SUM(signed_amount), 0) AS total
+                FROM cash_box_entries WHERE account = 'customer_receivable' AND job_order_id = ?`, [id]);
+            const receivableReduced = r2(Math.min(amount, Math.max(0, Number(recvRow && recvRow.total) || 0)));
+            if (receivableReduced > 0) {
+                await insertCashEntry({
+                    entry_type: 'receivable_collection', payment_method: method,
+                    signed_amount: -receivableReduced, account: 'customer_receivable',
+                    category: 'تحصيل ذمة عميل',
+                    description: `خفض ذمة فاتورة ${insp.invoice_number || id} — ${insp.customer_name || 'عميل'}`,
+                    job_order_id: Number(id), created_by: actor,
+                    reference_type: 'receivable_collection',
+                    reference_id: insp.invoice_number || String(id),
+                    customer_name: insp.customer_name || null, group_id: entryGroup,
+                });
+            }
+            await dbRun(`INSERT INTO invoice_payments (inspection_id, method, amount, cash_entry_id, created_by)
+                VALUES (?, ?, ?, ?, ?)`, [id, method, amount, cashEntryId, actor]);
+            const remainingAfter = r2(before.remaining - amount);
+            const paidAfter = r2(before.paid + amount);
+            await dbRun(`UPDATE inspections SET remaining_amount = ?, paid_amount = ? WHERE id = ?`,
+                [remainingAfter, paidAfter, id]);
+            await cashAudit('receivable_collection', cashEntryId, account, amount, null,
+                `فاتورة ${insp.invoice_number || id} متبقي بعد التحصيل ${remainingAfter}`, actor);
+            return { replay: false, cash_entry_id: cashEntryId, amount, method,
+                remaining_amount: remainingAfter, paid_amount: paidAfter,
+                receivable_reduced: receivableReduced,
+                invoice_number: insp.invoice_number || null };
+        });
+        res.json({ success: true, idempotent_replay: !!result.replay,
+            message: result.replay ? 'التحصيل مسجل أصلًا بنفس المفتاح؛ لم يُسجل قيد جديد' : 'تم تحصيل الذمة وتسجيل سند القبض',
+            voucher_number: 'RV-C' + String(result.cash_entry_id).padStart(6, '0'),
+            ...result });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        console.error('Collect Receivable Error:', error);
+        res.status(500).json({ success: false, message: 'خطأ في تحصيل الذمة: ' + error.message });
+    }
+});
 
 // ==========================
 // المرحلة 4: إشعار دائن/مدين مرتبط بفاتورة مقفلة + تقرير دخل الفني.
@@ -8225,7 +8422,8 @@ app.get('/api/cash-box/:id/receipt-voucher', async (req, res) => {
             entry, payments: group.map(e => ({ method: e.payment_method, total: cashRound(e.signed_amount), entry_id: e.id })),
             current_amount: currentAmount, paid_so_far: paidSoFar, full_amount: fullAmount,
             voucher_amount: scope === 'full' ? fullAmount : currentAmount,
-            remaining_amount: cashRound(Math.max(0, fullAmount - paidSoFar)),
+            remaining_amount: invoice ? cashRound(Math.max(0, Number(invoice.remaining_amount) || 0))
+                : cashRound(Math.max(0, fullAmount - paidSoFar)),
             customer_name: entry.customer_name || (invoice && invoice.customer_name) || null,
             customer_phone: invoice ? invoice.customer_phone : null,
             invoice: invoice || null,
@@ -8270,6 +8468,19 @@ app.post('/api/cash-box/:id/reverse', async (req, res) => {
         const legs = original.group_id
             ? await dbAll(`SELECT * FROM cash_box_entries WHERE group_id = ? AND reversed_by_id IS NULL ORDER BY id ASC`, [original.group_id])
             : [original];
+        // قيد مستند (فاتورة/إشعار/تحصيل ذمة) لا يُعكس مباشرة: العكس يصفّر
+        // الصندوق وتبقى الفاتورة مدفوعة وVAT والمخزون كما هي. التصحيح بإشعار
+        // دائن/مدين على الفاتورة نفسها.
+        const documentLinked = legs.some(leg =>
+            ['invoice', 'credit_note', 'debit_note', 'receivable_collection', 'daily_card_import'].includes(leg.reference_type)
+            || ['credit_note_refund', 'debit_note_receipt', 'credit_note_expense', 'receivable_collection'].includes(leg.entry_type)
+            || (leg.job_order_id && leg.entry_type === 'receipt'));
+        if (documentLinked) {
+            await cashAudit('reversal_refused', original.id, original.account, original.amount,
+                String(b.reason).trim(), 'محاولة عكس قيد مرتبط بمستند رُفضت', cashActor(req)).catch(() => {});
+            return res.status(409).json({ success: false, code: 'DOCUMENT_ENTRY_NO_REVERSE',
+                message: 'هذا القيد مرتبط بفاتورة أو إشعار ولا يُعكس مباشرة؛ صحّح بإشعار دائن أو مدين على الفاتورة' });
+        }
         const groupId = 'reversal-' + Date.now() + '-' + original.id;
         const reversalIds = [];
         for (const leg of legs) {
@@ -10369,37 +10580,43 @@ app.get('/api/reports/comprehensive', async (req, res) => {
 
             // 6. استطلاع القيمة المضافة والإقرار الضريبي VAT (هيئة الزكاة ZATCA)
             case 'vat_tax_report': {
-                data = await dbAll(`
-                    SELECT 
-                        id as invoice_no,
-                        DATE(created_at) as invoice_date,
-                        customer_name,
-                        customer_phone,
-                        (total_amount - discount_amount) as taxable_amount,
-                        vat_amount,
-                        final_amount as gross_total,
-                        payment_method
-                    FROM inspections
-                    WHERE DATE(created_at) BETWEEN ? AND ?
-                    ORDER BY id DESC
-                `, [fromDate, toDate]);
-
-                let totalTaxable = data.reduce((s, d) => s + (Number(d.taxable_amount) || 0), 0);
-                let totalVat = data.reduce((s, d) => s + (Number(d.vat_amount) || 0), 0);
-                let totalGross = data.reduce((s, d) => s + (Number(d.gross_total) || 0), 0);
-
+                // من المستندات المؤرشفة فقط كتقرير /reports/vat: لا تسعيرات،
+                // لا خصم مزدوج، والإشعار الدائن بسالب والمدين بموجب.
+                const docs = await archivedVatDocuments(fromDate, toDate);
+                data = docs.map(d => {
+                    const sign = vatDocumentSign(d);
+                    return {
+                        invoice_no: d.document_number,
+                        document_type: d.document_type,
+                        invoice_date: String(d.issued_at || d.created_at || '').slice(0, 10),
+                        customer_name: d.customer_name || '',
+                        customer_phone: d.customer_phone || '',
+                        taxable_amount: +(sign * (Number(d.standard_amount) || 0)).toFixed(2),
+                        zero_amount: +(sign * (Number(d.zero_amount) || 0)).toFixed(2),
+                        exempt_amount: +(sign * (Number(d.exempt_amount) || 0)).toFixed(2),
+                        vat_amount: +(sign * (Number(d.vat_amount) || 0)).toFixed(2),
+                        gross_total: +(sign * (Number(d.total_amount) || 0)).toFixed(2),
+                        payment_method: d.payment_method || ''
+                    };
+                });
+                const sumKey = key => +data.reduce((sum, d) => sum + (Number(d[key]) || 0), 0).toFixed(2);
                 summary = {
-                    title: 'تقرير ضريبة القيمة المضافة 15% المعتمد (إقرار الزكاة والضريبة)',
+                    title: 'تقرير ضريبة القيمة المضافة من المستندات المؤرشفة (فواتير وإشعارات)',
                     total_count: data.length,
-                    total_taxable: +totalTaxable.toFixed(2),
-                    total_vat: +totalVat.toFixed(2),
-                    total_gross: +totalGross.toFixed(2),
+                    total_taxable: sumKey('taxable_amount'),
+                    total_zero: sumKey('zero_amount'),
+                    total_exempt: sumKey('exempt_amount'),
+                    total_vat: sumKey('vat_amount'),
+                    total_gross: sumKey('gross_total'),
                     columns: [
-                        { key: 'invoice_no', title: 'رقم الفاتورة' },
-                        { key: 'invoice_date', title: 'تاريخ الفاتورة' },
+                        { key: 'invoice_no', title: 'رقم المستند' },
+                        { key: 'document_type', title: 'نوع المستند' },
+                        { key: 'invoice_date', title: 'تاريخ الإصدار' },
                         { key: 'customer_name', title: 'اسم العميل' },
                         { key: 'customer_phone', title: 'رقم الجوال' },
                         { key: 'taxable_amount', title: 'المبلغ الخاضع للضريبة' },
+                        { key: 'zero_amount', title: 'صفرية' },
+                        { key: 'exempt_amount', title: 'معفاة' },
                         { key: 'vat_amount', title: 'ضريبة 15%' },
                         { key: 'gross_total', title: 'المجموع شامل الضريبة' },
                         { key: 'payment_method', title: 'طريقة السداد' }
@@ -10812,6 +11029,12 @@ const os = require('os');
 const crypto = require('crypto');
 
 // قائمة الجداول المسموح بالوصول إليها عبر الـ API (حماية من الحقن)
+// جداول محاسبية: قراءة ومزامنة سحب فقط. الكتابة عبر مساراتها المحاسبية
+// (تقفيل فاتورة، إشعار، تحصيل، صندوق) حتى لا تتجاوز قفل الفاتورة.
+const READ_ONLY_API_TABLES = [
+    'inspections', 'inspection_items', 'cash_box_entries',
+    'credit_notes', 'credit_note_items'
+];
 const ALLOWED_API_TABLES = [
     'inspections',
     'inspection_items',
@@ -11166,7 +11389,7 @@ async function buildDynamicAiGuideMarkdown() {
     md += `- **Purpose**: Generates this exact Markdown specification (\`?format=markdown\`) or structured JSON (\`?format=json\`) dynamically.\n\n`;
 
     md += `### 3.2 Dynamic Database CRUD Endpoints\n\n`;
-    md += `You can perform complete CRUD operations on any of the **27 tables** using the standardized \`/api/v1/db/:table\` routes:\n\n`;
+    md += `CRUD operations use the standardized routes below, except accounting tables (${READ_ONLY_API_TABLES.join(', ')}) which are read-only here and written only through their accounting endpoints (invoice closing, credit notes, receivable collection, cash box):\n\n`;
 
     md += `#### A. [PULL] Get Records List: \`GET /api/v1/db/:table\`\n`;
     md += `- **Query Parameters**:\n`;
@@ -11535,6 +11758,10 @@ apiRouter.post('/sync/push', async (req, res) => {
                 summary[tableName] = { status: 'skipped', error: 'Table not allowed' };
                 continue;
             }
+            if (READ_ONLY_API_TABLES.includes(tableName)) {
+                summary[tableName] = { status: 'skipped', error: 'Accounting table is read-only via sync; use its accounting endpoints' };
+                continue;
+            }
 
             const rows = payloadTables[tableName];
             if (!Array.isArray(rows) || rows.length === 0) {
@@ -11688,6 +11915,10 @@ apiRouter.post('/db/:table', async (req, res) => {
     if (!ALLOWED_API_TABLES.includes(table)) {
         return res.status(400).json({ success: false, error: `Table '${table}' not allowed.` });
     }
+    if (READ_ONLY_API_TABLES.includes(table)) {
+        return res.status(403).json({ success: false, code: 'ACCOUNTING_TABLE_READ_ONLY',
+            error: `Table '${table}' is accounting data: read-only here, write via its accounting endpoints.` });
+    }
 
     try {
         const cols = await getTableColumns(table);
@@ -11770,6 +12001,10 @@ const handleEditRecord = async (req, res) => {
     if (!ALLOWED_API_TABLES.includes(table)) {
         return res.status(400).json({ success: false, error: `Table '${table}' not allowed.` });
     }
+    if (READ_ONLY_API_TABLES.includes(table)) {
+        return res.status(403).json({ success: false, code: 'ACCOUNTING_TABLE_READ_ONLY',
+            error: `Table '${table}' is accounting data: read-only here, write via its accounting endpoints.` });
+    }
 
     try {
         const cols = await getTableColumns(table);
@@ -11831,6 +12066,10 @@ apiRouter.delete('/db/:table/:id', async (req, res) => {
 
     if (!ALLOWED_API_TABLES.includes(table)) {
         return res.status(400).json({ success: false, error: `Table '${table}' not allowed.` });
+    }
+    if (READ_ONLY_API_TABLES.includes(table)) {
+        return res.status(403).json({ success: false, code: 'ACCOUNTING_TABLE_READ_ONLY',
+            error: `Table '${table}' is accounting data: read-only here, write via its accounting endpoints.` });
     }
 
     try {

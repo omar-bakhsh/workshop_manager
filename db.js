@@ -112,25 +112,159 @@ function normalizeParams(params) {
     return params.map(v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v)) ? v.slice(0, 19).replace('T', ' ') : v);
 }
 
+// ==========================
+// معاملات حقيقية على اتصال واحد
+// MySQL: اتصال مخصص من التجمع طوال المعاملة، فلا تتوزع القيود على اتصالات
+// ولا تُتجاهل BEGIN/COMMIT/ROLLBACK. SQLite: اتصال واحد أصلًا، فتُسلسل
+// المعاملات واستعلامات غير أصحابها حتى لا تدخل كتابة غريبة داخل معاملة مفتوحة.
+// السياق عبر AsyncLocalStorage: dbRun('BEGIN TRANSACTION') القديم يعمل كما هو،
+// وwithTransaction(fn) للمسارات الجديدة. المعاملة المتداخلة تنضم للخارجية.
+// ==========================
+const { AsyncLocalStorage } = require('async_hooks');
+const txContext = new AsyncLocalStorage();
+let activeSqliteTx = null;
+let sqliteTxWaiters = [];
+
+function currentTx() {
+    const store = txContext.getStore();
+    return store && !store.finished && store.depth > 0 ? store : null;
+}
+function releaseSqliteTx(store) {
+    if (activeSqliteTx !== store) return;
+    activeSqliteTx = null;
+    const waiters = sqliteTxWaiters;
+    sqliteTxWaiters = [];
+    waiters.forEach(resolve => resolve());
+}
+async function acquireSqliteTx(store) {
+    while (activeSqliteTx && activeSqliteTx !== store) {
+        await new Promise(resolve => sqliteTxWaiters.push(resolve));
+    }
+    activeSqliteTx = store;
+}
+function sqliteExec(sql) {
+    return new Promise((resolve, reject) => {
+        sqliteDb.run(sql, [], function (err) { err ? reject(err) : resolve(this); });
+    });
+}
+async function finishTx(store, commit) {
+    if (store.finished) return;
+    store.finished = true;
+    store.depth = 0;
+    if (store.watchdog) { clearTimeout(store.watchdog); store.watchdog = null; }
+    if (isMySQL) {
+        const conn = store.conn;
+        store.conn = null;
+        if (!conn) return;
+        try {
+            if (commit && !store.rollbackOnly) await conn.commit();
+            else await conn.rollback();
+        } finally {
+            conn.release();
+        }
+    } else {
+        try {
+            await sqliteExec(commit && !store.rollbackOnly ? 'COMMIT' : 'ROLLBACK');
+        } finally {
+            releaseSqliteTx(store);
+        }
+    }
+}
+async function beginTx(store) {
+    if (store.depth > 0) { store.depth++; return; }
+    if (isMySQL) {
+        store.conn = await pool.getConnection();
+        try {
+            await store.conn.beginTransaction();
+        } catch (e) {
+            store.conn.release();
+            store.conn = null;
+            throw e;
+        }
+    } else {
+        await acquireSqliteTx(store);
+        try {
+            await sqliteExec('BEGIN IMMEDIATE');
+        } catch (e) {
+            releaseSqliteTx(store);
+            throw e;
+        }
+    }
+    store.depth = 1;
+    store.finished = false;
+    store.rollbackOnly = false;
+    // حارس تسرب: معاملة لم تُقفل خلال 5 دقائق تُلغى وتُحرر الاتصال بدل حجز النظام
+    store.watchdog = setTimeout(() => {
+        console.error('Transaction watchdog: rolling back a transaction left open over 5 minutes');
+        finishTx(store, false).catch(() => {});
+    }, 5 * 60 * 1000);
+    if (store.watchdog.unref) store.watchdog.unref();
+}
+async function withTransaction(fn) {
+    const existing = currentTx();
+    if (existing) {
+        try {
+            return await fn();
+        } catch (e) {
+            existing.rollbackOnly = true;
+            throw e;
+        }
+    }
+    const store = { conn: null, depth: 0, finished: false, rollbackOnly: false, watchdog: null };
+    return txContext.run(store, async () => {
+        await beginTx(store);
+        try {
+            const result = await fn();
+            await finishTx(store, true);
+            return result;
+        } catch (e) {
+            try { await finishTx(store, false); } catch (ignored) {}
+            throw e;
+        }
+    });
+}
+async function txControl(command) {
+    const empty = { lastID: 0, insertId: 0, changes: 0, affectedRows: 0 };
+    if (command === 'BEGIN') {
+        let store = txContext.getStore();
+        if (!store || store.finished) {
+            store = { conn: null, depth: 0, finished: false, rollbackOnly: false, watchdog: null };
+            txContext.enterWith(store);
+        }
+        await beginTx(store);
+        return empty;
+    }
+    const store = currentTx();
+    if (!store) return empty;
+    if (command === 'COMMIT') {
+        store.depth--;
+        if (store.depth <= 0) await finishTx(store, true);
+        return empty;
+    }
+    // ROLLBACK يلغي المعاملة كلها مهما كان عمق التداخل
+    await finishTx(store, false);
+    return empty;
+}
+async function waitForSqliteTx(store) {
+    while (!isMySQL && activeSqliteTx && activeSqliteTx !== store) {
+        await new Promise(resolve => sqliteTxWaiters.push(resolve));
+    }
+}
+
 async function dbRun(sql, params = []) {
     params = normalizeParams(params);
     const trimmed = (sql || '').trim();
-
-    // في بيئة MySQL، أوامر المعاملات المنفردة عبر تجمع الاتصالات (Pool) تدار تلقائياً
-    // ويتم تجاوزها هنا لتجنب خطأ Prepared Statements أو اختلاف صياغة BEGIN TRANSACTION
-    if (isMySQL && /^\s*(BEGIN(\s+TRANSACTION)?|START\s+TRANSACTION|COMMIT|ROLLBACK)\s*;?$/i.test(trimmed)) {
-        return {
-            lastID: 0,
-            insertId: 0,
-            changes: 0,
-            affectedRows: 0
-        };
+    const txMatch = trimmed.match(/^(BEGIN(\s+TRANSACTION)?|START\s+TRANSACTION|COMMIT|ROLLBACK)\s*;?$/i);
+    if (txMatch) {
+        const word = txMatch[1].toUpperCase();
+        return txControl(word.startsWith('BEGIN') || word.startsWith('START') ? 'BEGIN' : word);
     }
 
     const query = normalizeQuery(sql);
+    const store = currentTx();
 
     if (isMySQL) {
-        const [result] = await pool.execute(query, params);
+        const [result] = await (store ? store.conn : pool).execute(query, params);
         return {
             lastID: result.insertId,
             insertId: result.insertId,
@@ -138,6 +272,7 @@ async function dbRun(sql, params = []) {
             affectedRows: result.affectedRows
         };
     } else {
+        await waitForSqliteTx(store);
         return new Promise((resolve, reject) => {
             sqliteDb.run(query, params, function (err) {
                 if (err) reject(err);
@@ -150,11 +285,13 @@ async function dbRun(sql, params = []) {
 async function dbGet(sql, params = []) {
     params = normalizeParams(params);
     const query = normalizeQuery(sql);
+    const store = currentTx();
 
     if (isMySQL) {
-        const [rows] = await pool.execute(query, params);
+        const [rows] = await (store ? store.conn : pool).execute(query, params);
         return rows.length > 0 ? rows[0] : null;
     } else {
+        await waitForSqliteTx(store);
         return new Promise((resolve, reject) => {
             sqliteDb.get(query, params, (err, row) => {
                 if (err) reject(err);
@@ -167,11 +304,13 @@ async function dbGet(sql, params = []) {
 async function dbAll(sql, params = []) {
     params = normalizeParams(params);
     const query = normalizeQuery(sql);
+    const store = currentTx();
 
     if (isMySQL) {
-        const [rows] = await pool.execute(query, params);
+        const [rows] = await (store ? store.conn : pool).execute(query, params);
         return rows;
     } else {
+        await waitForSqliteTx(store);
         return new Promise((resolve, reject) => {
             sqliteDb.all(query, params, (err, rows) => {
                 if (err) reject(err);
@@ -220,6 +359,20 @@ async function safeCreateIndex(tableName, indexName, columns) {
         if (err.code === 'ER_DUP_KEYNAME' || err.message?.includes('duplicate key') || err.message?.includes('already exists')) {
             // Already exists
         }
+    }
+}
+
+async function safeCreateUniqueIndex(tableName, indexName, columns) {
+    try {
+        if (isMySQL) {
+            await pool.query(`CREATE UNIQUE INDEX \`${indexName}\` ON \`${tableName}\` (${columns})`);
+        } else {
+            await new Promise((resolve) => {
+                sqliteDb.run(`CREATE UNIQUE INDEX IF NOT EXISTS ${indexName} ON ${tableName} (${columns})`, () => resolve());
+            });
+        }
+    } catch (err) {
+        // موجود أصلًا، أو بيانات قديمة مكررة تمنع إنشاءه: لا نوقف الإقلاع
     }
 }
 
@@ -1377,6 +1530,7 @@ async function initDatabase() {
     await safeAddColumn('inspections', 'deposit_amount', "DOUBLE NULL");
     await safeAddColumn('inspections', 'points_redeemed', "INT NULL");
     await safeAddColumn('inspections', 'customer_cr_number', "VARCHAR(30) NULL");
+    await safeAddColumn('inspections', 'close_idempotency_key', "VARCHAR(100) NULL");
     await safeAddColumn('inspection_items', 'vat_category', "VARCHAR(20) DEFAULT 'standard'");
     await safeAddColumn('inspection_items', 'vat_exemption_reason', "TEXT NULL");
     await safeAddColumn('credit_notes', 'sequence_number', "INT NULL");
@@ -1697,6 +1851,7 @@ async function seedInitialData() {
         // ⚡ إنشاء فهارس الأداء لضمان سرعة الاستعلامات والبحث
         try {
             await safeCreateIndex('inspections', 'idx_inspections_created_at', '`created_at`');
+            await safeCreateUniqueIndex('inspections', 'uq_inspections_close_idempotency', '`close_idempotency_key`');
             await safeCreateIndex('inspections', 'idx_inspections_inspector', '`inspector_id`');
             await safeCreateIndex('inspections', 'idx_inspections_car_status', '`car_status`');
             await safeCreateIndex('inspections', 'idx_inspections_plate', '`plate_number`');
@@ -2211,6 +2366,7 @@ module.exports = {
     dbRun,
     dbGet,
     dbAll,
+    withTransaction,
     initDatabase,
     autoMigrateFromSqliteIfEmpty,
     exportDatabaseJson,

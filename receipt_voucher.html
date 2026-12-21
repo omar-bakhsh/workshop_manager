@@ -80,7 +80,7 @@ var METHODS={cash:'كاش',card:'شبكة',transfer:'تحويل بنكي',tabby:
   var d=await res.json().catch(function(){return{}});
   if(!res.ok){document.getElementById('sheet').textContent=d.message||'تعذر تحميل سند القبض';return}
   var i=d.invoice, pays=d.payments||[];
-  var paid=pays.reduce(function(s,p){return s+(Number(p.total)||0)},0)||Number(i.paid_amount)||0;
+  var paid=pays.filter(function(p){return p.method!=='credit'}).reduce(function(s,p){return s+(Number(p.total)||0)},0)||Number(i.paid_amount)||0;
   var creditTotal=Number(d.credit_total)||0, debitTotal=Number(d.debit_total)||0;
   var noteNums=(d.credit_notes||[]).filter(function(n){return n.note_type!=='debit'}).map(function(n){return n.note_number}).filter(Boolean).join('، ');
   var debitNums=(d.credit_notes||[]).filter(function(n){return n.note_type==='debit'}).map(function(n){return n.note_number}).filter(Boolean).join('، ');

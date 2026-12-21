@@ -1991,7 +1991,12 @@
             if (payT.payments.tabby > 0 && !closeTabbyPaymentId
                 && !confirm('لا عملية تابي مكتملة من النظام لهذا الكرت.\nموافق = العملية تمت يدويًا خارج النظام وقفّل\nإلغاء = أنشئ عملية تابي من زر «إنشاء عملية تابي» أولًا')) return;
             const printAfterClose = confirm('هل تريد إقفال الفاتورة والطباعة؟\nموافق = إقفال وطباعة الفاتورة\nإلغاء = إقفال دون طباعة');
+            if (!window._closeIdempotencyKey || window._closeIdempotencyFor !== orderId) {
+                window._closeIdempotencyFor = orderId;
+                window._closeIdempotencyKey = 'close-' + orderId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+            }
             const body = {
+                idempotency_key: window._closeIdempotencyKey,
                 received_amount: payT.paid,
                 payments: payT.payments,
                 tabby_payment_id: closeTabbyPaymentId || undefined,
@@ -2008,6 +2013,7 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) { alert(data.message || 'فشل إغلاق الفاتورة'); return; }
+            window._closeIdempotencyKey = null;
             document.getElementById('closeSummary').textContent =
                 `أُغلقت الفاتورة ${data.invoice_number}: الإجمالي ${data.final_amount.toFixed(2)}، الآجل ${data.credit_amount.toFixed(2)}، الباقي للعميل ${data.change_amount.toFixed(2)}`;
             if (currentInspection) { currentInspection.status = 'invoiced'; currentInspection.invoice_number = data.invoice_number; currentInspection.locked_at = data.invoiced_at; currentInspection.paid_amount = data.paid_amount ?? payT.paid; currentInspection.final_amount = data.final_amount; currentInspection.remaining_amount = data.credit_amount ?? 0; }

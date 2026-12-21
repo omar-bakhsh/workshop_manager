@@ -2021,7 +2021,12 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 if (payT.payments.tabby > 0 && !inlineTabbyPaymentId
                     && !confirm('لا عملية تابي مكتملة من النظام لهذا الكرت.\nموافق = العملية تمت يدويًا خارج النظام وقفّل\nإلغاء = أنشئ عملية تابي من زر «إنشاء عملية تابي» أولًا')) return;
                 const printAfterClose = confirm('هل تريد إقفال الفاتورة والطباعة؟\nموافق = إقفال وطباعة الفاتورة\nإلغاء = إقفال دون طباعة');
+                if (!window._closeIdempotencyKey || window._closeIdempotencyFor !== currentInspectionId) {
+                    window._closeIdempotencyFor = currentInspectionId;
+                    window._closeIdempotencyKey = 'close-' + currentInspectionId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+                }
                 const body = {
+                    idempotency_key: window._closeIdempotencyKey,
                     received_amount: payT.paid,
                     payments: payT.payments,
                     tabby_payment_id: inlineTabbyPaymentId || undefined,
@@ -2037,6 +2042,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) { showCloseError(data.message || ('فشل تقفيل الفاتورة (' + res.status + ')')); return; }
+                window._closeIdempotencyKey = null;
                 // تحقق فعلي: لا نجاح إلا إذا صارت الفاتورة مغلقة في الخادم
                 const verifyRes = await fetch(`/api/inspections/${currentInspectionId}`);
                 const verify = verifyRes.ok ? await verifyRes.json() : null;
