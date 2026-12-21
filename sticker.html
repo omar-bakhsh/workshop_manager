@@ -444,6 +444,14 @@
             display: block;
         }
     </style>
+<style data-ui-guard="20261221">
+@media screen and (max-width:700px){
+ img,video{max-width:100%;height:auto}
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ button,.btn{min-height:44px}
+ input,select,textarea{font-size:16px;max-width:100%}
+}
+</style>
 </head>
 <body>
 
@@ -936,7 +944,7 @@
             initScheduleDropdown();
 
             // Set default date picker to today
-            const today = new Date().toISOString().split('T')[0];
+            const today = (d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
             document.getElementById('stickerDateInput').value = today;
 
             // Load workshop name from APP_CONFIG if available

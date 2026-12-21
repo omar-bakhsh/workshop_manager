@@ -111,6 +111,14 @@
     .summary-table tr.sumrow-strong td{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
+<style data-ui-guard="20261221">
+@media screen and (max-width:700px){
+ img,video{max-width:100%;height:auto}
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ button,.btn{min-height:44px}
+ input,select,textarea{font-size:16px;max-width:100%}
+}
+</style>
 </head>
 <body>
 <header>
@@ -179,7 +187,7 @@
   (function () {
     if (!localStorage.getItem('token')) { window.location.href = 'login.html'; return; }
     var input = document.getElementById('dateInput');
-    input.value = new Date().toISOString().slice(0, 10);
+    input.value = (d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function m(n) { return (Number(n) || 0).toFixed(2); }

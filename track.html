@@ -377,6 +377,14 @@
         }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style data-ui-guard="20261221">
+@media screen and (max-width:700px){
+ img,video{max-width:100%;height:auto}
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ button,.btn{min-height:44px}
+ input,select,textarea{font-size:16px;max-width:100%}
+}
+</style>
 </head>
 
 <body>
@@ -660,7 +668,7 @@
 
             const banner = document.getElementById('statusBanner');
             banner.className = 'status-hero-banner ' + bannerClass;
-            document.getElementById('statusBannerText').textContent = bannerText;
+            document.getElementById('statusBannerText').textContent = String(bannerText).replace(/<[^>]*>/g,'');
             document.getElementById('statusBannerSub').textContent = 'رقم المستند: #' + insp.id;
         }
 
@@ -699,7 +707,7 @@
                 const res = await fetch('/api/settings');
                 if (res.ok) {
                     const settings = await res.json();
-                    const phone = settings.company_phone || '966500000000';
+                    const phone = settings.company_phone || ''; if(!phone){const c=document.getElementById('btnCallWorkshop'),w=document.getElementById('btnWhatsAppWorkshop'); if(c)c.style.display='none'; if(w)w.style.display='none'; return;}
                     const callBtn = document.getElementById('btnCallWorkshop');
                     const waBtn = document.getElementById('btnWhatsAppWorkshop');
                     if (callBtn) callBtn.href = 'tel:' + phone;

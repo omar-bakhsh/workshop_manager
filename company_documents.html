@@ -22,6 +22,14 @@ label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5
 @page{size:A4 portrait;margin:10mm}
 @media print{body{background:#fff}.no-print{display:none!important}.card{box-shadow:none;border:1px solid #999}}
 </style>
+<style data-ui-guard="20261221">
+@media screen and (max-width:700px){
+ img,video{max-width:100%;height:auto}
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ button,.btn{min-height:44px}
+ input,select,textarea{font-size:16px;max-width:100%}
+}
+</style>
 </head>
 <body>
 <h1>متابعة أوراق المركز الرسمية</h1>
@@ -50,7 +58,7 @@ label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5
 <script>
 let docs=[];
 function h(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
-function daysLeft(d){if(!d)return null;return Math.ceil((new Date(d)-new Date(new Date().toDateString()))/86400000)}
+function daysLeft(d){if(!d)return null;const p=String(d).slice(0,10).split('-').map(Number);if(p.length!==3||p.some(isNaN))return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(p[0],p[1]-1,p[2])-t)/86400000)}
 function badge(imp){return imp==='عالية'?'b-high':imp==='منخفضة'?'b-low':'b-med'}
 async function load(){
   const r=await fetch('/api/company-documents',{headers:h()});docs=await r.json();
@@ -106,6 +114,7 @@ function editDoc(id){
   document.getElementById('expiryDate').value=String(d.expiry_date||'').slice(0,10);
   document.getElementById('importance').value=d.importance||'متوسطة';
   document.getElementById('notes').value=d.notes||'';
+  document.getElementById('file').value='';
   document.getElementById('formTitle').textContent='تعديل مستند: '+d.name;
   window.scrollTo({top:0,behavior:'smooth'});
 }

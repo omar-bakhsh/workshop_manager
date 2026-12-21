@@ -19,6 +19,14 @@ input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font-si
 .ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:10px 14px;font-weight:800;margin-bottom:12px}
 #msg{font-weight:800;margin-top:12px}
 </style>
+<style data-ui-guard="20261221">
+@media screen and (max-width:700px){
+ img,video{max-width:100%;height:auto}
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ button,.btn{min-height:44px}
+ input,select,textarea{font-size:16px;max-width:100%}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -49,7 +57,7 @@ function showHijri(){
   if(y<1900){el.textContent='أدخل التاريخ بالميلادي لا الهجري.';return}
   try{el.textContent='يقابل هجريًا: '+new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(new Date(v+'T12:00:00'))}catch(e){el.textContent=''}
 }
-function daysLeft(d){if(!d)return null;return Math.ceil((new Date(d)-new Date(new Date().toDateString()))/86400000)}
+function daysLeft(d){if(!d)return null;const p=String(d).slice(0,10).split('-').map(Number);if(p.length!==3||p.some(isNaN))return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(p[0],p[1]-1,p[2])-t)/86400000)}
 function renderStatus(expiry){
   const el=document.getElementById('status');const left=daysLeft(expiry);
   if(left===null){el.innerHTML='<div class="warn soon">لم تسجل تاريخ انتهاء هويتك بعد، عبئه الآن حتى تنبهك الإدارة قبل انتهائه.</div>';return}

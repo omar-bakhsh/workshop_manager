@@ -21,6 +21,14 @@
   th,td{border-bottom:1px solid var(--border);padding:9px 7px;text-align:center;font-size:14px}
   th{background:#f0f7f5}
 </style>
+<style data-ui-guard="20261221">
+@media screen and (max-width:700px){
+ img,video{max-width:100%;height:auto}
+ table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ button,.btn{min-height:44px}
+ input,select,textarea{font-size:16px;max-width:100%}
+}
+</style>
 </head>
 <body>
 <header>
@@ -37,7 +45,7 @@
       <label>وقت الموعد<input type="datetime-local" id="appointmentAt"></label>
       <label>الخدمة<input id="serviceDescription"></label>
     </div>
-    <button type="button" onclick="book()">حجز الموعد</button>
+    <button type="button" id="bookBtn" onclick="book()">حجز الموعد</button>
   </div>
   <div class="card">
     <table>
@@ -60,11 +68,16 @@
         appointment_at: document.getElementById('appointmentAt').value,
         service_description: document.getElementById('serviceDescription').value.trim()
       };
+      if(!body.customer_name||!body.customer_phone||!body.appointment_at){alert('عبئ اسم العميل والجوال ووقت الموعد');return;}
+      if(new Date(body.appointment_at)<new Date()){alert('وقت الموعد في الماضي');return;}
+      var btn=document.getElementById('bookBtn');btn.disabled=true;
       var res = await fetch('/api/appointments', { method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
         body: JSON.stringify(body) });
       var d = await res.json().catch(function () { return {}; });
+      btn.disabled=false;
       if (!res.ok) { alert(d.message || 'تعذر حجز الموعد'); return; }
+      ['customerName','customerPhone','carType','plateNumber','appointmentAt','serviceDescription'].forEach(function(i){document.getElementById(i).value='';});
       load();
     };
     async function load() {
