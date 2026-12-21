@@ -1,0 +1,49 @@
+/* ثيم موحد: خط واحد ووضع ليلي واحد لكل الصفحات، شاشة فقط دون مساس بالطباعة */
+@media screen {
+  :root {
+    --theme-font: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    --theme-bg: #fafafa;
+    --theme-surface: #ffffff;
+    --theme-raised: #f4f4f5;
+    --theme-text: #171717;
+    --theme-muted: #525252;
+    --theme-border: rgba(23, 23, 23, .12);
+    --theme-accent: #0f766e;
+  }
+  body { font-family: var(--theme-font); }
+  button, input, select, textarea { font-family: inherit; }
+  body.dark-mode, html[data-theme="dark"] body {
+    --theme-bg: #141415;
+    --theme-surface: #1d1d1f;
+    --theme-raised: #262628;
+    --theme-text: #ededed;
+    --theme-muted: #a1a1a6;
+    --theme-border: rgba(237, 237, 237, .14);
+    background-color: var(--theme-bg) !important;
+    color: var(--theme-text);
+  }
+  body.dark-mode .card, body.dark-mode .stat-card, body.dark-mode .panel,
+  body.dark-mode .modal-content, body.dark-mode .settings-card,
+  html[data-theme="dark"] .card, html[data-theme="dark"] .panel {
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+    border-color: var(--theme-border);
+  }
+  body.dark-mode input, body.dark-mode select, body.dark-mode textarea,
+  html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea {
+    background-color: var(--theme-raised);
+    color: var(--theme-text);
+    border-color: var(--theme-border);
+  }
+  body.dark-mode table th, html[data-theme="dark"] table th {
+    background-color: var(--theme-raised);
+    color: var(--theme-text);
+  }
+  body.dark-mode table td, html[data-theme="dark"] table td {
+    border-color: var(--theme-border);
+  }
+  body.dark-mode a, html[data-theme="dark"] a { color: #5eead4; }
+}
+@media print {
+  body { font-family: 'IBM Plex Sans Arabic', 'Cairo', Tahoma, sans-serif; }
+}
