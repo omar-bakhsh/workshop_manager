@@ -7875,10 +7875,23 @@ async function insertCashEntry(f) {
 }
 
 
-// بنود الصرف والإيراد: قائمة قابلة للضبط من الإعدادات، وإضافة سريعة
-// من كرت العمل أو الصندوق تحفظ ليعاد استخدامها. الافتراضية كما كانت.
+// بنود الصرف والإيراد قابلة للضبط من الإعدادات فقط، مع إضافة يدوية
+// من الصندوق أو كرت العمل تحفظ ليعاد استخدامها في مكانها. بنود الجرد
+// الشهري مصاريف عامة في الصندوق فقط، ولا تظهر في نافذة بند صرف الكرت.
+const CASH_EXPENSE_JARD_ITEMS = [
+    'الرواتب', 'تارقت فنين + مكتب', 'رسوم جهاز الشبكة / pos', 'بنزين + غداء',
+    'مستلزمات المركز', 'مشتريات قسم كهرباء 1/2', 'رسوم بنكية', 'مصاريف التسويق',
+    'مدفوعات حكومية مؤسسات', 'كهرباء + فاتورة شريحة', 'فواتير الماء', 'صيانة الورشة',
+    'عدد وأجهزة', 'إقامات + رخص عمل', 'علاجات + تأمينات طبية',
+    'قروض موظفين + جمعيات', 'مواد نظافة', 'رجيعيات'
+];
+const CASH_CATEGORY_SEED_VERSION = 3;
 const CASH_CATEGORY_DEFAULTS = {
-    expense: ['مشتريات وقطع غيار', 'إيجار وفواتير', 'ضيافة ونظافة', 'رواتب وسلف', 'صيانة ومعدات', 'مصروفات أخرى'],
+    expense: [...CASH_EXPENSE_JARD_ITEMS,
+        'مشتريات وقطع غيار', 'إيجار وفواتير', 'ضيافة ونظافة',
+        'رواتب وسلف', 'صيانة ومعدات', 'مصروفات أخرى'],
+    cardExpense: ['مشتريات وقطع غيار', 'إيجار وفواتير', 'ضيافة ونظافة',
+        'رواتب وسلف', 'صيانة ومعدات', 'مصروفات أخرى'],
     receipt: ['إيراد متنوع', 'فاتورة أمر عمل']
 };
 function cleanCashCategoryName(v) {
@@ -7890,19 +7903,39 @@ async function readCashCategories() {
         const row = await dbGet(`SELECT value FROM settings WHERE key = 'cash_categories'`);
         if (row && row.value) { const parsed = JSON.parse(row.value); if (parsed && typeof parsed === 'object') custom = parsed; }
     } catch (e) { /* قائمة افتراضية عند أي خلل */ }
-    const merge = type => {
+    // ترحيل مرة واحدة: القوائم المحفوظة قبل بنود الجرد تستقبلها في قائمة
+    // الصندوق العامة فقط، مع بقاء بنودها الحالية، ولا تعود إن حذفها المدير.
+    const needsJardSeed = Number(custom._seedVersion || 0) < 2;
+    const dedupe = names => {
         const out = [];
-        for (const name of [...(custom._full ? [] : (CASH_CATEGORY_DEFAULTS[type] || [])), ...(Array.isArray(custom[type]) ? custom[type] : [])]) {
+        for (const name of names) {
             const clean = cleanCashCategoryName(name);
             if (clean && !out.some(x => x.toLowerCase() === clean.toLowerCase())) out.push(clean);
         }
         return out.slice(0, 100);
     };
-    return { expense: merge('expense'), receipt: merge('receipt') };
+    const merge = type => dedupe([
+        ...(!custom._full ? (CASH_CATEGORY_DEFAULTS[type] || [])
+            : (type === 'expense' && needsJardSeed ? CASH_EXPENSE_JARD_ITEMS : [])),
+        ...(Array.isArray(custom[type]) ? custom[type] : [])
+    ]);
+    // قائمة الكرت منفصلة: إن لم تحفظ بعد، تستخرج من القائمة القديمة
+    // المشتركة باستبعاد بنود الجرد، فلا يضيع بند يدوي ولا يدخل الجرد الكرت.
+    let cardExpense;
+    if (Array.isArray(custom.cardExpense)) {
+        cardExpense = dedupe([...(custom._full ? [] : CASH_CATEGORY_DEFAULTS.cardExpense), ...custom.cardExpense]);
+    } else if (Array.isArray(custom.expense) && custom.expense.length) {
+        const legacy = custom.expense.filter(name => !CASH_EXPENSE_JARD_ITEMS.includes(cleanCashCategoryName(name)));
+        cardExpense = dedupe(custom._full ? legacy : [...CASH_CATEGORY_DEFAULTS.cardExpense, ...legacy]);
+        if (!cardExpense.length) cardExpense = [...CASH_CATEGORY_DEFAULTS.cardExpense];
+    } else {
+        cardExpense = [...CASH_CATEGORY_DEFAULTS.cardExpense];
+    }
+    return { expense: merge('expense'), cardExpense, receipt: merge('receipt'), _seedVersion: CASH_CATEGORY_SEED_VERSION };
 }
 async function saveCashCategories(lists) {
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('cash_categories', ?)`,
-        [JSON.stringify({ expense: lists.expense || [], receipt: lists.receipt || [], _full: !!lists._full })]);
+        [JSON.stringify({ expense: lists.expense || [], cardExpense: lists.cardExpense || [], receipt: lists.receipt || [], _full: !!lists._full, _seedVersion: Number(lists._seedVersion || CASH_CATEGORY_SEED_VERSION) })]);
 }
 app.get('/api/cash-box/categories', async (req, res) => {
     try { res.json({ success: true, categories: await readCashCategories() }); }
@@ -7910,7 +7943,7 @@ app.get('/api/cash-box/categories', async (req, res) => {
 });
 app.post('/api/cash-box/categories', async (req, res) => {
     try {
-        const type = req.body && req.body.type === 'receipt' ? 'receipt' : 'expense';
+        const type = ['expense', 'cardExpense', 'receipt'].includes(req.body && req.body.type) ? req.body.type : 'expense';
         const name = cleanCashCategoryName(req.body && req.body.name);
         if (name.length < 2) return res.status(400).json({ success: false, message: 'اسم البند مطلوب (حرفان على الأقل)' });
         const lists = await readCashCategories();
@@ -7933,8 +7966,14 @@ app.put('/api/cash-box/categories', async (req, res) => {
             }
             return out.slice(0, 100);
         };
-        const lists = { expense: cleanList(req.body && req.body.expense), receipt: cleanList(req.body && req.body.receipt), _full: true };
-        if (!lists.expense.length || !lists.receipt.length) return res.status(400).json({ success: false, message: 'لا تترك قائمة الصرف أو الإيراد فارغة' });
+        const current = await readCashCategories();
+        const lists = {
+            expense: cleanList(req.body && req.body.expense),
+            cardExpense: req.body && Array.isArray(req.body.cardExpense) ? cleanList(req.body.cardExpense) : current.cardExpense,
+            receipt: cleanList(req.body && req.body.receipt),
+            _full: true, _seedVersion: CASH_CATEGORY_SEED_VERSION
+        };
+        if (!lists.expense.length || !lists.cardExpense.length || !lists.receipt.length) return res.status(400).json({ success: false, message: 'لا تترك أي قائمة بنود فارغة' });
         await saveCashCategories(lists);
         res.json({ success: true, categories: lists });
     } catch (error) { res.status(500).json({ success: false, message: 'خطأ في حفظ قائمة البنود: ' + error.message }); }

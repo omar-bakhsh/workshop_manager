@@ -3060,10 +3060,11 @@ loadPhase8();
                 </script>
 <div style="max-width:900px;margin:24px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
 <h3 style="margin:0 0 6px">بنود الصرف والإيراد</h3>
-<p style="margin:0 0 10px;color:#64748b;font-size:13px">بند في كل سطر. تظهر في كرت العمل والصندوق، والاستقبال يقدر يضيف بندًا جديدًا أثناء العمل فيحفظ هنا.</p>
+<p style="margin:0 0 10px;color:#64748b;font-size:13px">بند في كل سطر. بنود الجرد الشهري مصاريف عامة في الصندوق فقط ولا تظهر في كرت العمل، وبنود صرف الكرت منفصلة عنها. الإضافة اليدوية من الصندوق أو الكرت تحفظ في قائمتها هنا.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-<label style="font-weight:800">بنود الصرف<textarea id="cashExpenseCats" rows="7" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
-<label style="font-weight:800">بنود الإيراد<textarea id="cashReceiptCats" rows="7" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+<label style="font-weight:800">بنود مصاريف الصندوق العامة<textarea id="cashExpenseCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+<label style="font-weight:800">بنود صرف كرت العمل<textarea id="cashCardExpenseCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+<label style="font-weight:800">بنود الإيراد<textarea id="cashReceiptCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
 </div>
 <button type="button" onclick="saveCashCategories()" style="margin-top:10px;min-height:44px;padding:11px 20px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:900;cursor:pointer">حفظ البنود</button>
 <span id="cashCatsMsg" style="font-weight:800;color:#059669"></span></div>
@@ -3071,11 +3072,12 @@ loadPhase8();
 (function(){var h={'Authorization':'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token'))};
 fetch('/api/cash-box/categories',{headers:h}).then(function(r){return r.json();}).then(function(d){
 if(d.categories){document.getElementById('cashExpenseCats').value=(d.categories.expense||[]).join('\n');
+document.getElementById('cashCardExpenseCats').value=(d.categories.cardExpense||[]).join('\n');
 document.getElementById('cashReceiptCats').value=(d.categories.receipt||[]).join('\n');}}).catch(function(){});
 window.saveCashCategories=function(){
 var lines=function(id){return document.getElementById(id).value.split('\n').map(function(x){return x.trim();}).filter(Boolean);};
 fetch('/api/cash-box/categories',{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},h),
-body:JSON.stringify({expense:lines('cashExpenseCats'),receipt:lines('cashReceiptCats')})})
+body:JSON.stringify({expense:lines('cashExpenseCats'),cardExpense:lines('cashCardExpenseCats'),receipt:lines('cashReceiptCats')})})
 .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
 .then(function(res){var m=document.getElementById('cashCatsMsg');
 m.textContent=res.ok?'تم الحفظ':(res.d.message||'فشل الحفظ');m.style.color=res.ok?'#059669':'#dc2626';})

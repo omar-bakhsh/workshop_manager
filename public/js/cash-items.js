@@ -2,7 +2,7 @@
    جديد يحفظ ليعاد استخدامه، ثم تسجيل القيد في الصندوق برقم الكرت. */
 (function () {
     'use strict';
-    var state = { categories: { expense: [], receipt: [] }, type: 'expense', opts: {} };
+    var state = { categories: { cardExpense: [], receipt: [] }, type: 'expense', opts: {} };
 
     function token() { return localStorage.getItem('token') || localStorage.getItem('auth_token') || ''; }
     function headers() { return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token() }; }
@@ -78,7 +78,7 @@
         renderCategories();
     }
     function renderCategories(selected) {
-        var list = state.categories[state.type] || [];
+        var list = state.categories[state.type === 'expense' ? 'cardExpense' : 'receipt'] || [];
         el('ciCategory').innerHTML = list.map(function (name) {
             return '<option value="' + esc(name) + '">' + esc(name) + '</option>';
         }).join('');
@@ -103,7 +103,7 @@
         el('ciNewSave').disabled = true;
         fetch('/api/cash-box/categories', {
             method: 'POST', headers: headers(),
-            body: JSON.stringify({ type: state.type, name: name })
+            body: JSON.stringify({ type: state.type === 'expense' ? 'cardExpense' : 'receipt', name: name })
         }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
             .then(function (res) {
                 el('ciNewSave').disabled = false;
