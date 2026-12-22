@@ -136,7 +136,7 @@
             .then(function (res) {
                 el('ciSave').disabled = false;
                 if (!res.ok) { msg(res.d.message || 'فشل تسجيل القيد'); return; }
-                msg('سُجل القيد في الصندوق', true);
+                msg(res.d.offline_queued ? res.d.message : 'سُجل القيد في الصندوق', true);
                 el('ciAmount').value = ''; el('ciDesc').value = '';
                 setTimeout(close, 700);
             }).catch(function () { el('ciSave').disabled = false; msg('فشل الاتصال، حاول مرة أخرى'); });

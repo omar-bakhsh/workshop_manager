@@ -608,7 +608,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=4"><script src="public/js/theme.js?v=4"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=1"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
     <div id="atenzaNavbar"></div>
@@ -1238,7 +1238,9 @@
                         return;
                     }
                     closeModal('newEntryModal');
-                    if (entryType === 'receipt' && resData.id) {
+                    if (resData.offline_queued) {
+                        Swal.fire({ icon: 'info', title: 'حُفظ أوفلاين', text: resData.message + '. سند القبض يطبع بعد المزامنة.' });
+                    } else if (entryType === 'receipt' && resData.id) {
                         const choice = await Swal.fire({ icon: 'success', title: 'تم تسجيل القبض',
                             text: 'طباعة سند قبض بالمبلغ المدفوع الحالي أو بالمبلغ الكامل؟',
                             showCancelButton: true, showDenyButton: true,

@@ -1,47 +1,96 @@
-const CACHE_NAME = 'workshop-manager-v6.0-20261222'; // Version increment to force clear
-const urlsToCache = [
+/* Service worker: تشغيل أوفلاين فعلي.
+   - عند التثبيت يخزّن صفحات وأصول التشغيل الأساسية.
+   - الصفحات: شبكة أولًا ثم آخر نسخة محفوظة عند الانقطاع.
+   - الأصول الثابتة: محفوظة أولًا مع تحديث خلفي.
+   - API لا يمر هنا: طبقة public/js/offline.js تدير بياناتها وقائمة انتظارها.
+   - لا يمسح إلا كاش الإصدارات القديمة من هذا التطبيق. */
+const CACHE_NAME = 'workshop-manager-v7.0-offline-20261222';
+const CORE_URLS = [
     '/',
     '/login.html',
     '/admin.html',
-    '/employee.html'
+    '/reception.html',
+    '/employee.html',
+    '/inspector.html',
+    '/job_order.html',
+    '/inspections_list.html',
+    '/job_orders_list.html',
+    '/cash_box.html',
+    '/daily_card.html',
+    '/invoices.html',
+    '/clients_manager.html',
+    '/reports.html',
+    '/settings.html',
+    '/manifest.json',
+    '/public/css/theme.css',
+    '/public/css/admin.css',
+    '/public/js/theme.js',
+    '/public/js/offline.js',
+    '/public/js/app-config.js',
+    '/public/js/admin.js',
+    '/public/js/cash-items.js',
+    '/public/js/payment-entry.js',
+    '/public/js/invoice-sheet.js',
+    '/public/js/notif-bell.js',
+    '/public/js/zatca-qr.js',
+    '/icon-192.svg',
+    '/icon-512.svg'
 ];
 
 self.addEventListener('install', (event) => {
-    self.skipWaiting();
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then((cache) => Promise.allSettled(CORE_URLS.map((u) => cache.add(u))))
+            .then(() => self.skipWaiting())
+    );
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys().then((cacheNames) => {
-            return Promise.all(
-                cacheNames.map((cacheName) => {
-                    return caches.delete(cacheName); // NUCLEAR CLEAR
-                })
-            );
-        }).then(() => self.clients.claim())
+        caches.keys().then((names) => Promise.all(
+            names.filter((n) => n.startsWith('workshop-manager-') && n !== CACHE_NAME)
+                .map((n) => caches.delete(n))
+        )).then(() => self.clients.claim())
     );
 });
 
 self.addEventListener('fetch', (event) => {
-    // Network First strategy for everything
-    event.respondWith(
-        fetch(event.request).catch(() => {
-            return caches.match(event.request).then(cachedResponse => {
-                if (cachedResponse) {
-                    return cachedResponse;
+    const req = event.request;
+    if (req.method !== 'GET') return;
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return;
+    if (url.pathname.startsWith('/api/')) return; // offline.js يدير API
+
+    if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
+        event.respondWith(
+            fetch(req).then((res) => {
+                if (res.ok) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((c) => c.put(req, copy));
                 }
-                // If it's an API request and server is down, return synthetic error response
-                if (event.request.url.includes('/api/')) {
-                    return new Response(JSON.stringify({ error: 'Server Unreachable' }), {
-                        status: 503,
-                        headers: { 'Content-Type': 'application/json' }
-                    });
-                }
-                // Otherwise return a generic error response
-                return Response.error();
-            });
-        })
-    );
+                return res;
+            }).catch(async () => {
+                const cache = await caches.open(CACHE_NAME);
+                return (await cache.match(req, { ignoreSearch: true }))
+                    || (await cache.match('/login.html'))
+                    || Response.error();
+            })
+        );
+        return;
+    }
+
+    if (/\.(js|css|svg|png|jpg|jpeg|webp|ico|woff2?)$/i.test(url.pathname)) {
+        event.respondWith(
+            caches.open(CACHE_NAME).then(async (cache) => {
+                const cached = await cache.match(req, { ignoreSearch: true });
+                const network = fetch(req).then((res) => {
+                    if (res.ok) cache.put(req, res.clone());
+                    return res;
+                }).catch(() => cached || Response.error());
+                return cached || network;
+            })
+        );
+    }
 });
 
 self.addEventListener('push', (event) => {

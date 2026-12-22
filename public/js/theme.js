@@ -99,15 +99,35 @@
   if (EXCLUDE.indexOf(page) !== -1) return;
   var state = 'checking'; /* checking | online | offline | syncing */
   var btn = null, label = null, timer = null, checking = false;
+  var queuePending = 0, queueFailed = 0, queueSyncing = false, syncedFlash = false;
 
   function render() {
     if (!btn) return;
-    btn.className = 'conn-indicator no-print conn-' + state;
-    label.textContent = state === 'online' ? 'متصل'
+    var visual = queueFailed > 0 ? 'offline'
+      : (queueSyncing || state === 'syncing') ? 'syncing' : state;
+    btn.className = 'conn-indicator no-print conn-' + visual;
+    label.textContent = queueFailed > 0 ? 'فشلت مزامنة ' + queueFailed + ' — اضغط للتدخل'
+      : queueSyncing || state === 'syncing' ? 'جارٍ المزامنة'
+      : state === 'offline' && queuePending > 0 ? 'أوفلاين — ' + queuePending + ' بانتظار المزامنة'
       : state === 'offline' ? 'أوفلاين'
-      : state === 'syncing' ? 'جارٍ المزامنة' : 'فحص الاتصال';
-    btn.setAttribute('aria-label', 'حالة الاتصال: ' + label.textContent + ' — اضغط لإعادة الفحص');
+      : queuePending > 0 ? queuePending + ' بانتظار المزامنة'
+      : syncedFlash ? 'تمت المزامنة'
+      : state === 'online' ? 'متصل' : 'فحص الاتصال';
+    btn.setAttribute('aria-label', 'حالة الاتصال: ' + label.textContent +
+      (queuePending || queueFailed ? ' — اضغط لعرض عمليات الأوفلاين' : ' — اضغط لإعادة الفحص'));
   }
+  window.addEventListener('atenza:offline-queue', function (e) {
+    var d = e.detail || {};
+    queuePending = d.pending || 0;
+    queueFailed = d.failed || 0;
+    queueSyncing = !!d.syncing;
+    render();
+  });
+  window.addEventListener('atenza:offline-synced', function () {
+    syncedFlash = true;
+    render();
+    setTimeout(function () { syncedFlash = false; render(); }, 6000);
+  });
   function setState(next) {
     var wasOffline = state === 'offline';
     state = next;
@@ -142,7 +162,11 @@
     btn.type = 'button';
     btn.innerHTML = '<span class="conn-dot" aria-hidden="true"></span><span class="conn-label"></span>';
     label = btn.querySelector('.conn-label');
-    btn.onclick = ping;
+    btn.onclick = function () {
+      if ((queuePending > 0 || queueFailed > 0) && window.AtenzaOffline) {
+        window.AtenzaOffline.openPanel();
+      } else ping();
+    };
     var nav = document.querySelector('.uni-nav');
     if (nav) {
       var home = nav.querySelector('.uni-nav-home');

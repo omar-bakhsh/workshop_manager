@@ -1186,7 +1186,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=4"><script src="public/js/theme.js?v=4"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=1"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body class="quotation-mode">
@@ -1999,6 +1999,10 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     if (need && sel && !sel.value) missing++;
                 });
                 if (missing) { showCloseError('اختر اسم الفني لكل خدمة أجور قبل التقفيل (' + missing + ' خدمة بلا فني)'); return; }
+                if (String(currentInspectionId || '').indexOf('OFF-') === 0) {
+                    showCloseError('هذا الكرت أُنشئ أوفلاين برقم مؤقت ' + currentInspectionId + ' ولم يُزامَن بعد. التقفيل المعلّق متاح للكروت الموجودة في الخادم؛ زامِن الكرت أولًا عند عودة الاتصال ثم قفّله.');
+                    return;
+                }
                 const saved = await saveInspection(true);
                 if (!saved || !currentInspectionId) { showCloseError('تعذر حفظ الكرت قبل التقفيل، راجع رسالة الحفظ وحاول مجددًا'); return; }
                 const res0 = await fetch(`/api/inspections/${currentInspectionId}`);
@@ -2042,6 +2046,12 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) { showCloseError(data.message || ('فشل تقفيل الفاتورة (' + res.status + ')')); return; }
+                if (data.offline_queued) {
+                    document.getElementById('inlineCloseSummary').textContent =
+                        'تقفيل معلّق أوفلاين برقم مؤقت ' + data.temp_invoice_number + ': ليست فاتورة نهائية، وستصدر برقمها الرسمي عند عودة الاتصال والمزامنة. لا تطبعها كفاتورة نهائية.';
+                    if (typeof showSuccess === 'function') showSuccess(data.message);
+                    return;
+                }
                 window._closeIdempotencyKey = null;
                 // تحقق فعلي: لا نجاح إلا إذا صارت الفاتورة مغلقة في الخادم
                 const verifyRes = await fetch(`/api/inspections/${currentInspectionId}`);
@@ -2950,7 +2960,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 if (res.ok) {
                     isFormDirty = false;
                     const docName = currentDocType === 'job_order' ? 'أمر العمل' : 'التسعيرة';
-                    const message = currentInspectionId ? `تم تحديث ${docName} بنجاح` : `تم حفظ ${docName} بنجاح، الرقم: #${result.id}`;
+                    const message = result.offline_queued ? result.message
+                        : currentInspectionId ? `تم تحديث ${docName} بنجاح` : `تم حفظ ${docName} بنجاح، الرقم: #${result.id}`;
                     if (!silent) { if (typeof showSuccess === 'function') showSuccess(message); else alert(message); }
 
                     if (!currentInspectionId) {

@@ -421,6 +421,74 @@ app.use('/api', async (req, res, next) => {
     return res.status(401).json({ success: false, message: 'غير مصرح: يلزم تسجيل الدخول' });
 });
 
+/* منع تكرار مزامنة الأوفلاين: كل عملية تشغيلية من طبقة الأوفلاين تحمل
+   X-Offline-Idempotency-Key من محاولتها الأولى. إن نفّذها الخادم ثم انقطع
+   الاتصال قبل وصول الرد، إعادة المزامنة ترجع نفس النتيجة المحفوظة دون
+   قيد أو فاتورة مكررة. يقتصر على مسارات التشغيل القابلة للانتظار أوفلاين. */
+const OFFLINE_SYNC_ROUTES = [
+    ['POST', /^\/cash-box$/], ['POST', /^\/cash-box\/categories$/],
+    ['POST', /^\/inspections$/], ['PUT', /^\/inspections\/[^/]+$/],
+    ['PATCH', /^\/inspections\/[^/]+\/(status|notes)$/],
+    ['POST', /^\/inspections\/[^/]+\/(convert-to-job|close-invoice|convert-to-invoice|collect-receivable)$/],
+    ['POST', /^\/clients$/]
+];
+let offlineSyncTableReady = null;
+function ensureOfflineSyncTable() {
+    if (!offlineSyncTableReady) {
+        offlineSyncTableReady = dbRun(`CREATE TABLE IF NOT EXISTS offline_sync_keys (
+            idempotency_key VARCHAR(160) NOT NULL,
+            user_id VARCHAR(64) NOT NULL,
+            method VARCHAR(10) NOT NULL,
+            path VARCHAR(255) NOT NULL,
+            status_code INT NOT NULL,
+            response_json TEXT,
+            created_at VARCHAR(40) NOT NULL,
+            PRIMARY KEY (idempotency_key, user_id, method, path)
+        )`).catch(e => { offlineSyncTableReady = null; throw e; });
+    }
+    return offlineSyncTableReady;
+}
+app.use('/api', async (req, res, next) => {
+    const key = String(req.headers['x-offline-idempotency-key'] || '').trim().slice(0, 160);
+    if (!key || !req.authUser) return next();
+    const allowed = OFFLINE_SYNC_ROUTES.some(([m, re]) => m === req.method && re.test(req.path));
+    if (!allowed) return next();
+    const userId = String(req.authUser.sub || req.authUser.id || '');
+    const syncPath = req.path; /* داخل app.use('/api') المسار مقصوص، ويتغير لاحقًا في المعالج */
+    try {
+        await ensureOfflineSyncTable();
+        const prior = await dbGet(
+            'SELECT status_code, response_json FROM offline_sync_keys WHERE idempotency_key = ? AND user_id = ? AND method = ? AND path = ?',
+            [key, userId, req.method, syncPath]);
+        if (prior) {
+            let data = null;
+            try { data = JSON.parse(prior.response_json); } catch (e) {}
+            return res.status(Number(prior.status_code) || 200).json(
+                Object.assign({}, data || { success: true }, { offline_replay: true }));
+        }
+    } catch (e) {
+        console.error('offline sync lookup error:', e.message);
+        return next();
+    }
+    const originalJson = res.json.bind(res);
+    res.json = (data) => {
+        const status = res.statusCode || 200;
+        if (status >= 200 && status < 300) {
+            /* يُحفظ المفتاح قبل إرسال الرد حتى لا تسبقه إعادة مزامنة فورية */
+            dbRun(`INSERT OR IGNORE INTO offline_sync_keys
+                (idempotency_key, user_id, method, path, status_code, response_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                [key, userId, req.method, syncPath, status, JSON.stringify(data || {}),
+                 new Date().toISOString()])
+                .catch(e => console.error('offline sync store error:', e.message))
+                .then(() => { if (!res.headersSent) originalJson(data); });
+            return res;
+        }
+        return originalJson(data);
+    };
+    return next();
+});
+
 
 // ==========================
 // المرحلة 8: تجهيز بيع نسخة مستقلة لكل ورشة
