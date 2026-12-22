@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workshop-manager-v5.0'; // Version increment to force clear
+const CACHE_NAME = 'workshop-manager-v6.0-20261222'; // Version increment to force clear
 const urlsToCache = [
     '/',
     '/login.html',
