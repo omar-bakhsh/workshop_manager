@@ -11134,7 +11134,11 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     WHERE (? = '' OR e.name LIKE ? OR CAST(e.id AS CHAR) = ?)
                     GROUP BY e.id ORDER BY net_income DESC`,
                     [fromDate, toDate, fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', extra_filter || '']).catch(() => []);
-                summary = { title: 'استطلاع دخل موظف معين', total_count: data.length,
+                const empName = data.length === 1 ? data[0].name : ((extra_filter || '').trim()
+                    ? (await dbGet(`SELECT name FROM employees WHERE CAST(id AS CHAR) = ? OR name LIKE ? LIMIT 1`,
+                        [extra_filter, '%' + extra_filter + '%']).catch(() => null))?.name : '');
+                summary = { title: 'استطلاع دخل موظف معين' + (empName ? ' — ' + empName : ''),
+                    employee_name: empName || '', total_count: data.length,
                     total_amount: +(data.reduce((s,d)=>s+(Number(d.net_income)||0),0)).toFixed(2), columns: [
                     {key:'name',title:'الموظف'},{key:'specialty',title:'التخصص'},{key:'invoices',title:'عدد الفواتير'},
                     {key:'net_income',title:'الدخل دون ضريبة'} ] };
@@ -11205,8 +11209,13 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                             day: r.day || '' };
                     });
                 const uniqueTechs = [...new Set(data.map(d => d.technician_name).filter(Boolean))];
-                const techName = uniqueTechs.length === 1 ? uniqueTechs[0] : '';
+                let techName = uniqueTechs.length === 1 ? uniqueTechs[0] : '';
+                if (!techName && techFilter) {
+                    techName = (await dbGet(`SELECT name FROM employees WHERE CAST(id AS CHAR) = ? OR name LIKE ? LIMIT 1`,
+                        [techFilter, '%' + techFilter + '%']).catch(() => null))?.name || '';
+                }
                 summary = { title: 'استطلاع دخل فني معين' + (techName ? ' — ' + techName : ''),
+                    employee_name: techName,
                     total_count: data.length,
                     total_amount: +(data.reduce((s,d)=>s+(Number(d.income)||0),0)).toFixed(2), columns: [
                     {key:'card_no',title:'رقم النظام / الكرت'},{key:'technician_name',title:'الفني'},

@@ -566,6 +566,7 @@
 
         /* Print formatting */
         @page{size:A4 landscape;margin:10mm}
+        /* employee_income + technician_income_detail print A4 portrait (set dynamically) */
 @media print {
             body * { visibility: hidden; }
             #repPrintArea, #repPrintArea * { visibility: visible; }
@@ -1018,6 +1019,11 @@
             const sDate = document.getElementById('repStartDate').value;
             const eDate = document.getElementById('repEndDate').value;
 
+            const techSelPre = document.getElementById('repTechnicianSelect');
+            if ((repType === 'technician_income_detail' || repType === 'employee_income') && !(techSelPre && techSelPre.value)) {
+                Swal.fire('تنبيه', 'اختر الموظف أولًا حتى لا يظهر دخل موظفين آخرين', 'info');
+                return;
+            }
             try {
                 Swal.fire({ title: 'جاري تجهيز التقرير واستخراج الإجماليات...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
                 const techSel = document.getElementById('repTechnicianSelect');
@@ -1077,7 +1083,8 @@
                 'final_amount', 'paid_amount', 'remaining_amount', 'taxable_amount', 
                 'vat_amount', 'gross_total', 'total_revenue', 'total_collected', 
                 'total_billed', 'total_paid', 'total_due', 'amount', 'jobs_count', 
-                'total_qty', 'total_orders', 'total_jobs', 'total_amount'
+                'total_qty', 'total_orders', 'total_jobs', 'total_amount',
+                'income', 'net_income', 'commission', 'invoices'
             ]);
 
             cols.forEach(col => {
@@ -1483,6 +1490,13 @@
                 fetchAndDisplayReport(true);
                 return;
             }
+            // دخل موظف/فني معين يطبع A4 عمودي دائمًا، وبقية التقارير كما كانت أفقية
+            const portraitReport = ['employee_income', 'technician_income_detail'].includes(currentReportData.report_type);
+            let pageStyle = document.getElementById('repPageOrientation');
+            if (!pageStyle) { pageStyle = document.createElement('style'); pageStyle.id = 'repPageOrientation'; document.head.appendChild(pageStyle); }
+            pageStyle.textContent = portraitReport
+                ? '@page{size:A4 portrait;margin:10mm} @media print{#repPrintArea{font-size:11px} #repPrintArea table{width:100%;table-layout:auto} #repPrintArea th,#repPrintArea td{padding:4px 3px !important;font-size:10.5px;overflow-wrap:anywhere;color:#111 !important;background:#fff !important;border-color:#999 !important}}'
+                : '@page{size:A4 landscape;margin:10mm}';
             preparePrintSheet(currentReportData);
             const pArea = document.getElementById('repPrintArea');
             pArea.style.display = 'block';
@@ -1587,7 +1601,7 @@
 
             const repTitle = (currentReportData.summary?.title || 'تقرير').replace(/[/\\?%*:|"<>]/g, '_');
             const todayStr = new Date().toISOString().slice(0, 10);
-            const isLandscape = currentColumns.length > 5;
+            const isLandscape = !['employee_income','technician_income_detail'].includes(currentReportData.report_type) && currentColumns.length > 5;
 
             const opt = {
                 margin: [8, 8, 8, 8],
