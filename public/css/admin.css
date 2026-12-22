@@ -1274,10 +1274,11 @@ tbody tr:hover {
         display: block;
     }
 
-    .table-container thead tr {
-        position: absolute;
-        top: -9999px;
-        left: -9999px;
+    /* display:none, not off-screen positioning: left:-9999px in RTL
+       stretched the page scroll width to ~10000px on phones and
+       broke/zoomed-out the whole manager layout when a section opened. */
+    .table-container thead {
+        display: none;
     }
 
     .table-container tr {
@@ -1998,7 +1999,7 @@ body.dark-mode .privacy-blur-btn.active {
     .modal-footer { position: sticky; bottom: 0; display: flex; gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; }
     .modal-footer .btn { flex: 1; }
     .modal table, .modal thead, .modal tbody, .modal tr, .modal td { display: block; width: 100%; }
-    .modal thead { position: absolute; top: -9999px; left: -9999px; }
+    .modal thead { display: none; } /* not off-screen: -9999px stretched RTL page width */
     .modal tbody tr { border: 1px solid var(--border-color); border-radius: 12px; margin: 0 0 12px; padding: 10px 12px; background: #fff; }
     .modal tbody td { border: none; border-bottom: 1px dashed var(--border-color); padding: 7px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font-size: 13px; flex-wrap: wrap; }
     .modal tbody td:last-child { border-bottom: none; }
@@ -2124,4 +2125,66 @@ body.dark-mode .privacy-blur-btn.active {
     .top-bar .action-icon-btn { width: 44px; padding: 0; justify-content: center; }
     .top-bar #privacyBlurBtn { width: auto; padding: 0 10px; }
     .admin-title-text { font-size: 16px; }
+}
+
+/* ==========================================
+   Admin phone/tablet layout repair (<=820px).
+   Root cause: conn-bar + quick nav sit above .app-layout, but the
+   layout kept height:100vh, so its bottom (and the end of the
+   scrollable content) was pushed below the phone screen and
+   clipped by body{overflow:hidden}. Desktop >=821px already had
+   the flex-column fix; this is the same fix for <=820px only.
+   Also: the 768-1180px inline tablet rule in admin.html gave
+   .main-content margin-right:220px while the sidebar is already
+   off-canvas at <=820px, squeezing the content on tablets.
+   ========================================== */
+@media (max-width: 820px) {
+    body { display: flex; flex-direction: column; height: 100dvh; }
+    .conn-bar, #adminQuickNav { flex: 0 0 auto; }
+    .app-layout { flex: 1 1 auto; min-height: 0; height: auto; width: 100%; }
+    .app-layout > .main-content { margin: 0 !important; min-width: 0; min-height: 0; }
+    .content-container { min-height: 0; }
+
+    /* Quick nav: one scrollable row at every phone/tablet width,
+       never a tall wrapped block eating the screen. */
+    #adminQuickNav { overflow-x: auto !important; overflow-y: hidden; flex-wrap: nowrap !important; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    #adminQuickNav::-webkit-scrollbar { display: none; }
+    #adminQuickNav .admin-nav-links { flex-wrap: nowrap; flex: 0 0 auto; }
+    #adminQuickNav a, #adminQuickNav summary, #adminQuickNav button,
+    #adminQuickNav strong, #adminQuickNav .admin-user-chip { flex: 0 0 auto; }
+    #adminQuickNav #adminNavSearch { flex: 0 0 130px; min-width: 130px; margin-inline-start: 0; }
+    #adminMoreNav > div { position: fixed !important; top: auto !important; inset-inline-start: 10px !important; max-width: calc(100vw - 20px); }
+
+    /* Top bar: compact two rows, actions never overflow */
+    .top-bar { padding: 8px 12px; }
+    .top-bar-left { min-width: 0; flex: 1 1 auto; }
+    .top-bar-actions { flex: 0 0 auto; }
+    .admin-title-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Cards: even rows, no orphan half-card, values never clip */
+    .stats-grid:not(#pendingContainer) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats-grid:not(#pendingContainer) > .stat-card:last-child:nth-child(odd) { grid-column: span 2; }
+    .stat-card { min-width: 0; }
+    .stat-value { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    #opsDashboard { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    #opsDashboard > a { min-width: 0; }
+    #opsDashboard > a > div:first-child { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+    /* Action toolbar: tidy 2-column buttons instead of ragged wrap */
+    .admin-toolbar { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+    .admin-toolbar > div { display: contents !important; }
+    .admin-toolbar .btn { width: 100%; min-height: 44px; justify-content: center; white-space: normal; }
+
+    /* Section headers and employee cards stay inside the screen */
+    .section-header { flex-wrap: wrap; row-gap: 6px; }
+    .section-stats { flex-wrap: wrap; }
+    .table-container { max-width: 100%; overflow-x: hidden; }
+    .table-container td { min-width: 0; overflow-wrap: anywhere; }
+
+    /* Floating chat: round 44px close button, fully on screen,
+       clear of the safe area; content bottom padding already
+       leaves room so it does not cover the last card. */
+    #floatingChatBtn { bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
+    #floatingChatClose { width: 44px !important; height: 44px !important; min-width: 44px; top: -20px !important; left: -12px !important; border-radius: 50%; }
+    .content-container { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 }
