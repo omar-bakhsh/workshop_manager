@@ -648,7 +648,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=1"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -990,13 +990,18 @@
 
             try {
                 const res = await fetch(url);
-                if (!res.ok) throw new Error('فشل جلب أوامر العمل');
+                if (res.status === 401) throw new Error('انتهت الجلسة، جارٍ تحويلك لتسجيل الدخول');
+                if (!res.ok) throw new Error('فشل جلب أوامر العمل من الخادم (' + res.status + ')');
                 const data = await res.json();
                 renderViews(data);
             } catch (error) {
                 console.error(error);
-                const errHtml = `<div style="text-align:center; padding:30px; color:var(--danger);"><i class="fa-solid fa-circle-xmark"></i> حدث خطأ: ${error.message}</div>`;
-                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:var(--danger);"><i class="fa-solid fa-circle-xmark"></i> حدث خطأ: ${error.message}</td></tr>`;
+                const rc = document.getElementById('resultsCount');
+                if (rc) rc.textContent = 'تعذر تحميل الكروت';
+                ['kpiTotalInShop','kpiInProgress','kpiWaitingParts','kpiReady','kpiPending','kpiCompleted']
+                    .forEach(id => { const e = document.getElementById(id); if (e && e.textContent === '…') e.textContent = '—'; });
+                const errHtml = `<div style="text-align:center; padding:30px; color:var(--danger);">حدث خطأ: ${error.message}<br><button type="button" onclick="loadOrders()" style="margin-top:14px;min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:800;cursor:pointer">إعادة المحاولة</button></div>`;
+                tbody.innerHTML = `<tr><td colspan="9">${errHtml}</td></tr>`;
                 mobileCards.innerHTML = errHtml;
             }
         }

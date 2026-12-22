@@ -15,7 +15,7 @@ function check(name, ok, detail = '') {
 const read = p => { try { return fs.readFileSync(path.join(repo, p), 'utf8'); } catch { return ''; } };
 
 const sw = read('sw.js');
-check('sw-precaches-shell', /cache\.addAll|cache\.put/.test(sw), 'لا تخزين فعلي في service worker');
+check('sw-precaches-shell', /cache\.add|cache\.put|c\.put/.test(sw), 'لا تخزين فعلي في service worker');
 check('sw-no-nuclear-clear', !/NUCLEAR CLEAR/.test(sw), 'يمسح كل الكاش عند التفعيل');
 check('sw-navigation-fallback', /navigate/.test(sw) && /cache\.match/.test(sw));
 
@@ -28,8 +28,23 @@ check('offline-cached-data-label', /بيانات محفوظة/.test(off));
 check('offline-temp-number', /OFF-/.test(off));
 
 const theme = read('public/js/theme.js');
-check('pages-load-offline', /offline\.js\?v=1/.test(read('reception.html')) && /offline\.js\?v=1/.test(read('cash_box.html')) && /offline\.js\?v=1/.test(read('inspector.html')));
+check('pages-load-offline', /offline\.js\?v=2/.test(read('reception.html')) && /offline\.js\?v=2/.test(read('cash_box.html')) && /offline\.js\?v=2/.test(read('inspector.html')));
 check('theme-pending-states', /بانتظار المزامنة/.test(theme) && /تمت المزامنة/.test(theme) && /فشل/.test(theme));
+
+// عطل 2026-12-22: أوامر العمل متصلة لكن فشل الجلب بعد النشر.
+// جلسة منتهية (401) يجب أن تحوّل للدخول بوضوح لا رسالة فشل عامة،
+// وخطأ خادم 5xx يجب أن يعرض البيانات المحفوظة إن وجدت.
+check('offline-get-401-redirect', /res\.status === 401/.test(off) && /login\.html/.test(off),
+  'GET 401 لا يحوّل لصفحة الدخول من طبقة الأوفلاين');
+check('offline-get-5xx-cache-fallback', /خطأ خادم عند الجلب/.test(off),
+  'GET 5xx لا يرجع للبيانات المحفوظة');
+check('sw-assets-network-first', !/const cached = await cache\.match\(req, \{ ignoreSearch: true \}\);\s*const network/.test(sw),
+  'الأصول cache-first تخلط نسخًا قديمة وجديدة بعد النشر');
+const jobOrders = read('job_orders_list.html');
+check('job-orders-session-message', /انتهت الجلسة/.test(jobOrders),
+  'صفحة أوامر العمل لا تميز انتهاء الجلسة');
+check('job-orders-retry', /إعادة المحاولة/.test(jobOrders),
+  'لا زر إعادة محاولة عند فشل جلب أوامر العمل');
 
 const server = read('server.js');
 check('server-idempotency-table', /offline_sync_keys/.test(server));
@@ -87,6 +102,12 @@ try {
   const entries = Array.isArray(list.data) ? list.data : (list.data.entries || list.data.data || []);
   const mine = entries.filter(e => String(e.description || '').includes('مصروف وهمي أوفلاين'));
   check('cash-no-duplicate', mine.length === 1, `count=${mine.length}`);
+  const orders = await req('GET', '/api/inspections?status=job_order&limit=300');
+  check('job-orders-load-connected', orders.status === 200 && Array.isArray(orders.data),
+    `status=${orders.status} ${JSON.stringify(orders.data).slice(0, 200)}`);
+  const summary = await req('GET', '/api/job-orders/summary');
+  check('job-orders-summary-connected', summary.status === 200 && summary.data && 'total_in_shop' in summary.data,
+    `status=${summary.status} ${JSON.stringify(summary.data).slice(0, 200)}`);
 } catch (e) {
   check('behavioral-run', false, e.message + '\n' + log.slice(-500));
 } finally {

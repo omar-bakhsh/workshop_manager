@@ -4,7 +4,7 @@
    - الأصول الثابتة: محفوظة أولًا مع تحديث خلفي.
    - API لا يمر هنا: طبقة public/js/offline.js تدير بياناتها وقائمة انتظارها.
    - لا يمسح إلا كاش الإصدارات القديمة من هذا التطبيق. */
-const CACHE_NAME = 'workshop-manager-v7.0-offline-20261222';
+const CACHE_NAME = 'workshop-manager-v8.0-offline-fix-20261222';
 const CORE_URLS = [
     '/',
     '/login.html',
@@ -80,14 +80,18 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (/\.(js|css|svg|png|jpg|jpeg|webp|ico|woff2?)$/i.test(url.pathname)) {
+        /* شبكة أولًا للأصول أيضًا: cache-first كان يخلط نسخًا قديمة
+           وجديدة بعد النشر فينكسر الجلب رغم سلامة الخادم. */
         event.respondWith(
-            caches.open(CACHE_NAME).then(async (cache) => {
-                const cached = await cache.match(req, { ignoreSearch: true });
-                const network = fetch(req).then((res) => {
-                    if (res.ok) cache.put(req, res.clone());
-                    return res;
-                }).catch(() => cached || Response.error());
-                return cached || network;
+            fetch(req).then((res) => {
+                if (res.ok) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+                }
+                return res;
+            }).catch(async () => {
+                const cache = await caches.open(CACHE_NAME);
+                return (await cache.match(req, { ignoreSearch: true })) || Response.error();
             })
         );
     }

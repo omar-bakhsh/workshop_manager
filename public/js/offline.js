@@ -302,25 +302,44 @@
           return nativeFetch(input, init);
         });
       }
-      return nativeFetch(input, init).then(function (res) {
-        if (res.ok && cacheable(path)) {
-          res.clone().text().then(function (text) {
-            store.cachePut({ url: fullUrl, body: text, status: res.status, savedAt: new Date().toISOString() });
-          }).catch(function () {});
-        }
-        return res;
-      }).catch(function (err) {
+      function cachedFallback(err) {
         if (!cacheable(path)) throw err;
         return store.cacheGet(fullUrl).then(function (row) {
           if (!row) throw err;
           var data = null;
           try { data = JSON.parse(row.body); } catch (e) {}
           return mergePending(path, data).then(function (merged) {
-            showBanner('أوفلاين: تعرض بيانات محفوظة من آخر اتصال (' + fmtTime(row.savedAt) + ')، وقد لا تشمل أحدث التغييرات');
+            showBanner('تعرض بيانات محفوظة من آخر اتصال (' + fmtTime(row.savedAt) + ')، وقد لا تشمل أحدث التغييرات');
             return jsonResponse(200, merged, { 'X-Offline-Cache': row.savedAt });
           });
         });
-      });
+      }
+      return nativeFetch(input, init).then(function (res) {
+        /* انتهاء الجلسة بعد إعادة تشغيل الخادم عند النشر: تحويل صريح
+           للدخول من هنا، لا رسالة فشل جلب عامة فوق صفحة فارغة. */
+        if (res.status === 401 && path !== '/api/login' &&
+            !/login\.html$/.test(location.pathname)) {
+          try {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            sessionStorage.setItem('atenzaSessionExpired', '1');
+          } catch (e) {}
+          showBanner('انتهت الجلسة، سجّل الدخول مجددًا', true);
+          setTimeout(function () { location.href = 'login.html'; }, 350);
+          return res;
+        }
+        /* خطأ خادم عند الجلب: البيانات المحفوظة أفضل من صفحة فارغة */
+        if (res.status >= 500 && cacheable(path)) {
+          return cachedFallback(new Error('server-' + res.status))
+            .catch(function () { return res; });
+        }
+        if (res.ok && cacheable(path)) {
+          res.clone().text().then(function (text) {
+            store.cachePut({ url: fullUrl, body: text, status: res.status, savedAt: new Date().toISOString() });
+          }).catch(function () {});
+        }
+        return res;
+      }).catch(cachedFallback);
     }
 
     if (blocked && offlineNow) {
