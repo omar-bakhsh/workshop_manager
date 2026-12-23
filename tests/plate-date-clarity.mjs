@@ -44,7 +44,7 @@ for (const [name,src] of [['job orders',jobList],['inspections',inspList],['insp
   check(name+' no locale date that can flip', !/toLocaleDateString\('(en-GB|ar-SA)/.test(src));
 }
 check('date displays isolated LTR in lists', /class="date-ymd" dir="ltr"/.test(jobList) && /class="date-ymd" dir="ltr"/.test(inspList));
-check('cache bust app-config on key pages', [inspector,jobList,inspList,jobOrder].every(s=>/app-config\.js\?v=20261223plate-date/.test(s)));
+check('cache bust app-config on key pages', [inspector,jobList,inspList,jobOrder].every(s=>/app-config\.js\?v=20261223design2/.test(s)));
 
 
 // Warranty stamps: invoice only, not quotation

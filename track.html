@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="public/js/app-config.js?v=20261223plate-date"></script>
+    <script src="public/js/app-config.js?v=20261223design2"></script>
     <style>
         :root {
             --primary: var(--c-info-2);
@@ -195,9 +195,9 @@
             margin-top: 10px;
         }
 
-        .status-in_progress { background: var(--c-info-soft); color: var(--c-info-2); border: 1.5px solid #bfdbfe; }
-        .status-waiting_parts { background: #fff7ed; color: #c2410c; border: 1.5px solid #fed7aa; }
-        .status-ready { background: #ecfdf5; color: #047857; border: 1.5px solid #a7f3d0; animation: pulseReady 2s infinite; }
+        .status-in_progress { background: var(--c-info-soft); color: var(--c-info-2); border: 1.5px solid var(--c-info-soft); }
+        .status-waiting_parts { background: #fff7ed; color: var(--c-warning-2); border: 1.5px solid #fed7aa; }
+        .status-ready { background: var(--c-success-soft); color: #047857; border: 1.5px solid #a7f3d0; animation: pulseReady 2s infinite; }
         .status-completed { background: var(--c-bg); color: var(--c-text-2); border: 1.5px solid var(--c-border-strong); }
 
         @keyframes pulseReady {
@@ -594,8 +594,8 @@
                 tbody.innerHTML = items.map(item => {
                     const isDone = item.is_completed === 1 || item.is_completed === true;
                     const statusTag = isDone
-                        ? '<span style="display:inline-block; font-size:11px; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:2px 8px; border-radius:12px; font-weight:800;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم الإنجاز</span>'
-                        : '<span style="display:inline-block; font-size:11px; background:var(--c-info-soft); color:var(--c-info-2); border:1px solid #bfdbfe; padding:2px 8px; border-radius:12px; font-weight:800;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> قيد التنفيذ</span>';
+                        ? '<span style="display:inline-block; font-size:11px; background:var(--c-success-soft); color:#047857; border:1px solid #a7f3d0; padding:2px 8px; border-radius:12px; font-weight:800;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم الإنجاز</span>'
+                        : '<span style="display:inline-block; font-size:11px; background:var(--c-info-soft); color:var(--c-info-2); border:1px solid var(--c-info-soft); padding:2px 8px; border-radius:12px; font-weight:800;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> قيد التنفيذ</span>';
 
                     return `
                         <tr>

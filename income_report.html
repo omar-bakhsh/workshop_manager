@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
-    <script src="public/js/app-config.js?v=20261223plate-date"></script>
+    <script src="public/js/app-config.js?v=20261223design2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
@@ -20,8 +20,8 @@
         :root {
             --primary: var(--c-indigo);
             --primary-hover: var(--c-indigo);
-            --text-dark: #111827;
-            --text-gray: #6b7280;
+            --text-dark: var(--c-text);
+            --text-gray: var(--c-muted);
             --border-color: var(--c-border);
             --bg-gray: var(--c-bg);
         }
@@ -214,7 +214,7 @@
         .logo-box {
             width: 58px;
             height: 58px;
-            background: linear-gradient(135deg, var(--c-indigo), #7c3aed);
+            background: linear-gradient(135deg, var(--c-indigo), var(--c-indigo));
             border-radius: 14px;
             display: flex;
             align-items: center;
@@ -274,7 +274,7 @@
             border-radius: 8px;
             font-size: 12.5px;
             font-weight: 700;
-            color: #3730a3;
+            color: var(--c-indigo);
         }
 
         table.report-table {
@@ -317,7 +317,7 @@
             font-weight: 800;
         }
 
-        .sec-admin { background: var(--c-indigo-soft); color: #3730a3; }
+        .sec-admin { background: var(--c-indigo-soft); color: var(--c-indigo); }
         .sec-mech { background: var(--c-warning-soft); color: var(--c-warning-text); }
         .sec-elec { background: var(--c-success-soft); color: var(--c-success-text); }
         .sec-insp { background: var(--c-info-soft); color: var(--c-info-text); }
@@ -343,20 +343,20 @@
             .report-header { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px solid #111 !important; }
             .logo-box { width: 44px; height: 44px; font-size: 20px; background: #333 !important; box-shadow: none !important; }
             .title-text h1 { font-size: 19px; }
-            .title-text p, .report-meta { font-size: 12px; color: #333 !important; }
+            .title-text p, .report-meta { font-size: 12px; color: var(--c-text-2) !important; }
             .stats-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-            .mini-stat { padding: 8px 6px; background: #f5f5f5 !important; border-color: #999 !important; }
-            .mini-stat .label { font-size: 10px; color: #333 !important; }
+            .mini-stat { padding: 8px 6px; background: var(--c-raised) !important; border-color: var(--c-muted) !important; }
+            .mini-stat .label { font-size: 10px; color: var(--c-text-2) !important; }
             .mini-stat .value { font-size: 14px; color: var(--c-text) !important; overflow-wrap: anywhere; }
             .report-filter-badge-bar { background: var(--c-raised) !important; color: var(--c-text) !important; font-size: 11.5px; flex-wrap: wrap; gap: 4px; }
             table.report-table { width: 100%; table-layout: auto; }
             table.report-table thead { display: table-header-group; }
             table.report-table tr { break-inside: avoid; }
             table.report-table th { background: var(--c-raised) !important; color: var(--c-text) !important; border-bottom: 2px solid #111 !important; padding: 7px 6px; font-size: 11px; }
-            table.report-table td { color: var(--c-text) !important; border-bottom: 1px solid #999 !important; padding: 7px 6px; font-size: 11.5px; overflow-wrap: anywhere; }
+            table.report-table td { color: var(--c-text) !important; border-bottom: 1px solid var(--c-muted) !important; padding: 7px 6px; font-size: 11.5px; overflow-wrap: anywhere; }
             .amount-col, .target-col { color: var(--c-text) !important; font-variant-numeric: tabular-nums; }
-            .sec-badge { background: var(--c-raised) !important; color: var(--c-text) !important; border: 1px solid #999; }
-            .footer { color: #333 !important; border-top-color: #999 !important; margin-top: 16px; }
+            .sec-badge { background: var(--c-raised) !important; color: var(--c-text) !important; border: 1px solid var(--c-muted); }
+            .footer { color: var(--c-text-2) !important; border-top-color: var(--c-muted) !important; margin-top: 16px; }
         }
     </style>
 <style data-ui-guard="20261221">
@@ -384,10 +384,10 @@
                     </span>
                     <div style="display:flex; gap:6px;">
                         <button type="button" class="quick-action-btn" onclick="selectAllSections()">
-                            <i class="fa-solid fa-check-double"></i> تحديد الكل
+                            <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13l4 4L15 8.5M11 17l1.5 1.5L21 10"/></svg> تحديد الكل
                         </button>
                         <button type="button" class="quick-action-btn" onclick="deselectAllSections()">
-                            <i class="fa-solid fa-square-minus"></i> إلغاء التحديد
+                            <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/></svg> إلغاء التحديد
                         </button>
                     </div>
                 </div>
@@ -432,8 +432,8 @@
                 <div class="value" id="summaryTotalIncome">0 ﷼</div>
             </div>
             <div class="mini-stat">
-                <div class="label"><svg class="ic" style="color:#7c3aed; margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg> إجمالي الدخل للجميع (شامل ضريبة 15%)</div>
-                <div class="value" id="summaryTotalIncomeWithTax" style="color:#7c3aed;">0 ﷼</div>
+                <div class="label"><svg class="ic" style="color:var(--c-indigo); margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg> إجمالي الدخل للجميع (شامل ضريبة 15%)</div>
+                <div class="value" id="summaryTotalIncomeWithTax" style="color:var(--c-indigo);">0 ﷼</div>
             </div>
             <div class="mini-stat">
                 <div class="label">متوسط نسبة الإنجاز</div>
@@ -529,7 +529,7 @@
 
             let html = `
                 <button type="button" class="filter-chip ${isAllSelected ? 'active' : 'inactive'}" onclick="toggleAllSections()">
-                    <i class="fa-solid ${isAllSelected ? 'fa-square-check' : 'fa-square'}"></i>
+                    
                     <span>الكل</span>
                 </button>
             `;
@@ -548,8 +548,8 @@
                         class="filter-chip ${isSelected ? 'active' : 'inactive'}" 
                         onclick="toggleSection('${sId}')"
                         title="${isSelected ? 'انقر لإلغاء تحديد هذا القسم' : 'انقر لإضافة هذا القسم'}">
-                        <i class="fa-solid ${isSelected ? 'fa-square-check' : 'fa-square'}"></i>
-                        <span><i class="fa-solid ${icon}" style="font-size:11px; opacity:0.85; margin-left:2px;"></i> ${sec.name}</span>
+                        
+                        <span> ${sec.name}</span>
                     </button>
                 `;
             });

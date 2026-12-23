@@ -19,15 +19,15 @@
     <link rel="stylesheet" href="toast.css?v=5.5">
     <script src="toast.js?v=5.5"></script>
     <script src="toast_helpers.js?v=5.5"></script>
-    <script src="public/js/app-config.js?v=20261223plate-date"></script>
+    <script src="public/js/app-config.js?v=20261223design2"></script>
 
     <style>
         :root {
             --primary: var(--c-indigo);
-            --primary-gradient: linear-gradient(135deg, var(--c-indigo) 0%, #7c3aed 100%);
+            --primary-gradient: linear-gradient(135deg, var(--c-indigo) 0%, var(--c-indigo) 100%);
             --primary-light: var(--c-indigo-soft);
-            --secondary: #0ea5e9;
-            --secondary-gradient: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            --secondary: var(--c-info);
+            --secondary-gradient: linear-gradient(135deg, var(--c-info) 0%, #2563eb 100%);
             --success: var(--c-accent-2);
             --success-gradient: linear-gradient(135deg, var(--c-accent-2) 0%, var(--c-accent-2) 100%);
             --warning: var(--c-warning);
@@ -1029,7 +1029,7 @@
                     <div class="kpi-number" id="kpiActiveEmployees">0</div>
                 </div>
                 <div class="kpi-card-icon" style="background:var(--c-success-soft); color:var(--c-success-text);">
-                    <i class="fa-solid fa-user-check"></i>
+                    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20c.8-3.4 3.6-5.4 7-5.4 1.4 0 2.7.4 3.8 1.1M15.5 18.5l2 2 4-4.5"/></svg>
                 </div>
             </div>
 
@@ -1049,7 +1049,7 @@
                     <div class="kpi-number" id="kpiTotalSections">0</div>
                 </div>
                 <div class="kpi-card-icon" style="background:var(--c-info-soft); color:var(--c-info);">
-                    <i class="fa-solid fa-building-user"></i>
+                    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="13" height="18"/><path d="M8 7h2M12 7h2M8 11h2"/><circle cx="17.5" cy="15" r="2.4"/><path d="M14.5 21c.5-2 1.6-3 3-3s2.5 1 3 3"/></svg>
                 </div>
             </div>
         </div>
@@ -1142,7 +1142,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-user-shield"></i> دور الدخول (صلاحيات النظام)</label>
+                    <label><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20c.8-3.4 3.6-5.4 7-5.4 1 0 2 .2 2.8.6M18 13l3 1.2V18c0 2-1.3 3.4-3 4-1.7-.6-3-2-3-4v-3.8z"/></svg> دور الدخول (صلاحيات النظام)</label>
                     <select id="empFormRole">
                         <option value="technician">فني — كروته ودخله فقط</option>
                         <option value="reception">استقبال/محاسب — تشغيل يومي وصندوق ورواتب</option>
@@ -1191,13 +1191,13 @@
     <div id="sectionsModal" class="modal">
         <div class="modal-content" style="max-width: 680px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-building-shield" style="color:var(--warning);"></i> إدارة أقسام المركز والصلاحيات</h2>
+                <h2><svg class="ic " style="color:var(--warning);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="13" height="18"/><path d="M8 7h2M12 7h2M8 11h2"/><path d="M18 13l3 1.2V18c0 2-1.3 3.4-3 4-1.7-.6-3-2-3-4v-3.8z"/></svg> إدارة أقسام المركز والصلاحيات</h2>
                 <button type="button" class="modal-close-btn" onclick="closeModal('sectionsModal')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </div>
 
             <!-- Add New Section Row -->
             <div style="background:var(--surface-hover); border:1px solid var(--border-color); border-radius:12px; padding:14px; margin-bottom:18px;">
-                <div style="font-weight:800; font-size:13px; margin-bottom:10px; color:var(--text-main);"><i class="fa-solid fa-plus-circle"></i> إضافة قسم جديد</div>
+                <div style="font-weight:800; font-size:13px; margin-bottom:10px; color:var(--text-main);"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg> إضافة قسم جديد</div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <input type="text" id="newSectionName" placeholder="اسم القسم (مثال: صيانة محركات)" style="flex:1; min-width:180px; height:42px; padding:0 12px; border:1.5px solid var(--border-color); border-radius:10px; background:var(--surface);">
                     <button class="btn btn-warning" onclick="addSection()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة قسم</button>
@@ -1278,7 +1278,7 @@
                     </label>
                 </div>
 
-                <div class="permission-toggle-box" style="background:var(--c-info-soft); border-color:#bfdbfe;">
+                <div class="permission-toggle-box" style="background:var(--c-info-soft); border-color:var(--c-info-soft);">
                     <div>
                         <div class="permission-toggle-info"><svg class="ic" style="color:var(--c-info-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg> إدارة وأوامر العمل والتشغيل الكاملة</div>
                         <div class="permission-toggle-sub">استعراض أوامر العمل، إنشاء كروت تشغيل، تحويل التسعيرات، وتعيين الفنيين (مثل: قسم الاستقبال، المشرفين)</div>
@@ -1291,7 +1291,7 @@
 
                 <div class="permission-toggle-box">
                     <div>
-                        <div class="permission-toggle-info"><i class="fa-solid fa-boxes-stacked" style="color:var(--warning);"></i> إدارة القطع والخدمات</div>
+                        <div class="permission-toggle-info"><svg class="ic " style="color:var(--warning);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l6-3 6 3v7l-6 3-6-3zM3 10l6 3 6-3M9 13v7M12 7l6-3 3 1.5v7L15 15"/></svg> إدارة القطع والخدمات</div>
                         <div class="permission-toggle-sub">إمكانية تصفح وتعديل أسعار الخدمات والقطع</div>
                     </div>
                     <label class="toggle-switch">
@@ -1302,7 +1302,7 @@
 
                 <div class="permission-toggle-box" style="background:var(--c-warning-soft); border-color:var(--c-warning-soft);">
                     <div>
-                        <div class="permission-toggle-info"><i class="fa-solid fa-vault" style="color:var(--c-warning-2);"></i> تفعيل تارجت الفني وخزنة النقود</div>
+                        <div class="permission-toggle-info"><svg class="ic " style="color:var(--c-warning-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><circle cx="12" cy="12.5" r="4.5"/><path d="M12 8v2M12 15v2M7.5 12.5h2M14.5 12.5h2"/></svg> تفعيل تارجت الفني وخزنة النقود</div>
                         <div class="permission-toggle-sub">إظهار عمود التعبئة التحفيزي والتارجت المتوقع من الدخل الصافي بدون ضريبة</div>
                     </div>
                     <label class="toggle-switch">
@@ -1606,7 +1606,7 @@
             const emp = allEmployees.find(e => e.id == id);
             if (!emp) return;
 
-            document.getElementById('empModalTitle').innerHTML = '<i class="fa-solid fa-user-pen" style="color:var(--primary);"></i> تعديل بيانات الموظف';
+            document.getElementById('empModalTitle').innerHTML = '<svg class="ic " style="color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20c.8-3.4 3.6-5.4 7-5.4 1.2 0 2.3.3 3.3.8M15.5 20.5l5-5 2 2-5 5-2.6.6z"/></svg> تعديل بيانات الموظف';
             document.getElementById('empFormId').value = emp.id;
             document.getElementById('empFormName').value = emp.name;
             document.getElementById('empFormSection').value = emp.section_id || '';
@@ -1967,7 +1967,7 @@
 
                 if (result.success) {
                     resultDiv.innerHTML = `
-                        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:14px; font-size:13px;">
+                        <div style="background:var(--c-success-soft); border:1px solid var(--c-success-soft); border-radius:10px; padding:14px; font-size:13px;">
                             <div style="color:var(--c-success-text); font-weight:800; font-size:14px; margin-bottom:6px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> ${result.message}</div>
                             <div>تم استيراد: <strong>${result.added}</strong> موظف ${result.skipped > 0 ? `| تم تخطي: <strong>${result.skipped}</strong> (مكرر)` : ''}</div>
                         </div>
@@ -1975,11 +1975,11 @@
                     await loadAllData();
                     if (typeof showSuccess === 'function') showSuccess(result.message);
                 } else {
-                    resultDiv.innerHTML = `<div style="background:var(--c-danger-soft); border:1px solid #fecaca; border-radius:10px; padding:14px; color:var(--c-danger); font-weight:700;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ${result.message || 'فشل الاستيراد'}</div>`;
+                    resultDiv.innerHTML = `<div style="background:var(--c-danger-soft); border:1px solid var(--c-danger-soft); border-radius:10px; padding:14px; color:var(--c-danger); font-weight:700;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ${result.message || 'فشل الاستيراد'}</div>`;
                 }
             } catch (err) {
                 console.error(err);
-                resultDiv.innerHTML = `<div style="background:var(--c-danger-soft); border:1px solid #fecaca; border-radius:10px; padding:14px; color:var(--c-danger);">تعذر الاتصال بالخادم</div>`;
+                resultDiv.innerHTML = `<div style="background:var(--c-danger-soft); border:1px solid var(--c-danger-soft); border-radius:10px; padding:14px; color:var(--c-danger);">تعذر الاتصال بالخادم</div>`;
             } finally {
                 input.value = '';
             }

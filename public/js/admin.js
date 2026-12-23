@@ -1,10 +1,10 @@
 /**
- * <i class="fa-solid fa-briefcase"></i> Workshop Manager - Admin Dashboard Logic
+ * briefcase Workshop Manager - Admin Dashboard Logic
  * Modularized and optimized for performance & maintainability.
  */
 
 // ==========================================
-// <i class="fa-solid fa-chart-pie"></i> Global State
+// <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg> Global State
 // ==========================================
 let employees = [];
 let sections = [];
@@ -128,7 +128,7 @@ async function loadData() {
         try { updateBankSelects(); } catch (e) { }
     } catch (err) {
         console.error('Data Load Error:', err);
-        if (container) container.innerHTML = '<div class="error"><i class="fa-solid fa-circle-xmark"></i> فشل في تحميل البيانات</div>';
+        if (container) container.innerHTML = '<div class="error"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> فشل في تحميل البيانات</div>';
     }
 }
 
@@ -168,7 +168,7 @@ function renderSectionFilterNav() {
 
     let html = `
         <div class="section-filter-pill ${selectedSectionFilter === 'all' ? 'active' : ''}" onclick="setSectionFilter('all')">
-            <i class="fa-solid fa-layer-group"></i>
+            <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
             <span>الكل</span>
             <span class="pill-badge">${employees.length}</span>
         </div>
@@ -207,10 +207,10 @@ function renderSections() {
     if (visibleSections.length === 0) {
         container.innerHTML = `
             <div style="text-align:center; padding:50px 20px; background:white; border-radius:16px; border:1px dashed var(--border-color); color:var(--text-gray);">
-                <i class="fa-solid fa-folder-open" style="font-size:36px; margin-bottom:12px; opacity:0.5;"></i>
+                <svg class="ic " style="font-size:36px; margin-bottom:12px; opacity:0.5;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
                 <div style="font-size:16px; font-weight:700;">لا توجد أقسام مسجلة حتى الآن</div>
                 <button class="btn btn-primary" onclick="openNewSectionModal()" style="margin-top:15px;">
-                    <i class="fa-solid fa-plus"></i> إضافة قسم جديد
+                    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة قسم جديد
                 </button>
             </div>
         `;
@@ -285,10 +285,10 @@ function renderSections() {
                                 </td>
                                 <td data-label="إجراءات">
                                     <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap;">
-                                        <button class="action-btn-pill" style="background:#f0fdf4; color:var(--success);" onclick="openIncomeModal(${emp.id})" title="إيداع دخل"><i class="fa-solid fa-sack-dollar"></i></button>
-                                        <button class="action-btn-pill" style="background:#fffbeb; color:var(--warning);" onclick="openWithdrawalModal(${emp.id})" title="تسجيل سحب"><i class="fa-solid fa-credit-card"></i></button>
-                                        <button class="action-btn-pill" style="background:#f0f9ff; color:var(--primary);" onclick="openEditModal(${emp.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-                                        <button class="action-btn-pill" style="background:#fef2f2; color:var(--danger);" onclick="deleteEmployee(${emp.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                                        <button class="action-btn-pill" style="background:#f0fdf4; color:var(--success);" onclick="openIncomeModal(${emp.id})" title="إيداع دخل"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg></button>
+                                        <button class="action-btn-pill" style="background:#fffbeb; color:var(--warning);" onclick="openWithdrawalModal(${emp.id})" title="تسجيل سحب"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></button>
+                                        <button class="action-btn-pill" style="background:#f0f9ff; color:var(--primary);" onclick="openEditModal(${emp.id})" title="تعديل"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+                                        <button class="action-btn-pill" style="background:#fef2f2; color:var(--danger);" onclick="deleteEmployee(${emp.id})" title="حذف"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
                                     </div>
                                 </td>
                             </tr>`;
@@ -366,16 +366,16 @@ async function saveSectionPermissions(e) {
         });
 
         if (res.ok) {
-            smartAlert('<i class="fa-solid fa-circle-check"></i> تم حفظ إعدادات وصلاحيات القسم بنجاح');
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم حفظ إعدادات وصلاحيات القسم بنجاح');
             closeModal('sectionPermissionsModal');
             loadData();
         } else {
             const err = await res.json();
-            smartAlert('<i class="fa-solid fa-circle-xmark"></i> ' + (err.message || 'فشل في حفظ التعديلات'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل في حفظ التعديلات'));
         }
     } catch (err) {
         console.error(err);
-        smartAlert('<i class="fa-solid fa-circle-xmark"></i> تعذر الاتصال بالسيرفر');
+        smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> تعذر الاتصال بالسيرفر');
     }
 }
 
@@ -397,16 +397,16 @@ async function createNewSection(e) {
         });
 
         if (res.ok) {
-            smartAlert('<i class="fa-solid fa-circle-check"></i> تم إضافة القسم بنجاح');
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم إضافة القسم بنجاح');
             closeModal('newSectionModal');
             loadData();
         } else {
             const err = await res.json();
-            smartAlert('<i class="fa-solid fa-circle-xmark"></i> ' + (err.message || 'فشل في إضافة القسم'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل في إضافة القسم'));
         }
     } catch (err) {
         console.error(err);
-        smartAlert('<i class="fa-solid fa-circle-xmark"></i> تعذر الاتصال بالسيرفر');
+        smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> تعذر الاتصال بالسيرفر');
     }
 }
 
@@ -429,22 +429,22 @@ async function deleteCurrentSection() {
     try {
         const res = await fetch(`/api/sections/${secId}`, { method: 'DELETE' });
         if (res.ok) {
-            smartAlert('<i class="fa-solid fa-circle-check"></i> تم حذف القسم');
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم حذف القسم');
             closeModal('sectionPermissionsModal');
             if (selectedSectionFilter == secId) selectedSectionFilter = 'all';
             loadData();
         } else {
             const err = await res.json();
-            smartAlert('<i class="fa-solid fa-circle-xmark"></i> ' + (err.message || 'فشل حذف القسم'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل حذف القسم'));
         }
     } catch (err) {
         console.error(err);
-        smartAlert('<i class="fa-solid fa-circle-xmark"></i> خطأ في الاتصال');
+        smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> خطأ في الاتصال');
     }
 }
 
 // ==========================================
-// <i class="fa-solid fa-arrow-trend-down"></i> Charting & Data Viz
+// <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 7 8M15 17h5v-5"/></svg> Charting & Data Viz
 // ==========================================
 function updateCharts() {
     const sectionData = sections.map(sec => ({
@@ -553,15 +553,15 @@ async function handleAddEmployee(e) {
             body: JSON.stringify(payload) 
         });
         if (res.ok) { 
-            smartAlert('<i class="fa-solid fa-circle-check"></i> تمت إضافة الموظف بنجاح'); 
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تمت إضافة الموظف بنجاح'); 
             closeModal('addEmployeeModal'); 
             e.target.reset(); 
             loadData(); 
         } else {
             const errorData = await res.json();
-            smartAlert('<i class="fa-solid fa-circle-xmark"></i> ' + (errorData.message || 'خطأ في الإضافة'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (errorData.message || 'خطأ في الإضافة'));
         }
-    } catch (e) { console.error(e); smartAlert('<i class="fa-solid fa-circle-xmark"></i> خطأ في الاتصال'); }
+    } catch (e) { console.error(e); smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> خطأ في الاتصال'); }
 }
 
 async function handleEditEmployee(e) {
@@ -584,14 +584,14 @@ async function handleEditEmployee(e) {
             body: JSON.stringify(payload) 
         });
         if (res.ok) {
-            smartAlert('<i class="fa-solid fa-circle-check"></i> تم تعديل بيانات الموظف'); 
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم تعديل بيانات الموظف'); 
             closeModal('editEmployeeModal'); 
             loadData();
         } else {
             const errorData = await res.json();
-            smartAlert('<i class="fa-solid fa-circle-xmark"></i> ' + (errorData.message || 'خطأ في التعديل'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (errorData.message || 'خطأ في التعديل'));
         }
-    } catch (e) { console.error(e); smartAlert('<i class="fa-solid fa-circle-xmark"></i> خطأ في الاتصال'); }
+    } catch (e) { console.error(e); smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> خطأ في الاتصال'); }
 }
 
 async function handleAddIncome(e) {
@@ -614,12 +614,12 @@ async function handleAddIncome(e) {
             body: JSON.stringify(data) 
         });
         if (res.ok) { 
-            smartAlert('<i class="fa-solid fa-circle-check"></i> تم إيداع الدخل بنجاح'); 
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم إيداع الدخل بنجاح'); 
             closeModal('addIncomeModal'); 
             loadData(); 
         } else {
             const err = await res.json();
-            smartAlert('<i class="fa-solid fa-circle-xmark"></i> ' + (err.message || 'فشل الإيداع'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل الإيداع'));
         }
     } catch (e) { console.error(e); }
 }
@@ -644,12 +644,12 @@ async function handleAddWithdrawal(e) {
             body: JSON.stringify(data) 
         });
         if (res.ok) { 
-            smartAlert('<i class="fa-solid fa-circle-check"></i> تم تسجيل السحب بنجاح'); 
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم تسجيل السحب بنجاح'); 
             closeModal('addWithdrawalModal'); 
             loadData(); 
         } else {
             const err = await res.json();
-            smartAlert('<i class="fa-solid fa-circle-xmark"></i> ' + (err.message || 'فشل تسجيل السحب'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل تسجيل السحب'));
         }
     } catch (e) { console.error(e); }
 }
@@ -801,7 +801,7 @@ async function loadAttendanceReport(type = 'range') {
 
     } catch (e) { 
         console.error(e);
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:20px; color:#dc2626;"><i class="fa-solid fa-circle-xmark"></i> خطأ في تحميل بيانات الحضور</td></tr>'; 
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:20px; color:#dc2626;"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> خطأ في تحميل بيانات الحضور</td></tr>'; 
     }
 }
 
@@ -1073,12 +1073,12 @@ async function updateBranchShift(day) {
     const data = { shift_start: val(`start-${day}`), shift_end: val(`end-${day}`), is_closed: !!document.getElementById(`close-${day}`).checked };
     try {
         const res = await fetch(`/api/branch-shifts/${day}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-        if(res.ok) smartAlert('<i class="fa-solid fa-circle-check"></i> تم تحديث الموعد');
+        if(res.ok) smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم تحديث الموعد');
     } catch (e) { alert('خطأ'); }
 }
 
 // ==========================================
-// <i class="fa-solid fa-bell"></i> Management Alerts (Withdrawals/Leaves)
+// <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2.2 2.2 0 0 0 4 0"/></svg> Management Alerts (Withdrawals/Leaves)
 // ==========================================
 async function loadPendingRequests() {
     const container = document.getElementById('pendingContainer');
@@ -1114,7 +1114,7 @@ async function loadPendingRequests() {
             card.className = 'stat-card';
             card.style.borderRight = '4px solid var(--warning)';
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#fffbeb; --card-accent:var(--warning);"><i class="fa-solid fa-credit-card"></i></div><span class="badge-status badge-status-warning">سحب معلق</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#fffbeb; --card-accent:var(--warning);"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><span class="badge-status badge-status-warning">سحب معلق</span></div>
                 <div style="font-weight:700;">${w.employee_name}</div>
                 <div class="stat-value" style="font-size:22px; color:var(--danger);">${w.amount} ﷼</div>
                 <div class="stat-label">${w.reason || 'بدون سبب'}</div>
@@ -1131,11 +1131,11 @@ async function loadPendingRequests() {
             card.style.borderRight = '4px solid var(--info)';
             const hasAtt = l.attachment_path ? `
                 <button type="button" class="btn btn-secondary" style="padding:4px 8px; font-size:11px; margin-top:6px;" onclick="previewAdminDoc('${l.attachment_path}', 'مرفق إجازة: ${l.employee_name}')">
-                    <i class="fa-solid fa-paperclip"></i> عرض السكليف / التقرير
+                    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5l-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></svg> عرض السكليف / التقرير
                 </button>` : '';
 
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);"><i class="fa-solid fa-umbrella-beach"></i></div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eff6ff; --card-accent:var(--info);"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6a3 3 0 0 0 6 0"/></svg></div><span class="badge-status badge-status-warning">إجازة معلقة</span></div>
                 <div style="font-weight:700;">${l.employee_name}</div>
                 <div class="stat-value" style="font-size:20px;">${l.days_count} يوم</div>
                 <div class="stat-label">${l.leave_type} (${l.start_date} - ${l.end_date})</div>
@@ -1152,13 +1152,13 @@ async function loadPendingRequests() {
             card.className = 'stat-card';
             card.style.borderRight = '4px solid var(--primary)';
             card.innerHTML = `
-                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);"><i class="fa-solid fa-folder-open"></i></div><span class="badge-status badge-status-warning">مستند معلق</span></div>
+                <div class="stat-header"><div class="stat-icon-box" style="--card-bg:#eef2ff; --card-accent:var(--primary);"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span class="badge-status badge-status-warning">مستند معلق</span></div>
                 <div style="font-weight:700;">${d.employee_name}</div>
                 <div class="stat-value" style="font-size:16px; font-weight:800; color:var(--text-dark);">${d.title}</div>
                 <div class="stat-label">${d.document_type} • ${d.notes || 'بدون تفاصيل'}</div>
                 <div style="margin-top:8px;">
                     <button type="button" class="btn btn-secondary" style="padding:4px 10px; font-size:11.5px; width:100%; justify-content:center;" onclick="previewAdminDoc('${d.file_path}', '${d.title.replace(/'/g, "\\'")}', '${d.mime_type || ''}')">
-                        <i class="fa-solid fa-eye"></i> معاينة المرفق
+                        <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> معاينة المرفق
                     </button>
                 </div>
                 <div style="margin-top:12px; display:flex; gap:10px;">
@@ -1231,11 +1231,11 @@ async function printWithdrawalList() {
         win.document.write(`<html><head><link href="https://fonts.googleapis.com/css2?family=Cairo&display=swap" rel="stylesheet"></head><body>${html}</body></html>`);
         win.document.close();
         setTimeout(() => win.print(), 600);
-    } catch(e) { smartAlert('<i class="fa-solid fa-circle-xmark"></i> فشل إعداد التقرير'); }
+    } catch(e) { smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> فشل إعداد التقرير'); }
 }
 
 // ==========================================
-// <i class="fa-solid fa-comment-dots"></i> Employee Chat Panel
+// <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> Employee Chat Panel
 // ==========================================
 function toggleAdminChat() {
     const w = document.getElementById('adminChatWidget');
@@ -1271,7 +1271,7 @@ async function loadAdminChat(empId) {
         if (!msgs || msgs.length === 0) {
             body.innerHTML = `
                 <div style="text-align:center; padding:40px 15px; color:#94a3b8; font-size:13px;">
-                    <i class="fa-regular fa-comment-dots" style="font-size:32px; color:#cbd5e1; margin-bottom:8px; display:block;"></i>
+                    <svg class="ic " style="font-size:32px; color:#cbd5e1; margin-bottom:8px; display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>
                     لا توجد رسائل سابقة مع هذا الموظف. اكتب رسالتك بالأسفل للبدء.
                 </div>
             `;
@@ -1284,7 +1284,7 @@ async function loadAdminChat(empId) {
                     <div style="font-size:10px; opacity:0.75; text-align:left; margin-top:4px; font-weight:600;">${new Date(m.created_at || Date.now()).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}</div>
                 </div>
                 <button style="background:none; border:none; color:#cbd5e1; cursor:pointer; font-size:12px; padding:4px; transition:color 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#cbd5e1'" onclick="deleteAdminChatMessage(${m.id}, ${empId})" title="حذف الرسالة">
-                    <i class="fa-solid fa-trash"></i>
+                    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
                 </button>
             </div>`).join('');
         body.scrollTop = body.scrollHeight;
@@ -1335,7 +1335,7 @@ async function checkUnreadMessages() {
 }
 
 // ==========================================
-// <i class="fa-solid fa-screwdriver-wrench"></i> Helpers & Utilities
+// <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg> Helpers & Utilities
 // ==========================================
 function setupEventListeners() {
     listen('addEmployeeForm', 'submit', handleAddEmployee);
@@ -1429,14 +1429,14 @@ async function loadAllLeaveRequests(filterStatus = '') {
             
             const actions = l.status === 'pending' ? `
                 <div style="display:flex; gap:6px; justify-content:center;">
-                    <button class="btn btn-success" style="padding:4px 8px; font-size:12px;" onclick="handleLeaveAction(${l.id}, 'approved')"><i class="fa-solid fa-check"></i> قبول</button>
-                    <button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="handleLeaveAction(${l.id}, 'rejected')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                    <button class="btn btn-success" style="padding:4px 8px; font-size:12px;" onclick="handleLeaveAction(${l.id}, 'approved')"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> قبول</button>
+                    <button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="handleLeaveAction(${l.id}, 'rejected')"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> رفض</button>
                 </div>
             ` : `<span style="font-size:12px; color:var(--text-gray);">${l.admin_notes || '—'}</span>`;
 
             const attBtn = l.attachment_path ? `
                 <button class="btn btn-secondary" style="padding:3px 8px; font-size:11px; margin-top:3px;" onclick="previewAdminDoc('${l.attachment_path}', 'مرفق إجازة: ${l.employee_name}')">
-                    <i class="fa-solid fa-paperclip"></i> السكليف
+                    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5l-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></svg> السكليف
                 </button>
             ` : '';
 
@@ -1520,20 +1520,20 @@ async function loadAdminDocuments() {
             const safeTitle = (d.title || '').replace(/'/g, "\\'");
             const previewBtn = `
                 <button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="previewAdminDoc('${d.file_path}', '${safeTitle}', '${d.mime_type || ''}')">
-                    <i class="${isImage ? 'fa-solid fa-image' : 'fa-solid fa-file-pdf'}"></i> معاينة
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 18l6-6 4 4 3-3 5 5"/></svg> معاينة
                 </button>
             `;
 
             const actions = d.status === 'pending' ? `
                 <div style="display:flex; gap:6px; justify-content:center;">
-                    <button class="btn btn-success" style="padding:4px 8px; font-size:12px;" onclick="handleDocumentAction(${d.id}, 'approved')"><i class="fa-solid fa-check"></i> اعتماد</button>
-                    <button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="handleDocumentAction(${d.id}, 'rejected')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                    <button class="btn btn-success" style="padding:4px 8px; font-size:12px;" onclick="handleDocumentAction(${d.id}, 'approved')"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> اعتماد</button>
+                    <button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="handleDocumentAction(${d.id}, 'rejected')"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> رفض</button>
                 </div>
             ` : `
                 <div style="font-size:12px; color:var(--text-gray); display:flex; align-items:center; justify-content:center; gap:6px;">
                     <span>${d.admin_notes || '—'}</span>
                     <button style="background:none; border:none; color:#cbd5e1; cursor:pointer; font-size:11px;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#cbd5e1'" onclick="deleteAdminDocument(${d.id})" title="حذف">
-                        <i class="fa-solid fa-trash"></i>
+                        <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
                     </button>
                 </div>
             `;
@@ -1591,7 +1591,7 @@ function previewAdminDoc(filePath, title, mimeType) {
     const bodyEl = document.getElementById('adminDocPreviewBody');
     const dlBtn = document.getElementById('adminDocDownloadBtn');
 
-    if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-file"></i> ${title || 'معاينة المستند'}`;
+    if (titleEl) titleEl.innerHTML = `<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/></svg> ${title || 'معاينة المستند'}`;
     if (dlBtn) dlBtn.href = filePath;
 
     const isImage = (mimeType && mimeType.startsWith('image')) || filePath.match(/\.(jpg|jpeg|png|webp|gif)$/i);
@@ -1601,10 +1601,10 @@ function previewAdminDoc(filePath, title, mimeType) {
     } else {
         bodyEl.innerHTML = `
             <div style="padding:40px 20px;">
-                <i class="fa-solid fa-file-pdf" style="font-size:52px; color:#ef4444; margin-bottom:15px; display:block;"></i>
+                <svg class="ic " style="font-size:52px; color:#ef4444; margin-bottom:15px; display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 17c2-4 4-4 6 0"/></svg>
                 <div style="font-size:16px; font-weight:700; color:#ffffff; margin-bottom:15px;">ملف تقرير طبي / مستند PDF</div>
                 <a href="${filePath}" target="_blank" class="btn btn-primary" style="display:inline-block; padding:10px 20px; font-size:13px; text-decoration:none;">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> فتح في نافذة كاملة
+                    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4L10 14M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg> فتح في نافذة كاملة
                 </a>
             </div>
         `;
@@ -1628,7 +1628,7 @@ async function uploadAndRestoreDatabase(input) {
     const file = input.files[0];
     if (!file) return;
 
-    if (!confirm(`<i class="fa-solid fa-triangle-exclamation"></i> تحذير مهم:\nهل أنت متأكد من استعادة قاعدة البيانات من الملف (${file.name})؟\nسيتم استبدال البيانات الحالية على السيرفر بالبيانات الموجودة في هذا الملف واسترجاع كافة سجلات الموظفين والدخل.`)) {
+    if (!confirm(`<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20zM12 10v4M12 17.5v.5"/></svg> تحذير مهم:\nهل أنت متأكد من استعادة قاعدة البيانات من الملف (${file.name})؟\nسيتم استبدال البيانات الحالية على السيرفر بالبيانات الموجودة في هذا الملف واسترجاع كافة سجلات الموظفين والدخل.`)) {
         input.value = '';
         return;
     }
@@ -1721,7 +1721,7 @@ async function loadAdminNotifications() {
 
         list.innerHTML = notifs.map(n => `
             <div style="padding: 15px; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background 0.2s; background: ${n.is_read === 0 ? '#eff6ff' : 'transparent'};" onclick="markAdminRead(${n.id}, this)">
-                <div style="font-weight: 700; font-size: 13px; color: ${n.type==='warning'?'#d97706':'#1e293b'}; margin-bottom: 4px;">${n.title} ${n.is_read===0?'<i class="fa-solid fa-circle" style="color: #ef4444;"></i>':''}</div>
+                <div style="font-weight: 700; font-size: 13px; color: ${n.type==='warning'?'#d97706':'#1e293b'}; margin-bottom: 4px;">${n.title} ${n.is_read===0?'<svg class="ic " style="color: #ef4444;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>':''}</div>
                 <div style="font-size: 12px; color: #64748b;">${n.message}</div>
                 <div style="font-size: 10px; color: #94a3b8; margin-top: 5px; text-align: left;">${new Date(n.created_at).toLocaleString('en-GB')}</div>
             </div>
@@ -1730,11 +1730,11 @@ async function loadAdminNotifications() {
 }
 
 async function markAdminRead(id, element) {
-    if(!element.innerHTML.includes('<i class="fa-solid fa-circle" style="color: #ef4444;"></i>')) return;
+    if(!element.innerHTML.includes('<svg class="ic " style="color: #ef4444;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>')) return;
     try {
         await fetch(`/api/sys_notifications/${id}/read`, { method: 'PUT' });
         element.style.background = 'transparent';
-        element.innerHTML = element.innerHTML.replace('<i class="fa-solid fa-circle" style="color: #ef4444;"></i>', '');
+        element.innerHTML = element.innerHTML.replace('<svg class="ic " style="color: #ef4444;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>', '');
         
         unreadAdminCount--;
         const badge = document.getElementById('notifBadgeDot');

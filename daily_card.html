@@ -4,19 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>الكرت اليومي</title>
-<script src="public/js/app-config.js?v=20261223plate-date"></script>
+<script src="public/js/app-config.js?v=20261223design2"></script>
 <script src="public/js/import-templates.js?v=20261216"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
-  :root{--primary:var(--c-accent);--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#d8dee3}
+  :root{--primary:var(--c-accent);--bg:var(--c-bg);--card:#fff;--text:var(--c-text);--muted:var(--c-muted);--border:#d8dee3}
   *{box-sizing:border-box;font-family: var(--theme-font)}
   body{margin:0;background:var(--bg);color:var(--text)}
   header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border)}
   header h1{font-size:19px;margin:0}
   header h1 span{color:var(--muted);font-size:15px;direction:ltr;unicode-bidi:isolate}
   .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .tools input{padding:9px;border:1px solid #d5dde3;border-radius:8px;min-height:44px}
+  .tools input{padding:9px;border:1px solid var(--c-border-strong);border-radius:8px;min-height:44px}
   .btn{padding:10px 18px;border:1px solid var(--primary);border-radius:8px;background:var(--c-surface);color:var(--primary);font-weight:700;cursor:pointer;min-height:44px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
   .btn-primary{background:var(--primary);color:#fff}
   main{max-width:1500px;margin:0 auto;padding:16px}
@@ -72,7 +72,7 @@
     .exp-table td.zero-cell{display:none}
   }
   @media print{
-    @page{size:A4 portrait;margin:8mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:#555}}
+    @page{size:A4 portrait;margin:8mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:var(--c-text-2)}}
     body{background:var(--c-surface);color:#000}
     .no-print{display:none!important}
     header{border:0;padding:0 0 8px}
@@ -81,7 +81,7 @@
     table{min-width:0}
     thead{display:table-header-group}
     tr{break-inside:avoid}
-    th,td{font-size:10.5px;padding:4px 3px;border-color:#999}
+    th,td{font-size:10.5px;padding:4px 3px;border-color:var(--c-muted)}
     th{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     th small{color:#444}
     tfoot td{background:#f0f0f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -94,14 +94,14 @@
     th,td{font-size:9px;padding:3px 2px}
     .detail{font-size:8.5px} .worker{font-size:8.5px}
     th.pay-net{background:#cfcfcf!important} th.pay-transfer{background:#e0e0e0!important} th.pay-cash{background:#efefef!important}
-    .daily-income{border-color:#999;border-radius:0;margin-bottom:10px;break-inside:avoid}
+    .daily-income{border-color:var(--c-muted);border-radius:0;margin-bottom:10px;break-inside:avoid}
     .daily-income .di-label{font-size:12px;padding:8px}
     .daily-income .di-value{background:#333!important;color:#fff!important;font-size:15px;padding:8px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .exp-table{display:table}
     .exp-table tbody{display:table-row-group}
     .exp-table tfoot{display:table-row-group}
     .exp-table tr{display:table-row;border:0;padding:0;margin:0}
-    .exp-table td{display:table-cell;border:1px solid #999;padding:3px 2px}
+    .exp-table td{display:table-cell;border:1px solid var(--c-muted);padding:3px 2px}
     .exp-table td:first-child{display:table-cell}
     .exp-table td.exp-amt{display:table-cell}
     .exp-table td.exp-amt::before{content:none}
@@ -361,7 +361,7 @@
         + '<th>ميكانيكا</th><th>فني ميكانيكا</th><th>كهرباء</th><th>فني كهرباء</th><th>قطع</th><th>مخارط</th><th>محاليل</th>'
         + '<th>كاش</th><th>شبكة</th><th>بنك</th><th>تابي</th><th>الإجمالي</th></tr></thead><tbody>'
         + importRows.map(function (r, i) {
-            function inp(field, val, w) { return '<input data-row="' + i + '" data-field="' + field + '" value="' + esc(val) + '" style="width:' + (w || 80) + 'px;padding:6px;border:1px solid #d5dde3;border-radius:6px;">'; }
+            function inp(field, val, w) { return '<input data-row="' + i + '" data-field="' + field + '" value="' + esc(val) + '" style="width:' + (w || 80) + 'px;padding:6px;border:1px solid var(--c-border-strong);border-radius:6px;">'; }
             return '<tr><td>' + inp('invoice_number', r.invoice_number, 70) + '</td><td>' + inp('customer_name', r.customer_name, 150)
               + '</td><td>' + inp('car_type', r.car_type, 70) + '</td><td>' + inp('mech', r.mech) + '</td><td>' + inp('worker_mech', r.worker_mech, 90)
               + '</td><td>' + inp('electrical', r.electrical) + '</td><td>' + inp('worker_elec', r.worker_elec, 90)

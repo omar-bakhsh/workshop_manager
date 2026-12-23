@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="public/js/app-config.js?v=20261223plate-date"></script>
+    <script src="public/js/app-config.js?v=20261223design2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -25,7 +25,7 @@
             --rep-danger: var(--c-danger-2);
             --rep-danger-dark: var(--c-danger);
             --rep-warning: var(--c-warning);
-            --rep-purple: #8b5cf6;
+            --rep-purple: var(--c-indigo-2);
             --rep-dark: var(--c-text);
             --rep-slate: var(--c-text-2);
             --rep-muted: var(--c-muted);
@@ -363,7 +363,7 @@
         }
 
         .rep-radio-item.selected {
-            background: #f0f9ff;
+            background: var(--c-info-soft);
             border-color: var(--c-info);
             box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12);
         }
@@ -452,13 +452,13 @@
         .rep-summary-card.green { border-right-color: var(--c-accent-2); }
         .rep-summary-card.amber { border-right-color: var(--c-warning); }
         .rep-summary-card.red { border-right-color: var(--c-danger-2); }
-        .rep-summary-card.purple { border-right-color: #8b5cf6; }
+        .rep-summary-card.purple { border-right-color: var(--c-indigo-2); }
 
         .rep-summary-icon {
             width: 48px;
             height: 48px;
             border-radius: 12px;
-            background: #f0f9ff;
+            background: var(--c-info-soft);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -467,10 +467,10 @@
             flex-shrink: 0;
         }
 
-        .rep-summary-card.green .rep-summary-icon { background: #ecfdf5; color: var(--c-accent-2); }
+        .rep-summary-card.green .rep-summary-icon { background: var(--c-success-soft); color: var(--c-accent-2); }
         .rep-summary-card.amber .rep-summary-icon { background: var(--c-warning-soft); color: var(--c-warning); }
         .rep-summary-card.red .rep-summary-icon { background: var(--c-danger-soft); color: var(--c-danger-2); }
-        .rep-summary-card.purple .rep-summary-icon { background: #f5f3ff; color: #8b5cf6; }
+        .rep-summary-card.purple .rep-summary-icon { background: var(--c-indigo-soft); color: var(--c-indigo-2); }
 
         .rep-summary-info {
             display: flex;
@@ -528,7 +528,7 @@
         }
 
         .rep-data-table tbody tr:hover {
-            background: #f0f9ff;
+            background: var(--c-info-soft);
         }
 
         /* Totals Footer Row */
@@ -635,7 +635,7 @@
                             <input type="date" id="repStartDate">
                         </div>
                         <div class="rep-date-field">
-                            <label><i class="fa-solid fa-calendar-xmark" style="color:var(--rep-primary);"></i> إلى تاريخ:</label>
+                            <label><svg class="ic " style="color:var(--rep-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 14l4 4M14 14l-4 4"/></svg> إلى تاريخ:</label>
                             <input type="date" id="repEndDate">
                         </div>
                     </div>
@@ -654,13 +654,13 @@
                     </div>
                 <div class="rep-date-field" style="margin-top:12px;">
                         <label>اختر الفني (لتقارير دخل الفني):</label>
-                        <select id="repTechnicianSelect" style="width:100%;padding:11px;border:1px solid #d5dde3;border-radius:8px;font-size:15px;background:var(--c-surface);">
+                        <select id="repTechnicianSelect" style="width:100%;padding:11px;border:1px solid var(--c-border-strong);border-radius:8px;font-size:15px;background:var(--c-surface);">
                             <option value="">كل الفنيين</option>
                         </select>
                     </div>
                 <div class="rep-actions-bar">
                     <button class="rep-main-btn btn-preview" onclick="fetchAndDisplayReport(false)">
-                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M21 21l-5-5M7.5 13v-3M10.5 13V8M13.5 13v-4"/></svg>
                         <span>معاينة الاستطلاع</span>
                     </button>
                     <button class="rep-main-btn btn-print" onclick="fetchAndDisplayReport(true)">
@@ -686,7 +686,7 @@
                 </div>
 
                 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;" id="repCategoryChips"></div>
-                <input type="search" id="repSearch" placeholder="ابحث عن تقرير: مرتجعات، تارجت، مواعيد..." style="width:100%;padding:11px;border:1px solid #d5dde3;border-radius:8px;margin-bottom:12px;font-size:15px;">
+                <input type="search" id="repSearch" placeholder="ابحث عن تقرير: مرتجعات، تارجت، مواعيد..." style="width:100%;padding:11px;border:1px solid var(--c-border-strong);border-radius:8px;margin-bottom:12px;font-size:15px;">
                 <div class="rep-radio-list" id="repRadioList">
                     <label class="rep-radio-item selected" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="vehicle_entries" checked>
@@ -696,13 +696,13 @@
 
                     <label class="rep-radio-item" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="vehicle_deliveries">
-                        <span class="rep-radio-text"><i class="fa-solid fa-flag-checkered" style="color:var(--c-accent-2); margin-left:6px;"></i> استطلاع خروج وتسليم سيارات من المركز</span>
+                        <span class="rep-radio-text"><svg class="ic " style="color:var(--c-accent-2); margin-left:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V3M5 4c4-2 7 2 12 0v9c-5 2-8-2-12 0M9 4.6v3.8M13 5.4v3.8M9 8.4v3.8M13 9.2v3.8"/></svg> استطلاع خروج وتسليم سيارات من المركز</span>
                         <span class="rep-radio-tag">تسليم</span>
                     </label>
 
                     <label class="rep-radio-item" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="in_progress_cars">
-                        <span class="rep-radio-text"><i class="fa-solid fa-stopwatch" style="color:var(--c-warning); margin-left:6px;"></i> السيارات الموجودة بالورشة ولم يطبع لها فاتورة (قيد الصيانة)</span>
+                        <span class="rep-radio-text"><svg class="ic " style="color:var(--c-warning); margin-left:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6M12 2.5V5"/></svg> السيارات الموجودة بالورشة ولم يطبع لها فاتورة (قيد الصيانة)</span>
                         <span class="rep-radio-tag">تشغيل</span>
                     </label>
 
@@ -720,14 +720,14 @@
 
                     <label class="rep-radio-item" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="vat_tax_report">
-                        <span class="rep-radio-text"><svg class="ic" style="color:#8b5cf6; margin-left:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg> استطلاع القيمة المضافة والإقرار الضريبي VAT (15%)</span>
+                        <span class="rep-radio-text"><svg class="ic" style="color:var(--c-indigo-2); margin-left:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg> استطلاع القيمة المضافة والإقرار الضريبي VAT (15%)</span>
                         <span class="rep-radio-tag">ضرائب</span>
                         <span style="display:block;font-size:12px;color:var(--c-muted);margin-top:4px;">استيراد الكرت اليومي يستبعد مقصودًا من تقرير VAT، دون أرشفة تاريخية؛ التقرير من المستندات المؤرشفة فقط.</span>
                     </label>
 
                     <label class="rep-radio-item" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="technician_performance">
-                        <span class="rep-radio-text"><i class="fa-solid fa-user-gear" style="color:var(--rep-primary); margin-left:6px;"></i> استطلاع دخل وإنتاجية الفنيين ومسؤولي الفحص</span>
+                        <span class="rep-radio-text"><svg class="ic " style="color:var(--rep-primary); margin-left:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20c.8-3.4 3.6-5.4 7-5.4 1 0 2 .2 2.8.6"/><circle cx="18" cy="17.5" r="2.2"/><path d="M18 13.5v1.5M18 20v1.5M14 17.5h1.5M20.5 17.5H22"/></svg> استطلاع دخل وإنتاجية الفنيين ومسؤولي الفحص</span>
                         <span class="rep-radio-tag">موظفين</span>
                     </label>
 
@@ -899,7 +899,7 @@
                 <div>اعتماد الإدارة والختم: ...........................</div>
             </div>
 
-            <div style="margin-top:25px; text-align:center; font-size:9.5px; color:var(--c-muted); border-top:1px dotted #ccc; padding-top:4px;">
+            <div style="margin-top:25px; text-align:center; font-size:9.5px; color:var(--c-muted); border-top:1px dotted var(--c-border-strong); padding-top:4px;">
                 نظام إدارة الورش المتكامل • برمجة وتطوير: م. عمر
             </div>
         </div>
@@ -1187,7 +1187,7 @@
                         </div>
                     </div>
                     <div class="rep-summary-card ${due > 0 ? 'amber' : 'green'}">
-                        <div class="rep-summary-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                        <div class="rep-summary-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10S7 16 7 22M17 2c0 6-10 6-10 10s10 4 10 10"/></svg></div>
                         <div class="rep-summary-info">
                             <span class="rep-summary-label">المتبقي (الذمم والآجل)</span>
                             <span class="rep-summary-value">${formatCurrency(due)} ﷼</span>
@@ -1244,14 +1244,14 @@
                 const net = summary.net_profit || 0;
                 cardsHtml = `
                     <div class="rep-summary-card green">
-                        <div class="rep-summary-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                        <div class="rep-summary-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 7-8M15 7h5v5"/></svg></div>
                         <div class="rep-summary-info">
                             <span class="rep-summary-label">إجمالي الإيرادات والمقبوضات (+)</span>
                             <span class="rep-summary-value">${formatCurrency(income)} ﷼</span>
                         </div>
                     </div>
                     <div class="rep-summary-card red">
-                        <div class="rep-summary-icon"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                        <div class="rep-summary-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 7 8M15 17h5v-5"/></svg></div>
                         <div class="rep-summary-info">
                             <span class="rep-summary-label">إجمالي المصروفات والمسحوبات (-)</span>
                             <span class="rep-summary-value">${formatCurrency(exp)} ﷼</span>
@@ -1278,7 +1278,7 @@
                         </div>
                     </div>
                     <div class="rep-summary-card">
-                        <div class="rep-summary-icon"><i class="fa-solid fa-calculator"></i></div>
+                        <div class="rep-summary-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h7"/></svg></div>
                         <div class="rep-summary-info">
                             <span class="rep-summary-label">المبلغ الخاضع للضريبة</span>
                             <span class="rep-summary-value">${formatCurrency(taxable)} ﷼</span>
@@ -1306,7 +1306,7 @@
                 const totalJobs = totals.total_jobs !== null ? totals.total_jobs : 0;
                 cardsHtml = `
                     <div class="rep-summary-card">
-                        <div class="rep-summary-icon"><i class="fa-solid fa-user-gear"></i></div>
+                        <div class="rep-summary-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3 20c.8-3.4 3.6-5.4 7-5.4 1 0 2 .2 2.8.6"/><circle cx="18" cy="17.5" r="2.2"/><path d="M18 13.5v1.5M18 20v1.5M14 17.5h1.5M20.5 17.5H22"/></svg></div>
                         <div class="rep-summary-info">
                             <span class="rep-summary-label">عدد الفنيين والموظفين</span>
                             <span class="rep-summary-value">${rows.length} موظف</span>
@@ -1495,7 +1495,7 @@
             let pageStyle = document.getElementById('repPageOrientation');
             if (!pageStyle) { pageStyle = document.createElement('style'); pageStyle.id = 'repPageOrientation'; document.head.appendChild(pageStyle); }
             pageStyle.textContent = portraitReport
-                ? '@page{size:A4 portrait;margin:10mm} @media print{#repPrintArea{font-size:11px} #repPrintArea table{width:100%;table-layout:auto} #repPrintArea th,#repPrintArea td{padding:4px 3px !important;font-size:10.5px;overflow-wrap:anywhere;color:var(--c-text) !important;background:var(--c-surface) !important;border-color:#999 !important}}'
+                ? '@page{size:A4 portrait;margin:10mm} @media print{#repPrintArea{font-size:11px} #repPrintArea table{width:100%;table-layout:auto} #repPrintArea th,#repPrintArea td{padding:4px 3px !important;font-size:10.5px;overflow-wrap:anywhere;color:var(--c-text) !important;background:var(--c-surface) !important;border-color:var(--c-muted) !important}}'
                 : '@page{size:A4 landscape;margin:10mm}';
             preparePrintSheet(currentReportData);
             const pArea = document.getElementById('repPrintArea');
@@ -1685,7 +1685,7 @@
                     </div>
                     <div class="chart-card" style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
                         <h3 style="margin-bottom: 15px; font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-trophy" style="color: var(--warning);"></i> أعلى الموظفين تحقيقاً للتارجت
+                            <svg class="ic " style="color: var(--warning);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4a3 3 0 0 0 3.4 4.6M17 5h3a3 3 0 0 1-3.4 4.6M12 14v3M8.5 21h7M10 17h4l.7 4H9.3z"/></svg> أعلى الموظفين تحقيقاً للتارجت
                         </h3>
                         <div style="height: 220px; position: relative;">
                             <canvas id="targetAchievementChart"></canvas>

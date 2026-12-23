@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
-    <script src="public/js/app-config.js?v=20261223plate-date"></script>
+    <script src="public/js/app-config.js?v=20261223design2"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
     <script src="public/js/mazda-maintenance-schedule.js?v=20261221oilalt"></script>
@@ -27,12 +27,12 @@
     <style>
         :root {
             --primary: var(--c-indigo);
-            --primary-gradient: linear-gradient(135deg, var(--c-indigo) 0%, #7c3aed 100%);
+            --primary-gradient: linear-gradient(135deg, var(--c-indigo) 0%, var(--c-indigo) 100%);
             --primary-hover: var(--c-indigo);
             --success: var(--c-accent-2);
             --warning: var(--c-warning);
             --danger: var(--c-danger-2);
-            --info: #0ea5e9;
+            --info: var(--c-info);
             --surface: #ffffff;
             --surface-hover: var(--c-bg);
             --bg-body: var(--c-raised);
@@ -109,7 +109,7 @@
             font-size: 12px;
             padding: 3px 10px;
             border-radius: 20px;
-            border: 1px solid #c7d2fe;
+            border: 1px solid var(--c-indigo-soft);
         }
 
         .top-nav-actions {
@@ -218,8 +218,8 @@
 
         /* --- Shortcuts & Quick Add Drawer --- */
         .shortcuts-card {
-            background: linear-gradient(180deg, #f0fdf4 0%, #ecfdf5 100%);
-            border: 1.5px solid #86efac;
+            background: linear-gradient(180deg, var(--c-success-soft) 0%, var(--c-success-soft) 100%);
+            border: 1.5px solid var(--c-success-soft);
             border-radius: var(--radius-md);
             padding: 12px 14px;
             margin-bottom: 14px;
@@ -261,12 +261,12 @@
             color: var(--c-success);
             padding: 2px 8px;
             border-radius: 12px;
-            border: 1px solid #bbf7d0;
+            border: 1px solid var(--c-success-soft);
         }
 
         .btn-toggle-shortcuts {
             background: white;
-            border: 1px solid #bbf7d0;
+            border: 1px solid var(--c-success-soft);
             color: var(--c-success-text);
             font-size: 11.5px;
             font-weight: 700;
@@ -281,7 +281,7 @@
 
         .btn-toggle-shortcuts:hover {
             background: var(--c-success-soft);
-            border-color: #86efac;
+            border-color: var(--c-success-soft);
         }
 
         .link-manage-bundles {
@@ -313,7 +313,7 @@
             overflow-y: auto;
             padding: 4px 2px;
             scrollbar-width: thin;
-            scrollbar-color: #86efac #f0fdf4;
+            scrollbar-color: var(--c-success-soft) var(--c-success-soft);
         }
 
         .shortcuts-grid-wrap::-webkit-scrollbar {
@@ -321,7 +321,7 @@
         }
 
         .shortcuts-grid-wrap::-webkit-scrollbar-thumb {
-            background-color: #86efac;
+            background-color: var(--c-success-soft);
             border-radius: 10px;
         }
 
@@ -332,7 +332,7 @@
             background: var(--c-surface);
             padding: 10px 12px;
             border-radius: var(--radius-sm);
-            border: 1.5px solid #bbf7d0;
+            border: 1.5px solid var(--c-success-soft);
             color: var(--c-success-text);
             cursor: pointer;
             text-align: right;
@@ -361,7 +361,7 @@
             width: 36px;
             height: 36px;
             border-radius: 8px;
-            background: #f0fdf4;
+            background: var(--c-success-soft);
             border: 1px solid var(--c-success-soft);
             display: flex;
             align-items: center;
@@ -431,7 +431,7 @@
             grid-template-columns: 140px 1fr 100px;
             gap: 8px;
             background: var(--c-indigo-soft);
-            border: 1.5px solid #c7d2fe;
+            border: 1.5px solid var(--c-indigo-soft);
             border-radius: var(--radius-md);
             padding: 10px 12px;
             margin-bottom: 14px;
@@ -673,7 +673,7 @@
 
         input.table-input:focus,
         select.table-input:focus {
-            background: #f0fdf4;
+            background: var(--c-success-soft);
         }
 
         .service-container {
@@ -956,7 +956,7 @@
             .inv-table-title { font-size: 12.5px !important; font-weight: 900 !important; background: var(--c-border) !important; border: 1.2px solid #000 !important; border-bottom: none !important; padding: 3px 6px !important; color: #000 !important; }
             .inv-services-table { width: 100% !important; border-collapse: collapse !important; border: 1.2px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; }
             .inv-services-table th { border: 1.2px solid #000 !important; background: var(--c-bg) !important; font-size: 11px !important; font-weight: 800 !important; padding: 3px 4px !important; color: #000 !important; line-height: 1.15 !important; }
-            .inv-services-table td { border: 1px solid #bbb !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 8px !important; font-variant-numeric: tabular-nums !important; height: 21px !important; color: #000 !important; }
+            .inv-services-table td { border: 1px solid var(--c-border-strong) !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 8px !important; font-variant-numeric: tabular-nums !important; height: 21px !important; color: #000 !important; }
             .inv-services-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
             .inv-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.2px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
@@ -1009,7 +1009,7 @@
             /* Unified Full-Width Services Table */
             .ops-unified-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; }
             .ops-unified-table th { border: 1.2px solid #000 !important; background: var(--c-bg) !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 4px !important; text-align: center !important; color: #000 !important; line-height: 1.15 !important; }
-            .ops-unified-table td { border: 1px solid #bbb !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 4px !important; height: 21px !important; color: #000 !important; text-align: center !important; }
+            .ops-unified-table td { border: 1px solid var(--c-border-strong) !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 4px !important; height: 21px !important; color: #000 !important; text-align: center !important; }
             .ops-unified-table td.col-desc { text-align: right !important; padding-right: 6px !important; font-weight: 800 !important; font-size: 12px !important; }
             .ops-unified-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
@@ -1058,7 +1058,7 @@
             .jc-services-section-title { display: flex !important; justify-content: space-between !important; font-size: 14.5px !important; font-weight: 900 !important; border: 1.2px solid #000 !important; border-bottom: none !important; background: var(--c-border) !important; padding: 4px 8px !important; color: #000 !important; }
             .jc-services-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 6px !important; }
             .jc-services-table th { border: 1.2px solid #000 !important; background: var(--c-bg) !important; font-size: 13px !important; font-weight: 800 !important; padding: 4px 4px !important; text-align: center !important; line-height: 1.15 !important; color: #000 !important; }
-            .jc-services-table td { border: 1px solid #bbb !important; font-size: 12.5px !important; font-weight: 700 !important; padding: 4px 5px !important; height: 25px !important; text-align: center !important; color: #000 !important; }
+            .jc-services-table td { border: 1px solid var(--c-border-strong) !important; font-size: 12.5px !important; font-weight: 700 !important; padding: 4px 5px !important; height: 25px !important; text-align: center !important; color: #000 !important; }
             .jc-services-table td.col-svc-desc { text-align: right !important; padding-right: 8px !important; font-weight: 800 !important; font-size: 13.5px !important; }
             .jc-services-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
             .jc-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
@@ -1152,7 +1152,7 @@
             padding: 4px 9px;
             border-radius: 8px;
             white-space: nowrap;
-            border: 1px solid #dbeafe;
+            border: 1px solid var(--c-info-soft);
         }
 
     </style>
@@ -1176,14 +1176,14 @@ body.quotation-mode .job-only-bulk{display:none!important}
 </style>
 <style>/* تنسيق طباعة موحد A4 */
 @media print{
-@page{size:A4 portrait;margin:8mm 8mm 12mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:Tahoma,Arial,sans-serif;font-size:10px;color:#555}}
+@page{size:A4 portrait;margin:8mm 8mm 12mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:Tahoma,Arial,sans-serif;font-size:10px;color:var(--c-text-2)}}
 .ops-unified-table thead,.jc-services-table thead{display:table-header-group!important}
-.ops-unified-table td,.jc-services-table td{border:1px solid #bbb!important;padding:2.5px 5px!important;height:auto!important;font-size:11px!important;line-height:1.3!important;font-weight:600!important}
+.ops-unified-table td,.jc-services-table td{border:1px solid var(--c-border-strong)!important;padding:2.5px 5px!important;height:auto!important;font-size:11px!important;line-height:1.3!important;font-weight:600!important}
 .ops-unified-table td.col-desc,.jc-services-table td.col-svc-desc{font-size:11.5px!important;font-weight:700!important}
-.ops-unified-table th,.jc-services-table th{border:1px solid #999!important;background:#ececec!important;padding:3.5px 4px!important;font-size:11px!important;line-height:1.25!important}
-.ops-info-table td,.jc-info-table td{border:1px solid #bbb!important;padding:2.5px 6px!important;height:auto!important;font-size:11.5px!important}
+.ops-unified-table th,.jc-services-table th{border:1px solid var(--c-muted)!important;background:#ececec!important;padding:3.5px 4px!important;font-size:11px!important;line-height:1.25!important}
+.ops-info-table td,.jc-info-table td{border:1px solid var(--c-border-strong)!important;padding:2.5px 6px!important;height:auto!important;font-size:11.5px!important}
 .ops-totals-table,.jc-totals-table,.ops-footer,.jc-bottom-block{break-inside:avoid!important;page-break-inside:avoid!important}
-.ops-totals-table td,.jc-totals-table td{border:1px solid #bbb!important;padding:3px 5px!important;font-size:11.5px!important}
+.ops-totals-table td,.jc-totals-table td{border:1px solid var(--c-border-strong)!important;padding:3px 5px!important;font-size:11.5px!important}
 .ops-header-top,.jc-header{align-items:flex-start!important}
 }
 </style>
@@ -1226,7 +1226,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
                         <span>واتساب</span>
                     </button>
-                    <a id="inspectorTrackLink" target="_blank" class="btn-action-top" style="display:none; background:var(--c-info-soft); color:var(--c-info-text); border-color:#bae6fd;">
+                    <a id="inspectorTrackLink" target="_blank" class="btn-action-top" style="display:none; background:var(--c-info-soft); color:var(--c-info-text); border-color:var(--c-info-soft);">
                         <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>
                         <span>رابط العميل</span>
                     </a>
@@ -1238,7 +1238,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg></span>
                         <span>أوامر العمل</span>
                     </button>
-                    <button type="button" class="btn-action-top" onclick="safeNavigate('clients_manager.html')" style="background:#f0fdf4; color:var(--c-success-text); border-color:#bbf7d0;" title="قاعدة بيانات العملاء (استيراد/تصدير)">
+                    <button type="button" class="btn-action-top" onclick="safeNavigate('clients_manager.html')" style="background:var(--c-success-soft); color:var(--c-success-text); border-color:var(--c-success-soft);" title="قاعدة بيانات العملاء (استيراد/تصدير)">
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                         <span>العملاء</span>
                     </button>
@@ -1462,7 +1462,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <button type="button" class="btn-action-top" onclick="applyPromoCode()" style="background:var(--primary); color:white; font-weight:800; padding:6px 14px; border-radius:6px; font-size:12.5px; border:none; cursor:pointer;">
                         تطبيق <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg>
                     </button>
-                    <button type="button" id="removePromoBtn" class="btn-action-top" onclick="removePromoCode()" style="display:none; background:var(--c-danger-soft); color:var(--c-danger); font-weight:700; padding:6px 10px; border-radius:6px; font-size:12px; border:1px solid #fca5a5; cursor:pointer;">
+                    <button type="button" id="removePromoBtn" class="btn-action-top" onclick="removePromoCode()" style="display:none; background:var(--c-danger-soft); color:var(--c-danger); font-weight:700; padding:6px 10px; border-radius:6px; font-size:12px; border:1px solid var(--c-danger-soft); cursor:pointer;">
                         إلغاء <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
@@ -1575,7 +1575,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <span>احفظ أولاً ثم غادر</span>
                 </button>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                    <button type="button" onclick="confirmDiscardAndExit()" style="background: var(--c-danger-soft); color: var(--c-danger); border: 1.5px solid #fca5a5; padding: 11px 14px; border-radius: 12px; font-weight: 800; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s ease;">
+                    <button type="button" onclick="confirmDiscardAndExit()" style="background: var(--c-danger-soft); color: var(--c-danger); border: 1.5px solid var(--c-danger-soft); padding: 11px 14px; border-radius: 12px; font-weight: 800; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s ease;">
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
                         <span>خروج دون حفظ</span>
                     </button>
@@ -3972,7 +3972,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 });
                 const box = document.getElementById('invSectionTotals');
                 if (box) box.innerHTML = '<div style="margin-bottom:6px">الإجمالي لكل قسم قبل الضريبة Total for each section before VAT</div>' +
-                    Object.entries(totals).map(([k,v]) => `<div style="display:flex;justify-content:space-between;border-top:1px solid #999;padding:4px 0"><span>${escapeHtml(k)}</span><b>${v.toFixed(2)}</b></div>`).join('') +
+                    Object.entries(totals).map(([k,v]) => `<div style="display:flex;justify-content:space-between;border-top:1px solid var(--c-muted);padding:4px 0"><span>${escapeHtml(k)}</span><b>${v.toFixed(2)}</b></div>`).join('') +
                     `<div style="display:flex;justify-content:space-between;border-top:2px solid #000;padding:4px 0"><span>إجمالي الخدمات Total Services</span><b>${services.toFixed(2)}</b></div>` +
                     `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>إجمالي القطع المصروفة من المستودع Warehouse Parts</span><b>${warehouse.toFixed(2)}</b></div>`;
             }

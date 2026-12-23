@@ -1,6 +1,6 @@
 /**
  * ====================================================================
- * <i class="fa-solid fa-car"></i> Atenza App - Central Application Configuration & Branding Manager
+ * <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg> Atenza App - Central Application Configuration & Branding Manager
  * ====================================================================
  * 
  * To change the app name from ONE place:
@@ -183,7 +183,7 @@
     };
 
     /**
-     * <i class="fa-solid fa-shield"></i> Atenza App - Unified Role & Permissions Manager
+     * <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z"/></svg> Atenza App - Unified Role & Permissions Manager
      * Enforces business rules across all pages
      */
     const APP_PERMISSIONS = {
@@ -401,7 +401,7 @@
             const isHomeActive = activePage === 'admin.html' || activePage.includes('employee.html');
             linksHtml += `
                 <a href="${this.getHomeUrl()}" class="nav-bar-link ${isHomeActive ? 'active' : ''}">
-                    <span><i class="fa-solid fa-house"></i></span> <span>الرئيسية</span>
+                    <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg></span> <span>الرئيسية</span>
                 </a>
             `;
 
@@ -410,7 +410,7 @@
                 const isInspActive = activePage === 'inspector.html' && !window.location.search.includes('mode=job_order');
                 linksHtml += `
                     <a href="inspector.html" class="nav-bar-link ${isInspActive ? 'active' : ''}">
-                        <span><i class="fa-solid fa-magnifying-glass"></i></span> <span>تسعيرة جديدة</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span> <span>تسعيرة جديدة</span>
                     </a>
                 `;
             }
@@ -419,7 +419,7 @@
             if (canViewInsp) {
                 linksHtml += `
                     <a href="inspections_list.html" class="nav-bar-link ${activePage === 'inspections_list.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-clipboard-list"></i></span> <span>سجل التسعيرات</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg></span> <span>سجل التسعيرات</span>
                     </a>
                 `;
             }
@@ -429,7 +429,7 @@
                 const jobTitle = isTechOnly ? 'أوامر العمل المسندة إليّ' : 'أوامر العمل والسيارات';
                 linksHtml += `
                     <a href="job_orders_list.html" class="nav-bar-link ${activePage === 'job_orders_list.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-car"></i></span> <span>${jobTitle}</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg></span> <span>${jobTitle}</span>
                     </a>
                     <a href="sticker.html" class="nav-bar-link ${activePage === 'sticker.html' ? 'active' : ''}">
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg></span> <span>ستيكر الصيانة</span>
@@ -441,25 +441,25 @@
             if (user.role === 'admin') {
                 linksHtml += `
                     <a href="cash_box.html" class="nav-bar-link ${activePage === 'cash_box.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-cash-register"></i></span> <span>الصندوق</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M6 10V4h12v6M7 14.5h.01M11 14.5h.01M15 14.5h.01M7 17.5h10"/></svg></span> <span>الصندوق</span>
                     </a>
                     <a href="reports.html" class="nav-bar-link ${activePage === 'reports.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-file-invoice"></i></span> <span>التقارير</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></svg></span> <span>التقارير</span>
                     </a>
                     <a href="employees_manager.html" class="nav-bar-link ${activePage === 'employees_manager.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-user-tie"></i></span> <span>الموظفين</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.6"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6M12 12l-1.2 2L12 19l1.2-5z"/></svg></span> <span>الموظفين</span>
                     </a>
                     <a href="services_manager.html" class="nav-bar-link ${activePage === 'services_manager.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-screwdriver-wrench"></i></span> <span>الخدمات</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg></span> <span>الخدمات</span>
                     </a>
                     <a href="marketing.html" class="nav-bar-link ${activePage === 'marketing.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-tags"></i></span> <span>التسويق والخصومات</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg></span> <span>التسويق والخصومات</span>
                     </a>
                     <a href="income_report.html" class="nav-bar-link ${activePage === 'income_report.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-chart-pie"></i></span> <span>دخل الموظفين</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg></span> <span>دخل الموظفين</span>
                     </a>
                     <a href="settings.html" class="nav-bar-link ${activePage === 'settings.html' ? 'active' : ''}">
-                        <span><i class="fa-solid fa-gear"></i></span> <span>الإعدادات</span>
+                        <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span> <span>الإعدادات</span>
                     </a>
                 `;
             }
@@ -471,7 +471,7 @@
                 <div class="atenza-global-navbar no-print">
                     <div class="atenza-nav-inner">
                         <div class="atenza-nav-brand" onclick="APP_NAV.goHome()">
-                            <span class="atenza-brand-icon"><i class="fa-solid fa-car"></i></span>
+                            <span class="atenza-brand-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg></span>
                             <span class="atenza-brand-text">${appName}</span>
                         </div>
 
@@ -488,7 +488,7 @@
                                 <span>🔙</span> <span>رجوع</span>
                             </button>
                             <button type="button" class="atenza-nav-btn atenza-btn-logout" onclick="APP_NAV.logout()" title="تسجيل الخروج">
-                                <span><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
+                                <span><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17.5 8L21 12l-3.5 4"/></svg></span>
                             </button>
                         </div>
                     </div>
@@ -500,7 +500,7 @@
     };
 
     /**
-     * <i class="fa-solid fa-comment-dots"></i> WhatsApp Automation Helper (Atenza App)
+     * <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> WhatsApp Automation Helper (Atenza App)
      */
     const APP_WHATSAPP = {
         formatPhone: function (phone) {
@@ -542,7 +542,7 @@
             const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
             const total = cust.final_amount || cust.total_amount || 0;
 
-            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'} 🌹\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n<i class="fa-solid fa-sack-dollar"></i> *إجمالي التسعيرة:* ${total} ريال\n\n<i class="fa-solid fa-clipboard-list"></i> *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
+            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'} 🌹\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg> *إجمالي التسعيرة:* ${total} ريال\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg> *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -552,7 +552,7 @@
             const car = `${cust.car_type || ''} ${cust.car_model || ''}`.trim() || 'السيارة';
             const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
 
-            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'} <i class="fa-solid fa-gear"></i>\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n<i class="fa-solid fa-car"></i> *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
+            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'} <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg> *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -563,7 +563,7 @@
             const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
             const remaining = cust.remaining_amount !== undefined ? cust.remaining_amount : (cust.final_amount || 0);
 
-            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* <i class="fa-solid fa-circle-check"></i> في *${appName}*.\n\n<i class="fa-solid fa-money-bill"></i> *المبلغ المتبقي:* ${remaining} ريال\n\n<i class="fa-solid fa-file-lines"></i> *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! <i class="fa-solid fa-car"></i><i class="fa-solid fa-wind"></i>`;
+            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> في *${appName}*.\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg> *المبلغ المتبقي:* ${remaining} ريال\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></svg> *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg>wind`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -580,32 +580,32 @@
                 <div class="atenza-wa-backdrop" onclick="document.getElementById('atenzaWhatsAppModal').style.display='none'"></div>
                 <div class="atenza-wa-content">
                     <div class="atenza-wa-header">
-                        <h3><i class="fa-solid fa-comment-dots"></i> أتمتة رسائل الواتساب للعميل</h3>
+                        <h3><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> أتمتة رسائل الواتساب للعميل</h3>
                         <button type="button" class="atenza-wa-close" onclick="document.getElementById('atenzaWhatsAppModal').style.display='none'">&times;</button>
                     </div>
                     <div class="atenza-wa-body">
                         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:15px; font-size:13px;">
-                            <div><i class="fa-solid fa-user"></i> العميل: <strong>${cust.customer_name || 'بدون اسم'}</strong></div>
-                            <div><i class="fa-solid fa-mobile-screen"></i> الجوال: <strong dir="ltr">${cust.customer_phone || 'غير مسجل'}</strong></div>
-                            <div><i class="fa-solid fa-car"></i> السيارة: <strong>${cust.car_type || ''} ${cust.car_model || ''} (${formatPlateDisplay(cust.plate_number)})</strong></div>
+                            <div><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></svg> العميل: <strong>${cust.customer_name || 'بدون اسم'}</strong></div>
+                            <div><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg> الجوال: <strong dir="ltr">${cust.customer_phone || 'غير مسجل'}</strong></div>
+                            <div><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg> السيارة: <strong>${cust.car_type || ''} ${cust.car_model || ''} (${formatPlateDisplay(cust.plate_number)})</strong></div>
                         </div>
                         <div class="atenza-wa-options">
                             <button type="button" class="atenza-wa-btn atenza-wa-quote" id="waBtnQuote">
-                                <span class="wa-icon"><i class="fa-solid fa-clipboard-list"></i></span>
+                                <span class="wa-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg></span>
                                 <div class="wa-text">
                                     <strong>إرسال التسعيرة / الكشف</strong>
                                     <small>إرسال رابط التسعيرة والمبلغ الإجمالي</small>
                                 </div>
                             </button>
                             <button type="button" class="atenza-wa-btn atenza-wa-progress" id="waBtnProgress">
-                                <span class="wa-icon"><i class="fa-solid fa-gear"></i></span>
+                                <span class="wa-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span>
                                 <div class="wa-text">
                                     <strong>إشعار بدء العمل ورابط المتابعة</strong>
                                     <small>إبلاغ العميل ببدء الصيانة ورابط البوابة</small>
                                 </div>
                             </button>
                             <button type="button" class="atenza-wa-btn atenza-wa-ready" id="waBtnReady">
-                                <span class="wa-icon"><i class="fa-solid fa-circle-check"></i></span>
+                                <span class="wa-icon"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span>
                                 <div class="wa-text">
                                     <strong>إشعار جاهزية السيارة للتسليم</strong>
                                     <small>إشعار باكتمال العمل والمبلغ المتبقي</small>
@@ -634,7 +634,7 @@
     };
 
     /**
-     * <i class="fa-solid fa-bell"></i> Real-time Audio & Live Alert Manager (Atenza App)
+     * <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2.2 2.2 0 0 0 4 0"/></svg> Real-time Audio & Live Alert Manager (Atenza App)
      */
     const APP_NOTIFIER = {
         audioCtx: null,
@@ -699,7 +699,7 @@
                         // Show Toast Alert
                         if (typeof Toast !== 'undefined' && Toast.show) {
                             Toast.show({
-                                title: newest.title || 'إشعار جديد <i class="fa-solid fa-bell"></i>',
+                                title: newest.title || 'إشعار جديد <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2.2 2.2 0 0 0 4 0"/></svg>',
                                 message: newest.message || '',
                                 type: newest.type || 'info',
                                 duration: 8000

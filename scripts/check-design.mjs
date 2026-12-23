@@ -20,7 +20,7 @@ for (const f of pages) {
   if (/[\u{1F300}-\u{1FAFF}]/u.test(s)) errors.push(f + ': إيموجي في الواجهة');
 }
 // خطوط أساس 2026-12-23 بعد التوحيد؛ لا ترفعها إلا بقرار موثق في الدليل.
-const BASE = { hex: 1700, fa: 260 };
+const BASE = { hex: 1000, fa: 40 };
 console.log(`صفحات: ${pages.length} | ألوان ثابتة: ${hex} (أساس ${BASE.hex}) | fa-solid: ${fa} (أساس ${BASE.fa})`);
 console.log('الأعلى ألوانًا:', perPage.sort((x, y) => y[1] - x[1]).slice(0, 5).map(p => `${p[0]}=${p[1]}`).join(' '));
 if (hex >= BASE.hex) errors.push('الألوان الثابتة تجاوزت خط الأساس؛ استخدم var(--c-...)');

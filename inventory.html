@@ -4,33 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>واجهة مندوب قطع الغيار والمستودع</title>
-<script src="public/js/app-config.js?v=20261223plate-date"></script>
+<script src="public/js/app-config.js?v=20261223design2"></script>
 <script src="public/js/import-templates.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-:root{--primary:var(--c-accent);--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--warn:var(--c-warning-2);--danger:var(--c-danger)}
+:root{--primary:var(--c-accent);--bg:var(--c-bg);--card:#fff;--text:var(--c-text);--muted:var(--c-muted);--warn:var(--c-warning-2);--danger:var(--c-danger)}
 *{box-sizing:border-box;font-family: var(--theme-font)}
 body{margin:0;background:var(--bg);color:var(--text);padding-bottom:84px}
-header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--card);border-bottom:1px solid #e3e8ec}
+header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--c-border)}
 header h1{font-size:19px;margin:0}header a{color:var(--primary);text-decoration:none;font-weight:700}
 main{max-width:1180px;margin:0 auto;padding:14px;display:grid;gap:16px}
-section{background:var(--card);border:1px solid #e3e8ec;border-radius:16px;padding:16px}
+section{background:var(--card);border:1px solid var(--c-border);border-radius:16px;padding:16px}
 h2{margin:0 0 12px;font-size:17px}.hint{color:var(--muted);font-size:13px}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.kpi{background:var(--c-surface);border:1px solid #e3e8ec;border-radius:14px;padding:14px}.kpi b{font-size:24px;display:block}
+.kpi{background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:14px}.kpi b{font-size:24px;display:block}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 label{display:grid;gap:4px;font-size:13px;color:var(--muted);flex:1 1 150px}
-input,select,textarea{font-size:16px;padding:12px;border:1px solid #d5dde3;border-radius:10px;width:100%}
+input,select,textarea{font-size:16px;padding:12px;border:1px solid var(--c-border-strong);border-radius:10px;width:100%}
 button,.filebtn{font-size:16px;padding:13px 18px;border:0;border-radius:10px;background:var(--primary);color:#fff;cursor:pointer;font-weight:800;text-align:center}
 button.secondary,.filebtn.secondary{background:#e8eef1;color:var(--text)}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{border-bottom:1px solid #e3e8ec;padding:8px;text-align:right}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{border-bottom:1px solid var(--c-border);padding:8px;text-align:right}
 .tablewrap{overflow-x:auto}.low{color:var(--warn);font-weight:800}.out{color:var(--danger);font-weight:800}
 .tabs{position:fixed;bottom:0;right:0;left:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);background:var(--c-surface);border-top:1px solid #dbe3e8}
 .tabs button{background:var(--c-surface);color:var(--muted);border-radius:0;padding:10px 2px;font-size:13px}.tabs button.active{color:var(--primary);box-shadow:inset 0 3px 0 var(--primary)}
 .tabpane{display:none}.tabpane.active{display:grid;gap:16px}
 #msg{min-height:22px;color:var(--primary);font-weight:800}
-.card{border:1px solid #e3e8ec;border-radius:12px;padding:12px;margin-top:10px}
+.card{border:1px solid var(--c-border);border-radius:12px;padding:12px;margin-top:10px}
 @media(min-width:800px){.kpis{grid-template-columns:repeat(6,1fr)}body{padding-bottom:20px}.tabs{position:static;max-width:1180px;margin:14px auto 0;border:1px solid #dbe3e8;border-radius:14px;overflow:hidden}}
 
 /* Mobile UX: cards instead of wide tables, short forms, thumb targets */
@@ -39,7 +39,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
  main{padding:10px;gap:12px}section{padding:14px;border-radius:18px}
  header{padding:10px 14px}header h1{font-size:17px}header a{padding:12px 4px}
  h2{font-size:19px}
- #msg:not(:empty){position:sticky;top:58px;z-index:25;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:12px}
+ #msg:not(:empty){position:sticky;top:58px;z-index:25;background:var(--c-success-soft);border:1px solid #a7f3d0;border-radius:12px;padding:12px}
  .kpis{grid-template-columns:1fr 1fr}.kpi{padding:14px}.kpi:last-child{grid-column:span 2}
  .kpi b{font-size:clamp(20px,6vw,26px);overflow-wrap:anywhere}
  .row{gap:12px}
@@ -54,7 +54,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
  .tablewrap{overflow:visible}
  table{font-size:15px}
  thead{display:none}
- tbody tr{display:block;border:1px solid #e3e8ec;border-radius:14px;padding:8px 12px;margin-top:10px;background:var(--c-surface)}
+ tbody tr{display:block;border:1px solid var(--c-border);border-radius:14px;padding:8px 12px;margin-top:10px;background:var(--c-surface)}
  tbody td{display:flex;justify-content:space-between;gap:14px;border-bottom:1px dashed #edf1f4;padding:8px 0;text-align:left;overflow-wrap:anywhere}
  tbody td:last-child{border-bottom:0}
  tbody td::before{content:attr(data-label);color:var(--muted);font-weight:700;text-align:right;flex:0 0 auto}
