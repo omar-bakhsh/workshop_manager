@@ -6,16 +6,16 @@
 <title>معلومات الموظفين</title>
 <script src="public/js/app-config.js?v=20261223plate-date"></script>
 <style>
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+body{font-family: var(--theme-font);background:var(--c-raised);margin:0;padding:16px;color:var(--c-text)}
 h1{font-size:22px;margin:4px 0 14px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;box-sizing:border-box}
-label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5px}
+.card{background:var(--c-surface);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+input{width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:9px;font-size:15px;box-sizing:border-box}
+label{font-weight:800;font-size:13px;color:var(--c-text-2);display:block;margin-bottom:5px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.save{background:#0f766e;color:#fff;border:0;padding:12px 20px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px}
-.warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 14px;font-weight:800;margin-bottom:10px}
-.soon{background:#fffbeb;border-color:#fde68a;color:#92400e}
-img.idphoto{max-width:220px;border-radius:10px;border:1px solid #e2e8f0;display:block;margin-bottom:10px}
+.save{background:var(--c-accent);color:#fff;border:0;padding:12px 20px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px}
+.warn{background:var(--c-danger-soft);border:1px solid #fecaca;color:var(--c-danger);border-radius:10px;padding:10px 14px;font-weight:800;margin-bottom:10px}
+.soon{background:var(--c-warning-soft);border-color:var(--c-warning-soft);color:var(--c-warning-text)}
+img.idphoto{max-width:220px;border-radius:10px;border:1px solid var(--c-border);display:block;margin-bottom:10px}
 .search{margin-bottom:14px}
 </style>
 <style data-ui-guard="20261221">
@@ -26,7 +26,7 @@ img.idphoto{max-width:220px;border-radius:10px;border:1px solid #e2e8f0;display:
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <h1>معلومات الموظفين</h1>
@@ -58,7 +58,7 @@ function render(){
   const rows=employees.filter(e=>!q||(e.name||'').includes(q)||(e.national_id||'').includes(q)||(e.phone||'').includes(q));
   document.getElementById('list').innerHTML=rows.map(e=>`
   <div class="card">
-    <h3 style="margin:0 0 12px">${e.name} <small style="color:#64748b">${e.section_name||''}</small></h3>
+    <h3 style="margin:0 0 12px">${e.name} <small style="color:var(--c-muted)">${e.section_name||''}</small></h3>
     ${e.id_photo?'<img class="idphoto" src="'+e.id_photo+'" alt="صورة الهوية">':''}
     <div class="grid">
       <div><label>رقم جوال الموظف</label><input id="phone-${e.id}" value="${e.phone||''}" dir="ltr"></div>
@@ -72,7 +72,7 @@ function render(){
     </div>
     <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
       <button class="save" onclick="saveEmp(${e.id})">حفظ معلومات ${e.name}</button>
-      <span id="msg-${e.id}" style="font-weight:800;color:#059669"></span>
+      <span id="msg-${e.id}" style="font-weight:800;color:var(--c-accent-2)"></span>
     </div>
   </div>`).join('')||'<div class="card">لا يوجد موظفون مطابقون</div>';
 }

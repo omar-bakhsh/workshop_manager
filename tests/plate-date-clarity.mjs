@@ -13,7 +13,7 @@ const app=read('public/js/app-config.js');
 check('plate inputs at least 44px tall', /\.plate-input\s*\{[^}]*height:\s*44px/s.test(inspector));
 check('plate letters large (>=19px)', /\.plate-input\.letter\s*\{[^}]*font-size:\s*(19|2\d)px/s.test(inspector));
 check('plate numbers large (>=19px)', /\.plate-input\.number\s*\{[^}]*font-size:\s*(19|2\d)px/s.test(inspector));
-check('plate placeholders high contrast', /\.plate-input::placeholder\s*\{[^}]*color:\s*#334155[^}]*opacity:\s*1/s.test(inspector));
+check('plate placeholders high contrast', /\.plate-input::placeholder\s*\{[^}]*color:\s*(#334155|var\(--c-text-2\))[^}]*opacity:\s*1/s.test(inspector));
 check('plate clear button exists', /id="plateClearBtn"/.test(inspector) && /مسح اللوحة/.test(inspector));
 check('clear button clears only plate inputs', /plateClearBtn[\s\S]{0,600}querySelectorAll\('\.plate-input'\)[\s\S]{0,300}value\s*=\s*''/.test(inspector));
 check('backspace on empty clears previous and focuses it', /Backspace[\s\S]{0,400}inputs\[index - 1\]\.value\s*=\s*''[\s\S]{0,200}inputs\[index - 1\]\.focus\(\)/.test(inspector));

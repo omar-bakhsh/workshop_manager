@@ -6,7 +6,7 @@
     <title>الصندوق والخزينة اليومية - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="public/js/motion.js"></script>
@@ -16,25 +16,25 @@
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <style>
         :root {
-            --cb-primary: #0284c7;
-            --cb-primary-dark: #0369a1;
-            --cb-primary-light: #e0f2fe;
-            --cb-success: #10b981;
-            --cb-success-dark: #059669;
+            --cb-primary: var(--c-info);
+            --cb-primary-dark: var(--c-info-text);
+            --cb-primary-light: var(--c-info-soft);
+            --cb-success: var(--c-accent-2);
+            --cb-success-dark: var(--c-accent-2);
             --cb-success-light: #ecfdf5;
-            --cb-danger: #ef4444;
-            --cb-danger-dark: #dc2626;
-            --cb-danger-light: #fef2f2;
-            --cb-warning: #f59e0b;
-            --cb-warning-light: #fffbeb;
+            --cb-danger: var(--c-danger-2);
+            --cb-danger-dark: var(--c-danger);
+            --cb-danger-light: var(--c-danger-soft);
+            --cb-warning: var(--c-warning);
+            --cb-warning-light: var(--c-warning-soft);
             --cb-purple: #8b5cf6;
             --cb-purple-light: #f5f3ff;
-            --cb-dark: #0f172a;
-            --cb-slate: #334155;
-            --cb-muted: #64748b;
-            --cb-bg: #f8fafc;
+            --cb-dark: var(--c-text);
+            --cb-slate: var(--c-text-2);
+            --cb-muted: var(--c-muted);
+            --cb-bg: var(--c-bg);
             --cb-card: #ffffff;
-            --cb-border: #e2e8f0;
+            --cb-border: var(--c-border);
             --cb-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
             --cb-shadow-hover: 0 10px 25px -3px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
             --cb-radius: 14px;
@@ -43,7 +43,7 @@
         body {
             background: var(--cb-bg);
             color: var(--cb-slate);
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
             margin: 0;
             padding-bottom: 50px;
             -webkit-font-smoothing: antialiased;
@@ -80,7 +80,7 @@
             width: 52px;
             height: 52px;
             border-radius: 14px;
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            background: linear-gradient(135deg, var(--c-info) 0%, var(--c-info-text) 100%);
             color: white;
             display: flex;
             align-items: center;
@@ -138,7 +138,7 @@
         }
 
         .cb-btn-success {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            background: linear-gradient(135deg, var(--c-accent-2) 0%, var(--c-accent-2) 100%);
             color: white;
             box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
         }
@@ -147,7 +147,7 @@
         }
 
         .cb-btn-danger {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            background: linear-gradient(135deg, var(--c-danger-2) 0%, var(--c-danger) 100%);
             color: white;
             box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
         }
@@ -156,7 +156,7 @@
         }
 
         .cb-btn-primary {
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            background: linear-gradient(135deg, var(--c-info) 0%, var(--c-info-text) 100%);
             color: white;
             box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
         }
@@ -165,13 +165,13 @@
         }
 
         .cb-btn-secondary {
-            background: #ffffff;
+            background: var(--c-surface);
             color: var(--cb-slate);
             border: 1.5px solid var(--cb-border);
         }
         .cb-btn-secondary:hover {
-            background: #f1f5f9;
-            border-color: #cbd5e1;
+            background: var(--c-raised);
+            border-color: var(--c-border-strong);
         }
 
         /* --- Top Balances Grid --- */
@@ -263,8 +263,8 @@
         .cb-metric-card.total .cb-metric-icon { background: var(--cb-warning-light); color: var(--cb-warning); }
         .cb-metric-card.total { border-top: 4px solid var(--cb-warning); }
 
-        .cb-metric-card.opening .cb-metric-icon { background: #f1f5f9; color: var(--cb-muted); }
-        .cb-metric-card.opening { border-top: 4px solid #94a3b8; }
+        .cb-metric-card.opening .cb-metric-icon { background: var(--c-raised); color: var(--cb-muted); }
+        .cb-metric-card.opening { border-top: 4px solid var(--c-muted); }
 
         /* --- Filters & Search Controls --- */
         .cb-filters-panel {
@@ -298,10 +298,10 @@
             font-size: 13px;
             font-weight: 700;
             color: var(--cb-dark);
-            background: #ffffff;
+            background: var(--c-surface);
             outline: none;
             transition: all 0.2s;
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
         }
 
         .cb-input:focus {
@@ -316,7 +316,7 @@
         }
 
         .cb-preset-btn {
-            background: #f1f5f9;
+            background: var(--c-raised);
             border: 1px solid var(--cb-border);
             border-radius: 20px;
             padding: 5px 12px;
@@ -351,7 +351,7 @@
         }
 
         .cb-table thead th {
-            background: #f8fafc;
+            background: var(--c-bg);
             border-bottom: 2px solid var(--cb-border);
             border-left: 1px solid #edf2f7;
             padding: 12px 10px;
@@ -362,8 +362,8 @@
 
         .cb-table tbody td {
             padding: 11px 10px;
-            border-bottom: 1px solid #f1f5f9;
-            border-left: 1px solid #f8fafc;
+            border-bottom: 1px solid var(--c-raised);
+            border-left: 1px solid var(--c-bg);
             font-weight: 700;
             color: var(--cb-slate);
             transition: background 0.15s;
@@ -384,9 +384,9 @@
             font-weight: 800;
         }
 
-        .badge-receipt { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
-        .badge-expense { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
-        .badge-deposit { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .badge-receipt { background: var(--c-success-soft); color: var(--c-success); border: 1px solid #bbf7d0; }
+        .badge-expense { background: var(--c-danger-soft); color: var(--c-danger); border: 1px solid #fecaca; }
+        .badge-deposit { background: var(--c-info-soft); color: var(--c-info-text); border: 1px solid #bae6fd; }
 
         .badge-pm {
             display: inline-flex;
@@ -396,18 +396,18 @@
             border-radius: 6px;
             font-size: 11.5px;
             font-weight: 800;
-            background: #f1f5f9;
+            background: var(--c-raised);
             color: var(--cb-slate);
         }
 
-        .val-plus { color: #16a34a; font-weight: 900; }
-        .val-minus { color: #dc2626; font-weight: 900; }
+        .val-plus { color: var(--c-success); font-weight: 900; }
+        .val-minus { color: var(--c-danger); font-weight: 900; }
 
         /* Action buttons in row */
         .cb-row-btn {
             border: none;
-            background: #fee2e2;
-            color: #dc2626;
+            background: var(--c-danger-soft);
+            color: var(--c-danger);
             width: 32px;
             height: 32px;
             border-radius: 8px;
@@ -419,7 +419,7 @@
         }
 
         .cb-row-btn:hover {
-            background: #dc2626;
+            background: var(--c-danger);
             color: white;
             transform: scale(1.08);
         }
@@ -451,7 +451,7 @@
             padding: 8px 16px;
             text-align: center;
             min-width: 120px;
-            background: #ffffff;
+            background: var(--c-surface);
             box-shadow: 0 2px 4px rgba(0,0,0,0.02);
         }
 
@@ -491,7 +491,7 @@
         }
 
         .cb-modal-box {
-            background: #ffffff;
+            background: var(--c-surface);
             border-radius: 16px;
             width: 100%;
             max-width: 520px;
@@ -511,7 +511,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 20px;
-            border-bottom: 1.5px solid #f1f5f9;
+            border-bottom: 1.5px solid var(--c-raised);
             padding-bottom: 12px;
         }
 
@@ -526,7 +526,7 @@
         }
 
         .cb-close-btn {
-            background: #f1f5f9;
+            background: var(--c-raised);
             border: none;
             width: 32px;
             height: 32px;
@@ -538,8 +538,8 @@
         }
 
         .cb-close-btn:hover {
-            background: #fee2e2;
-            color: #ef4444;
+            background: var(--c-danger-soft);
+            color: var(--c-danger-2);
         }
 
         .form-group {
@@ -561,11 +561,11 @@
             padding: 9px 12px;
             font-size: 13.5px;
             font-weight: 700;
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
             outline: none;
             box-sizing: border-box;
             transition: all 0.2s;
-            background: #fafafa;
+            background: var(--c-bg);
         }
 
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
@@ -577,7 +577,7 @@
 
         /* تسجيل مصروف يومي سريع مثل حاتم: بند، مبلغ، كاش أو بنك، وصف، حفظ */
         .cb-pay-toggle{display:flex;gap:8px;flex-wrap:wrap}
-        .cb-pay-toggle button{flex:1 1 30%;min-height:48px;border:1.5px solid var(--cb-border);border-radius:10px;background:#fafafa;font-family:inherit;font-size:15px;font-weight:900;color:var(--cb-slate);cursor:pointer}
+        .cb-pay-toggle button{flex:1 1 30%;min-height:48px;border:1.5px solid var(--cb-border);border-radius:10px;background:var(--c-bg);font-family:inherit;font-size:15px;font-weight:900;color:var(--cb-slate);cursor:pointer}
         .cb-pay-toggle button.active{background:var(--cb-primary);border-color:var(--cb-primary);color:#fff}
         .cb-pay-toggle button.cb-pay-main{flex:1 1 42%;font-size:16px}
         .cb-more-options{margin:4px 0 10px}
@@ -592,10 +592,10 @@
                 left: 0;
                 top: 0;
                 width: 100%;
-                background: #fff;
+                background: var(--c-surface);
                 padding: 15px;
                 color: #000;
-                font-family: 'Cairo', sans-serif;
+                font-family: var(--theme-font);
             }
             .no-print { display: none !important; }
         }
@@ -608,7 +608,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
     <div id="atenzaNavbar"></div>
@@ -628,25 +628,25 @@
 
             <div class="cb-actions-group">
                 <button class="cb-btn cb-btn-success" onclick="openNewEntryModal('receipt')">
-                    <i class="fa-solid fa-circle-plus"></i> سند قبض / إيراد (+)
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg> سند قبض / إيراد (+)
                 </button>
                 <button class="cb-btn cb-btn-danger" onclick="openNewEntryModal('expense')">
-                    <i class="fa-solid fa-circle-minus"></i> إدخال مصروف (-)
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg> إدخال مصروف (-)
                 </button>
                 <button class="cb-btn cb-btn-primary" onclick="openBankTransferModal()">
-                    <i class="fa-solid fa-building-columns"></i> إيداع بنكي من الكاش
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg> إيداع بنكي من الكاش
                 </button>
                 <button class="cb-btn cb-btn-secondary" onclick="openSettleModal()">
                     <i class="fa-solid fa-handshake"></i> تسوية شبكة / تابي
                 </button>
                 <button class="cb-btn cb-btn-secondary" onclick="openDailyCloseModal()">
-                    <i class="fa-solid fa-lock"></i> إغلاق يومي
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> إغلاق يومي
                 </button>
                 <button class="cb-btn cb-btn-secondary" onclick="showTabbyReport()">
                     <i class="fa-solid fa-file-invoice"></i> تقرير عملاء تابي
                 </button>
                 <button class="cb-btn cb-btn-secondary" data-admin-only onclick="openOpeningModal()">
-                    <i class="fa-solid fa-scale-balanced"></i> رصيد افتتاحي
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 21h14M12 6L5 6m7 0l7 0M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg> رصيد افتتاحي
                 </button>
             </div>
         </div>
@@ -656,15 +656,15 @@
             <div class="cb-metric-card drawer">
                 <div class="cb-metric-top">
                     <span class="cb-metric-lbl">الكاش بالدرج (السيولة)</span>
-                    <div class="cb-metric-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
+                    <div class="cb-metric-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg></div>
                 </div>
-                <div class="cb-metric-val" id="dispCashDrawer" style="color:#10b981;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispCashDrawer" style="color:var(--c-accent-2);">0.00 <small>﷼</small></div>
             </div>
 
             <div class="cb-metric-card card-pos">
                 <div class="cb-metric-top">
                     <span class="cb-metric-lbl">بنك — شبكة قيد التسوية</span>
-                    <div class="cb-metric-icon"><i class="fa-solid fa-credit-card"></i></div>
+                    <div class="cb-metric-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
                 </div>
                 <div class="cb-metric-val" id="dispCardPos" style="color:#8b5cf6;">0.00 <small>﷼</small></div>
             </div>
@@ -672,26 +672,26 @@
             <div class="cb-metric-card bank">
                 <div class="cb-metric-top">
                     <span class="cb-metric-lbl">بنك — محصّل</span>
-                    <div class="cb-metric-icon"><i class="fa-solid fa-building-columns"></i></div>
+                    <div class="cb-metric-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg></div>
                 </div>
-                <div class="cb-metric-val" id="dispBankBalance" style="color:#0284c7;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispBankBalance" style="color:var(--c-info);">0.00 <small>﷼</small></div>
             </div>
 
             <div class="cb-metric-card total">
                 <div class="cb-metric-top">
                     <span class="cb-metric-lbl">ذمم (تابي + آجل عملاء)</span>
-                    <div class="cb-metric-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                    <div class="cb-metric-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg></div>
                 </div>
-                <div class="cb-metric-val" id="dispReceivables" style="color:#d97706;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispReceivables" style="color:var(--c-warning-2);">0.00 <small>﷼</small></div>
                 <div style="font-size:11px; font-weight:700; color:var(--cb-muted);">تابي قيد التسوية: <span id="dispTabby">0.00</span> ﷼</div>
             </div>
 
             <div class="cb-metric-card opening">
                 <div class="cb-metric-top">
                     <span class="cb-metric-lbl">رصيد أول الفترة</span>
-                    <div class="cb-metric-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                    <div class="cb-metric-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2"/></svg></div>
                 </div>
-                <div class="cb-metric-val" id="dispOpeningBalance" style="color:#475569;">0.00 <small>﷼</small></div>
+                <div class="cb-metric-val" id="dispOpeningBalance" style="color:var(--c-muted-2);">0.00 <small>﷼</small></div>
             </div>
         </div>
 
@@ -736,13 +736,13 @@
                     </select>
 
                     <button class="cb-btn cb-btn-primary" onclick="loadCashBoxData()">
-                        <i class="fa-solid fa-filter"></i> تطبيق الفلتر
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg> تطبيق الفلتر
                     </button>
                 </div>
 
                 <div class="cb-filter-group">
                     <input type="text" id="cbSearchInput" class="cb-input" placeholder="بحث سريع بالبيان، رقم القيد، كرت العمل..." onkeyup="filterLocalTable()" style="width:230px;">
-                    <span style="font-size:12.5px; font-weight:800; color:var(--cb-muted); background:#f1f5f9; padding:6px 12px; border-radius:20px;">
+                    <span style="font-size:12.5px; font-weight:800; color:var(--cb-muted); background:var(--c-raised); padding:6px 12px; border-radius:20px;">
                         العمليات: <b id="dispOpsCount" style="color:var(--cb-primary);">0</b>
                     </span>
                 </div>
@@ -769,7 +769,7 @@
                     </tr>
                 </thead>
                 <tbody id="cbTableTbody">
-                    <tr><td colspan="12" style="padding:35px; text-align:center; color:#94a3b8;">جاري تحميل حركة الصندوق...</td></tr>
+                    <tr><td colspan="12" style="padding:35px; text-align:center; color:var(--c-muted);">جاري تحميل حركة الصندوق...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -778,29 +778,29 @@
         <div class="cb-footer-panel no-print">
             <div class="cb-totals-boxes">
                 <div class="cb-total-box" style="border-color:#86efac; background:#f0fdf4;">
-                    <span style="color:#15803d;"><i class="fa-solid fa-arrow-down-left"></i> إجمالي المقبوضات (+)</span>
-                    <b id="dispTotalReceipts" style="color:#16a34a;">0.00</b>
+                    <span style="color:var(--c-success);"><i class="fa-solid fa-arrow-down-left"></i> إجمالي المقبوضات (+)</span>
+                    <b id="dispTotalReceipts" style="color:var(--c-success);">0.00</b>
                 </div>
-                <div class="cb-total-box" style="border-color:#fca5a5; background:#fef2f2;">
-                    <span style="color:#b91c1c;"><i class="fa-solid fa-arrow-up-right"></i> إجمالي المصروفات (-)</span>
-                    <b id="dispTotalExpenses" style="color:#dc2626;">0.00</b>
+                <div class="cb-total-box" style="border-color:#fca5a5; background:var(--c-danger-soft);">
+                    <span style="color:var(--c-danger);"><i class="fa-solid fa-arrow-up-right"></i> إجمالي المصروفات (-)</span>
+                    <b id="dispTotalExpenses" style="color:var(--c-danger);">0.00</b>
                 </div>
                 <div class="cb-total-box" style="border-color:#bae6fd; background:#f0f9ff;">
-                    <span style="color:#0369a1;"><i class="fa-solid fa-scale-balanced"></i> صافي الصندوق</span>
-                    <b id="dispNetBalance" style="color:#0284c7;">0.00</b>
+                    <span style="color:var(--c-info-text);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 21h14M12 6L5 6m7 0l7 0M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg> صافي الصندوق</span>
+                    <b id="dispNetBalance" style="color:var(--c-info);">0.00</b>
                 </div>
-                <div class="cb-total-box" style="border-color:#cbd5e1; background:#f8fafc;">
-                    <span style="color:#475569;"><i class="fa-solid fa-building-columns"></i> إيداعات البنك</span>
-                    <b id="dispBankDeposits" style="color:#334155;">0.00</b>
+                <div class="cb-total-box" style="border-color:var(--c-border-strong); background:var(--c-bg);">
+                    <span style="color:var(--c-muted-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg> إيداعات البنك</span>
+                    <b id="dispBankDeposits" style="color:var(--c-text-2);">0.00</b>
                 </div>
             </div>
 
             <div style="display:flex; gap:10px; align-items:center;">
                 <button class="cb-btn cb-btn-secondary" onclick="exportToExcel()">
-                    <i class="fa-solid fa-file-excel" style="color:#16a34a;"></i> تصدير Excel
+                    <svg class="ic" style="color:var(--c-success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> تصدير Excel
                 </button>
                 <button class="cb-btn cb-btn-primary" onclick="printCashBoxReport()">
-                    <i class="fa-solid fa-print"></i> طباعة كشف الصندوق A4
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> طباعة كشف الصندوق A4
                 </button>
             </div>
         </div>
@@ -810,7 +810,7 @@
     <div id="newEntryModal" class="cb-modal">
         <div class="cb-modal-box">
             <div class="cb-modal-header">
-                <h3 id="modalEntryTitle"><i class="fa-solid fa-pen-to-square"></i> تسجيل قيد جديد بالصندوق</h3>
+                <h3 id="modalEntryTitle"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> تسجيل قيد جديد بالصندوق</h3>
                 <button type="button" class="cb-close-btn" onclick="closeModal('newEntryModal')">&times;</button>
             </div>
             <form id="newEntryForm" onsubmit="submitNewEntry(event)">
@@ -818,7 +818,7 @@
                 <input type="hidden" id="modalPaymentMethod" value="cash">
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-tags"></i> نوع البند:</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg> نوع البند:</label>
                     <select id="modalCategory">
                         <option value="الرواتب">الرواتب</option>
                         <option value="تارقت فنين + مكتب">تارقت فنين + مكتب</option>
@@ -867,12 +867,12 @@
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-coins"></i> المبلغ (﷼):</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 20.5"/></svg> المبلغ (﷼):</label>
                     <input type="number" id="modalAmount" step="0.01" min="0.1" required placeholder="0.00" inputmode="decimal">
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-wallet"></i> كاش أو بنك:</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v3M3 7v11a2 2 0 0 0 2 2h16a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><path d="M16.5 15h.01"/></svg> كاش أو بنك:</label>
                     <div class="cb-pay-toggle" id="modalPayToggle">
                         <button type="button" class="cb-pay-main active" data-method="cash" onclick="setModalPaymentMethod('cash')">كاش</button>
                         <button type="button" class="cb-pay-main" data-method="bank" onclick="setModalPaymentMethod('bank')">البنك</button>
@@ -890,11 +890,11 @@
                 <details class="cb-more-options">
                     <summary>خيارات إضافية</summary>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-user"></i> اسم العميل (اختياري، لسند القبض):</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></svg> اسم العميل (اختياري، لسند القبض):</label>
                         <input type="text" id="modalCustomerName" placeholder="اسم العميل أو الجهة">
                     </div>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-coins"></i> المبلغ الكامل إن كان المدفوع جزءًا منه (اختياري):</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 20.5"/></svg> المبلغ الكامل إن كان المدفوع جزءًا منه (اختياري):</label>
                         <input type="number" id="modalTotalAmount" step="0.01" min="0" placeholder="0.00">
                     </div>
                     <div class="form-group">
@@ -916,17 +916,17 @@
     <div id="bankTransferModal" class="cb-modal">
         <div class="cb-modal-box">
             <div class="cb-modal-header">
-                <h3><i class="fa-solid fa-building-columns"></i> سحب نقدي من الدرج وإيداع في البنك</h3>
+                <h3><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg> سحب نقدي من الدرج وإيداع في البنك</h3>
                 <button type="button" class="cb-close-btn" onclick="closeModal('bankTransferModal')">&times;</button>
             </div>
             <form id="bankTransferForm" onsubmit="submitBankTransfer(event)">
                 <div class="form-group">
-                    <label><i class="fa-solid fa-money-bill-transfer"></i> المبلغ المراد سحبه وإيداعه بالبنك (﷼):</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M14 3.5L17.5 7 14 10.5M20 17H7M10 13.5L6.5 17 10 20.5"/></svg> المبلغ المراد سحبه وإيداعه بالبنك (﷼):</label>
                     <input type="number" id="btAmount" step="0.01" min="1" required placeholder="0.00">
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fa-solid fa-building-columns"></i> اسم الحساب البنكي / المصرف:</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg> اسم الحساب البنكي / المصرف:</label>
                     <select id="btBankName">
                         <option value="مصرف الراجحي">مصرف الراجحي</option>
                         <option value="البنك الأهلي السعودي">البنك الأهلي السعودي</option>
@@ -972,7 +972,7 @@
 
             <table style="width:100%; border-collapse:collapse; text-align:center; font-size:11.5px; border:1px solid #000;">
                 <thead>
-                    <tr style="background:#eee;">
+                    <tr style="background:var(--c-raised);">
                         <th style="border:1px solid #000; padding:5px;">رقم القيد</th>
                         <th style="border:1px solid #000; padding:5px;">النوع</th>
                         <th style="border:1px solid #000; padding:5px;">طريقة الدفع</th>
@@ -992,7 +992,7 @@
                 <div>اعتماد الإدارة والختم: ...........................</div>
             </div>
 
-            <div style="margin-top:20px; text-align:center; font-size:9.5px; color:#64748b; border-top:1px dotted #ccc; padding-top:4px;">
+            <div style="margin-top:20px; text-align:center; font-size:9.5px; color:var(--c-muted); border-top:1px dotted #ccc; padding-top:4px;">
                 نظام إدارة الورش والصندوق • برمجة وتطوير: م. عمر
             </div>
         </div>
@@ -1050,11 +1050,11 @@
                     renderSummary(resData.summary);
                     renderTable(rawEntries);
                 } else {
-                    document.getElementById('cbTableTbody').innerHTML = `<tr><td colspan="12" style="padding:25px; color:#ef4444; font-weight:800;">${resData.message}</td></tr>`;
+                    document.getElementById('cbTableTbody').innerHTML = `<tr><td colspan="12" style="padding:25px; color:var(--c-danger-2); font-weight:800;">${resData.message}</td></tr>`;
                 }
             } catch (err) {
                 console.error(err);
-                document.getElementById('cbTableTbody').innerHTML = `<tr><td colspan="12" style="padding:25px; color:#ef4444; font-weight:800;">فشل الاتصال بالخادم</td></tr>`;
+                document.getElementById('cbTableTbody').innerHTML = `<tr><td colspan="12" style="padding:25px; color:var(--c-danger-2); font-weight:800;">فشل الاتصال بالخادم</td></tr>`;
             }
         }
 
@@ -1077,7 +1077,7 @@
         function renderTable(list) {
             const tbody = document.getElementById('cbTableTbody');
             if (!list || list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" style="padding:35px; text-align:center; color:#94a3b8; font-weight:700;"><i class="fa-solid fa-box-open" style="font-size:24px; display:block; margin-bottom:8px; color:#cbd5e1;"></i>لا توجد قيود مسجلة في هذه الفترة</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="12" style="padding:35px; text-align:center; color:var(--c-muted); font-weight:700;"><i class="fa-solid fa-box-open" style="font-size:24px; display:block; margin-bottom:8px; color:var(--c-border-strong);"></i>لا توجد قيود مسجلة في هذه الفترة</td></tr>`;
                 return;
             }
 
@@ -1103,20 +1103,20 @@
                         <td>${typeBadge}</td>
                         <td>${pmBadge}</td>
                         <td style="text-align:right; font-weight:800; color:var(--cb-dark);">${e.description}</td>
-                        <td>${e.job_order_id ? `<span style="color:#0284c7; font-weight:900; background:#e0f2fe; padding:3px 8px; border-radius:6px;">#${e.job_order_id}</span>` : '<span style="color:#cbd5e1;">---</span>'}</td>
-                        <td style="color:#475569; font-weight:700;">${accountLabels[e.account] || e.account || '---'}${e.reference_id ? `<br><small style="color:#94a3b8;">${e.reference_id}</small>` : ''}</td>
+                        <td>${e.job_order_id ? `<span style="color:var(--c-info); font-weight:900; background:var(--c-info-soft); padding:3px 8px; border-radius:6px;">#${e.job_order_id}</span>` : '<span style="color:var(--c-border-strong);">---</span>'}</td>
+                        <td style="color:var(--c-muted-2); font-weight:700;">${accountLabels[e.account] || e.account || '---'}${e.reference_id ? `<br><small style="color:var(--c-muted);">${e.reference_id}</small>` : ''}</td>
                         <td class="${isPlus ? 'val-plus' : ''}">${isPlus ? '+' + amtPlus : '0.00'}</td>
                         <td class="${!isPlus ? 'val-minus' : ''}">${!isPlus ? '-' + amtMinus : '0.00'}</td>
-                        <td style="font-size:11.5px; direction:ltr; color:#64748b;">${timeStr}</td>
-                        <td style="font-size:12px; color:#475569;">${dateStr}</td>
-                        <td><span style="font-size:11px; background:#f1f5f9; padding:2px 8px; border-radius:6px; font-weight:700;">${e.created_by || 'admin'}</span></td>
+                        <td style="font-size:11.5px; direction:ltr; color:var(--c-muted);">${timeStr}</td>
+                        <td style="font-size:12px; color:var(--c-muted-2);">${dateStr}</td>
+                        <td><span style="font-size:11px; background:var(--c-raised); padding:2px 8px; border-radius:6px; font-weight:700;">${e.created_by || 'admin'}</span></td>
                         <td style="white-space:nowrap;">
                             ${(e.entry_type === 'receipt' && isPlus && !e.reversed_by_id) ? `
                               <button onclick="printCashVoucher(${e.id},'current')" class="cb-row-btn" title="طباعة سند قبض بالمبلغ المدفوع الحالي">سند قبض</button>
                               <button onclick="printCashVoucher(${e.id},'full')" class="cb-row-btn" title="طباعة سند قبض بالمبلغ الكامل">كامل</button>` : ''}
-                            ${e.reversed_by_id ? '<span style="font-size:11px; color:#94a3b8; font-weight:800;">معكوس</span>'
+                            ${e.reversed_by_id ? '<span style="font-size:11px; color:var(--c-muted); font-weight:800;">معكوس</span>'
                               : `<button onclick="reverseEntry(${e.id})" class="cb-row-btn" title="عكس القيد (لا حذف)">
-                                <i class="fa-solid fa-rotate-left"></i>
+                                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.3M3 3v6h6"/></svg>
                             </button>`}
                         </td>
                     </tr>
@@ -1175,7 +1175,7 @@
         function openNewEntryModal(type) {
             document.getElementById('modalEntryType').value = type;
             const titleText = type === 'receipt' ? 'تسجيل سند قبض جديد (إيراد +)' : 'إدخال مصروف يومي (-)';
-            const iconHtml = type === 'receipt' ? '<i class="fa-solid fa-circle-plus" style="color:#10b981;"></i> ' : '<i class="fa-solid fa-circle-minus" style="color:#ef4444;"></i> ';
+            const iconHtml = type === 'receipt' ? '<svg class="ic" style="color:var(--c-accent-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg> ' : '<svg class="ic" style="color:var(--c-danger-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg> ';
             document.getElementById('modalEntryTitle').innerHTML = iconHtml + titleText;
             document.getElementById('modalSubmitBtn').className = type === 'receipt' ? 'cb-btn cb-btn-success' : 'cb-btn cb-btn-danger';
             document.getElementById('modalAmount').value = '';

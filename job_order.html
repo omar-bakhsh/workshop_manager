@@ -19,8 +19,8 @@
     <script src="public/js/invoice-sheet.js?v=20261220plate1"></script>
     <style>
         body {
-            background: #f8fafc;
-            font-family: 'Cairo', sans-serif;
+            background: var(--c-bg);
+            font-family: var(--theme-font);
             margin: 0;
             padding: 0;
         }
@@ -38,7 +38,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid #e2e8f0;
+            border-bottom: 2px solid var(--c-border);
             padding-bottom: 20px;
             margin-bottom: 20px;
         }
@@ -47,7 +47,7 @@
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 15px;
-            background: #f1f5f9;
+            background: var(--c-raised);
             padding: 15px;
             border-radius: 6px;
             margin-bottom: 25px;
@@ -55,7 +55,7 @@
 
         .info-item label {
             font-size: 12px;
-            color: #64748b;
+            color: var(--c-muted);
             display: block;
             margin-bottom: 4px;
         }
@@ -63,14 +63,14 @@
         .info-item span {
             font-weight: 700;
             font-size: 15px;
-            color: #0f172a;
+            color: var(--c-text);
         }
 
         .diagram-container {
             position: relative;
             max-width: 600px;
             margin: 0 auto 30px;
-            border: 1px dashed #cbd5e1;
+            border: 1px dashed var(--c-border-strong);
             padding: 10px;
             border-radius: 8px;
             cursor: crosshair;
@@ -115,24 +115,24 @@
             font-size: 18px;
             font-weight: 700;
             margin-bottom: 15px;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid var(--c-border);
             padding-bottom: 10px;
-            color: var(--primary, #4f46e5);
+            color: var(--primary, var(--c-indigo));
         }
 
         textarea {
             width: 100%;
             min-height: 100px;
             padding: 12px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--c-border-strong);
             border-radius: 6px;
             font-family: inherit;
         }
 
         .signature-box {
-            border: 2px solid #cbd5e1;
+            border: 2px solid var(--c-border-strong);
             border-radius: 8px;
-            background: #fff;
+            background: var(--c-surface);
             height: 150px;
             position: relative;
         }
@@ -148,7 +148,7 @@
             bottom: 5px;
             left: 5px;
             font-size: 12px;
-            background: #eee;
+            background: var(--c-raised);
             padding: 4px 8px;
             border-radius: 4px;
             cursor: pointer;
@@ -166,7 +166,7 @@
             gap: 15px;
             max-width: 900px;
             margin: 0 auto;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--c-border);
         }
 
         
@@ -206,7 +206,7 @@
             }
 
             html, body {
-                background: #ffffff !important;
+                background: var(--c-surface) !important;
                 color: #000000 !important;
                 padding: 0 !important;
                 margin: 0 !important;
@@ -225,9 +225,9 @@
                 max-width: 100% !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
-                font-family: 'Segoe UI', Tahoma, Arial, 'Cairo', sans-serif !important;
+                font-family: var(--theme-font);
                 color: #000000 !important;
-                background: #ffffff !important;
+                background: var(--c-surface) !important;
             }
 
             /* Job Order Print Mode */
@@ -238,9 +238,9 @@
                 max-width: 100% !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
-                font-family: 'Segoe UI', Tahoma, Arial, 'Cairo', sans-serif !important;
+                font-family: var(--theme-font);
                 color: #000000 !important;
-                background: #ffffff !important;
+                background: var(--c-surface) !important;
             }
 
             body.print-job-order-mode #officialQuotationPrintSheet,
@@ -255,9 +255,9 @@
                 max-width: 100% !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
-                font-family: 'Segoe UI', Tahoma, Arial, 'Cairo', sans-serif !important;
+                font-family: var(--theme-font);
                 color: #000000 !important;
-                background: #ffffff !important;
+                background: var(--c-surface) !important;
             }
 
             body.print-invoice-mode #officialQuotationPrintSheet,
@@ -274,12 +274,12 @@
             .tax-invoice-sheet {
                 border: 1.5px solid #000 !important;
                 padding: 8px 12px !important;
-                background: #fff !important;
+                background: var(--c-surface) !important;
                 height: auto !important;
                 min-height: 0 !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
-                font-family: 'Segoe UI', Tahoma, Arial, 'Cairo', sans-serif !important;
+                font-family: var(--theme-font);
                 color: #000 !important;
             }
             .inv-header { display: flex !important; justify-content: space-between !important; align-items: flex-start !important; margin-bottom: 4px !important; }
@@ -290,41 +290,41 @@
             .inv-header-left h2 { font-size: 17px !important; font-weight: 900 !important; margin: 0 0 2px 0 !important; color: #000 !important; }
             .inv-header-left p { font-size: 11.5px !important; font-weight: 700 !important; margin: 1px 0 !important; color: #000 !important; }
             
-            .inv-title-bar { text-align: center !important; background: #0f172a !important; color: #fff !important; padding: 4px 8px !important; border-radius: 4px !important; margin: 4px 0 6px 0 !important; }
+            .inv-title-bar { text-align: center !important; background: var(--c-text) !important; color: #fff !important; padding: 4px 8px !important; border-radius: 4px !important; margin: 4px 0 6px 0 !important; }
             .inv-main-title { font-size: 16px !important; font-weight: 900 !important; letter-spacing: 0.5px !important; color: #fff !important; }
             
-            .inv-meta-bar { display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 12px !important; font-weight: 800 !important; background: #f8fafc !important; border: 1.2px solid #000 !important; padding: 4px 8px !important; margin-bottom: 6px !important; }
+            .inv-meta-bar { display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 12px !important; font-weight: 800 !important; background: var(--c-bg) !important; border: 1.2px solid #000 !important; padding: 4px 8px !important; margin-bottom: 6px !important; }
             .inv-info-table { width: 100% !important; border-collapse: collapse !important; border: 1.2px solid #000 !important; margin-bottom: 6px !important; }
             .inv-info-table td { border: 1px solid #000 !important; padding: 3px 6px !important; font-size: 12px !important; height: 22px !important; vertical-align: middle !important; }
-            .inv-info-table .lbl { font-weight: 800 !important; background: #f1f5f9 !important; text-align: right !important; width: 20% !important; white-space: nowrap !important; color: #000 !important; }
+            .inv-info-table .lbl { font-weight: 800 !important; background: var(--c-raised) !important; text-align: right !important; width: 20% !important; white-space: nowrap !important; color: #000 !important; }
             .inv-info-table .val { font-weight: 800 !important; text-align: center !important; width: 30% !important; color: #000 !important; }
 
-            .inv-table-title { font-size: 12.5px !important; font-weight: 900 !important; background: #e2e8f0 !important; border: 1.2px solid #000 !important; border-bottom: none !important; padding: 3px 6px !important; color: #000 !important; }
+            .inv-table-title { font-size: 12.5px !important; font-weight: 900 !important; background: var(--c-border) !important; border: 1.2px solid #000 !important; border-bottom: none !important; padding: 3px 6px !important; color: #000 !important; }
             .inv-services-table { width: 100% !important; border-collapse: collapse !important; border: 1.2px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; }
-            .inv-services-table th { border: 1.2px solid #000 !important; background: #f8fafc !important; font-size: 11px !important; font-weight: 800 !important; padding: 3px 4px !important; color: #000 !important; line-height: 1.15 !important; }
+            .inv-services-table th { border: 1.2px solid #000 !important; background: var(--c-bg) !important; font-size: 11px !important; font-weight: 800 !important; padding: 3px 4px !important; color: #000 !important; line-height: 1.15 !important; }
             .inv-services-table td { border: 1px solid #bbb !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 8px !important; font-variant-numeric: tabular-nums !important; height: 21px !important; color: #000 !important; }
             .inv-services-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
             .inv-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.2px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
-            .inv-totals-table th { border: 1.2px solid #000 !important; background: #f1f5f9 !important; font-size: 11px !important; font-weight: 800 !important; padding: 3px 2px !important; color: #000 !important; line-height: 1.15 !important; }
+            .inv-totals-table th { border: 1.2px solid #000 !important; background: var(--c-raised) !important; font-size: 11px !important; font-weight: 800 !important; padding: 3px 2px !important; color: #000 !important; line-height: 1.15 !important; }
             .inv-totals-table td { border: 1.2px solid #000 !important; font-size: 12px !important; font-weight: 800 !important; padding: 3px 2px !important; color: #000 !important; }
 
             .inv-compliance-row { display: flex !important; justify-content: space-between !important; align-items: center !important; border: 1.2px solid #000 !important; padding: 6px 12px !important; margin-bottom: 4px !important; page-break-inside: avoid !important; break-inside: avoid !important; gap: 12px !important; }
             .inv-qr-card { text-align: center !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; }
-            .inv-qr-box { width: 105px !important; height: 105px !important; display: flex !important; align-items: center !important; justify-content: center !important; background: #fff !important; padding: 3px !important; border: 1px solid #cbd5e1 !important; border-radius: 4px !important; }
-            .inv-qr-label { font-size: 9.5px !important; font-weight: 800 !important; color: #1e293b !important; margin-top: 2px !important; }
-            .inv-qr-label small { display: block !important; font-size: 8px !important; color: #64748b !important; }
+            .inv-qr-box { width: 105px !important; height: 105px !important; display: flex !important; align-items: center !important; justify-content: center !important; background: var(--c-surface) !important; padding: 3px !important; border: 1px solid var(--c-border-strong) !important; border-radius: 4px !important; }
+            .inv-qr-label { font-size: 9.5px !important; font-weight: 800 !important; color: var(--c-text-2) !important; margin-top: 2px !important; }
+            .inv-qr-label small { display: block !important; font-size: 8px !important; color: var(--c-muted) !important; }
             
             .inv-stamp-card { text-align: center !important; flex: 1 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; }
             .inv-sign-card { text-align: right !important; font-size: 11px !important; min-width: 170px !important; }
             
-            .inv-footer-bar { display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 10px !important; color: #475569 !important; border-top: 1px dotted #cbd5e1 !important; padding-top: 3px !important; }
+            .inv-footer-bar { display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 10px !important; color: var(--c-muted-2) !important; border-top: 1px dotted var(--c-border-strong) !important; padding-top: 3px !important; }
 
             /* ---------------- QUOTATION STYLES (Single Unified Services Table) ---------------- */
             .quotation-card-sheet {
                 border: 1.5px solid #000 !important;
                 padding: 6px 10px !important;
-                background: #fff !important;
+                background: var(--c-surface) !important;
                 height: auto !important;
                 min-height: 0 !important;
                 page-break-inside: avoid !important;
@@ -338,7 +338,7 @@
             .ops-phones-ar { font-size: 11px !important; font-weight: 700 !important; margin: 1px 0 !important; direction: ltr !important; text-align: right !important; }
             
             .ops-header-center { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; }
-            .ops-quote-badge { text-align: center !important; background: #f1f5f9 !important; padding: 2px 12px !important; border-radius: 4px !important; border: 1.5px solid #000 !important; line-height: 1.15 !important; }
+            .ops-quote-badge { text-align: center !important; background: var(--c-raised) !important; padding: 2px 12px !important; border-radius: 4px !important; border: 1.5px solid #000 !important; line-height: 1.15 !important; }
             .ops-quote-badge .badge-label { font-size: 11px !important; font-weight: 800 !important; color: #000 !important; }
             .ops-quote-badge .badge-num { font-size: 16px !important; font-weight: 900 !important; color: #000 !important; }
             
@@ -349,37 +349,37 @@
 
             .ops-info-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; }
             .ops-info-table td { border: 1.2px solid #000 !important; padding: 3px 5px !important; font-size: 12px !important; height: 21px !important; vertical-align: middle !important; }
-            .ops-info-table .lbl { font-weight: 800 !important; background: #f1f5f9 !important; text-align: right !important; width: 22% !important; white-space: nowrap !important; color: #000 !important; font-size: 11px !important; }
+            .ops-info-table .lbl { font-weight: 800 !important; background: var(--c-raised) !important; text-align: right !important; width: 22% !important; white-space: nowrap !important; color: #000 !important; font-size: 11px !important; }
             .ops-info-table .val { font-weight: 800 !important; text-align: center !important; width: 28% !important; color: #000 !important; font-size: 12px !important; }
             
             /* Unified Full-Width Services Table */
             .ops-unified-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; }
-            .ops-unified-table th { border: 1.2px solid #000 !important; background: #f8fafc !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 4px !important; text-align: center !important; color: #000 !important; line-height: 1.15 !important; }
+            .ops-unified-table th { border: 1.2px solid #000 !important; background: var(--c-bg) !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 4px !important; text-align: center !important; color: #000 !important; line-height: 1.15 !important; }
             .ops-unified-table td { border: 1px solid #bbb !important; font-size: 11.5px !important; font-weight: 700 !important; padding: 3px 4px !important; height: 21px !important; color: #000 !important; text-align: center !important; }
             .ops-unified-table td.col-desc { text-align: right !important; padding-right: 6px !important; font-weight: 800 !important; font-size: 12px !important; }
             .ops-unified-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
 
             /* 5-Columns Quotation Financial Summary Table */
             .ops-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 5px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
-            .ops-totals-table th { border: 1.2px solid #000 !important; background: #f1f5f9 !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 3px !important; line-height: 1.15 !important; color: #000 !important; }
+            .ops-totals-table th { border: 1.2px solid #000 !important; background: var(--c-raised) !important; font-size: 11.5px !important; font-weight: 800 !important; padding: 3px 3px !important; line-height: 1.15 !important; color: #000 !important; }
             .ops-totals-table td { border: 1.2px solid #000 !important; font-size: 12.5px !important; font-weight: 800 !important; padding: 3px 3px !important; height: 21px !important; color: #000 !important; }
             .ops-grand-total-cell { background: #bbf7d0 !important; font-size: 14.5px !important; font-weight: 900 !important; }
 
             .ops-footer { margin-top: 4px !important; font-size: 11px !important; page-break-inside: avoid !important; break-inside: avoid !important; }
-            .ops-notes-row { text-align: center !important; font-size: 11px !important; font-weight: 800 !important; color: #1e293b !important; margin-bottom: 2px !important; }
+            .ops-notes-row { text-align: center !important; font-size: 11px !important; font-weight: 800 !important; color: var(--c-text-2) !important; margin-bottom: 2px !important; }
             .ops-wishes-text { text-align: center !important; font-size: 12px !important; font-weight: 800 !important; border-top: 1.2px solid #000 !important; padding-top: 4px !important; margin-bottom: 4px !important; }
             .ops-signatures-row { display: flex !important; justify-content: space-between !important; align-items: flex-end !important; padding: 0 15px !important; margin-top: 4px !important; }
             .ops-stamp-box { text-align: center !important; font-size: 11.5px !important; font-weight: 800 !important; }
-            .ops-stamp-circle { width: 60px !important; height: 32px !important; border: 1.2px dashed #64748b !important; border-radius: 50% !important; margin-top: 2px !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 9.5px !important; color: #475569 !important; }
+            .ops-stamp-circle { width: 60px !important; height: 32px !important; border: 1.2px dashed var(--c-muted) !important; border-radius: 50% !important; margin-top: 2px !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 9.5px !important; color: var(--c-muted-2) !important; }
             .ops-manager-box { text-align: center !important; font-size: 11.5px !important; font-weight: 800 !important; }
             .ops-sign-line { margin-top: 8px !important; font-size: 12px !important; letter-spacing: 2px !important; }
-            .ops-bottom-info { display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 10.5px !important; color: #1e293b !important; margin-top: 4px !important; border-top: 1px dotted #cbd5e1 !important; padding-top: 2px !important; }
+            .ops-bottom-info { display: flex !important; justify-content: space-between !important; align-items: center !important; font-size: 10.5px !important; color: var(--c-text-2) !important; margin-top: 4px !important; border-top: 1px dotted var(--c-border-strong) !important; padding-top: 2px !important; }
 
             /* ---------------- CONTRACT JOB CARD STYLES ---------------- */
             .job-card-sheet {
                 border: 1.5px solid #000 !important;
                 padding: 8px 12px !important;
-                background: #fff !important;
+                background: var(--c-surface) !important;
                 height: auto !important;
                 min-height: 0 !important;
                 page-break-inside: avoid !important;
@@ -398,16 +398,16 @@
             .jc-job-no-badge { font-size: 15.5px !important; font-weight: 900 !important; }
             .jc-info-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 6px !important; }
             .jc-info-table td { border: 1.2px solid #000 !important; padding: 4px 6px !important; font-size: 13px !important; height: 25px !important; vertical-align: middle !important; }
-            .jc-info-table .lbl { font-weight: 800 !important; background: #f1f5f9 !important; text-align: right !important; width: 22% !important; white-space: nowrap !important; color: #000 !important; }
+            .jc-info-table .lbl { font-weight: 800 !important; background: var(--c-raised) !important; text-align: right !important; width: 22% !important; white-space: nowrap !important; color: #000 !important; }
             .jc-info-table .val { font-weight: 800 !important; text-align: center !important; width: 28% !important; color: #000 !important; font-size: 14px !important; }
-            .jc-services-section-title { display: flex !important; justify-content: space-between !important; font-size: 14.5px !important; font-weight: 900 !important; border: 1.2px solid #000 !important; border-bottom: none !important; background: #e2e8f0 !important; padding: 4px 8px !important; color: #000 !important; }
+            .jc-services-section-title { display: flex !important; justify-content: space-between !important; font-size: 14.5px !important; font-weight: 900 !important; border: 1.2px solid #000 !important; border-bottom: none !important; background: var(--c-border) !important; padding: 4px 8px !important; color: #000 !important; }
             .jc-services-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 6px !important; }
-            .jc-services-table th { border: 1.2px solid #000 !important; background: #f8fafc !important; font-size: 13px !important; font-weight: 800 !important; padding: 4px 4px !important; text-align: center !important; line-height: 1.15 !important; color: #000 !important; }
+            .jc-services-table th { border: 1.2px solid #000 !important; background: var(--c-bg) !important; font-size: 13px !important; font-weight: 800 !important; padding: 4px 4px !important; text-align: center !important; line-height: 1.15 !important; color: #000 !important; }
             .jc-services-table td { border: 1px solid #bbb !important; font-size: 12.5px !important; font-weight: 700 !important; padding: 4px 5px !important; height: 25px !important; text-align: center !important; color: #000 !important; }
             .jc-services-table td.col-svc-desc { text-align: right !important; padding-right: 8px !important; font-weight: 800 !important; font-size: 13.5px !important; }
             .jc-services-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
             .jc-totals-table { width: 100% !important; border-collapse: collapse !important; border: 1.5px solid #000 !important; margin-bottom: 6px !important; text-align: center !important; page-break-inside: avoid !important; break-inside: avoid !important; }
-            .jc-totals-table th { border: 1.2px solid #000 !important; background: #f1f5f9 !important; font-size: 12.5px !important; font-weight: 800 !important; padding: 4px 3px !important; line-height: 1.15 !important; color: #000 !important; }
+            .jc-totals-table th { border: 1.2px solid #000 !important; background: var(--c-raised) !important; font-size: 12.5px !important; font-weight: 800 !important; padding: 4px 3px !important; line-height: 1.15 !important; color: #000 !important; }
             .jc-totals-table td { border: 1.2px solid #000 !important; font-size: 13.5px !important; font-weight: 800 !important; padding: 4px 3px !important; height: 25px !important; color: #000 !important; }
             .jc-bottom-block { page-break-inside: avoid !important; break-inside: avoid !important; }
             .jc-terms-box { font-size: 10.5px !important; line-height: 1.35 !important; font-weight: 600 !important; margin-bottom: 4px !important; color: #000 !important; }
@@ -423,8 +423,8 @@
         }
 
     </style>
-<style>@media print{.electrical-row{background:#f1f5f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
-<style>@media print{/* grayscale print */*{color:#000!important}body{filter:grayscale(1)}.electrical-row{background:#e5e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+<style>@media print{.electrical-row{background:var(--c-raised)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+<style>@media print{/* grayscale print */*{color:#000!important}body{filter:grayscale(1)}.electrical-row{background:var(--c-border)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
 <style>/* تنسيق طباعة موحد A4 */
 @media print{
 @page{size:A4 portrait;margin:8mm 8mm 12mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:Tahoma,Arial,sans-serif;font-size:10px;color:#555}}
@@ -446,7 +446,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body class="job-order-page print-job-order-mode">
@@ -477,13 +477,13 @@
             <div class="info-item"><label>رقم اللوحة</label><span id="plateNum">-</span></div>
             <div class="info-item"><label>الموديل/اللون</label><span id="carModelColor">-</span></div>
             <div class="info-item"><label>المسؤول</label><span id="inspectorName">-</span></div>
-            <div class="info-item" id="promoInfoItem" style="display:none;"><label>كود الخصم المطبق</label><span id="promoCodeVal" style="color:#b45309; font-weight:800;">-</span></div>
+            <div class="info-item" id="promoInfoItem" style="display:none;"><label>كود الخصم المطبق</label><span id="promoCodeVal" style="color:var(--c-warning-2); font-weight:800;">-</span></div>
         </div>
 
         <div class="section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> قائمة الخدمات المطلوبة</div>
         <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
             <thead>
-                <tr style="background:#f1f5f9;">
+                <tr style="background:var(--c-raised);">
                     <th style="padding:10px; text-align:right;">الخدمة المطلوبة</th>
                     <th style="padding:10px; text-align:center; width: 80px;">القسم</th>
                     <th style="padding:10px; text-align:center; width: 60px;">الكمية</th><th style="padding:10px; text-align:center; width:170px;">الفني</th>
@@ -523,15 +523,15 @@
             </div>
         </div>
 
-        <div style="text-align:center; margin-top:30px; border-top:1px solid #eee; padding-top:10px; font-size:12px;">
+        <div style="text-align:center; margin-top:30px; border-top:1px solid var(--c-border); padding-top:10px; font-size:12px;">
             <p>شكراً لتعاملكم معنا</p>
         </div>
     </div>
 
     
     <!-- إغلاق الفاتورة داخل كرت العمل: فني مصنف لكل بند أجور + مبلغ مستلم موزع -->
-    <div class="no-print" style="max-width:900px;margin:16px auto 0;text-align:left"><button type="button" style="min-height:44px;padding:10px 18px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:900;cursor:pointer" onclick="CashItems.open({getJobId:function(){return currentInspection?currentInspection.id:null;},getCustomerName:function(){var e=document.getElementById('custName');return e?e.textContent:'';}})">بند صرف / إيراد</button></div>
-    <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,.06);">
+    <div class="no-print" style="max-width:900px;margin:16px auto 0;text-align:left"><button type="button" style="min-height:44px;padding:10px 18px;border:1px solid var(--c-border-strong);border-radius:8px;background:var(--c-surface);font-weight:900;cursor:pointer" onclick="CashItems.open({getJobId:function(){return currentInspection?currentInspection.id:null;},getCustomerName:function(){var e=document.getElementById('custName');return e?e.textContent:'';}})">بند صرف / إيراد</button></div>
+    <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:var(--c-surface); border:1px solid var(--c-border); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,.06);">
         <h3 style="margin:0 0 16px; font-size:17px;">تقفيل الفاتورة</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
  <label>كشيف ميكانيكا<select id="bulkKashifMechanic" onchange="applyBulkTech('inspection','bulkKashifMechanic')" style="padding:8px;border:1px solid #ccc;border-radius:8px"></select></label>
@@ -556,15 +556,15 @@
         </div>
         <div id="closeSummary" style="margin:12px 0; font-weight:700;"></div>
         <div id="receiptVoucherBtns" style="display:none; gap:10px; flex-wrap:wrap; margin:12px 0;">
-            <button type="button" onclick="printReceiptVoucher(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">سند قبض</button>
-            <button type="button" onclick="printReceiptVoucher(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">سند قبض كامل</button>
-            <button type="button" onclick="openInvoiceSign(false)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">توقيع العميل</button>
-            <button type="button" onclick="openInvoiceSign(true)" style="padding:10px 18px;border:1px solid #0f766e;border-radius:8px;background:#fff;color:#0f766e;font-weight:700;cursor:pointer;">رابط التوقيع</button>
+            <button type="button" onclick="printReceiptVoucher(false)" style="padding:10px 18px;border:1px solid var(--c-accent);border-radius:8px;background:var(--c-surface);color:var(--c-accent);font-weight:700;cursor:pointer;">سند قبض</button>
+            <button type="button" onclick="printReceiptVoucher(true)" style="padding:10px 18px;border:1px solid var(--c-accent);border-radius:8px;background:var(--c-surface);color:var(--c-accent);font-weight:700;cursor:pointer;">سند قبض كامل</button>
+            <button type="button" onclick="openInvoiceSign(false)" style="padding:10px 18px;border:1px solid var(--c-accent);border-radius:8px;background:var(--c-accent);color:#fff;font-weight:700;cursor:pointer;">توقيع العميل</button>
+            <button type="button" onclick="openInvoiceSign(true)" style="padding:10px 18px;border:1px solid var(--c-accent);border-radius:8px;background:var(--c-surface);color:var(--c-accent);font-weight:700;cursor:pointer;">رابط التوقيع</button>
         </div>
-        <button class="btn btn-primary" id="closeConfirmBtn" style="background:#059669;color:#fff;font-weight:900;min-height:48px;padding:14px 22px;border:0;border-radius:10px;cursor:pointer" onclick="submitCloseInvoice()">تقفيل الفاتورة</button>
+        <button class="btn btn-primary" id="closeConfirmBtn" style="background:var(--c-accent-2);color:#fff;font-weight:900;min-height:48px;padding:14px 22px;border:0;border-radius:10px;cursor:pointer" onclick="submitCloseInvoice()">تقفيل الفاتورة</button>
         <button class="btn btn-secondary" onclick="document.getElementById('closeInvoicePanel').style.display='none'">إلغاء</button>
     </div>
-    <div id="creditNotePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fff; border:2px solid #b45309; border-radius:12px; padding:18px;">
+    <div id="creditNotePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:var(--c-surface); border:2px solid var(--c-warning-2); border-radius:12px; padding:18px;">
         <h3 style="margin:0 0 6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> إشعار دائن / مدين على الفاتورة المقفلة</h3>
         <p style="margin:0 0 14px; color:#555; font-size:13px;">الفاتورة الأصلية لا تُعدَّل. اختر البنود ومبلغ كل بند دون ضريبة (الفارغ = كامل المتبقي في الدائن)، وسببًا إلزاميًا، وطريقة الرد. يعكس النظام الصندوق والضريبة ودخل الفني تلقائيًا. رد تابي يُسترد فعليًا من تابي قبل إصدار الإشعار (الرسوم متناسبة للعميل)، وإن لم توجد عملية تابي مرتبطة بالفاتورة أو رفضت تابي الاسترداد فلن يصدر الإشعار.</p>
         <div id="creditNoteRows"></div>
@@ -574,10 +574,10 @@
             <label>السبب (إلزامي)<input id="creditNoteReason" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></label>
         </div>
         <div id="creditNoteSummary" style="margin:12px 0; font-weight:700;"></div>
-        <button class="btn btn-primary" id="creditNoteSubmitBtn" style="background:#b45309;min-height:44px" onclick="submitCreditNote()">إصدار الإشعار</button>
+        <button class="btn btn-primary" id="creditNoteSubmitBtn" style="background:var(--c-warning-2);min-height:44px" onclick="submitCreditNote()">إصدار الإشعار</button>
         <div id="creditNoteList" style="margin-top:14px; font-size:13px;"></div>
     </div>
-    <div id="lockedInvoiceNote" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:#fef3c7; border:1px solid #f59e0b; border-radius:12px; padding:14px; font-weight:700;">الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن.
+    <div id="lockedInvoiceNote" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:var(--c-warning-soft); border:1px solid var(--c-warning); border-radius:12px; padding:14px; font-weight:700;">الفاتورة مغلقة ومقفلة: معاينة وطباعة فقط، والتصحيح بإشعار دائن.
         <span style="display:inline-flex;gap:8px;margin-inline-start:10px;">
             <button class="btn btn-primary" onclick="downloadZatcaXml()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> XML</button>
             <button class="btn btn-primary" onclick="showZatcaQr()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg> QR</button>
@@ -588,11 +588,11 @@
     <div class="print-actions no-print">
         <button class="btn btn-secondary" onclick="APP_NAV.goBack('job_orders_list.html')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> رجوع</button>
         <button class="btn btn-primary" onclick="saveOrder()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2ZM17 21v-8H7v8M7 3v5h8"/></svg> حفظ التغييرات</button>
-        <button class="btn btn-primary" style="background:#0284c7" onclick="doPrint()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة كرت العمل</button>
-        <button class="btn btn-primary" style="background:#059669" onclick="convertToTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 7h8M8 11h8M8 15h5"/></svg> تحويل إلى فاتورة وإغلاقها</button>
+        <button class="btn btn-primary" style="background:var(--c-info)" onclick="doPrint()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة كرت العمل</button>
+        <button class="btn btn-primary" style="background:var(--c-accent-2)" onclick="convertToTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 7h8M8 11h8M8 15h5"/></svg> تحويل إلى فاتورة وإغلاقها</button>
         <label style="display:inline-flex;gap:6px;align-items:center;font-weight:700;"><input type="checkbox" id="showWarrantyStamp"> ختم ضمان الصيانة</label>
         <label style="display:inline-flex;gap:6px;align-items:center;font-weight:700;"><input type="checkbox" id="showExtraStamp"> ختم لا ضمان على الجيربوكس</label>
-        <button class="btn btn-primary" style="background:#4f46e5" onclick="printTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة الفاتورة</button>
+        <button class="btn btn-primary" style="background:var(--c-indigo)" onclick="printTaxInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg> طباعة الفاتورة</button>
     </div>
 
     
@@ -738,27 +738,27 @@
                         <tr>
                             <!-- 1. موافقة وتوقيع العميل على أمر العمل (Job Order Approval & Signature) -->
                             <td style="width: 36%; vertical-align: top; padding: 6px 10px; text-align: right;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dotted #94a3b8; padding-bottom: 3px; margin-bottom: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dotted var(--c-muted); padding-bottom: 3px; margin-bottom: 6px;">
                                     <span style="font-size: 11px; font-weight: 800; color: #000;">اسم العميل Customer:</span>
                                     <b id="jcSignCustName" style="font-size: 11.5px; color: #000;"></b>
                                 </div>
                                 <div style="font-size: 11px; font-weight: 800; margin-top: 6px;">
                                     توقيع أمر العمل Order Approval:
-                                    <div style="margin-top: 10px; font-size: 11px; letter-spacing: 2px; color: #64748b; text-align: center;">..........................................</div>
+                                    <div style="margin-top: 10px; font-size: 11px; letter-spacing: 2px; color: var(--c-muted); text-align: center;">..........................................</div>
                                 </div>
                             </td>
 
                             <!-- 2. توقيع واستلام العميل للمركبة (Customer Vehicle Receipt) -->
                             <td style="width: 36%; vertical-align: top; padding: 6px 10px; text-align: right;">
-                                <div style="font-size: 11px; font-weight: 800; color: #000; border-bottom: 1px dotted #94a3b8; padding-bottom: 3px; margin-bottom: 6px;">
+                                <div style="font-size: 11px; font-weight: 800; color: #000; border-bottom: 1px dotted var(--c-muted); padding-bottom: 3px; margin-bottom: 6px;">
                                     توقيع واستلام العميل
-                                    <span style="font-size: 9.5px; font-weight: 700; color: #475569; display: block;">Customer Receipt & Handover</span>
+                                    <span style="font-size: 9.5px; font-weight: 700; color: var(--c-muted-2); display: block;">Customer Receipt & Handover</span>
                                 </div>
                                 <div style="font-size: 11px; font-weight: 700; margin-top: 8px;">
-                                    التوقيع Sign: &nbsp; <span style="letter-spacing: 1px; color: #64748b;">...................................</span>
+                                    التوقيع Sign: &nbsp; <span style="letter-spacing: 1px; color: var(--c-muted);">...................................</span>
                                 </div>
                                 <div style="font-size: 11px; font-weight: 700; margin-top: 6px;">
-                                    تاريخ الاستلام Date: &nbsp; <span style="letter-spacing: 1px; color: #64748b;">...................................</span>
+                                    تاريخ الاستلام Date: &nbsp; <span style="letter-spacing: 1px; color: var(--c-muted);">...................................</span>
                                 </div>
                             </td>
                         </tr>
@@ -773,7 +773,7 @@
                     </div>
                     <div><span>نسخه &nbsp; 1 &nbsp; copy</span></div>
                     <div><span>user name &nbsp;&nbsp; <b id="jcUserName">ADMIN</b> &nbsp;&nbsp; اسم المستخدم</span></div>
-                    <div style="font-size: 9.5px; color: #64748b; font-weight: 600;">برمجة وتطوير: م. عمر</div>
+                    <div style="font-size: 9.5px; color: var(--c-muted); font-weight: 600;">برمجة وتطوير: م. عمر</div>
                 </div>
             </div>
         </div>
@@ -907,7 +907,7 @@
                         <td colspan="2" id="invAmountWords" style="font-weight:800;"></td>
                     </tr>
                     <tr>
-                        <td colspan="4" style="background:#f1f5f9; font-size:13px; font-weight:900; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
+                        <td colspan="4" style="background:var(--c-raised); font-size:13px; font-weight:900; text-align:left; padding-left:12px;">المبلغ الإجمالي المستحق شامل الضريبة (Total Amount Due):</td>
                         <td colspan="2" id="invGrandTotalCell" style="background:#bbf7d0; font-size:16px; font-weight:900; color:#065f46;">0.00 ﷼</td>
                     </tr>
                 </tbody>
@@ -926,17 +926,17 @@
                     </div>
                 </div>
                 <div class="inv-stamp-card" id="invWarrantyStampCard" style="display:none;">
-                    <span style="font-size:11px; font-weight:800; color:#475569;">ختم الضمان Warranty</span>
+                    <span style="font-size:11px; font-weight:800; color:var(--c-muted-2);">ختم الضمان Warranty</span>
                     <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invWarrantyStampImg" src="" alt="ختم الضمان" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(-3deg); display:none;">
-                        <span id="invWarrantyStampText" style="display:inline-block;border:2.5px solid #1d4ed8;color:#1d4ed8;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:900;transform:rotate(-3deg);text-align:center;">ضمان الصيانة أسبوع دون قطع الغيار</span>
+                        <span id="invWarrantyStampText" style="display:inline-block;border:2.5px solid var(--c-info-2);color:var(--c-info-2);border-radius:8px;padding:10px 14px;font-size:15px;font-weight:900;transform:rotate(-3deg);text-align:center;">ضمان الصيانة أسبوع دون قطع الغيار</span>
                     </div>
                 </div>
                 <div class="inv-stamp-card" id="invExtraStampCard" style="display:none;">
-                    <span style="font-size:11px; font-weight:800; color:#475569;">ختم إضافي</span>
+                    <span style="font-size:11px; font-weight:800; color:var(--c-muted-2);">ختم إضافي</span>
                     <div style="display:flex; align-items:center; justify-content:center; min-height:80px; min-width:140px; margin-top:4px;">
                         <img id="invExtraStampImg" src="" alt="ختم إضافي" style="max-height:95px; max-width:170px; object-fit:contain; transform:rotate(2deg); display:none;">
-                        <span id="invExtraStampText" style="display:inline-block;border:2.5px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:900;transform:rotate(2deg);text-align:center;">لا يوجد ضمان على الجيربوكس</span>
+                        <span id="invExtraStampText" style="display:inline-block;border:2.5px solid var(--c-danger);color:var(--c-danger);border-radius:8px;padding:10px 14px;font-size:15px;font-weight:900;transform:rotate(2deg);text-align:center;">لا يوجد ضمان على الجيربوكس</span>
                     </div>
                 </div>
 
@@ -944,13 +944,13 @@
                 <div class="inv-sign-card">
                     <div>
                         <span style="font-weight:800;">توقيع المحاسب / المسؤول:</span>
-                        <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
+                        <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:var(--c-muted);">...................................</div>
                     </div>
                     <div style="margin-top:10px;">
                         <span style="font-weight:800;">المستلم: <span id="invReceiverName"></span></span>
-                        <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:#64748b;">...................................</div>
+                        <div style="margin-top:12px; font-size:11px; letter-spacing:2px; color:var(--c-muted);">...................................</div>
                     </div>
-                    <div style="font-size:10.5px; color:#64748b; margin-top:6px;">مدير المركز: ................................... &nbsp; المستخدم: <b id="invUserName">ADMIN</b></div>
+                    <div style="font-size:10.5px; color:var(--c-muted); margin-top:6px;">مدير المركز: ................................... &nbsp; المستخدم: <b id="invUserName">ADMIN</b></div>
                 </div>
             </div>
 
@@ -959,7 +959,7 @@
                 <div><span>شكراً لتعاملكم معنا • Thank you for your business</span></div>
                 <div style="display: flex; gap: 12px; align-items: center;">
                     <span id="invFooterBrand">Atenza Workshop Management System</span>
-                    <span style="font-size: 8.5px; color: #94a3b8; font-weight: 600;">• برمجة وتطوير: م. عمر</span>
+                    <span style="font-size: 8.5px; color: var(--c-muted); font-weight: 600;">• برمجة وتطوير: م. عمر</span>
                 </div>
             </div>
         </div>
@@ -1092,10 +1092,10 @@
                     data.items.forEach(item => {
                         const tr = document.createElement('tr');
                         tr.setAttribute('data-price', item.price || 0);
-                        tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid #eee;">' + (item.service_description || '') + '</td>' +
-                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.category || 'قسم الميكانيكا') + '</td>' +
-                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.quantity || 1) + '</td>' +
-                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">' + (item.status === 'completed' ? 'منجز' : 'قيد العمل') + '</td>';
+                        tr.innerHTML = '<td style="padding:8px; border-bottom:1px solid var(--c-border);">' + (item.service_description || '') + '</td>' +
+                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid var(--c-border);">' + (item.category || 'قسم الميكانيكا') + '</td>' +
+                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid var(--c-border);">' + (item.quantity || 1) + '</td>' +
+                                       '<td style="padding:8px; text-align:center; border-bottom:1px solid var(--c-border);">' + (item.status === 'completed' ? 'منجز' : 'قيد العمل') + '</td>';
                         sList.appendChild(tr);
                     });
                 }
@@ -2090,7 +2090,7 @@
             const notes = res.ok ? await res.json() : [];
             document.getElementById('creditNoteList').innerHTML = notes.length
                 ? '<strong>إشعارات سابقة:</strong><br>' + notes.map(n =>
-                    `${escapeHtml(n.note_number)} (${n.note_type === 'debit' ? 'مدين' : 'دائن'}) — إجمالي ${Number(n.total_amount).toFixed(2)}، ضريبة ${Number(n.vat_amount).toFixed(2)}، السبب: ${escapeHtml(n.reason || '')} <button type="button" style="min-height:44px;padding:8px 14px;border:1px solid #b45309;border-radius:8px;background:#fff;color:#b45309;font-weight:800;cursor:pointer" onclick="window.open('credit_note.html?id=${n.id}','_blank')">طباعة الإشعار</button>`).join('<br>')
+                    `${escapeHtml(n.note_number)} (${n.note_type === 'debit' ? 'مدين' : 'دائن'}) — إجمالي ${Number(n.total_amount).toFixed(2)}، ضريبة ${Number(n.vat_amount).toFixed(2)}، السبب: ${escapeHtml(n.reason || '')} <button type="button" style="min-height:44px;padding:8px 14px;border:1px solid var(--c-warning-2);border-radius:8px;background:var(--c-surface);color:var(--c-warning-2);font-weight:800;cursor:pointer" onclick="window.open('credit_note.html?id=${n.id}','_blank')">طباعة الإشعار</button>`).join('<br>')
                 : 'لا إشعارات سابقة على هذه الفاتورة.';
         }
         async function zatcaDocumentId() {
@@ -2160,7 +2160,7 @@
                 `صدر ${escapeHtml(data.note.note_number)}: دون ضريبة ${Number(data.note.subtotal).toFixed(2)}، ضريبة ${Number(data.note.vat_amount).toFixed(2)}، إجمالي ${Number(data.note.total_amount).toFixed(2)}`
                 + (data.tabby_refund ? ` — استُرد من تابي فعليًا ${Number(data.tabby_refund.tabby_amount).toFixed(2)} (حصة فاتورة ${Number(data.tabby_refund.invoice_share).toFixed(2)} والرسوم متناسبة).` : '')
                 + (noteType === 'credit' ? ' — سُجلت مديونيته في المصاريف، ومهيأ لمشاركة ZATCA عند تفعيل الربط (لم يُرسل).' : '')
-                + ` <button type="button" style="min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:#b45309;color:#fff;font-weight:800;cursor:pointer" onclick="window.open('credit_note.html?id=${data.note.id}&autoprint=1','_blank')">طباعة الإشعار</button>`;
+                + ` <button type="button" style="min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:var(--c-warning-2);color:#fff;font-weight:800;cursor:pointer" onclick="window.open('credit_note.html?id=${data.note.id}&autoprint=1','_blank')">طباعة الإشعار</button>`;
             openCreditNotePanel();
         }
 

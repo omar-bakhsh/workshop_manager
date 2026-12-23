@@ -8,7 +8,7 @@
     <title>أوامر العمل والسيارات بالمركز - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
@@ -19,18 +19,18 @@
 
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --primary: var(--c-indigo);
+            --primary-gradient: linear-gradient(135deg, var(--c-indigo) 0%, #7c3aed 100%);
             --secondary: #0ea5e9;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
+            --success: var(--c-accent-2);
+            --warning: var(--c-warning);
+            --danger: var(--c-danger-2);
             --surface: #ffffff;
-            --surface-hover: #f8fafc;
-            --bg-body: #f1f5f9;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border-color: #e2e8f0;
+            --surface-hover: var(--c-bg);
+            --bg-body: var(--c-raised);
+            --text-main: var(--c-text);
+            --text-muted: var(--c-muted);
+            --border-color: var(--c-border);
             --radius-sm: 8px;
             --radius-md: 14px;
             --radius-lg: 20px;
@@ -43,9 +43,9 @@
             --bg-body: #090d16;
             --surface: #131b2e;
             --surface-hover: #1c2640;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border-color: #1e293b;
+            --text-main: var(--c-bg);
+            --text-muted: var(--c-muted);
+            --border-color: var(--c-text-2);
         }
 
         * {
@@ -56,7 +56,7 @@
         }
 
         body {
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
             background-color: var(--bg-body);
             color: var(--text-main);
             min-height: 100vh;
@@ -335,15 +335,15 @@
             outline: none;
         }
 
-        .status-pending { background: #fef3c7; color: #92400e; border-color: #fde68a; }
-        .status-in_progress { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+        .status-pending { background: var(--c-warning-soft); color: var(--c-warning-text); border-color: var(--c-warning-soft); }
+        .status-in_progress { background: var(--c-info-soft); color: var(--c-info-text); border-color: #bae6fd; }
         .status-waiting_parts { background: #ffedd5; color: #c2410c; border-color: #fed7aa; }
-        .status-ready { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
-        .status-completed { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+        .status-ready { background: var(--c-success-soft); color: var(--c-success); border-color: #bbf7d0; }
+        .status-completed { background: var(--c-raised); color: var(--c-muted-2); border-color: var(--c-border-strong); }
 
         .plate-box {
             display: inline-block;
-            background: #fff;
+            background: var(--c-surface);
             border: 1.5px solid #000;
             border-radius: 4px;
             padding: 4px 10px;
@@ -421,9 +421,9 @@
 
         .btn-card { background: var(--primary); color: white; }
         .btn-whatsapp { background: #25d366; color: white; }
-        .btn-edit { background: #e0e7ff; color: #4338ca; margin-inline-start: 10px; box-shadow: inset 0 0 0 2px #c7d2fe; }
-        .btn-assign { background: #fef3c7; color: #92400e; }
-        .btn-delete { background: #fee2e2; color: #b91c1c; }
+        .btn-edit { background: var(--c-indigo-soft); color: var(--c-indigo); margin-inline-start: 10px; box-shadow: inset 0 0 0 2px #c7d2fe; }
+        .btn-assign { background: var(--c-warning-soft); color: var(--c-warning-text); }
+        .btn-delete { background: var(--c-danger-soft); color: var(--c-danger); }
 
         /* --- Mobile Cards View (<= 820px) --- */
         .mobile-cards-wrap {
@@ -651,7 +651,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -661,23 +661,23 @@
         <!-- Reception Quick Switcher Bar (التنقل السريع لصفحة الاستقبال) -->
         <div class="reception-nav-switcher">
             <a href="job_orders_list.html" class="nav-switch-tab active" title="أوامر العمل وحالات السيارات بالمركز">
-                <i class="fa-solid fa-screwdriver-wrench"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg>
                 <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg> أوامر العمل بالورشة</span>
             </a>
             <a href="inspections_list.html" class="nav-switch-tab" title="سجل التسعيرات والكشوفات">
-                <i class="fa-solid fa-clipboard-list"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg>
                 <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg> سجل التسعيرات</span>
             </a>
             <a href="inspector.html?mode=job_order" class="nav-switch-tab btn-new-tab" title="فتح أمر عمل جديد">
-                <i class="fa-solid fa-file-circle-plus"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 11v6M9 14h6"/></svg>
                 <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> أمر عمل جديد</span>
             </a>
-            <a href="inspector.html" class="nav-switch-tab btn-new-tab" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;" title="فتح كشف وتسعيرة جديدة">
-                <i class="fa-solid fa-plus"></i>
+            <a href="inspector.html" class="nav-switch-tab btn-new-tab" style="background:var(--c-info-soft); color:var(--c-info-2); border-color:#bfdbfe;" title="فتح كشف وتسعيرة جديدة">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> تسعيرة جديدة</span>
             </a>
             <a href="sticker.html" class="nav-switch-tab" title="طباعة ستيكر الصيانة والزيوت">
-                <i class="fa-solid fa-tag"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg>
                 <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg> ستيكر الصيانة</span>
             </a>
         </div>
@@ -685,20 +685,20 @@
         <!-- Page Top Bar -->
         <div class="page-top-bar">
             <div>
-                <h1><i class="fa-solid fa-screwdriver-wrench"></i> أوامر العمل والسيارات بالمركز</h1>
+                <h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg> أوامر العمل والسيارات بالمركز</h1>
                 <p>متابعة وتحديث حالات سيارات الورشة وتعيين الفنيين لحظة بلحظة</p>
             </div>
             <div class="top-action-group">
                 <button class="btn-top btn-primary-top" id="newJobOrderBtn" onclick="window.location.href='inspector.html?mode=job_order'">
-                    <span><i class="fa-solid fa-plus"></i></span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
                     <span>أمر عمل جديد</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="window.location.href='inspections_list.html'">
-                    <span><i class="fa-solid fa-clipboard-list"></i></span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg></span>
                     <span>التسعيرات</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="window.location.href='sticker.html'" title="طباعة ستيكر تغيير الزيت والصيانة">
-                    <span><i class="fa-solid fa-tag"></i></span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg></span>
                     <span>ستيكر الصيانة</span>
                 </button>
                 <button class="btn-top btn-secondary-top" onclick="goBackDashboard()">
@@ -712,42 +712,42 @@
         <div class="kpi-scroll-container">
             <div class="kpi-grid">
                 <div class="kpi-card" id="kpiCard-active_in_shop" onclick="filterByCarStatus('active_in_shop')">
-                    <div class="kpi-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-car"></i></div>
+                    <div class="kpi-icon" style="background: var(--c-info-soft); color: var(--c-info);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg></div>
                     <div class="kpi-info">
                         <h3>بالمركز حالياً</h3>
                         <div class="val" id="kpiTotalInShop">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-in_progress" onclick="filterByCarStatus('in_progress')">
-                    <div class="kpi-icon" style="background: #e0e7ff; color: #4338ca;"><i class="fa-solid fa-gear"></i></div>
+                    <div class="kpi-icon" style="background: var(--c-indigo-soft); color: var(--c-indigo);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></div>
                     <div class="kpi-info">
                         <h3>جاري العمل</h3>
                         <div class="val" id="kpiInProgress">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-waiting_parts" onclick="filterByCarStatus('waiting_parts')">
-                    <div class="kpi-icon" style="background: #ffedd5; color: #c2410c;"><i class="fa-solid fa-box"></i></div>
+                    <div class="kpi-icon" style="background: #ffedd5; color: #c2410c;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg></div>
                     <div class="kpi-info">
                         <h3>بانتظار قطع</h3>
                         <div class="val" id="kpiWaitingParts">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-ready" onclick="filterByCarStatus('ready')">
-                    <div class="kpi-icon" style="background: #dcfce7; color: #15803d;"><i class="fa-solid fa-circle-check"></i></div>
+                    <div class="kpi-icon" style="background: var(--c-success-soft); color: var(--c-success);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></div>
                     <div class="kpi-info">
                         <h3>جاهزة للتسليم</h3>
                         <div class="val" id="kpiReady">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-pending" onclick="filterByCarStatus('pending')">
-                    <div class="kpi-icon" style="background: #fef3c7; color: #b45309;"></div>
+                    <div class="kpi-icon" style="background: var(--c-warning-soft); color: var(--c-warning-2);"></div>
                     <div class="kpi-info">
                         <h3>قيد الانتظار</h3>
                         <div class="val" id="kpiPending">…</div>
                     </div>
                 </div>
                 <div class="kpi-card" id="kpiCard-completed" onclick="filterByCarStatus('completed')">
-                    <div class="kpi-icon" style="background: #f1f5f9; color: #475569;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></div>
+                    <div class="kpi-icon" style="background: var(--c-raised); color: var(--c-muted-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></div>
                     <div class="kpi-info">
                         <h3>تم تسليمها</h3>
                         <div class="val" id="kpiCompleted">…</div>
@@ -760,18 +760,18 @@
         <div class="filter-card">
             <div class="search-main-row">
                 <div class="search-input-wrap">
-                    <span class="search-icon-inside"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <span class="search-icon-inside"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
                     <input type="text" id="searchInput" placeholder="بحث برقم الأمر، اسم العميل، الجوال، اللوحة..." oninput="debouncedLoadOrders()" onkeypress="if(event.key==='Enter') loadOrders()">
                 </div>
                 <button class="btn-filter-toggle" onclick="toggleAdvancedFilters()">
-                    <span><i class="fa-solid fa-gear"></i></span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span>
                     <span>تصفية</span>
                 </button>
             </div>
 
             <div class="advanced-filter-panel" id="advancedFilters">
                 <div class="filter-group">
-                    <label><i class="fa-solid fa-car"></i> تواجد السيارة</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg> تواجد السيارة</label>
                     <select id="presenceFilter" onchange="loadOrders()">
                         <option value="active_in_shop" selected>متواجدة بالمركز حالياً</option>
                         <option value="all">جميع أوامر العمل (الحالية والمسلمة)</option>
@@ -779,7 +779,7 @@
                     </select>
                 </div>
                 <div class="filter-group">
-                    <label><i class="fa-solid fa-gear"></i> حالة العمل</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> حالة العمل</label>
                     <select id="carStatusFilter" onchange="loadOrders()">
                         <option value="all" selected>جميع الحالات</option>
                         <option value="pending"> قيد الانتظار</option>
@@ -847,7 +847,7 @@
     <div id="assignModal" class="modal">
         <div class="modal-content">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <h2 style="margin: 0; font-size: 17px; font-weight: 800;"><i class="fa-solid fa-users"></i> تعيين الفنيين لأمر العمل #<span id="assignOrderId"></span></h2>
+                <h2 style="margin: 0; font-size: 17px; font-weight: 800;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg> تعيين الفنيين لأمر العمل #<span id="assignOrderId"></span></h2>
                 <button onclick="closeAssignModal()" style="background:none; border:none; font-size:18px; cursor:pointer; color:var(--text-muted);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </div>
             <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">حدد الفنيين المسؤولين عن إنجاز خدمات أمر العمل:</p>
@@ -858,7 +858,7 @@
 
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top: 14px;">
                 <button class="btn-top btn-secondary-top" onclick="closeAssignModal()">إلغاء</button>
-                <button class="btn-top btn-primary-top" onclick="saveAssignment()">حفظ التعيين <i class="fa-solid fa-circle-check"></i></button>
+                <button class="btn-top btn-primary-top" onclick="saveAssignment()">حفظ التعيين <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></button>
             </div>
         </div>
     </div>
@@ -880,7 +880,7 @@
 
         if (isAssignedOnly) {
             const h1 = document.querySelector('.page-top-bar h1');
-            if (h1) h1.innerHTML = '<i class="fa-solid fa-screwdriver-wrench"></i> أوامر العمل المسندة إليّ';
+            if (h1) h1.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg> أوامر العمل المسندة إليّ';
             const sub = document.querySelector('.page-top-bar p');
             if (sub) sub.textContent = 'متابعة كروت التشغيل والسيارات المسندة إليك لإنجاز العمل';
         }
@@ -1003,7 +1003,7 @@
                 if (rc) rc.textContent = 'تعذر تحميل الكروت';
                 ['kpiTotalInShop','kpiInProgress','kpiWaitingParts','kpiReady','kpiPending','kpiCompleted']
                     .forEach(id => { const e = document.getElementById(id); if (e && e.textContent === '…') e.textContent = '—'; });
-                const errHtml = `<div style="text-align:center; padding:30px; color:var(--danger);">حدث خطأ: ${error.message}<br><button type="button" onclick="loadOrders()" style="margin-top:14px;min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:800;cursor:pointer">إعادة المحاولة</button></div>`;
+                const errHtml = `<div style="text-align:center; padding:30px; color:var(--danger);">حدث خطأ: ${error.message}<br><button type="button" onclick="loadOrders()" style="margin-top:14px;min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:var(--c-info-2);color:#fff;font-weight:800;cursor:pointer">إعادة المحاولة</button></div>`;
                 tbody.innerHTML = `<tr><td colspan="9">${errHtml}</td></tr>`;
                 mobileCards.innerHTML = errHtml;
             }
@@ -1012,11 +1012,11 @@
         function getStatusLabel(st) {
             switch(st) {
                 case 'pending': return ' قيد الانتظار';
-                case 'in_progress': return '<i class="fa-solid fa-gear"></i> جاري العمل';
-                case 'waiting_parts': return '<i class="fa-solid fa-box"></i> بانتظار قطع';
-                case 'ready': return '<i class="fa-solid fa-circle-check"></i> جاهزة للتسليم';
+                case 'in_progress': return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> جاري العمل';
+                case 'waiting_parts': return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg> بانتظار قطع';
+                case 'ready': return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> جاهزة للتسليم';
                 case 'completed': return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> تم التسليم';
-                default: return '<i class="fa-solid fa-gear"></i> جاري العمل';
+                default: return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> جاري العمل';
             }
         }
 
@@ -1099,14 +1099,14 @@
                     <td><b>${finalAmt.toLocaleString('en-US')}</b> <small>ريال</small></td>
                     <td>
                         <div class="action-btns" style="justify-content: center;">
-                            <button class="btn-action-icon btn-card" onclick="openJobOrderCard(${item.id})" title="كرت التشغيل"><i class="fa-solid fa-clipboard-list"></i> كرت العمل</button>
-                            <button class="btn-action-icon" style="background:#dc2626; color:#fff;" onclick="openSticker(${item.id}, '${(item.card_no || item.id || '').toString().replace(/'/g, "\\'")}', ${item.odometer || item.km || 0})" title="طباعة ستيكر الصيانة"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-left:2px;"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg><span>ستيكر</span></button>
-                            <button class="btn-action-icon" style="background:#059669; color:#fff;" onclick="openTaxInvoice(${item.id})" title="فاتورة ضريبية"><i class="fa-solid fa-file-invoice-dollar"></i> فاتورة</button>
-                            <button class="btn-action-icon btn-whatsapp" onclick="openWhatsAppModalById(${item.id})" title="واتساب"><i class="fa-solid fa-comment-dots"></i> واتساب</button>
-                            <button class="btn-action-icon" style="background:#2563eb;color:#fff" onclick="sendTrackLink(${item.id},'${item.customer_phone||''}')" title="رابط تتبع العميل">تتبع</button>
-                            <button class="btn-action-icon" style="background:#0f766e;color:#fff" onclick="showCustomerHistoryById(${item.id})" title="سجل العميل وفواتيره المغلقة">سجل العميل</button>
+                            <button class="btn-action-icon btn-card" onclick="openJobOrderCard(${item.id})" title="كرت التشغيل"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg> كرت العمل</button>
+                            <button class="btn-action-icon" style="background:var(--c-danger); color:#fff;" onclick="openSticker(${item.id}, '${(item.card_no || item.id || '').toString().replace(/'/g, "\\'")}', ${item.odometer || item.km || 0})" title="طباعة ستيكر الصيانة"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-left:2px;"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg><span>ستيكر</span></button>
+                            <button class="btn-action-icon" style="background:var(--c-accent-2); color:#fff;" onclick="openTaxInvoice(${item.id})" title="فاتورة ضريبية"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg> فاتورة</button>
+                            <button class="btn-action-icon btn-whatsapp" onclick="openWhatsAppModalById(${item.id})" title="واتساب"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> واتساب</button>
+                            <button class="btn-action-icon" style="background:var(--c-info-2);color:#fff" onclick="sendTrackLink(${item.id},'${item.customer_phone||''}')" title="رابط تتبع العميل">تتبع</button>
+                            <button class="btn-action-icon" style="background:var(--c-accent);color:#fff" onclick="showCustomerHistoryById(${item.id})" title="سجل العميل وفواتيره المغلقة">سجل العميل</button>
                             ${canEditOrders ? `<button class="btn-action-icon btn-edit" onclick="openInspectionEditor(${item.id})" title="تعديل أمر العمل">تعديل</button>` : ''}
-                            ${canEditOrders ? `<button class="btn-action-icon btn-assign" onclick="openAssignModal(${item.id})" title="تعيين فني"><i class="fa-solid fa-users"></i></button>` : ''}
+                            ${canEditOrders ? `<button class="btn-action-icon btn-assign" onclick="openAssignModal(${item.id})" title="تعيين فني"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg></button>` : ''}
                             ${canDelete ? `<button class="btn-action-icon btn-delete" onclick="deleteOrder(${item.id})" title="حذف"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>` : ''}
                         </div>
                     </td>
@@ -1129,14 +1129,14 @@
 
                     <div class="job-card-car-row">
                         <div class="job-car-title">
-                            <i class="fa-solid fa-car"></i> ${item.car_type || ''} ${item.car_model || ''}
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg> ${item.car_type || ''} ${item.car_model || ''}
                             ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}
                         </div>
                         ${item.plate_number ? `<span class="plate-box" dir="ltr">${formatPlateDisplay(item.plate_number)}</span>` : ''}
                     </div>
 
                     <div class="job-customer-row">
-                        <span class="job-cust-name"><i class="fa-solid fa-user"></i> ${item.customer_name || 'عميل نقدي'}</span>
+                        <span class="job-cust-name"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></svg> ${item.customer_name || 'عميل نقدي'}</span>
                         ${item.customer_phone ? `<a href="tel:${item.customer_phone}" class="job-phone-link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg> ${item.customer_phone}</a>` : ''}
                     </div>
 
@@ -1154,14 +1154,14 @@
 
                     <div class="job-mobile-actions">
                         <button class="btn-card-touch btn-card" onclick="openJobOrderCard(${item.id})">
-                            <span><i class="fa-solid fa-clipboard-list"></i></span>
+                            <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg></span>
                             <span>كرت العمل</span>
                         </button>
-                        <button class="btn-card-touch" style="background:#059669; color:#fff;" onclick="openTaxInvoice(${item.id})">
-                            <span><i class="fa-solid fa-file-invoice-dollar"></i></span>
+                        <button class="btn-card-touch" style="background:var(--c-accent-2); color:#fff;" onclick="openTaxInvoice(${item.id})">
+                            <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg></span>
                             <span>فاتورة</span>
                         </button>
-                        <button class="btn-card-touch" style="background:#dc2626; color:#fff;" onclick="openSticker(${item.id}, '${(item.card_no || item.id || '').toString().replace(/'/g, "\\'")}', ${item.odometer || item.km || 0})">
+                        <button class="btn-card-touch" style="background:var(--c-danger); color:#fff;" onclick="openSticker(${item.id}, '${(item.card_no || item.id || '').toString().replace(/'/g, "\\'")}', ${item.odometer || item.km || 0})">
                             <span>
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/>
@@ -1171,7 +1171,7 @@
                             <span>ستيكر</span>
                         </button>
                         <button class="btn-card-touch btn-whatsapp" onclick="openWhatsAppModalById(${item.id})">
-                            <span><i class="fa-solid fa-comment-dots"></i></span>
+                            <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
                             <span>واتساب</span>
                         </button>
                         ${canEditOrders ? `
@@ -1179,7 +1179,7 @@
                                 <span>تعديل</span>
                             </button>
                             <button class="btn-card-touch btn-assign" onclick="openAssignModal(${item.id})">
-                                <span><i class="fa-solid fa-users"></i></span>
+                                <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg></span>
                                 <span>فنيين</span>
                             </button>
                         ` : ''}
@@ -1210,7 +1210,7 @@
 
                 if (res.ok) {
                     if (typeof showSuccess === 'function') {
-                        showSuccess(`تم تحديث حالة السيارة للأمر #${id} بنجاح <i class="fa-solid fa-circle-check"></i>`);
+                        showSuccess(`تم تحديث حالة السيارة للأمر #${id} بنجاح <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>`);
                     }
                     if (selectEl) {
                         selectEl.className = `status-select-inline status-${newStatus}`;
@@ -1268,22 +1268,22 @@
             const money = n => (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2});
             const dateOf = r => String(r.invoiced_at || r.locked_at || r.created_at || '').slice(0,10);
             panel.innerHTML = customers.map((c,ci)=>`
-            <div style="background:var(--surface,#fff);border:1px solid var(--border-color,#e3e8ec);border-radius:14px;padding:14px 16px;margin-bottom:12px">
+            <div style="background:var(--surface,var(--c-surface));border:1px solid var(--border-color,#e3e8ec);border-radius:14px;padding:14px 16px;margin-bottom:12px">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
                 <div>
                   <div style="font-weight:900;font-size:16px">${escH(c.customer_name||'عميل')} <span dir="ltr" style="color:var(--text-muted);font-size:13px">${escH(c.customer_phone||'')}</span></div>
                   <div style="color:var(--text-muted);font-size:13px">${escH([c.car_type,c.car_model].filter(Boolean).join(' '))} ${c.plate_number?'— لوحة '+escH(formatPlateDisplay(c.plate_number)):''}</div>
                   <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
-                    <span style="background:#e0f2fe;color:#075985;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">زيارات الفرع: ${c.visits}</span>
-                    <span style="background:#e7f6f0;color:#0f766e;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">فواتير مغلقة: ${c.closed_count}</span>
-                    <span style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">كروت مفتوحة: ${c.open_count}</span>
+                    <span style="background:var(--c-info-soft);color:#075985;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">زيارات الفرع: ${c.visits}</span>
+                    <span style="background:#e7f6f0;color:var(--c-accent);padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">فواتير مغلقة: ${c.closed_count}</span>
+                    <span style="background:var(--c-warning-soft);color:var(--c-warning-text);padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px">كروت مفتوحة: ${c.open_count}</span>
                   </div>
                 </div>
-                ${isManagement ? `<button class="btn-action-icon" style="background:#0f766e;color:#fff;min-height:44px;padding:10px 16px" onclick="newCardForCustomer(window.__historyCustomers[${ci}])">فتح كرت عمل جديد</button>` : ''}
+                ${isManagement ? `<button class="btn-action-icon" style="background:var(--c-accent);color:#fff;min-height:44px;padding:10px 16px" onclick="newCardForCustomer(window.__historyCustomers[${ci}])">فتح كرت عمل جديد</button>` : ''}
               </div>
               ${c.open_cards.length ? `<div style="margin-top:12px;font-weight:900">الكرت المفتوح (قابل للتعديل)</div>` +
                 c.open_cards.map(r=>`
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px 12px;margin-top:6px">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--c-warning-soft);background:var(--c-warning-soft);border-radius:10px;padding:10px 12px;margin-top:6px">
                   <span><b>كرت مفتوح #${r.id}</b> — ${escH(dateOf(r))} — ${money(r.final_amount)} ريال</span>
                   <span style="display:flex;gap:6px">
                     <button class="btn-action-icon btn-edit" style="min-height:44px" onclick="openInspectionEditor(${r.id})">فتح وتعديل الكرت</button>
@@ -1431,7 +1431,7 @@
 
                 if (putRes.ok) {
                     if (typeof showSuccess === 'function') {
-                        showSuccess('تم تعيين الفنيين بنجاح <i class="fa-solid fa-circle-check"></i>');
+                        showSuccess('تم تعيين الفنيين بنجاح <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>');
                     } else {
                         alert('تم تعيين الفنيين بنجاح ');
                     }

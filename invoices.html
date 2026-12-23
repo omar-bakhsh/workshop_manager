@@ -6,8 +6,8 @@
 <title>سجل الفواتير</title>
 <script src="public/js/app-config.js?v=20261223plate-date"></script>
 <style>
-  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
-  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  :root{--primary:var(--c-accent);--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
+  *{box-sizing:border-box;font-family: var(--theme-font)}
   body{margin:0;background:var(--bg);color:var(--text)}
   header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border)}
   header h1{font-size:19px;margin:0}
@@ -21,8 +21,8 @@
   th,td{border-bottom:1px solid var(--border);padding:9px 7px;text-align:center;font-size:14px;white-space:nowrap}
   th{background:#f0f7f5}
   tfoot td{font-weight:800;background:#f8fafb}
-  .act{padding:7px 14px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;margin:2px}
-  .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e7f6f0;color:#0f766e;font-size:12px;font-weight:700}
+  .act{padding:7px 14px;border:1px solid var(--primary);border-radius:8px;background:var(--c-surface);color:var(--primary);font-weight:700;cursor:pointer;margin:2px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e7f6f0;color:var(--c-accent);font-size:12px;font-weight:700}
   @media (max-width:760px){
     main{padding:10px}.card{padding:8px}
     table{min-width:0}
@@ -39,7 +39,7 @@
     tfoot{display:none}
     .filters input{width:100%}
   }
-  @media print{@page{size:A4 landscape;margin:8mm}header,.filters,.act{display:none}body{background:#fff}main{padding:0}}
+  @media print{@page{size:A4 landscape;margin:8mm}header,.filters,.act{display:none}body{background:var(--c-surface)}main{padding:0}}
 </style>
 <style data-ui-guard="20261221">
 @media screen and (max-width:700px){
@@ -49,7 +49,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <header>

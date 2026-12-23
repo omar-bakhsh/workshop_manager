@@ -280,8 +280,8 @@
 
     .unmatched-select {
       border-color: var(--u-warn) !important;
-      background: #fffbeb !important;
-      color: #171717 !important;
+      background: var(--c-warning-soft) !important;
+      color: var(--c-text) !important;
     }
 
     .ann-card {
@@ -358,24 +358,24 @@
       cursor: pointer;
     }
     .rep-a4-stage {
-      background: #e2e8f0;
+      background: var(--c-border);
       border: 1px solid var(--u-border-strong);
       border-radius: 12px;
       padding: 20px;
       overflow-x: auto;
     }
     body.dark-mode .rep-a4-stage {
-      background: #0f172a;
+      background: var(--c-text);
     }
     .rep-a4-sheet {
-      background: #ffffff;
-      color: #0f172a;
+      background: var(--c-surface);
+      color: var(--c-text);
       max-width: 960px;
       margin: 0 auto;
       padding: 26px 28px;
       border-radius: 6px;
       box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--c-border-strong);
       font-size: 13px;
     }
     .rep-a4-sheet.is-landscape {
@@ -386,7 +386,7 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 14px;
-      border-bottom: 2px solid #0f172a;
+      border-bottom: 2px solid var(--c-text);
       padding-bottom: 12px;
       margin-bottom: 16px;
       flex-wrap: wrap;
@@ -398,14 +398,14 @@
       margin-bottom: 16px;
     }
     .rep-a4-kpi {
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--c-border-strong);
       border-radius: 8px;
       padding: 8px 10px;
-      background: #f8fafc;
+      background: var(--c-bg);
     }
     .rep-a4-kpi-lbl {
       font-size: 11px;
-      color: #475569;
+      color: var(--c-muted-2);
       margin-bottom: 3px;
     }
     .rep-a4-kpi-val {
@@ -413,7 +413,7 @@
       font-weight: 700;
       font-family: 'IBM Plex Mono', 'IBM Plex Sans Arabic', sans-serif;
       font-variant-numeric: tabular-nums;
-      color: #0f172a;
+      color: var(--c-text);
     }
     .rep-a4-table {
       width: 100%;
@@ -422,19 +422,19 @@
     }
     .rep-a4-table th,
     .rep-a4-table td {
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--c-border-strong);
       padding: 7px 8px;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
     .rep-a4-table th {
-      background: #f1f5f9;
-      color: #0f172a;
+      background: var(--c-raised);
+      color: var(--c-text);
       font-weight: 600;
       white-space: nowrap;
     }
     .rep-a4-table tfoot td {
-      background: #f1f5f9;
+      background: var(--c-raised);
       font-weight: 700;
     }
     .rep-a4-sigs {
@@ -446,7 +446,7 @@
       font-size: 12px;
     }
     .rep-a4-sig-line {
-      border-top: 1px solid #475569;
+      border-top: 1px solid var(--c-muted-2);
       margin-top: 36px;
       padding-top: 6px;
       font-weight: 600;
@@ -467,7 +467,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -481,10 +481,10 @@
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a href="admin.html" class="btn btn-secondary">
-          <i class="fa-solid fa-arrow-right"></i> لوحة المدير
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg> لوحة المدير
         </a>
         <a href="employees_manager.html" class="btn btn-secondary">
-          <i class="fa-solid fa-users"></i> الموظفين والأقسام
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg> الموظفين والأقسام
         </a>
       </div>
     </div>
@@ -492,11 +492,11 @@
     <!-- KPI Strip -->
     <div class="hr-kpis">
       <div class="hr-kpi is-danger">
-        <div class="hr-kpi-lbl"><i class="fa-solid fa-triangle-exclamation"></i> وثائق منتهية / قريبة الانتهاء</div>
+        <div class="hr-kpi-lbl"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20zM12 10v4M12 17.5v.5"/></svg> وثائق منتهية / قريبة الانتهاء</div>
         <div class="hr-kpi-val" id="kpiDocAlerts">0</div>
       </div>
       <div class="hr-kpi is-warn">
-        <div class="hr-kpi-lbl"><i class="fa-solid fa-gavel"></i> سجلات انضباط ومخالفات</div>
+        <div class="hr-kpi-lbl"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5l6 6M10 2l6 6M8 4l6 6M4.5 12.5L11 19M2 22h9"/></svg> سجلات انضباط ومخالفات</div>
         <div class="hr-kpi-val" id="kpiDisciplinary">0</div>
       </div>
       <div class="hr-kpi is-pos">
@@ -508,7 +508,7 @@
         <div class="hr-kpi-val" id="kpiAnnouncements">0</div>
       </div>
       <div class="hr-kpi">
-        <div class="hr-kpi-lbl"><i class="fa-solid fa-toolbox"></i> عُهد مسلّمة حالياً</div>
+        <div class="hr-kpi-lbl"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3M3 13h18"/></svg> عُهد مسلّمة حالياً</div>
         <div class="hr-kpi-val" id="kpiCustody">0</div>
       </div>
       <div class="hr-kpi">
@@ -520,25 +520,25 @@
     <!-- Navigation Tabs -->
     <div class="hr-tabs" role="tablist">
       <button type="button" class="hr-tab-btn active" data-tab="tabAttendanceImport" onclick="switchHrTab('tabAttendanceImport')">
-        <i class="fa-solid fa-file-excel"></i> استيراد إكسل الدوامات والبصمة
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> استيراد إكسل الدوامات والبصمة
       </button>
       <button type="button" class="hr-tab-btn" data-tab="tabAttendanceReport" onclick="switchHrTab('tabAttendanceReport')">
-        <i class="fa-solid fa-print"></i> تقرير وطباعة الحضور (A4)
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> تقرير وطباعة الحضور (A4)
       </button>
       <button type="button" class="hr-tab-btn" data-tab="tabProfile" onclick="switchHrTab('tabProfile')">
         <i class="fa-solid fa-id-badge"></i> ملف الموظف الشامل
       </button>
       <button type="button" class="hr-tab-btn" data-tab="tabDisciplinary" onclick="switchHrTab('tabDisciplinary')">
-        <i class="fa-solid fa-gavel"></i> الإنذارات والمخالفات والإشادات
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5l6 6M10 2l6 6M8 4l6 6M4.5 12.5L11 19M2 22h9"/></svg> الإنذارات والمخالفات والإشادات
       </button>
       <button type="button" class="hr-tab-btn" data-tab="tabAnnouncements" onclick="switchHrTab('tabAnnouncements')">
         <i class="fa-solid fa-bullhorn"></i> التعميمات الإدارية
       </button>
       <button type="button" class="hr-tab-btn" data-tab="tabDocuments" onclick="switchHrTab('tabDocuments')">
-        <i class="fa-solid fa-folder-open"></i> الوثائق وتنبيهات الانتهاء
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> الوثائق وتنبيهات الانتهاء
       </button>
       <button type="button" class="hr-tab-btn" data-tab="tabCustody" onclick="switchHrTab('tabCustody')">
-        <i class="fa-solid fa-toolbox"></i> العُهد والأدوات
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3M3 13h18"/></svg> العُهد والأدوات
       </button>
     </div>
 
@@ -560,13 +560,13 @@
         </div>
 
         <div id="attPreviewLoading" style="display:none; text-align:center; padding:24px; color:var(--u-text-secondary);">
-          <i class="fa-solid fa-spinner fa-spin"></i> جاري تحليل بصمات الملف ومطابقة أسماء الموظفين...
+          <svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري تحليل بصمات الملف ومطابقة أسماء الموظفين...
         </div>
 
         <!-- Step 2: Interactive Name Matching & Options -->
         <div id="attPreviewArea" style="display:none; margin-top:20px;">
           <div id="attUnmatchedAlert" style="display:none; background:var(--u-warn-soft); border:1px solid var(--u-warn-border); color:var(--u-warn); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:13.5px; font-weight:500;">
-            <i class="fa-solid fa-triangle-exclamation"></i>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20zM12 10v4M12 17.5v.5"/></svg>
             <span id="attUnmatchedAlertText"></span>
           </div>
 
@@ -624,7 +624,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
             <div style="font-size:13.5px; color:var(--u-text-secondary);" id="attPreviewSummaryText"></div>
             <button type="button" class="btn btn-primary" id="btnCommitAttendance" onclick="commitAttendanceImport()">
-              <i class="fa-solid fa-check"></i> اعتماد وحفظ في سجل الحضور والانصراف
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> اعتماد وحفظ في سجل الحضور والانصراف
             </button>
           </div>
 
@@ -652,9 +652,9 @@
             <div style="font-weight:600;" id="attCommitResultMsg"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" onclick="openAttendanceReportFromImport()">
-                <i class="fa-solid fa-print"></i> معاينة وطباعة تقرير الحضور (A4)
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> معاينة وطباعة تقرير الحضور (A4)
               </button>
-              <a href="admin.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-calendar-check"></i> سجل الحضور في لوحة المدير</a>
+              <a href="admin.html" class="btn btn-secondary btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg> سجل الحضور في لوحة المدير</a>
             </div>
           </div>
           <div class="hr-table-wrap">
@@ -681,9 +681,9 @@
       <!-- Saved Biometric Mappings Table -->
       <div class="hr-card">
         <div class="hr-card-head">
-          <h2><i class="fa-solid fa-link" style="color:var(--u-text-muted);"></i> جدول ربط البصمة المحفوظ</h2>
+          <h2><svg class="ic" style="color:var(--u-text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> جدول ربط البصمة المحفوظ</h2>
           <button type="button" class="btn btn-secondary btn-sm" onclick="loadBiometricMaps()">
-            <i class="fa-solid fa-rotate"></i> تحديث
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg> تحديث
           </button>
         </div>
         <div class="hr-table-wrap">
@@ -711,13 +711,13 @@
     <section id="tabAttendanceReport" class="hr-tab-panel">
       <div class="hr-card">
         <div class="hr-card-head">
-          <h2><i class="fa-solid fa-file-lines" style="color:var(--u-accent);"></i> تقرير وطباعة ملخص الحضور والانصراف (ورقة A4)</h2>
+          <h2><svg class="ic" style="color:var(--u-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></svg> تقرير وطباعة ملخص الحضور والانصراف (ورقة A4)</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportAttendanceSummaryCsv()">
-              <i class="fa-solid fa-file-excel"></i> تصدير إكسل (CSV)
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> تصدير إكسل (CSV)
             </button>
             <button type="button" class="btn btn-primary btn-sm" onclick="printAttendanceA4Report()">
-              <i class="fa-solid fa-print"></i> طباعة ورقة A4
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> طباعة ورقة A4
             </button>
           </div>
         </div>
@@ -772,14 +772,14 @@
 
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div style="font-size:12.5px; color:var(--u-text-secondary);">
-            <i class="fa-solid fa-sliders"></i> اختر الأعمدة والأقسام التي ترغب بإظهارها أو إخفائها في التقرير والطباعة:
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg> اختر الأعمدة والأقسام التي ترغب بإظهارها أو إخفائها في التقرير والطباعة:
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="loadAttendanceSummaryReport()">
-              <i class="fa-solid fa-rotate"></i> تحديث الاحتساب
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg> تحديث الاحتساب
             </button>
             <button type="button" id="btnSaveRecalcShift" class="btn btn-secondary btn-sm" style="display:none; color:var(--u-accent-text); border-color:var(--u-accent-border);" onclick="saveRecalculatedShift()">
-              <i class="fa-solid fa-floppy-disk"></i> حفظ وقت الاحتساب الجديد في السجل
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg> حفظ وقت الاحتساب الجديد في السجل
             </button>
           </div>
         </div>
@@ -815,7 +815,7 @@
         <!-- Live A4 Preview Stage -->
         <div class="rep-a4-stage">
           <div id="repA4PreviewBox" class="rep-a4-sheet">
-            <div style="text-align:center; padding:32px; color:#64748b;">جاري تجهيز معاينة تقرير الحضور...</div>
+            <div style="text-align:center; padding:32px; color:var(--c-muted);">جاري تجهيز معاينة تقرير الحضور...</div>
           </div>
         </div>
       </div>
@@ -831,7 +831,7 @@
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <select id="profileEmpSelect" onchange="loadEmployeeProfile(this.value)" style="min-width:240px; padding:8px 12px; border-radius:8px; border:1px solid var(--u-border-strong); margin:0;"></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="printEmployeeHrProfile()">
-              <i class="fa-solid fa-print"></i> طباعة ملخص الملف
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> طباعة ملخص الملف
             </button>
           </div>
         </div>
@@ -847,7 +847,7 @@
     <section id="tabDisciplinary" class="hr-tab-panel">
       <div class="hr-card">
         <div class="hr-card-head">
-          <h2><i class="fa-solid fa-plus" style="color:var(--u-accent);"></i> تسجيل مخالفة / إنذار / إشادة جديدة</h2>
+          <h2><svg class="ic" style="color:var(--u-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> تسجيل مخالفة / إنذار / إشادة جديدة</h2>
         </div>
         <form id="disciplinaryForm" onsubmit="submitDisciplinary(event)">
           <div class="hr-form-grid">
@@ -892,7 +892,7 @@
           </div>
           <div style="margin-top:14px; display:flex; justify-content:flex-end;">
             <button type="submit" class="btn btn-primary">
-              <i class="fa-solid fa-floppy-disk"></i> حفظ وإشعار الموظف
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg> حفظ وإشعار الموظف
             </button>
           </div>
         </form>
@@ -965,7 +965,7 @@
           </div>
           <div style="margin-top:14px; display:flex; justify-content:flex-end;">
             <button type="submit" class="btn btn-primary">
-              <i class="fa-solid fa-paper-plane"></i> نشر التعميم وإشعار الموظفين
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg> نشر التعميم وإشعار الموظفين
             </button>
           </div>
         </form>
@@ -985,9 +985,9 @@
     <section id="tabDocuments" class="hr-tab-panel">
       <div class="hr-card">
         <div class="hr-card-head">
-          <h2><i class="fa-solid fa-folder-open" style="color:var(--u-accent);"></i> وثائق الموظفين وتواريخ الانتهاء</h2>
+          <h2><svg class="ic" style="color:var(--u-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> وثائق الموظفين وتواريخ الانتهاء</h2>
           <button type="button" class="btn btn-secondary btn-sm" onclick="loadExpiringDocuments()">
-            <i class="fa-solid fa-rotate"></i> تحديث
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg> تحديث
           </button>
         </div>
         <div class="hr-table-wrap">
@@ -1015,7 +1015,7 @@
     <section id="tabCustody" class="hr-tab-panel">
       <div class="hr-card">
         <div class="hr-card-head">
-          <h2><i class="fa-solid fa-toolbox" style="color:var(--u-accent);"></i> تسليم عهدة جديدة لموظف</h2>
+          <h2><svg class="ic" style="color:var(--u-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3M3 13h18"/></svg> تسليم عهدة جديدة لموظف</h2>
         </div>
         <form id="custodyForm" onsubmit="submitCustody(event)">
           <div class="hr-form-grid">
@@ -1053,7 +1053,7 @@
           </div>
           <div style="margin-top:14px; display:flex; justify-content:flex-end;">
             <button type="submit" class="btn btn-primary">
-              <i class="fa-solid fa-plus"></i> تسجيل تسليم العهدة
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> تسجيل تسليم العهدة
             </button>
           </div>
         </form>
@@ -1280,9 +1280,9 @@
       tbody.innerHTML = data.people.map((p, idx) => {
         const isUnmatched = !p.matched_employee_id;
         const badge = p.match_source === 'saved_map'
-          ? '<span class="u-pill u-pill-pos"><i class="fa-solid fa-link"></i> مربوط مسبقاً</span>'
+          ? '<span class="u-pill u-pill-pos"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> مربوط مسبقاً</span>'
           : p.match_source === 'name_match'
-            ? '<span class="u-pill u-pill-accent"><i class="fa-solid fa-check"></i> تطابق بالاسم</span>'
+            ? '<span class="u-pill u-pill-accent"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> تطابق بالاسم</span>'
             : '<span class="u-pill u-pill-warn"><i class="fa-solid fa-circle-question"></i> اختر الموظف</span>';
 
         return `
@@ -1338,7 +1338,7 @@
       const btn = document.getElementById('btnCommitAttendance');
       const oldHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الاحتساب والحفظ...';
+      btn.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري الاحتساب والحفظ...';
 
       try {
         const offVal = document.getElementById('impWeeklyOff').value;
@@ -1384,7 +1384,7 @@
             <td style="color:var(--u-pos); font-weight:600;">${(row.total_overtime_minutes / 60).toFixed(1)} س (${row.total_overtime_minutes} د)</td>
             <td>
               <button type="button" class="btn btn-secondary btn-sm" onclick="openAttendanceReportFromImport(${row.employee_id})" title="طباعة تقرير A4 لهذا الموظف">
-                <i class="fa-solid fa-print"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
               </button>
             </td>
           </tr>
@@ -1417,7 +1417,7 @@
             <td>${escapeHtml(m.section_name || 'عام')}</td>
             <td>
               <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteBiometricMap(${m.id})" title="حذف الربط">
-                <i class="fa-solid fa-trash-can"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
               </button>
             </td>
           </tr>
@@ -1441,7 +1441,7 @@
         container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--u-text-muted);">اختر موظفاً من القائمة لعرض ملفه الكامل</div>';
         return;
       }
-      container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--u-text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> جاري تحميل ملف الموظف...</div>';
+      container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--u-text-muted);"><svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري تحميل ملف الموظف...</div>';
 
       try {
         const res = await fetch(`/api/hr/employee/${empId}/profile`);
@@ -1463,10 +1463,10 @@
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('discEmpId').value='${e.id}'; switchHrTab('tabDisciplinary');">
-                <i class="fa-solid fa-gavel"></i> إضافة إنذار/إشادة
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5l6 6M10 2l6 6M8 4l6 6M4.5 12.5L11 19M2 22h9"/></svg> إضافة إنذار/إشادة
               </button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('custEmpId').value='${e.id}'; switchHrTab('tabCustody');">
-                <i class="fa-solid fa-toolbox"></i> تسليم عهدة
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3M3 13h18"/></svg> تسليم عهدة
               </button>
             </div>
           </div>
@@ -1481,7 +1481,7 @@
 
           <div class="profile-subgrid">
             <div>
-              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-calendar-check"></i> آخر سجلات الحضور والانصراف (${data.attendance.length})</h3>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg> آخر سجلات الحضور والانصراف (${data.attendance.length})</h3>
               <div class="hr-table-wrap" style="max-height:300px; overflow-y:auto;">
                 <table class="hr-table">
                   <thead><tr><th>التاريخ</th><th>دخول</th><th>خروج</th><th>تأخير</th><th>إضافي</th><th>الحالة</th></tr></thead>
@@ -1505,7 +1505,7 @@
             </div>
 
             <div>
-              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-gavel"></i> سجل الانضباط والإشادات (${data.disciplinary.length})</h3>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5l6 6M10 2l6 6M8 4l6 6M4.5 12.5L11 19M2 22h9"/></svg> سجل الانضباط والإشادات (${data.disciplinary.length})</h3>
               <div class="hr-table-wrap" style="max-height:300px; overflow-y:auto;">
                 <table class="hr-table">
                   <thead><tr><th>التاريخ</th><th>النوع</th><th>العنوان</th><th>الاطلاع</th></tr></thead>
@@ -1524,7 +1524,7 @@
             </div>
 
             <div>
-              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-toolbox"></i> العُهد المسجّلة (${data.custody.length})</h3>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3M3 13h18"/></svg> العُهد المسجّلة (${data.custody.length})</h3>
               <div class="hr-table-wrap" style="max-height:260px; overflow-y:auto;">
                 <table class="hr-table">
                   <thead><tr><th>العهدة</th><th>التسليم</th><th>الحالة</th></tr></thead>
@@ -1542,7 +1542,7 @@
             </div>
 
             <div>
-              <h3 style="font-size:14.5px; margin-bottom:10px;"><i class="fa-solid fa-folder-open"></i> الوثائق والمستندات (${data.documents.length})</h3>
+              <h3 style="font-size:14.5px; margin-bottom:10px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> الوثائق والمستندات (${data.documents.length})</h3>
               <div class="hr-table-wrap" style="max-height:260px; overflow-y:auto;">
                 <table class="hr-table">
                   <thead><tr><th>العنوان</th><th>تاريخ الانتهاء</th><th>الملف</th></tr></thead>
@@ -1578,12 +1578,12 @@
         <html lang="ar" dir="rtl"><head><title>ملف الموظف - ${escapeHtml(e.name)}</title>
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
         <style>
-          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 28px; color: #171717; }
+          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 28px; color: var(--c-text); }
           h1, h2 { margin: 0 0 10px; }
           .meta { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; border:1px solid #d4d4d8; padding:12px; border-radius:8px; margin-bottom:18px; font-size:13px; }
           table { width:100%; border-collapse:collapse; margin:10px 0 20px; font-size:12.5px; }
           th, td { border:1px solid #d4d4d8; padding:7px 10px; text-align:right; }
-          th { background:#f4f4f5; }
+          th { background:var(--c-raised); }
         </style></head><body>
         <h1>ملف الموظف الشامل (HR) — ${escapeHtml(APP_CONFIG.getWorkshopName())}</h1>
         <div class="meta">
@@ -1617,7 +1617,7 @@
 
     function formatDiscType(t) {
       if (t === 'praise') return '<span class="u-pill u-pill-pos"><i class="fa-solid fa-award"></i> إشادة وتقدير</span>';
-      if (t === 'warning' || t === 'deduction') return `<span class="u-pill u-pill-neg"><i class="fa-solid fa-gavel"></i> ${discTypeLabel(t)}</span>`;
+      if (t === 'warning' || t === 'deduction') return `<span class="u-pill u-pill-neg"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5l6 6M10 2l6 6M8 4l6 6M4.5 12.5L11 19M2 22h9"/></svg> ${discTypeLabel(t)}</span>`;
       return `<span class="u-pill u-pill-warn"><i class="fa-solid fa-circle-exclamation"></i> ${discTypeLabel(t)}</span>`;
     }
 
@@ -1651,10 +1651,10 @@
           <td>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn btn-secondary btn-sm" onclick='printDisciplinaryLetter(${JSON.stringify(r).replace(/'/g, "&apos;")})' title="طباعة خطاب رسمي">
-                <i class="fa-solid fa-print"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteDisciplinary(${r.id})" title="حذف">
-                <i class="fa-solid fa-trash-can"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
               </button>
             </div>
           </td>
@@ -1702,15 +1702,15 @@
         <html lang="ar" dir="rtl"><head><title>خطاب رسمي - ${escapeHtml(rec.employee_name)}</title>
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
         <style>
-          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 40px; color: #171717; line-height: 1.85; max-width: 780px; margin: 0 auto; }
-          .head { display:flex; justify-content:space-between; border-bottom:2px solid #171717; padding-bottom:14px; margin-bottom:28px; }
-          .badge { display:inline-block; padding:4px 14px; border:1px solid #171717; border-radius:6px; font-weight:600; font-size:15px; }
-          .box { border:1px solid #d4d4d8; border-radius:8px; padding:16px 20px; margin:18px 0; background:#fafafa; }
+          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 40px; color: var(--c-text); line-height: 1.85; max-width: 780px; margin: 0 auto; }
+          .head { display:flex; justify-content:space-between; border-bottom:2px solid var(--c-text); padding-bottom:14px; margin-bottom:28px; }
+          .badge { display:inline-block; padding:4px 14px; border:1px solid var(--c-text); border-radius:6px; font-weight:600; font-size:15px; }
+          .box { border:1px solid #d4d4d8; border-radius:8px; padding:16px 20px; margin:18px 0; background:var(--c-bg); }
           .sigs { display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-top:64px; text-align:center; }
-          .sig-line { border-top:1px solid #525252; margin-top:46px; padding-top:8px; font-weight:600; }
+          .sig-line { border-top:1px solid var(--c-muted-2); margin-top:46px; padding-top:8px; font-weight:600; }
         </style></head><body>
         <div class="head">
-          <div><div style="font-size:20px; font-weight:600;">${escapeHtml(workshop)}</div><div style="font-size:13px; color:#525252;">الإدارة العامة وشؤون الموظفين</div></div>
+          <div><div style="font-size:20px; font-weight:600;">${escapeHtml(workshop)}</div><div style="font-size:13px; color:var(--c-muted-2);">الإدارة العامة وشؤون الموظفين</div></div>
           <div style="text-align:left; font-size:13px;"><div>التاريخ: ${String(rec.incident_date||'').slice(0,10)}</div><div>المرجع: HR-${rec.id}</div></div>
         </div>
         <div style="text-align:center; margin-bottom:24px;"><span class="badge">${discTypeLabel(rec.record_type)}</span></div>
@@ -1762,9 +1762,9 @@
                 <div style="font-size:12px; color:var(--u-text-muted); margin-top:4px;">${String(a.created_at || '').slice(0, 16)}</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span class="u-pill u-pill-pos"><i class="fa-solid fa-eye"></i> اطّلع ${a.read_count} / ${a.target_count}</span>
+                <span class="u-pill u-pill-pos"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> اطّلع ${a.read_count} / ${a.target_count}</span>
                 <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteAnnouncement(${a.id})" title="حذف">
-                  <i class="fa-solid fa-trash-can"></i>
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
                 </button>
               </div>
             </div>
@@ -1834,11 +1834,11 @@
             <td>
               <div style="display:flex; gap:6px; align-items:center;">
                 <input type="date" id="docExp_${d.id}" value="${val}" style="width:145px; padding:5px 8px; font-size:12.5px; margin:0;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="saveDocExpiry(${d.id})" title="حفظ تاريخ الانتهاء"><i class="fa-solid fa-check"></i></button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="saveDocExpiry(${d.id})" title="حفظ تاريخ الانتهاء"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
               </div>
             </td>
             <td>${expBadge}</td>
-            <td><a href="/${escapeHtml(d.file_path)}" target="_blank" class="btn btn-secondary btn-sm"><i class="fa-solid fa-eye"></i> عرض</a></td>
+            <td><a href="/${escapeHtml(d.file_path)}" target="_blank" class="btn btn-secondary btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> عرض</a></td>
           </tr>
         `;
       }).join('');
@@ -1893,9 +1893,9 @@
           <td>${formatCustodyStatus(c.status)}</td>
           <td>
             <div style="display:flex; gap:6px;">
-              ${c.status === 'assigned' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="markCustodyReturned(${c.id})" title="تسجيل إرجاع العهدة"><i class="fa-solid fa-rotate-left"></i> إرجاع</button>` : ''}
-              <button type="button" class="btn btn-secondary btn-sm" onclick='printCustodyForm(${JSON.stringify(c).replace(/'/g, "&apos;")})' title="طباعة محضر استلام/إخلاء طرف"><i class="fa-solid fa-print"></i></button>
-              <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteCustody(${c.id})" title="حذف"><i class="fa-solid fa-trash-can"></i></button>
+              ${c.status === 'assigned' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="markCustodyReturned(${c.id})" title="تسجيل إرجاع العهدة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.3M3 3v6h6"/></svg> إرجاع</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick='printCustodyForm(${JSON.stringify(c).replace(/'/g, "&apos;")})' title="طباعة محضر استلام/إخلاء طرف"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></button>
+              <button type="button" class="btn btn-secondary btn-sm" style="color:var(--u-neg);" onclick="deleteCustody(${c.id})" title="حذف"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
             </div>
           </td>
         </tr>
@@ -1952,16 +1952,16 @@
         <html lang="ar" dir="rtl"><head><title>محضر عهدة - ${escapeHtml(c.employee_name)}</title>
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
         <style>
-          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 40px; color: #171717; line-height: 1.85; max-width: 760px; margin: 0 auto; }
-          .head { display:flex; justify-content:space-between; border-bottom:2px solid #171717; padding-bottom:12px; margin-bottom:24px; }
+          body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 40px; color: var(--c-text); line-height: 1.85; max-width: 760px; margin: 0 auto; }
+          .head { display:flex; justify-content:space-between; border-bottom:2px solid var(--c-text); padding-bottom:12px; margin-bottom:24px; }
           table { width:100%; border-collapse:collapse; margin:20px 0; }
           th, td { border:1px solid #d4d4d8; padding:10px 14px; text-align:right; }
-          th { background:#f4f4f5; width:30%; }
+          th { background:var(--c-raised); width:30%; }
           .sigs { display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-top:64px; text-align:center; }
-          .sig-line { border-top:1px solid #525252; margin-top:46px; padding-top:8px; font-weight:600; }
+          .sig-line { border-top:1px solid var(--c-muted-2); margin-top:46px; padding-top:8px; font-weight:600; }
         </style></head><body>
         <div class="head">
-          <div><strong style="font-size:20px;">${escapeHtml(workshop)}</strong><div style="font-size:13px; color:#525252;">إدارة العُهد والأدوات</div></div>
+          <div><strong style="font-size:20px;">${escapeHtml(workshop)}</strong><div style="font-size:13px; color:var(--c-muted-2);">إدارة العُهد والأدوات</div></div>
           <div style="font-size:13px;">التاريخ: ${new Date().toISOString().slice(0, 10)}</div>
         </div>
         <h2 style="text-align:center;">${isRet ? 'محضر إخلاء طرف وإرجاع عهدة' : 'محضر استلام عهدة عمل'}</h2>
@@ -2042,7 +2042,7 @@
 
     async function loadAttendanceSummaryReport() {
       const box = document.getElementById('repA4PreviewBox');
-      if (box) box.innerHTML = '<div style="text-align:center; padding:32px; color:#64748b;"><i class="fa-solid fa-spinner fa-spin"></i> جاري احتساب وتجهيز ملخص الحضور والانصراف...</div>';
+      if (box) box.innerHTML = '<div style="text-align:center; padding:32px; color:var(--c-muted);"><svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري احتساب وتجهيز ملخص الحضور والانصراف...</div>';
       try {
         const params = new URLSearchParams();
         const empId = document.getElementById('repEmpSelect').value || 'all';
@@ -2072,7 +2072,7 @@
 
         renderAttendanceA4Preview();
       } catch (err) {
-        if (box) box.innerHTML = `<div style="text-align:center; padding:28px; color:#dc2626;">${escapeHtml(err.message)}</div>`;
+        if (box) box.innerHTML = `<div style="text-align:center; padding:28px; color:var(--c-danger);">${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -2096,7 +2096,7 @@
       const btn = document.getElementById('btnSaveRecalcShift');
       const oldHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
+      btn.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري الحفظ...';
       try {
         const res = await fetch('/api/hr/attendance/recalculate', {
           method: 'POST',
@@ -2142,15 +2142,15 @@
       if (!isSingle) {
         kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">عدد الموظفين</div><div class="rep-a4-kpi-val">${t.employees_count || 0}</div></div>`);
       }
-      kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">أيام الحضور</div><div class="rep-a4-kpi-val" style="color:#1d4ed8;">${t.present_days || 0} يوم</div></div>`);
+      kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">أيام الحضور</div><div class="rep-a4-kpi-val" style="color:var(--c-info-2);">${t.present_days || 0} يوم</div></div>`);
       if (opts.showAbsences) {
-        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">أيام الغياب</div><div class="rep-a4-kpi-val" style="color:#dc2626;">${t.absent_days || 0} يوم</div></div>`);
+        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">أيام الغياب</div><div class="rep-a4-kpi-val" style="color:var(--c-danger);">${t.absent_days || 0} يوم</div></div>`);
       }
       if (opts.showDelay) {
         kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">إجمالي ساعات التأخير</div><div class="rep-a4-kpi-val" style="color:#c2410c;">${(Number(t.total_delay_minutes || 0) / 60).toFixed(1)} س</div></div>`);
       }
       if (opts.showOvertime) {
-        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">إجمالي ساعات الأوفرتايم</div><div class="rep-a4-kpi-val" style="color:#15803d;">${(Number(t.overtime_minutes || 0) / 60).toFixed(1)} س</div></div>`);
+        kpiCards.push(`<div class="rep-a4-kpi"><div class="rep-a4-kpi-lbl">إجمالي ساعات الأوفرتايم</div><div class="rep-a4-kpi-val" style="color:var(--c-success);">${(Number(t.overtime_minutes || 0) / 60).toFixed(1)} س</div></div>`);
       }
       if (opts.showFinancial) {
         const net = Number(t.net_financial_impact || 0);
@@ -2159,14 +2159,14 @@
 
       let tableHtml = '';
       if (emps.length === 0) {
-        tableHtml = '<div style="text-align:center; padding:28px; border:1px dashed #cbd5e1; border-radius:8px; color:#64748b;">لا توجد سجلات حضور وانصراف ضمن الفترة المحددة.</div>';
+        tableHtml = '<div style="text-align:center; padding:28px; border:1px dashed var(--c-border-strong); border-radius:8px; color:var(--c-muted);">لا توجد سجلات حضور وانصراف ضمن الفترة المحددة.</div>';
       } else if (isSingle) {
         // Single Employee Detailed Day-by-Day Table
         const weekdays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
         const stLabels = { present: 'حاضر', late: 'متأخر', incomplete: 'بصمة ناقصة', absent: 'غياب', leave: 'إجازة' };
         const rows = singleEmp.daily_rows || [];
         tableHtml = `
-          <div style="display:flex; flex-wrap:wrap; gap:16px; margin-bottom:12px; padding:8px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+          <div style="display:flex; flex-wrap:wrap; gap:16px; margin-bottom:12px; padding:8px 12px; background:var(--c-bg); border:1px solid var(--c-border-strong); border-radius:6px; font-size:12px;">
             <span><strong>الموظف:</strong> ${escapeHtml(singleEmp.employee_name)}</span>
             <span><strong>القسم:</strong> ${escapeHtml(singleEmp.section_name)}</span>
             <span><strong>وقت الاحتساب:</strong> ${escapeHtml(singleEmp.shift_start)} — ${escapeHtml(singleEmp.shift_end)}</span>
@@ -2191,7 +2191,7 @@
                 if (!opts.showAbsences && (r.status === 'absent' || r.status === 'leave')) return '';
                 const dObj = new Date(r.date + 'T00:00:00Z');
                 const dayName = isNaN(dObj.getTime()) ? '' : weekdays[dObj.getUTCDay()];
-                const rowBg = r.status === 'absent' ? 'background:#fef2f2;' : r.status === 'leave' ? 'background:#f1f5f9;' : '';
+                const rowBg = r.status === 'absent' ? 'background:var(--c-danger-soft);' : r.status === 'leave' ? 'background:var(--c-raised);' : '';
                 return `
                   <tr style="${rowBg}">
                     <td style="font-family:'IBM Plex Mono', monospace;">${escapeHtml(r.date)}</td>
@@ -2202,7 +2202,7 @@
                     ${opts.showDelay ? `<td style="color:${r.total_delay_minutes > 0 ? '#c2410c' : '#64748b'}; font-weight:${r.total_delay_minutes > 0 ? '600' : '400'};">${fmtReportMins(r.total_delay_minutes)}</td>` : ''}
                     ${opts.showOvertime ? `<td style="color:${r.overtime_minutes > 0 ? '#15803d' : '#64748b'}; font-weight:${r.overtime_minutes > 0 ? '600' : '400'};">${fmtReportMins(r.overtime_minutes)}</td>` : ''}
                     <td><strong>${stLabels[r.status] || r.status}</strong></td>
-                    ${opts.showIncomplete ? `<td style="font-size:11px; color:#475569;">${escapeHtml(r.notes || '')}</td>` : ''}
+                    ${opts.showIncomplete ? `<td style="font-size:11px; color:var(--c-muted-2);">${escapeHtml(r.notes || '')}</td>` : ''}
                   </tr>
                 `;
               }).join('')}
@@ -2212,7 +2212,7 @@
                 <td colspan="4">الإجمالي</td>
                 <td>${Number(singleEmp.total_hours || 0).toFixed(1)} س</td>
                 ${opts.showDelay ? `<td style="color:#c2410c;">${fmtReportMins(singleEmp.total_delay_minutes)}</td>` : ''}
-                ${opts.showOvertime ? `<td style="color:#15803d;">${fmtReportMins(singleEmp.overtime_minutes)}</td>` : ''}
+                ${opts.showOvertime ? `<td style="color:var(--c-success);">${fmtReportMins(singleEmp.overtime_minutes)}</td>` : ''}
                 <td colspan="${opts.showIncomplete ? 2 : 1}">
                   ${opts.showFinancial ? `خصم: ${singleEmp.delay_deduction.toFixed(0)} ﷼ | بدل: +${singleEmp.overtime_bonus.toFixed(0)} ﷼ | صافي: ${singleEmp.net_financial_impact >= 0 ? '+' : ''}${singleEmp.net_financial_impact.toFixed(0)} ﷼` : `حضور: ${singleEmp.present_days} يوم`}
                 </td>
@@ -2251,8 +2251,8 @@
                   ${opts.showDelay ? `<td style="color:${e.total_delay_minutes > 0 ? '#c2410c' : '#64748b'}; font-weight:${e.total_delay_minutes > 0 ? '600' : '400'};">${fmtReportMins(e.total_delay_minutes)}</td>` : ''}
                   ${opts.showOvertime ? `<td style="color:${e.overtime_minutes > 0 ? '#15803d' : '#64748b'}; font-weight:${e.overtime_minutes > 0 ? '600' : '400'};">${fmtReportMins(e.overtime_minutes)}</td>` : ''}
                   ${opts.showFinancial ? `
-                    <td style="color:#dc2626;">${e.delay_deduction > 0 ? '-' + e.delay_deduction.toFixed(0) + ' ﷼' : '0'}</td>
-                    <td style="color:#15803d;">${e.overtime_bonus > 0 ? '+' + e.overtime_bonus.toFixed(0) + ' ﷼' : '0'}</td>
+                    <td style="color:var(--c-danger);">${e.delay_deduction > 0 ? '-' + e.delay_deduction.toFixed(0) + ' ﷼' : '0'}</td>
+                    <td style="color:var(--c-success);">${e.overtime_bonus > 0 ? '+' + e.overtime_bonus.toFixed(0) + ' ﷼' : '0'}</td>
                     <td style="font-weight:700; color:${e.net_financial_impact >= 0 ? '#15803d' : '#dc2626'};">${e.net_financial_impact >= 0 ? '+' : ''}${e.net_financial_impact.toFixed(0)} ﷼</td>
                   ` : ''}
                 </tr>
@@ -2262,13 +2262,13 @@
               <tr>
                 <td colspan="4">الإجمالي العام (${t.employees_count || 0} موظف)</td>
                 <td>${t.present_days || 0}</td>
-                ${opts.showAbsences ? `<td style="color:#dc2626;">${t.absent_days || 0}</td><td>${t.leave_days || 0}</td>` : ''}
+                ${opts.showAbsences ? `<td style="color:var(--c-danger);">${t.absent_days || 0}</td><td>${t.leave_days || 0}</td>` : ''}
                 ${opts.showIncomplete ? `<td>${t.incomplete_days || 0}</td>` : ''}
                 ${opts.showDelay ? `<td style="color:#c2410c;">${fmtReportMins(t.total_delay_minutes)}</td>` : ''}
-                ${opts.showOvertime ? `<td style="color:#15803d;">${fmtReportMins(t.overtime_minutes)}</td>` : ''}
+                ${opts.showOvertime ? `<td style="color:var(--c-success);">${fmtReportMins(t.overtime_minutes)}</td>` : ''}
                 ${opts.showFinancial ? `
-                  <td style="color:#dc2626;">-${Number(t.delay_deduction || 0).toFixed(0)} ﷼</td>
-                  <td style="color:#15803d;">+${Number(t.overtime_bonus || 0).toFixed(0)} ﷼</td>
+                  <td style="color:var(--c-danger);">-${Number(t.delay_deduction || 0).toFixed(0)} ﷼</td>
+                  <td style="color:var(--c-success);">+${Number(t.overtime_bonus || 0).toFixed(0)} ﷼</td>
                   <td style="color:${Number(t.net_financial_impact || 0) >= 0 ? '#15803d' : '#dc2626'};">${Number(t.net_financial_impact || 0) >= 0 ? '+' : ''}${Number(t.net_financial_impact || 0).toFixed(0)} ﷼</td>
                 ` : ''}
               </tr>
@@ -2288,10 +2288,10 @@
       return `
         <div class="rep-a4-head">
           <div>
-            <div style="font-size:18px; font-weight:700; color:#0f172a;">${escapeHtml(workshop)}</div>
-            <div style="font-size:14px; font-weight:600; color:#1d4ed8; margin-top:2px;">${reportTitle}</div>
+            <div style="font-size:18px; font-weight:700; color:var(--c-text);">${escapeHtml(workshop)}</div>
+            <div style="font-size:14px; font-weight:600; color:var(--c-info-2); margin-top:2px;">${reportTitle}</div>
           </div>
-          <div style="text-align:left; font-size:12px; color:#334155; line-height:1.65;">
+          <div style="text-align:left; font-size:12px; color:var(--c-text-2); line-height:1.65;">
             <div><strong>الفترة:</strong> <span style="font-family:'IBM Plex Mono', monospace;">${escapeHtml(data.period?.start_date || '')} → ${escapeHtml(data.period?.end_date || '')}</span></div>
             <div><strong>وقت الاحتساب:</strong> ${shiftLabel}</div>
             ${opts.showFinancial && opts.showOvertime ? `<div><strong>معامل الأوفرتايم:</strong> <span style="font-family:'IBM Plex Mono', monospace;">${Number(data.shift_settings?.overtime_multiplier || 1.5)}×</span></div>` : ''}
@@ -2331,20 +2331,20 @@
           <style>
             @page { size: ${pageDir}; margin: 10mm; }
             * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            body { font-family: 'IBM Plex Sans Arabic', sans-serif; color: #0f172a; background: #ffffff; margin: 0; padding: 0; font-size: 12px; line-height: 1.5; }
-            .rep-a4-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; }
+            body { font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--c-text); background: var(--c-surface); margin: 0; padding: 0; font-size: 12px; line-height: 1.5; }
+            .rep-a4-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border-bottom:2px solid var(--c-text); padding-bottom:10px; margin-bottom:14px; }
             .rep-a4-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; margin-bottom:14px; }
-            .rep-a4-kpi { border:1px solid #cbd5e1; border-radius:6px; padding:7px 9px; background:#f8fafc; }
-            .rep-a4-kpi-lbl { font-size:10.5px; color:#475569; margin-bottom:2px; }
+            .rep-a4-kpi { border:1px solid var(--c-border-strong); border-radius:6px; padding:7px 9px; background:var(--c-bg); }
+            .rep-a4-kpi-lbl { font-size:10.5px; color:var(--c-muted-2); margin-bottom:2px; }
             .rep-a4-kpi-val { font-size:14px; font-weight:700; font-family:'IBM Plex Mono','IBM Plex Sans Arabic',sans-serif; font-variant-numeric:tabular-nums; }
             .rep-a4-table { width:100%; border-collapse:collapse; font-size:11.5px; }
             .rep-a4-table thead { display:table-header-group; }
             .rep-a4-table tr { page-break-inside:avoid; }
-            .rep-a4-table th, .rep-a4-table td { border:1px solid #94a3b8; padding:6px 7px; text-align:right; font-variant-numeric:tabular-nums; }
-            .rep-a4-table th { background:#f1f5f9; font-weight:600; }
-            .rep-a4-table tfoot td { background:#f1f5f9; font-weight:700; }
+            .rep-a4-table th, .rep-a4-table td { border:1px solid var(--c-muted); padding:6px 7px; text-align:right; font-variant-numeric:tabular-nums; }
+            .rep-a4-table th { background:var(--c-raised); font-weight:600; }
+            .rep-a4-table tfoot td { background:var(--c-raised); font-weight:700; }
             .rep-a4-sigs { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; margin-top:28px; text-align:center; font-size:11.5px; page-break-inside:avoid; }
-            .rep-a4-sig-line { border-top:1px solid #475569; margin-top:34px; padding-top:6px; font-weight:600; }
+            .rep-a4-sig-line { border-top:1px solid var(--c-muted-2); margin-top:34px; padding-top:6px; font-weight:600; }
           </style>
         </head>
         <body>${inner}</body>

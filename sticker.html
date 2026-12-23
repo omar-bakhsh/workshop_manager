@@ -6,7 +6,7 @@
     <title>ستيكر تغيير الزيت والصيانة - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Changa:wght@700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
     <script src="public/js/motion.js"></script>
@@ -29,17 +29,17 @@
 
         body.dark-mode {
             --surface-card: #1f293d;
-            --surface-bg: #0f172a;
-            --border-color: #334155;
-            --text-main: #f1f5f9;
-            --text-muted: #94a3b8;
+            --surface-bg: var(--c-text);
+            --border-color: var(--c-text-2);
+            --text-main: var(--c-raised);
+            --text-muted: var(--c-muted);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
         }
 
         body {
@@ -109,7 +109,7 @@
             border-radius: 8px;
             font-size: 14px;
             font-weight: 700;
-            background: #e5e7eb;
+            background: var(--c-border);
             color: #374151;
             border: none;
             cursor: pointer;
@@ -149,7 +149,7 @@
             display: flex;
             gap: 8px;
             margin-bottom: 20px;
-            background: #f1f5f9;
+            background: var(--c-raised);
             padding: 4px;
             border-radius: 10px;
         }
@@ -164,7 +164,7 @@
             text-align: center;
             font-weight: 800;
             border-radius: 8px;
-            color: #64748b;
+            color: var(--c-muted);
             transition: all 0.2s ease;
             display: flex;
             align-items: center;
@@ -180,8 +180,8 @@
 
         /* Quick Search from Job Orders */
         .job-order-import-box {
-            background: #f8fafc;
-            border: 1.5px dashed #cbd5e1;
+            background: var(--c-bg);
+            border: 1.5px dashed var(--c-border-strong);
             border-radius: 10px;
             padding: 12px 14px;
             margin-bottom: 20px;
@@ -194,7 +194,7 @@
         .job-order-import-box-label {
             font-size: 13px;
             font-weight: 700;
-            color: #334155;
+            color: var(--c-text-2);
             display: flex;
             align-items: center;
             gap: 6px;
@@ -204,14 +204,14 @@
             flex: 1;
             min-width: 140px;
             padding: 8px 12px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--c-border-strong);
             border-radius: 6px;
             font-size: 13px;
         }
 
         .btn-fetch {
             padding: 8px 14px;
-            background: #4f46e5;
+            background: var(--c-indigo);
             color: #fff;
             border: none;
             border-radius: 6px;
@@ -225,7 +225,7 @@
         }
 
         .btn-fetch:hover {
-            background: #4338ca;
+            background: var(--c-indigo);
         }
 
         /* Form elements */
@@ -281,8 +281,8 @@
 
         .preset-chip {
             padding: 5px 12px;
-            background: #eef2ff;
-            color: #4338ca;
+            background: var(--c-indigo-soft);
+            color: var(--c-indigo);
             border: 1px solid #c7d2fe;
             border-radius: 20px;
             font-size: 12px;
@@ -292,7 +292,7 @@
         }
 
         .preset-chip:hover {
-            background: #4338ca;
+            background: var(--c-indigo);
             color: #fff;
         }
 
@@ -334,14 +334,14 @@
         }
 
         .preview-container {
-            background: #ffffff;
+            background: var(--c-surface);
             padding: 12px;
             border-radius: 10px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
             display: flex;
             justify-content: center;
             align-items: center;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--c-border);
             margin-bottom: 20px;
         }
 
@@ -401,7 +401,7 @@
         }
 
         .btn-download:hover {
-            background: #f1f5f9;
+            background: var(--c-raised);
         }
 
         .sticker-tips {
@@ -420,7 +420,7 @@
         .extra-options-toggle {
             font-size: 13px;
             font-weight: 700;
-            color: #4f46e5;
+            color: var(--c-indigo);
             background: none;
             border: none;
             cursor: pointer;
@@ -433,7 +433,7 @@
 
         .extra-options-panel {
             display: none;
-            background: #f8fafc;
+            background: var(--c-bg);
             border: 1px solid var(--border-color);
             border-radius: 8px;
             padding: 14px;
@@ -452,7 +452,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 
@@ -571,8 +571,8 @@
                 <!-- Next calculated KM Preview banner -->
                 <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:8px; padding:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <span style="font-size:12px; font-weight:700; color:#15803d; display:block;">الممشى القادم المحسوب:</span>
-                        <b id="summaryNextKm" style="font-size:20px; color:#166534; font-family:'Changa', sans-serif;">110,000 KM</b>
+                        <span style="font-size:12px; font-weight:700; color:var(--c-success); display:block;">الممشى القادم المحسوب:</span>
+                        <b id="summaryNextKm" style="font-size:20px; color:var(--c-success-text); font-family: var(--theme-font);">110,000 KM</b>
                     </div>
                     <span style="background:#22c55e; color:#fff; font-size:11px; font-weight:800; padding:3px 8px; border-radius:12px;">مضبوط تلقائياً</span>
                 </div>
@@ -624,7 +624,7 @@
                         </svg>
                         <span>معاينة الملصق المباشرة</span>
                     </div>
-                    <span style="font-size:11px; color:#16a34a; font-weight:700;">جاهز للطباعة</span>
+                    <span style="font-size:11px; color:var(--c-success); font-weight:700;">جاهز للطباعة</span>
                 </div>
 
                 <div class="preview-container">
@@ -865,7 +865,7 @@
                             display: flex;
                             justify-content: center;
                             align-items: center;
-                            background: #fff;
+                            background: var(--c-surface);
                         }
                         img { 
                             width: 100%; 

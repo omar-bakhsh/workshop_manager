@@ -6,21 +6,21 @@
 <title>إعادة استهداف العملاء</title>
 <script src="public/js/app-config.js?v=20261223plate-date"></script>
 <style>
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+body{font-family: var(--theme-font);background:var(--c-raised);margin:0;padding:16px;color:var(--c-text)}
 h1{font-size:22px;margin:4px 0 14px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card{background:var(--c-surface);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.tabs button{padding:12px 18px;border:0;border-radius:999px;background:#e2e8f0;font-weight:900;cursor:pointer;font-size:15px}
-.tabs button.active{background:#0f766e;color:#fff}
+.tabs button{padding:12px 18px;border:0;border-radius:999px;background:var(--c-border);font-weight:900;cursor:pointer;font-size:15px}
+.tabs button.active{background:var(--c-accent);color:#fff}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;min-width:720px;border-collapse:collapse;font-size:14px}
-td,th{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right}
+td,th{padding:10px 8px;border-bottom:1px solid var(--c-border);text-align:right}
 .wa{background:#25d366;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px}
 label{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
-input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;box-sizing:border-box;margin-bottom:12px}
+input,textarea{width:100%;padding:11px;border:1px solid var(--c-border-strong);border-radius:10px;font-size:15px;box-sizing:border-box;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.save{background:#0f766e;color:#fff;border:0;padding:13px 22px;border-radius:10px;font-weight:900;cursor:pointer}
-.empty{color:#64748b;padding:18px;text-align:center}
+.save{background:var(--c-accent);color:#fff;border:0;padding:13px 22px;border-radius:10px;font-weight:900;cursor:pointer}
+.empty{color:var(--c-muted);padding:18px;text-align:center}
 @media(max-width:700px){table{font-size:13px}td,th{padding:8px 4px}}
 </style>
 <style data-ui-guard="20261221">
@@ -31,7 +31,7 @@ input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <h1>إعادة استهداف العملاء</h1>
@@ -44,10 +44,10 @@ input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10
   </div>
   <label>نص العرض الموسمي — تكتبه أنت</label>
   <textarea id="offerText" rows="2" placeholder="مثال: عرض فحص التكييف قبل الصيف بخصم خاص لعملائنا"></textarea>
-  <button class="save" onclick="saveSettings()">حفظ الإعدادات</button> <span style="color:#64748b;font-size:13px">إعدادات اتصال OpenWA في صفحة الإعدادات</span>
-  <button class="save" style="background:#2563eb" onclick="sendAllOpenWa()">إرسال القائمة كلها عبر OpenWA</button>
-  <span id="bulkMsg" style="font-weight:800;color:#2563eb;margin-inline-start:10px"></span>
-  <span id="saveMsg" style="font-weight:800;color:#059669;margin-inline-start:10px"></span>
+  <button class="save" onclick="saveSettings()">حفظ الإعدادات</button> <span style="color:var(--c-muted);font-size:13px">إعدادات اتصال OpenWA في صفحة الإعدادات</span>
+  <button class="save" style="background:var(--c-info-2)" onclick="sendAllOpenWa()">إرسال القائمة كلها عبر OpenWA</button>
+  <span id="bulkMsg" style="font-weight:800;color:var(--c-info-2);margin-inline-start:10px"></span>
+  <span id="saveMsg" style="font-weight:800;color:var(--c-accent-2);margin-inline-start:10px"></span>
 </div>
 <div class="tabs">
   <button id="tab-maintenance" class="active" onclick="showPlan('maintenance')">تذكير الصيانة الدورية</button>
@@ -84,7 +84,7 @@ function render(){
   const rows=data[plan]||[]; const el=document.getElementById('list');
   if(!rows.length){el.innerHTML='<div class="empty">لا يوجد عملاء في هذه القائمة حاليًا</div>';return;}
   el.innerHTML='<div class="table-wrap"><table><tr><th>العميل</th><th>الجوال</th><th>السيارة</th><th>آخر زيارة</th><th>منذ</th><th>آخر إرسال لنفس الخطة</th><th></th></tr>'+
-    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(formatPlateDisplay(c.plate_number))+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td>'+(sentDaysAgo(c)===null?'—':'قبل '+sentDaysAgo(c)+' يوم')+'</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:#2563eb" onclick="sendOpenWa(data[plan]['+i+'],this)">OpenWA</button></td></tr>').join('')+'</table></div>';
+    rows.map((c,i)=>'<tr><td><b>'+(c.customer_name||'-')+'</b></td><td dir="ltr">'+(c.customer_phone||'')+'</td><td>'+((c.car_type||'')+' '+(c.car_model||''))+' '+(formatPlateDisplay(c.plate_number))+'</td><td>'+String(c.last_visit||'').slice(0,10)+'</td><td>'+c.days_since+' يوم</td><td>'+(sentDaysAgo(c)===null?'—':'قبل '+sentDaysAgo(c)+' يوم')+'</td><td style="white-space:nowrap"><button class="wa" onclick="sendWa('+i+')">واتساب</button> <button class="wa" style="background:var(--c-info-2)" onclick="sendOpenWa(data[plan]['+i+'],this)">OpenWA</button></td></tr>').join('')+'</table></div>';
 }
 async function sendWa(i){
   const c=data[plan][i]; const msg=messageFor(c);

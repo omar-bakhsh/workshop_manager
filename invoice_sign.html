@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>معاينة الفاتورة</title>
 <style>
-  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
-  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  :root{--primary:var(--c-accent);--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#e3e8ec}
+  *{box-sizing:border-box;font-family: var(--theme-font)}
   body{margin:0;background:var(--bg);color:var(--text)}
   main{max-width:760px;margin:0 auto;padding:20px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
@@ -19,13 +19,13 @@
   .meta-line{line-height:1.9}.meta-line bdi{unicode-bidi:isolate}
   th,td{border-bottom:1px solid var(--border);padding:9px 6px;text-align:right;font-size:15px}
   .totals td{font-weight:700}
-  canvas{width:100%;height:220px;border:2px dashed #b9c6cf;border-radius:12px;background:#fff;touch-action:none}
+  canvas{width:100%;height:220px;border:2px dashed #b9c6cf;border-radius:12px;background:var(--c-surface);touch-action:none}
   .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   button{padding:13px 24px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
   .primary{border:0;background:var(--primary);color:#fff}
-  .secondary{border:1px solid #d5dde3;background:#fff}
+  .secondary{border:1px solid #d5dde3;background:var(--c-surface)}
   @page{size:A4 portrait;margin:10mm}
-@media print{body{background:#fff}main{padding:0;max-width:none}#signCard,.no-print{display:none!important}.card{border:0;margin:0}}
+@media print{body{background:var(--c-surface)}main{padding:0;max-width:none}#signCard,.no-print{display:none!important}.card{border:0;margin:0}}
   .done{background:#e7f6f0;border:1px solid #a7dcc8;border-radius:12px;padding:14px;font-weight:700}
 
   .ref,.num,bdi{white-space:nowrap;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
@@ -39,7 +39,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <main>

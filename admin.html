@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#4f46e5">
     <title>Atenza App | لوحة تحكم المدير</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <link rel="stylesheet" href="toast.css?v=5.2">
@@ -46,7 +46,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 <style data-admin-mobile-drawer="20261222">
 /* Critical phone layout, inline on purpose: a stale cached admin.css
    (hosting/CDN lag) must never break the manager page on a phone.
@@ -88,7 +88,7 @@
 </head>
 
 <body>
-<div id="adminQuickNav" style="position:sticky;top:0;z-index:999;background:#fff;border-bottom:1px solid #e3e8ec;padding:8px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<div id="adminQuickNav" style="position:sticky;top:0;z-index:999;background:var(--c-surface);border-bottom:1px solid #e3e8ec;padding:8px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
 <strong class="admin-nav-brand">المدير</strong>
 <nav class="admin-nav-links" aria-label="تنقل المدير">
 <a href="admin.html">الرئيسية</a>
@@ -99,7 +99,7 @@
 <a href="settings.html">الإعدادات</a>
 <details id="adminMoreNav" style="position:relative">
 <summary>المزيد ▾</summary>
-<div style="position:absolute;top:calc(100% + 6px);inset-inline-start:0;background:#fff;border:1px solid #e3e8ec;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.15);padding:8px;display:flex;flex-direction:column;gap:4px;min-width:220px;z-index:1000">
+<div style="position:absolute;top:calc(100% + 6px);inset-inline-start:0;background:var(--c-surface);border:1px solid #e3e8ec;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.15);padding:8px;display:flex;flex-direction:column;gap:4px;min-width:220px;z-index:1000">
 <a href="inventory.html">المستودع والقطع</a>
 <a href="employees_manager.html">الموظفون</a>
 <a href="payroll.html">الرواتب</a>
@@ -118,26 +118,26 @@
 <button type="button" class="admin-nav-logout" onclick="logout()">تسجيل الخروج</button>
 </div>
 <style>
-#adminQuickNav .admin-nav-brand{font-size:15px;font-weight:900;color:#0f172a;padding-inline-end:2px}
+#adminQuickNav .admin-nav-brand{font-size:15px;font-weight:900;color:var(--c-text);padding-inline-end:2px}
 #adminQuickNav .admin-nav-links{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #adminQuickNav a,#adminQuickNav summary,#adminQuickNav button,#adminNavSearch{min-height:40px;display:inline-flex;align-items:center;box-sizing:border-box;border-radius:10px;font-size:14px}
-#adminQuickNav a{color:#0f766e;text-decoration:none;font-weight:700;padding:8px 12px;background:#f1f5f4}
+#adminQuickNav a{color:var(--c-accent);text-decoration:none;font-weight:700;padding:8px 12px;background:#f1f5f4}
 #adminQuickNav a:hover{background:#ccfbf1}
-#adminQuickNav a.admin-nav-primary{background:#0f766e;color:#fff;font-weight:900}
+#adminQuickNav a.admin-nav-primary{background:var(--c-accent);color:#fff;font-weight:900}
 #adminQuickNav a.admin-nav-primary:hover{background:#115e59}
-#adminMoreNav summary{color:#0f766e;font-weight:800;padding:8px 12px;background:#f1f5f4;cursor:pointer;list-style:none}
+#adminMoreNav summary{color:var(--c-accent);font-weight:800;padding:8px 12px;background:#f1f5f4;cursor:pointer;list-style:none}
 #adminMoreNav summary::-webkit-details-marker{display:none}
-#adminNavSearch{flex:0 1 220px;min-width:150px;margin-inline-start:auto;padding:8px 12px;border:1px solid #d5dde3;background:#fff;color:#0f172a}
-#adminQuickNav .admin-user-chip{display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;padding:8px 12px;border:1px solid #e3e8ec;border-radius:999px;background:#f8fafc;color:#334155;font-weight:800;font-size:13px;white-space:nowrap}
-#adminQuickNav .admin-nav-logout{padding:8px 14px;border:0;background:#dc2626;color:#fff;font-weight:800;cursor:pointer}
-#adminQuickNav .admin-nav-logout:hover{background:#b91c1c}
-body.dark-mode #adminQuickNav{background:#111827!important;border-color:#1e293b!important;color:#f8fafc}
-body.dark-mode #adminQuickNav .admin-nav-brand{color:#f8fafc}
-body.dark-mode #adminQuickNav a,body.dark-mode #adminMoreNav summary{background:#1e293b!important;color:#5eead4!important}
-body.dark-mode #adminQuickNav a.admin-nav-primary{background:#0f766e!important;color:#fff!important}
-body.dark-mode #adminMoreNav>div{background:#111827!important;border-color:#1e293b!important}
-body.dark-mode #adminNavSearch{background:#0b0f19;color:#f8fafc;border-color:#334155!important}
-body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#334155;color:#e2e8f0}
+#adminNavSearch{flex:0 1 220px;min-width:150px;margin-inline-start:auto;padding:8px 12px;border:1px solid #d5dde3;background:var(--c-surface);color:var(--c-text)}
+#adminQuickNav .admin-user-chip{display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;padding:8px 12px;border:1px solid #e3e8ec;border-radius:999px;background:var(--c-bg);color:var(--c-text-2);font-weight:800;font-size:13px;white-space:nowrap}
+#adminQuickNav .admin-nav-logout{padding:8px 14px;border:0;background:var(--c-danger);color:#fff;font-weight:800;cursor:pointer}
+#adminQuickNav .admin-nav-logout:hover{background:var(--c-danger)}
+body.dark-mode #adminQuickNav{background:#111827!important;border-color:var(--c-text-2)!important;color:var(--c-bg)}
+body.dark-mode #adminQuickNav .admin-nav-brand{color:var(--c-bg)}
+body.dark-mode #adminQuickNav a,body.dark-mode #adminMoreNav summary{background:var(--c-text-2)!important;color:#5eead4!important}
+body.dark-mode #adminQuickNav a.admin-nav-primary{background:var(--c-accent)!important;color:#fff!important}
+body.dark-mode #adminMoreNav>div{background:#111827!important;border-color:var(--c-text-2)!important}
+body.dark-mode #adminNavSearch{background:#0b0f19;color:var(--c-bg);border-color:var(--c-text-2)!important}
+body.dark-mode #adminQuickNav .admin-user-chip{background:var(--c-text-2);border-color:var(--c-text-2);color:var(--c-border)}
 </style>
 <script>(function(){const more=document.getElementById('adminMoreNav');document.getElementById('adminNavSearch').addEventListener('input',function(){const q=this.value.trim();let moreMatch=false;let sideMatch=false;document.querySelectorAll('#adminQuickNav a,.sidebar-nav .nav-item').forEach(a=>{const hit=!q||a.textContent.includes(q);a.style.display=hit?'':'none';if(hit&&q&&more.contains(a))moreMatch=true;if(hit&&q&&a.closest('.sidebar-nav'))sideMatch=true});more.open=!!q&&moreMatch;more.style.display=!q||moreMatch?'':'none';const sb=document.getElementById('adminSidebar'),ov=document.getElementById('sidebarOverlay');if(q&&sideMatch&&window.innerWidth<=820){sb.classList.add('open');if(ov)ov.classList.add('open')}});try{const u=JSON.parse(localStorage.getItem('user')||'{}');const el=document.getElementById('adminCurrentUser');if(el)el.textContent='المستخدم: '+(u.username||u.employee_name||u.name||'admin')+' — مدير';}catch(e){} document.addEventListener('click',function(e){if(more.open&&!more.contains(e.target))more.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')more.open=false})})();</script>
 
@@ -148,7 +148,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
         <!-- Sidebar -->
         <aside class="sidebar" id="adminSidebar">
             <div class="sidebar-header">
-                <div class="sidebar-logo"><i class="fa-solid fa-car"></i></div>
+                <div class="sidebar-logo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg></div>
                 <div class="sidebar-title app-name-text">Atenza App</div>
                 <button class="sidebar-toggle-btn" id="desktopSidebarToggle" onclick="toggleSidebarCollapse()" title="طي / فتح القائمة الجانبية">
                     <i class="fa-solid fa-angles-right"></i>
@@ -158,19 +158,19 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
             <nav class="sidebar-nav">
                 <div class="nav-separator">العمليات والورشة (الأكثر استخداماً)</div>
                 <a href="job_orders_list.html" class="nav-item" title="أوامر العمل وحالات السيارات">
-                    <span class="nav-icon"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg></span>
                     <span>أوامر العمل وحالات السيارات</span>
                 </a>
                 <a href="inspector.html" class="nav-item" title="كشف فني وتسعيرة جديدة">
-                    <span class="nav-icon"><i class="fa-solid fa-file-circle-plus"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 11v6M9 14h6"/></svg></span>
                     <span>كشف فني وتسعيرة جديدة</span>
                 </a>
                 <a href="inspections_list.html" class="nav-item" title="سجل التسعيرات والفحوصات">
-                    <span class="nav-icon"><i class="fa-solid fa-clipboard-list"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg></span>
                     <span>سجل التسعيرات والفحوصات</span>
                 </a>
                 <a href="shortcuts_manager.html" class="nav-item" title="باقات الصيانة السريعة">
-                    <span class="nav-icon"><i class="fa-solid fa-bolt"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span>
                     <span>باقات الصيانة السريعة</span>
                 </a>
                 <a href="sticker.html" class="nav-item" title="طباعة ستيكر الصيانة والزيوت">
@@ -185,53 +185,53 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
 
                 <div class="nav-separator">المتابعة والتشغيل اليومي</div>
                 <a href="#" class="nav-item active" onclick="showView('overview'); toggleMobileSidebar(false);" title="لوحة التحكم الرئيسية">
-                    <span class="nav-icon"><i class="fa-solid fa-chart-pie"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg></span>
                     <span>لوحة التحكم الرئيسية</span>
                 </a>
                 <a href="#" class="nav-item" onclick="openAttendanceModal(); toggleMobileSidebar(false);" title="سجل الحضور الذكي">
-                    <span class="nav-icon"><i class="fa-solid fa-calendar-check"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span>
                     <span>سجل الحضور والانصراف الذكي</span>
                 </a>
                 <a href="#" class="nav-item" onclick="toggleAdminChat(); toggleMobileSidebar(false);" title="دردشة الموظفين المباشرة">
-                    <span class="nav-icon"><i class="fa-solid fa-comments"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span>
                     <span>دردشة الموظفين المباشرة</span>
                     <span id="sidebarChatBadge" class="badge-status badge-status-danger" style="display:none; margin-right:auto; padding:2px 7px; font-size:11px; border-radius:12px;">0</span>
                 </a>
                 <a href="#" class="nav-item" onclick="openLeaveModal(); toggleMobileSidebar(false);" title="إدارة الإجازات">
-                    <span class="nav-icon"><i class="fa-solid fa-umbrella-beach"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6a3 3 0 0 0 6 0"/></svg></span>
                     <span>إدارة الإجازات الرسمية</span>
                 </a>
                 <a href="#" class="nav-item" onclick="openDocumentsModal(); toggleMobileSidebar(false);" title="مستندات وسكليفات الموظفين">
-                    <span class="nav-icon"><i class="fa-solid fa-folder-open"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
                     <span>مستندات وسكليفات الموظفين</span>
                     <span id="docsBadge" class="badge-status badge-status-danger" style="display:none; margin-right:auto; padding:2px 7px; font-size:11px; border-radius:12px;">0</span>
                 </a>
 
                 <div class="nav-separator">العملاء والتسويق</div>
                 <a href="clients_manager.html" class="nav-item" title="قاعدة بيانات العملاء">
-                    <span class="nav-icon"><i class="fa-solid fa-users"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg></span>
                     <span>قاعدة بيانات العملاء</span>
                 </a>
                 <a href="marketing.html" class="nav-item" title="التسويق وأكواد الخصم">
-                    <span class="nav-icon"><i class="fa-solid fa-ticket"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5z"/><path d="M14 6v2M14 11v2M14 16v2"/></svg></span>
                     <span>التسويق وأكواد الخصم</span>
                 </a>
 
                 <div class="nav-separator">الإدارة والتقارير المالية</div>
                 <a href="employees_manager.html" class="nav-item" title="إدارة فريق العمل والموظفين">
-                    <span class="nav-icon"><i class="fa-solid fa-user-tie"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.6"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6M12 12l-1.2 2L12 19l1.2-5z"/></svg></span>
                     <span>إدارة فريق العمل والموظفين</span>
                 </a>
                 <a href="services_manager.html" class="nav-item" title="دليل الخدمات والأسعار">
-                    <span class="nav-icon"><i class="fa-solid fa-list-check"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1.2 1.2L7 4.9M3.5 12l1.2 1.2L7 10.9M3.5 18l1.2 1.2L7 16.9"/></svg></span>
                     <span>دليل الخدمات والأسعار</span>
                 </a>
                 <a href="income_report.html" class="nav-item" title="تقارير الدخل المفصلة">
-                    <span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg></span>
                     <span>تقارير الدخل المفصلة</span>
                 </a>
                 <a href="settings.html" class="nav-item" title="إعدادات النظام العامة">
-                    <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+                    <span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span>
                     <span>إعدادات النظام العامة</span>
                 </a>
             </nav>
@@ -249,7 +249,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                 <div class="top-bar-left">
                     <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()" title="القائمة الرئيسية"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></button>
                     <div class="user-brand-group">
-                        <div class="admin-avatar-pill"><i class="fa-solid fa-crown" style="color:#f59e0b;"></i></div>
+                        <div class="admin-avatar-pill"><i class="fa-solid fa-crown" style="color:var(--c-warning);"></i></div>
                         <div class="welcome-text">
                             <h1 class="admin-title-text">لوحة المدير العام</h1>
                             <p id="currentDateDisplay" class="date-subtitle">جاري مزامنة البيانات...</p>
@@ -262,7 +262,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                     <button class="action-icon-btn chat-toggle-btn" onclick="toggleAdminChat()" title="دردشة الموظفين المباشرة" style="position:relative;">
                         <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
                         <span class="btn-desktop-text">الدردشة</span>
-                        <span id="chatBadge" class="badge-dot-admin" style="display:none; top:-3px; right:-3px; background:#ef4444;">0</span>
+                        <span id="chatBadge" class="badge-dot-admin" style="display:none; top:-3px; right:-3px; background:var(--c-danger-2);">0</span>
                     </button>
 
                     <!-- Print Withdrawal List -->
@@ -292,7 +292,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                         </button>
                         <div id="adminNotifDropdown" class="admin-notif-popover" style="display: none;">
                             <div class="notif-popover-header">
-                                <h4><i class="fa-solid fa-bell"></i> إشعارات النظام</h4>
+                                <h4><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2.2 2.2 0 0 0 4 0"/></svg> إشعارات النظام</h4>
                                 <button onclick="markAllAdminRead()" class="btn-mark-read">تحديد الكل كمقروء</button>
                             </div>
                             <div id="adminNotifList" class="notif-popover-body">
@@ -306,28 +306,28 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
             <div class="content-container">
                 <!-- Stats Grid -->
                 <div class="stats-grid">
-                    <div class="stat-card" style="--card-accent: var(--primary); --card-bg: #e0e7ff;">
-                        <div class="stat-icon-box"><i class="fa-solid fa-users"></i></div>
+                    <div class="stat-card" style="--card-accent: var(--primary); --card-bg: var(--c-indigo-soft);">
+                        <div class="stat-icon-box"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg></div>
                         <div class="stat-value" id="totalEmployees">0</div>
                         <div class="stat-label">الموظفين النشطين</div>
                     </div>
-                    <div class="stat-card" style="--card-accent: var(--success); --card-bg: #dcfce7;">
-                        <div class="stat-icon-box"><i class="fa-solid fa-sack-dollar"></i></div>
+                    <div class="stat-card" style="--card-accent: var(--success); --card-bg: var(--c-success-soft);">
+                        <div class="stat-icon-box"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg></div>
                         <div class="stat-value" id="totalIncome">0 ﷼</div>
                         <div class="stat-label">دخل اليوم (بدون ضريبة)</div>
                     </div>
-                    <div class="stat-card" style="--card-accent: #059669; --card-bg: #ecfdf5;">
-                        <div class="stat-icon-box"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                    <div class="stat-card" style="--card-accent: var(--c-accent-2); --card-bg: #ecfdf5;">
+                        <div class="stat-icon-box"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg></div>
                         <div class="stat-value" id="totalIncomeWithTax">0 ﷼</div>
                         <div class="stat-label">دخل اليوم (شامل 15% ضريبة)</div>
                     </div>
-                    <div class="stat-card" style="--card-accent: var(--danger); --card-bg: #fee2e2;">
-                        <div class="stat-icon-box"><i class="fa-solid fa-credit-card"></i></div>
+                    <div class="stat-card" style="--card-accent: var(--danger); --card-bg: var(--c-danger-soft);">
+                        <div class="stat-icon-box"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
                         <div class="stat-value" id="totalWithdrawals">0 ﷼</div>
                         <div class="stat-label">إجمالي سحوبات اليوم</div>
                     </div>
-                    <div class="stat-card" style="--card-accent: var(--warning); --card-bg: #fef3c7;">
-                        <div class="stat-icon-box"><i class="fa-solid fa-bullseye"></i></div>
+                    <div class="stat-card" style="--card-accent: var(--warning); --card-bg: var(--c-warning-soft);">
+                        <div class="stat-icon-box"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></div>
                         <div class="stat-value" id="overallAchievement">0%</div>
                         <div class="stat-label">نسبة الإنجاز للتارجت</div>
                     </div>
@@ -335,12 +335,12 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
 
                 <!-- مؤشرات تشغيل واعتمادات: إضافة دون حذف أي قسم موجود -->
                 <div id="opsDashboard" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:20px 0;">
-                    <a href="job_orders_list.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsCarsIn">-</div><div>سيارات بالورشة الآن</div></a>
-                    <a href="job_orders_list.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsCarsReady">-</div><div>جاهزة للتسليم</div></a>
-                    <a href="zatca_send.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsZatcaPending">-</div><div>فواتير بانتظار إرسال الهيئة</div></a>
-                    <a href="payroll.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsApprovals">-</div><div>إجراءات موظفين تنتظر اعتمادك</div></a>
-                    <a href="inventory.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsLowStock">-</div><div>أصناف تحت حد التنبيه</div></a>
-                    <a href="daily_card.html" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-decoration:none;color:#0f172a;"><div style="font-size:26px;font-weight:900;" id="opsCollected">-</div><div>محصّل اليوم كاش وشبكة وبنك وتابي</div></a>
+                    <a href="job_orders_list.html" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:16px;text-decoration:none;color:var(--c-text);"><div style="font-size:26px;font-weight:900;" id="opsCarsIn">-</div><div>سيارات بالورشة الآن</div></a>
+                    <a href="job_orders_list.html" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:16px;text-decoration:none;color:var(--c-text);"><div style="font-size:26px;font-weight:900;" id="opsCarsReady">-</div><div>جاهزة للتسليم</div></a>
+                    <a href="zatca_send.html" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:16px;text-decoration:none;color:var(--c-text);"><div style="font-size:26px;font-weight:900;" id="opsZatcaPending">-</div><div>فواتير بانتظار إرسال الهيئة</div></a>
+                    <a href="payroll.html" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:16px;text-decoration:none;color:var(--c-text);"><div style="font-size:26px;font-weight:900;" id="opsApprovals">-</div><div>إجراءات موظفين تنتظر اعتمادك</div></a>
+                    <a href="inventory.html" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:16px;text-decoration:none;color:var(--c-text);"><div style="font-size:26px;font-weight:900;" id="opsLowStock">-</div><div>أصناف تحت حد التنبيه</div></a>
+                    <a href="daily_card.html" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:16px;text-decoration:none;color:var(--c-text);"><div style="font-size:26px;font-weight:900;" id="opsCollected">-</div><div>محصّل اليوم كاش وشبكة وبنك وتابي</div></a>
                 </div>
                 <script>
                 (async function () {
@@ -372,9 +372,9 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
 
                 <!-- Pending Requests Alert Section -->
                 <div id="pendingRequestsSection" style="display:none; margin-top: 25px; margin-bottom: 25px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; background: #fffbeb; border: 1px solid #fde68a; padding: 12px 18px; border-radius: 12px;">
-                        <div style="font-size: 15px; font-weight: 800; color: #b45309; display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-bell fa-shake" style="color: #f59e0b; font-size: 18px;"></i> طلبات معلقة بانتظار الموافقة (سحبيات / إجازات / سكليفات ومستندات)
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; background: var(--c-warning-soft); border: 1px solid var(--c-warning-soft); padding: 12px 18px; border-radius: 12px;">
+                        <div style="font-size: 15px; font-weight: 800; color: var(--c-warning-2); display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-bell fa-shake" style="color: var(--c-warning); font-size: 18px;"></i> طلبات معلقة بانتظار الموافقة (سحبيات / إجازات / سكليفات ومستندات)
                         </div>
                         <span class="badge-status badge-status-warning" style="font-size: 11.5px; font-weight: 800;">تتطلب إجراء سريع</span>
                     </div>
@@ -387,17 +387,17 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                 <div class="admin-toolbar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin: 20px 0 10px 0;">
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         <button class="btn btn-primary" onclick="openModal('addEmployeeModal')">
-                            <i class="fa-solid fa-user-plus"></i> إضافة موظف
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2 21c.9-3.8 4-6 8-6 1.8 0 3.4.5 4.7 1.4M18 14v6M15 17h6"/></svg> إضافة موظف
                         </button>
                         <button class="btn" style="background:#4b5563; color:white;" onclick="openNewSectionModal()">
                             <i class="fa-solid fa-folder-plus"></i> قسم جديد
                         </button>
                         <button class="btn btn-success" onclick="openImportSalariesModal()">
-                            <i class="fa-solid fa-file-excel"></i> استيراد الرواتب
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> استيراد الرواتب
                         </button>
                     </div>
                     <div style="display:flex; gap:10px;">
-                        <button class="btn" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;" onclick="toggleAllSections()">
+                        <button class="btn" style="background:var(--c-raised); color:var(--c-text-2); border:1px solid var(--c-border-strong);" onclick="toggleAllSections()">
                             <i class="fa-solid fa-up-down"></i> فتح / طي الكل
                         </button>
                     </div>
@@ -411,7 +411,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                 <!-- Sections Container -->
                 <div id="sectionsContainer" class="sections-container">
                     <div style="text-align:center; padding: 40px; color: var(--text-gray);">
-                        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
+                        <svg class="ic ic-spin" style="font-size: 24px; margin-bottom: 10px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
                         <div>جاري تحميل الأقسام والموظفين...</div>
                     </div>
                 </div>
@@ -427,19 +427,19 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
             <div class="modal-header">
                 <h2><i class="fa-solid fa-folder-plus" style="color: var(--primary);"></i> إضافة قسم جديد</h2>
                 <button type="button" class="close-btn" onclick="closeModal('newSectionModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <form id="newSectionForm" onsubmit="createNewSection(event)">
                 <div class="modal-body">
                     <div class="form-group">
-                        <label><i class="fa-solid fa-folder"></i> اسم القسم الجديد</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> اسم القسم الجديد</label>
                         <input type="text" id="newSectionName" placeholder="مثال: سمكرة، فحص كمبيوتر..." required>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('newSectionModal')">إلغاء</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> إضافة القسم</button>
+                    <button type="submit" class="btn btn-primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة القسم</button>
                 </div>
             </form>
         </div>
@@ -449,46 +449,46 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="addEmployeeModal" class="modal">
         <div class="modal-content" style="max-width: 520px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-user-plus" style="color: var(--primary);"></i> إضافة موظف جديد</h2>
+                <h2><svg class="ic" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2 21c.9-3.8 4-6 8-6 1.8 0 3.4.5 4.7 1.4M18 14v6M15 17h6"/></svg> إضافة موظف جديد</h2>
                 <button type="button" class="close-btn" onclick="closeModal('addEmployeeModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <form id="addEmployeeForm">
                 <div class="modal-body">
                     <div class="form-group">
-                        <label><i class="fa-solid fa-user"></i> الاسم الكامل</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></svg> الاسم الكامل</label>
                         <input type="text" id="addEmpName" placeholder="أدخل اسم الموظف" required>
                     </div>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-building"></i> القسم</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg> القسم</label>
                         <select id="addEmpSection" required></select>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                         <div class="form-group">
-                            <label><i class="fa-solid fa-money-bill-wave"></i> الراتب الأساسي</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg> الراتب الأساسي</label>
                             <input type="number" id="addEmpBaseSalary" value="0">
                         </div>
                         <div class="form-group">
-                            <label><i class="fa-solid fa-bullseye"></i> التارجت (الهدف)</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg> التارجت (الهدف)</label>
                             <input type="number" id="addEmpTarget" value="0">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-building-columns"></i> جهة الصرف / البنك</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg> جهة الصرف / البنك</label>
                         <select id="addEmpBank"></select>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                         <div class="form-group">
-                            <label><i class="fa-solid fa-at"></i> اسم المستخدم (اختياري)</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg> اسم المستخدم (اختياري)</label>
                             <input type="text" id="addEmpUsername" placeholder="مثال: ahmed">
                         </div>
                         <div class="form-group">
-                            <label><i class="fa-solid fa-lock"></i> رمز الدخول / كلمة المرور</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> رمز الدخول / كلمة المرور</label>
                             <div style="position:relative; display:flex; align-items:center;">
                                 <input type="text" id="addEmpPassword" placeholder="مثال: 1234" value="1234" style="padding-left:36px;">
                                 <button type="button" onclick="const p=document.getElementById('addEmpPassword'); p.type = p.type==='password'?'text':'password';" style="position:absolute; left:8px; background:transparent; border:none; color:var(--text-gray); cursor:pointer; padding:6px;" title="إظهار / إخفاء">
-                                    <i class="fa-solid fa-eye"></i>
+                                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                 </button>
                             </div>
                         </div>
@@ -496,7 +496,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('addEmployeeModal')">إلغاء</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-user-plus"></i> حفظ الموظف</button>
+                    <button type="submit" class="btn btn-primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2 21c.9-3.8 4-6 8-6 1.8 0 3.4.5 4.7 1.4M18 14v6M15 17h6"/></svg> حفظ الموظف</button>
                 </div>
             </form>
         </div>
@@ -508,45 +508,45 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
             <div class="modal-header">
                 <h2><i class="fa-solid fa-user-pen" style="color: var(--primary);"></i> تعديل بيانات الموظف</h2>
                 <button type="button" class="close-btn" onclick="closeModal('editEmployeeModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <form id="editEmployeeForm">
                 <div class="modal-body">
                     <input type="hidden" id="editEmpId">
                     <div class="form-group">
-                        <label><i class="fa-solid fa-user"></i> الاسم الكامل</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></svg> الاسم الكامل</label>
                         <input type="text" id="editEmpName" required>
                     </div>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-building"></i> القسم</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg> القسم</label>
                         <select id="editEmpSection" required></select>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                         <div class="form-group">
-                            <label><i class="fa-solid fa-money-bill-wave"></i> الراتب الأساسي</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg> الراتب الأساسي</label>
                             <input type="number" id="editEmpBaseSalary">
                         </div>
                         <div class="form-group">
-                            <label><i class="fa-solid fa-bullseye"></i> التارجت (الهدف)</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg> التارجت (الهدف)</label>
                             <input type="number" id="editEmpTarget">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-building-columns"></i> جهة الصرف / البنك</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg> جهة الصرف / البنك</label>
                         <select id="editEmpBank"></select>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                         <div class="form-group">
-                            <label><i class="fa-solid fa-at"></i> اسم المستخدم</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg> اسم المستخدم</label>
                             <input type="text" id="editEmpUsername">
                         </div>
                         <div class="form-group">
-                            <label><i class="fa-solid fa-lock"></i> رمز الدخول / كلمة المرور</label>
+                            <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> رمز الدخول / كلمة المرور</label>
                             <div style="position:relative; display:flex; align-items:center;">
                                 <input type="text" id="editEmpPassword" placeholder="مثال: 1234" style="padding-left:36px;">
                                 <button type="button" onclick="const p=document.getElementById('editEmpPassword'); p.type = p.type==='password'?'text':'password';" style="position:absolute; left:8px; background:transparent; border:none; color:var(--text-gray); cursor:pointer; padding:6px;" title="إظهار / إخفاء">
-                                    <i class="fa-solid fa-eye"></i>
+                                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                 </button>
                             </div>
                         </div>
@@ -554,7 +554,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('editEmployeeModal')">إلغاء</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> حفظ التعديلات</button>
+                    <button type="submit" class="btn btn-primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> حفظ التعديلات</button>
                 </div>
             </form>
         </div>
@@ -564,26 +564,26 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="addIncomeModal" class="modal">
         <div class="modal-content" style="max-width: 440px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-sack-dollar" style="color: var(--success);"></i> إضافة دخل للموظف</h2>
+                <h2><svg class="ic" style="color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg> إضافة دخل للموظف</h2>
                 <button type="button" class="close-btn" onclick="closeModal('addIncomeModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <form id="addIncomeForm">
                 <div class="modal-body">
                     <input type="hidden" id="incomeEmpId">
                     <div class="form-group">
-                        <label><i class="fa-solid fa-money-bill-wave"></i> المبلغ (بدون ضريبة)</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg> المبلغ (بدون ضريبة)</label>
                         <input type="number" step="any" id="incomeAmount" placeholder="0.00 ﷼" required>
                     </div>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-comment-dots"></i> ملاحظة / وصف العمل</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> ملاحظة / وصف العمل</label>
                         <input type="text" id="incomeNote" placeholder="اختياري">
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('addIncomeModal')">إلغاء</button>
-                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-check"></i> إيداع الدخل</button>
+                    <button type="submit" class="btn btn-success"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> إيداع الدخل</button>
                 </div>
             </form>
         </div>
@@ -593,26 +593,26 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="addWithdrawalModal" class="modal">
         <div class="modal-content" style="max-width: 440px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-credit-card" style="color: var(--danger);"></i> تسجيل سحب للموظف</h2>
+                <h2><svg class="ic" style="color: var(--danger);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> تسجيل سحب للموظف</h2>
                 <button type="button" class="close-btn" onclick="closeModal('addWithdrawalModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <form id="addWithdrawalForm">
                 <div class="modal-body">
                     <input type="hidden" id="withdrawalEmpId">
                     <div class="form-group">
-                        <label><i class="fa-solid fa-money-bill-transfer"></i> مبلغ السحب</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M14 3.5L17.5 7 14 10.5M20 17H7M10 13.5L6.5 17 10 20.5"/></svg> مبلغ السحب</label>
                         <input type="number" step="any" id="withdrawalAmount" placeholder="0.00 ﷼" required>
                     </div>
                     <div class="form-group">
-                        <label><i class="fa-solid fa-comment-dots"></i> سبب / ملاحظة السحب</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> سبب / ملاحظة السحب</label>
                         <input type="text" id="withdrawalNote" placeholder="اختياري">
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('addWithdrawalModal')">إلغاء</button>
-                    <button type="submit" class="btn btn-danger"><i class="fa-solid fa-credit-card"></i> تسجيل السحب</button>
+                    <button type="submit" class="btn btn-danger"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> تسجيل السحب</button>
                 </div>
             </form>
         </div>
@@ -622,25 +622,25 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="importSalariesModal" class="modal">
         <div class="modal-content" style="max-width: 580px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-file-excel" style="color: var(--success);"></i> استيراد مسير الرواتب (Excel)</h2>
+                <h2><svg class="ic" style="color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> استيراد مسير الرواتب (Excel)</h2>
                 <button type="button" class="close-btn" onclick="closeModal('importSalariesModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <div class="modal-body">
-                <div style="font-size: 13px; line-height: 1.7; color: var(--text-gray); background: #f8fafc; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+                <div style="font-size: 13px; line-height: 1.7; color: var(--text-gray); background: var(--c-bg); padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
                     <div style="font-weight: 800; color: var(--text-dark); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-file-invoice-dollar" style="color: var(--primary);"></i> مطابقة وتحديث كشف مسير الرواتب:
+                        <svg class="ic" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg> مطابقة وتحديث كشف مسير الرواتب:
                     </div>
-                    <p style="margin: 0; font-size: 12.5px; color: #475569;">
+                    <p style="margin: 0; font-size: 12.5px; color: var(--c-muted-2);">
                         قم برفع ملف كشف مسير الرواتب الدوري (مثل <strong>Salaries-9.xlsx</strong>) لتحديث الرواتب الأساسية، السحبيات، الإيداعات، ومكافأة التارجت وصافي المستحقات للموظفين تلقائياً.
                     </p>
                 </div>
 
                 <div style="display:flex; flex-direction:column; gap:12px;">
                     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;"><button type="button" class="btn btn-secondary" onclick="ImportTemplates.download('salaries')">تحميل نموذج الاستيراد</button><button type="button" class="btn btn-secondary" onclick="ImportTemplates.copyPrompt('salaries')">نسخ برومبت الذكاء الاصطناعي</button></div>
-<button class="btn btn-primary" onclick="const i=document.getElementById('importSalariesFileInput');i.value='';i.click()" style="padding: 13px; font-weight: 700; background: #10b981; font-size: 14px; display:flex; align-items:center; justify-content:center; gap:8px;">
-                        <i class="fa-solid fa-folder-open"></i> اختيار ملف كشف مسير الرواتب (Excel)
+<button class="btn btn-primary" onclick="const i=document.getElementById('importSalariesFileInput');i.value='';i.click()" style="padding: 13px; font-weight: 700; background: var(--c-accent-2); font-size: 14px; display:flex; align-items:center; justify-content:center; gap:8px;">
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> اختيار ملف كشف مسير الرواتب (Excel)
                     </button>
                     <input type="file" id="importSalariesFileInput" accept=".xlsx,.xls" style="display:none;" onchange="importSalariesFromExcel(this)">
                 </div>
@@ -658,9 +658,9 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="leaveModal" class="modal">
         <div class="modal-content" style="max-width: 850px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-umbrella-beach" style="color: var(--primary);"></i> إدارة ومتابعة طلبات الإجازات</h2>
+                <h2><svg class="ic" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6a3 3 0 0 0 6 0"/></svg> إدارة ومتابعة طلبات الإجازات</h2>
                 <button type="button" class="close-btn" onclick="closeModal('leaveModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <div class="modal-body">
@@ -672,7 +672,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                         <button class="btn btn-secondary" style="padding:6px 14px; font-size:13px; color:var(--danger);" onclick="loadAllLeaveRequests('rejected')">المرفوضة</button>
                     </div>
                     <button class="btn btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="loadAllLeaveRequests()">
-                        <i class="fa-solid fa-rotate-right"></i> تحديث
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg> تحديث
                     </button>
                 </div>
                 <div style="overflow-x:auto; border-radius:12px; border:1px solid var(--border-color);">
@@ -704,24 +704,24 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="attendanceModal" class="modal">
         <div class="modal-content" style="max-width: 1050px; width: 95%;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-calendar-check" style="color: var(--success);"></i> سجل الحضور والانصراف والأثر المالي</h2>
+                <h2><svg class="ic" style="color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg> سجل الحضور والانصراف والأثر المالي</h2>
                 <button type="button" class="close-btn" onclick="closeModal('attendanceModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <div class="modal-body">
                 <!-- Filters Bar -->
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:15px; background:#f8fafc; padding:14px; border-radius:14px; border:1px solid var(--border-color);">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:15px; background:var(--c-bg); padding:14px; border-radius:14px; border:1px solid var(--border-color);">
                     <div class="form-group" style="margin:0;">
-                        <label style="font-size:12px; font-weight:700; margin-bottom:4px;"><i class="fa-solid fa-user"></i> الموظف</label>
+                        <label style="font-size:12px; font-weight:700; margin-bottom:4px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></svg> الموظف</label>
                         <select id="attendanceEmployeeFilter" onchange="loadAttendanceReport('filter')" style="padding:8px; font-size:13px; width:100%; border-radius:8px; border:1.5px solid var(--border-color);"></select>
                     </div>
                     <div class="form-group" style="margin:0;">
-                        <label style="font-size:12px; font-weight:700; margin-bottom:4px;"><i class="fa-solid fa-calendar-days"></i> من تاريخ</label>
+                        <label style="font-size:12px; font-weight:700; margin-bottom:4px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h.01M12 14h.01M17 14h.01M7 17.5h.01M12 17.5h.01"/></svg> من تاريخ</label>
                         <input type="date" id="attendanceFromDate" style="padding:7px; font-size:13px; width:100%; border-radius:8px; border:1.5px solid var(--border-color);">
                     </div>
                     <div class="form-group" style="margin:0;">
-                        <label style="font-size:12px; font-weight:700; margin-bottom:4px;"><i class="fa-solid fa-calendar-days"></i> إلى تاريخ</label>
+                        <label style="font-size:12px; font-weight:700; margin-bottom:4px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h.01M12 14h.01M17 14h.01M7 17.5h.01M12 17.5h.01"/></svg> إلى تاريخ</label>
                         <input type="date" id="attendanceToDate" style="padding:7px; font-size:13px; width:100%; border-radius:8px; border:1.5px solid var(--border-color);">
                     </div>
                     <div class="form-group" style="margin:0;">
@@ -729,7 +729,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                         <input type="number" id="attendanceGrace" value="15" min="0" max="120" style="padding:7px; font-size:13px; width:100%; border-radius:8px; border:1.5px solid var(--border-color);">
                     </div>
                     <div class="form-group" style="margin:0; display:flex; align-items:flex-end; gap:6px;">
-                        <button class="btn btn-primary" style="padding:9px 14px; font-size:12.5px; font-weight:700; flex:1;" onclick="loadAttendanceReport('range')"><i class="fa-solid fa-magnifying-glass"></i> بحث</button>
+                        <button class="btn btn-primary" style="padding:9px 14px; font-size:12.5px; font-weight:700; flex:1;" onclick="loadAttendanceReport('range')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> بحث</button>
                         <button class="btn btn-secondary" style="padding:9px 12px; font-size:12px;" onclick="setAttendanceTodayFilter()" title="عرض حضور اليوم">اليوم</button>
                         <button class="btn btn-secondary" style="padding:9px 12px; font-size:12px;" onclick="setAttendanceMonthFilter()" title="عرض حضور الشهر الحالي">الشهر</button>
                     </div>
@@ -737,26 +737,26 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
 
                 <!-- Summary Statistics Cards -->
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:15px;">
-                    <div style="background:#fef2f2; border:1px solid #fecaca; padding:10px 12px; border-radius:12px;">
-                        <div style="font-size:11.5px; font-weight:700; color:#991b1b;"><i class="fa-solid fa-clock-rotate-left"></i> إجمالي التأخير</div>
-                        <div id="attStatDelayHours" style="font-size:16px; font-weight:900; color:#dc2626; margin-top:2px;">0.0 ساعة</div>
-                        <div id="attStatDelayDeduction" style="font-size:11px; color:#b91c1c; font-weight:700;">خصم: 0 ﷼</div>
+                    <div style="background:var(--c-danger-soft); border:1px solid #fecaca; padding:10px 12px; border-radius:12px;">
+                        <div style="font-size:11.5px; font-weight:700; color:var(--c-danger-text);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2"/></svg> إجمالي التأخير</div>
+                        <div id="attStatDelayHours" style="font-size:16px; font-weight:900; color:var(--c-danger); margin-top:2px;">0.0 ساعة</div>
+                        <div id="attStatDelayDeduction" style="font-size:11px; color:var(--c-danger); font-weight:700;">خصم: 0 ﷼</div>
                     </div>
 
                     <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:10px 12px; border-radius:12px;">
-                        <div style="font-size:11.5px; font-weight:700; color:#166534;"><i class="fa-solid fa-bolt"></i> إجمالي الأوفر تايم</div>
-                        <div id="attStatOvertimeHours" style="font-size:16px; font-weight:900; color:#16a34a; margin-top:2px;">0.0 ساعة</div>
-                        <div id="attStatOvertimeBonus" style="font-size:11px; color:#15803d; font-weight:700;">إضافة: 0 ﷼</div>
+                        <div style="font-size:11.5px; font-weight:700; color:var(--c-success-text);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> إجمالي الأوفر تايم</div>
+                        <div id="attStatOvertimeHours" style="font-size:16px; font-weight:900; color:var(--c-success); margin-top:2px;">0.0 ساعة</div>
+                        <div id="attStatOvertimeBonus" style="font-size:11px; color:var(--c-success); font-weight:700;">إضافة: 0 ﷼</div>
                     </div>
 
-                    <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px 12px; border-radius:12px;">
-                        <div style="font-size:11.5px; font-weight:700; color:#1e40af;"><i class="fa-solid fa-scale-balanced"></i> الفارق بالساعات</div>
-                        <div id="attStatNetHours" style="font-size:16px; font-weight:900; color:#2563eb; margin-top:2px;">0.0 ساعة</div>
-                        <div id="attStatNetHoursLabel" style="font-size:11px; color:#3b82f6; font-weight:700;">متوازن</div>
+                    <div style="background:var(--c-info-soft); border:1px solid #bfdbfe; padding:10px 12px; border-radius:12px;">
+                        <div style="font-size:11.5px; font-weight:700; color:#1e40af;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 21h14M12 6L5 6m7 0l7 0M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg> الفارق بالساعات</div>
+                        <div id="attStatNetHours" style="font-size:16px; font-weight:900; color:var(--c-info-2); margin-top:2px;">0.0 ساعة</div>
+                        <div id="attStatNetHoursLabel" style="font-size:11px; color:var(--c-info-2); font-weight:700;">متوازن</div>
                     </div>
 
                     <div style="background:#faf5ff; border:1px solid #e9d5ff; padding:10px 12px; border-radius:12px;">
-                        <div style="font-size:11.5px; font-weight:700; color:#6b21a8;"><i class="fa-solid fa-coins"></i> صافي الأثر المالي</div>
+                        <div style="font-size:11.5px; font-weight:700; color:#6b21a8;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 20.5"/></svg> صافي الأثر المالي</div>
                         <div id="attStatNetImpact" style="font-size:16px; font-weight:900; color:#7c3aed; margin-top:2px;">0 ﷼</div>
                         <div id="attStatSalaryBasis" style="font-size:10.5px; color:#9333ea; font-weight:600;">محسوب من الراتب</div>
                     </div>
@@ -769,14 +769,14 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                     </div>
                     <div style="display:flex; gap:8px;">
                         <input type="file" id="attendanceImportFile" accept=".xls,.xlsx,.csv" style="display:none" onchange="importAttendanceFile(this)">
-                        <button class="btn" style="padding:6px 13px; font-size:12px; background:#334155; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="document.getElementById('attendanceImportFile').click()">استيراد بصمات (InOutData)</button>
-                        <button class="btn" style="padding:6px 13px; font-size:12px; background:#64748b; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="downloadAttendanceTemplate()">نموذج الاستيراد</button>
-                        <button class="btn" style="padding:6px 13px; font-size:12px; background:#64748b; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="copyAttendancePrompt()">برومبت AI</button>
-                        <button class="btn btn-success" style="padding:6px 13px; font-size:12px; background:#10b981; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="exportAttendanceToExcel()">
-                            <i class="fa-solid fa-file-excel"></i> تصدير إكسل
+                        <button class="btn" style="padding:6px 13px; font-size:12px; background:var(--c-text-2); border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="document.getElementById('attendanceImportFile').click()">استيراد بصمات (InOutData)</button>
+                        <button class="btn" style="padding:6px 13px; font-size:12px; background:var(--c-muted); border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="downloadAttendanceTemplate()">نموذج الاستيراد</button>
+                        <button class="btn" style="padding:6px 13px; font-size:12px; background:var(--c-muted); border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="copyAttendancePrompt()">برومبت AI</button>
+                        <button class="btn btn-success" style="padding:6px 13px; font-size:12px; background:var(--c-accent-2); border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="exportAttendanceToExcel()">
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> تصدير إكسل
                         </button>
-                        <button class="btn btn-primary" style="padding:6px 13px; font-size:12px; background:#4f46e5; border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="printAttendanceReport()">
-                            <i class="fa-solid fa-print"></i> طباعة تقرير PDF
+                        <button class="btn btn-primary" style="padding:6px 13px; font-size:12px; background:var(--c-indigo); border:none; color:white; border-radius:8px; font-weight:700; cursor:pointer;" onclick="printAttendanceReport()">
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> طباعة تقرير PDF
                         </button>
                     </div>
                 </div>
@@ -795,7 +795,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                 <!-- Records Table -->
                 <div style="overflow-x:auto; border-radius:12px; border:1px solid var(--border-color); max-height: 420px;" id="printableAttendanceArea">
                     <table class="table" style="margin:0; width:100%; font-size:12.5px;">
-                        <thead style="background:#f8fafc; position:sticky; top:0; z-index:1;">
+                        <thead style="background:var(--c-bg); position:sticky; top:0; z-index:1;">
                             <tr>
                                 <th>التاريخ</th>
                                 <th>الموظف</th>
@@ -828,9 +828,9 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="shiftModal" class="modal">
         <div class="modal-content" style="max-width: 600px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-clock" style="color: var(--primary);"></i> مواعيد العمل والورديات الأسبوعية</h2>
+                <h2><svg class="ic" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> مواعيد العمل والورديات الأسبوعية</h2>
                 <button type="button" class="close-btn" onclick="closeModal('shiftModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <div class="modal-body">
@@ -864,14 +864,14 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="documentsModal" class="modal">
         <div class="modal-content" style="max-width: 950px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-folder-open" style="color: var(--primary);"></i> مستندات وسكليفات الموظفين والتقارير الطبية</h2>
+                <h2><svg class="ic" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> مستندات وسكليفات الموظفين والتقارير الطبية</h2>
                 <button type="button" class="close-btn" onclick="closeModal('documentsModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <div class="modal-body">
                 <!-- Filters Bar -->
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:15px; background:#f8fafc; padding:12px; border-radius:12px; border:1px solid var(--border-color);">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:15px; background:var(--c-bg); padding:12px; border-radius:12px; border:1px solid var(--border-color);">
                     <div class="form-group" style="margin:0;">
                         <label style="font-size:12px; margin-bottom:4px;">تصفية حسب الموظف</label>
                         <select id="docAdminEmpFilter" onchange="loadAdminDocuments()" style="padding:8px; font-size:13px;"></select>
@@ -926,19 +926,19 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
 
     <!-- Admin Document Preview Lightbox Modal -->
     <div id="docAdminPreviewModal" class="modal" style="z-index: 10005;">
-        <div class="modal-content" style="max-width: 700px; background:#1e293b; color:#ffffff;">
-            <div class="modal-header" style="background:#0f172a; border-bottom:1px solid #334155; color:#ffffff;">
-                <h2 id="adminDocPreviewTitle" style="color:#ffffff; font-size:15px;"><i class="fa-solid fa-file"></i> معاينة المستند</h2>
-                <button type="button" class="close-btn" style="background:#334155; color:#ffffff;" onclick="closeModal('docAdminPreviewModal')">
-                    <i class="fa-solid fa-xmark"></i>
+        <div class="modal-content" style="max-width: 700px; background:var(--c-text-2); color:#ffffff;">
+            <div class="modal-header" style="background:var(--c-text); border-bottom:1px solid var(--c-text-2); color:#ffffff;">
+                <h2 id="adminDocPreviewTitle" style="color:#ffffff; font-size:15px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/></svg> معاينة المستند</h2>
+                <button type="button" class="close-btn" style="background:var(--c-text-2); color:#ffffff;" onclick="closeModal('docAdminPreviewModal')">
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
-            <div id="adminDocPreviewBody" class="modal-body" style="text-align:center; padding:20px; background:#0f172a; min-height:300px; display:flex; align-items:center; justify-content:center;">
+            <div id="adminDocPreviewBody" class="modal-body" style="text-align:center; padding:20px; background:var(--c-text); min-height:300px; display:flex; align-items:center; justify-content:center;">
                 <!-- Content loaded dynamically -->
             </div>
-            <div class="modal-footer" style="background:#1e293b; border-top:1px solid #334155;">
+            <div class="modal-footer" style="background:var(--c-text-2); border-top:1px solid var(--c-text-2);">
                 <a id="adminDocDownloadBtn" href="#" target="_blank" download class="btn btn-primary" style="text-decoration:none;">
-                    <i class="fa-solid fa-download"></i> تنزيل الملف
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5M4 21h16"/></svg> تنزيل الملف
                 </a>
                 <button class="btn btn-secondary" onclick="closeModal('docAdminPreviewModal')">إغلاق</button>
             </div>
@@ -949,9 +949,9 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="backupModal" class="modal">
         <div class="modal-content" style="max-width: 500px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-database" style="color: var(--primary);"></i> النسخ الاحتياطي والاستعادة</h2>
+                <h2><svg class="ic" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg> النسخ الاحتياطي والاستعادة</h2>
                 <button type="button" class="close-btn" onclick="closeModal('backupModal')">
-                    <i class="fa-solid fa-xmark"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <div class="modal-body">
@@ -963,7 +963,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
                         <i class="fa-solid fa-cloud-arrow-down"></i> تحميل نسخة احتياطية (Download Backup)
                     </button>
                     <button class="btn btn-secondary" onclick="document.getElementById('restoreFileInput').click()" style="padding:12px;">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> استعادة قاعدة بيانات (Restore Backup)
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .8-8.9A6 6 0 0 1 19.5 11 3.8 3.8 0 0 1 18 18zM12 12v9M8.5 16.5L12 13l3.5 3.5"/></svg> استعادة قاعدة بيانات (Restore Backup)
                     </button>
                     <input type="file" id="restoreFileInput" accept=".sqlite,.db,.json" style="display:none;" onchange="uploadAndRestoreDatabase(this)">
                 </div>
@@ -974,10 +974,10 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
         </div>
     </div>
     <!-- Floating Quick Chat Action Button -->
-    <div id="floatingChatBtn" onclick="toggleAdminChat()" title="دردشة الموظفين المباشرة" style="position:fixed; bottom:25px; left:25px; width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg, #4f46e5, #6366f1); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 8px 24px rgba(79, 70, 229, 0.4); cursor:pointer; z-index:9990; transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
-        <i class="fa-solid fa-comments"></i>
-        <span id="floatingChatBadge" class="badge-dot-admin" style="display:none; position:absolute; top:-2px; right:-2px; background:#ef4444; border:2px solid #fff;">0</span>
-        <button type="button" id="floatingChatClose" title="إخفاء زر الدردشة" aria-label="إخفاء زر الدردشة" onclick="event.stopPropagation();hideFloatingChat()" style="position:absolute; top:-22px; left:-22px; width:44px; height:44px; border-radius:50%; border:2px solid #fff; background:#334155; color:#fff; font-size:18px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;">&times;</button>
+    <div id="floatingChatBtn" onclick="toggleAdminChat()" title="دردشة الموظفين المباشرة" style="position:fixed; bottom:25px; left:25px; width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg, var(--c-indigo), var(--c-indigo-2)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 8px 24px rgba(79, 70, 229, 0.4); cursor:pointer; z-index:9990; transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>
+        <span id="floatingChatBadge" class="badge-dot-admin" style="display:none; position:absolute; top:-2px; right:-2px; background:var(--c-danger-2); border:2px solid #fff;">0</span>
+        <button type="button" id="floatingChatClose" title="إخفاء زر الدردشة" aria-label="إخفاء زر الدردشة" onclick="event.stopPropagation();hideFloatingChat()" style="position:absolute; top:-22px; left:-22px; width:44px; height:44px; border-radius:50%; border:2px solid #fff; background:var(--c-text-2); color:#fff; font-size:18px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;">&times;</button>
     </div>
     <script>
     function hideFloatingChat(){var b=document.getElementById('floatingChatBtn');if(b)b.style.display='none';try{sessionStorage.setItem('floating_chat_hidden','1');}catch(e){}}
@@ -988,14 +988,14 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
     <div id="adminChatWidget" class="admin-chat-widget" style="display:none;">
         <div class="admin-chat-header">
             <div style="display:flex; align-items:center; gap:10px;">
-                <div class="chat-header-avatar"><i class="fa-solid fa-comments"></i></div>
+                <div class="chat-header-avatar"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></div>
                 <div>
                     <h3 style="margin:0; font-size:15px; font-weight:800; color:#fff;">دردشة الموظفين</h3>
-                    <div style="font-size:11px; color:#e0e7ff; opacity:0.85;">تواصل فوري مع فريق العمل</div>
+                    <div style="font-size:11px; color:var(--c-indigo-soft); opacity:0.85;">تواصل فوري مع فريق العمل</div>
                 </div>
             </div>
             <button type="button" class="chat-close-btn" onclick="toggleAdminChat()" title="إغلاق الدردشة">
-                <i class="fa-solid fa-xmark"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
         </div>
 
@@ -1010,7 +1010,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
 
         <div id="adminChatBody" class="admin-chat-messages-area">
             <div style="text-align:center; padding:40px 20px; color:var(--text-gray); font-size:13px;">
-                <i class="fa-solid fa-comments" style="font-size:32px; color:#cbd5e1; margin-bottom:10px; display:block;"></i>
+                <svg class="ic" style="font-size:32px; color:var(--c-border-strong); margin-bottom:10px; display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>
                 يرجى اختيار موظف من القائمة أعلاه لعرض المحادثة وإرسال الرسائل
             </div>
         </div>
@@ -1018,7 +1018,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:#1e293b;border-color:#
         <div class="admin-chat-input-bar">
             <input type="text" id="adminChatInput" placeholder="اكتب رسالتك هنا واضغط Enter..." class="chat-text-input">
             <button type="button" class="chat-send-btn" onclick="sendAdminMessage()" title="إرسال">
-                <i class="fa-solid fa-paper-plane"></i>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
             </button>
         </div>
     </div>

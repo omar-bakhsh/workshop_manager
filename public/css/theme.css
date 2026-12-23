@@ -135,3 +135,60 @@
 
 /* اللوحة والتاريخ: اتجاه معزول حتى لا تنقلب المقاطع داخل النص العربي */
 .date-ymd, .plate-box { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ===== توحيد التصميم الآمن 2026-12-23: متغيرات دلالية ومكونات =====
+   القيم الفاتحة مطابقة للألوان السائدة الحالية حتى لا يتغير الشكل،
+   والداكنة تجعل الأسطح والنصوص مقروءة، والطباعة تعود فاتحة دائمًا. */
+:root {
+  --theme-font: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --c-surface: #ffffff; --c-bg: #f8fafc; --c-raised: #f1f5f9;
+  --c-border: #e2e8f0; --c-border-strong: #cbd5e1;
+  --c-text: #0f172a; --c-text-2: #334155; --c-muted: #64748b; --c-muted-2: #475569;
+  --c-accent: #0f766e; --c-accent-2: #059669; --c-success: #16a34a;
+  --c-success-text: #166534; --c-success-soft: #dcfce7;
+  --c-danger: #dc2626; --c-danger-2: #ef4444; --c-danger-text: #991b1b; --c-danger-soft: #fee2e2;
+  --c-warning: #f59e0b; --c-warning-2: #d97706; --c-warning-text: #92400e; --c-warning-soft: #fef3c7;
+  --c-info: #0284c7; --c-info-2: #2563eb; --c-info-text: #0369a1; --c-info-soft: #e0f2fe;
+  --c-indigo: #4f46e5; --c-indigo-2: #6366f1; --c-indigo-soft: #e0e7ff;
+  --c-radius: 10px; --c-touch: 44px;
+}
+body.dark-mode, html[data-theme="dark"] body {
+  --c-surface: #1d1d1f; --c-bg: #141415; --c-raised: #262628;
+  --c-border: rgba(237, 237, 237, .14); --c-border-strong: rgba(237, 237, 237, .24);
+  --c-text: #ededed; --c-text-2: #d4d4d8; --c-muted: #a1a1a6; --c-muted-2: #c4c4ca;
+  --c-success-text: #86efac; --c-success-soft: rgba(22, 163, 74, .18);
+  --c-danger-text: #fca5a5; --c-danger-soft: rgba(220, 38, 38, .18);
+  --c-warning-text: #fcd34d; --c-warning-soft: rgba(245, 158, 11, .18);
+  --c-info-text: #7dd3fc; --c-info-soft: rgba(2, 132, 199, .2);
+  --c-indigo-soft: rgba(99, 102, 241, .22);
+}
+@media print {
+  :root, body.dark-mode, html[data-theme="dark"] body {
+    --c-surface: #ffffff; --c-bg: #ffffff; --c-raised: #f1f5f9;
+    --c-border: #cbd5e1; --c-border-strong: #94a3b8;
+    --c-text: #000000; --c-text-2: #1f2937; --c-muted: #374151; --c-muted-2: #1f2937;
+    --c-success-soft: #f3f4f6; --c-danger-soft: #f3f4f6;
+    --c-warning-soft: #f3f4f6; --c-info-soft: #f3f4f6; --c-indigo-soft: #f3f4f6;
+  }
+}
+@media screen {
+  .ic { width: 1em; height: 1em; flex: none; display: inline-block;
+    vertical-align: -0.125em; }
+  .ic-spin { animation: ic-spin 1s linear infinite; }
+  @keyframes ic-spin { to { transform: rotate(360deg); } }
+  input, select, textarea { min-height: var(--c-touch); }
+  input[type="checkbox"], input[type="radio"] { min-height: 0; width: 20px; height: 20px; }
+  button:disabled, .btn:disabled, input:disabled, select:disabled, textarea:disabled {
+    opacity: .55; cursor: not-allowed; }
+  a:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge-success { background: var(--c-success-soft); color: var(--c-success-text); }
+  .badge-warning { background: var(--c-warning-soft); color: var(--c-warning-text); }
+  .badge-danger { background: var(--c-danger-soft); color: var(--c-danger-text); }
+  .badge-info { background: var(--c-info-soft); color: var(--c-info-text); }
+  img, svg, video, canvas { max-width: 100%; }
+}

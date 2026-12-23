@@ -7,28 +7,28 @@
     <title>إعدادات النظام - نظام إدارة الورشة</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <style>
         :root {
-            --primary-color: #4f46e5;
-            --primary-hover: #4338ca;
-            --primary-soft: #eef2ff;
-            --secondary-color: #0284c7;
-            --success-color: #10b981;
-            --warning-color: #f59e0b;
-            --danger-color: #ef4444;
-            --bg-page: #f8fafc;
-            --card-border: #e2e8f0;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
+            --primary-color: var(--c-indigo);
+            --primary-hover: var(--c-indigo);
+            --primary-soft: var(--c-indigo-soft);
+            --secondary-color: var(--c-info);
+            --success-color: var(--c-accent-2);
+            --warning-color: var(--c-warning);
+            --danger-color: var(--c-danger-2);
+            --bg-page: var(--c-bg);
+            --card-border: var(--c-border);
+            --text-main: var(--c-text);
+            --text-muted: var(--c-muted);
         }
 
         body {
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
             background-color: var(--bg-page);
             color: var(--text-main);
             margin: 0;
@@ -67,7 +67,7 @@
         .settings-header-icon {
             width: 52px;
             height: 52px;
-            background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+            background: linear-gradient(135deg, var(--c-indigo) 0%, var(--c-info-2) 100%);
             color: white;
             border-radius: 14px;
             display: flex;
@@ -112,18 +112,18 @@
         }
 
         .settings-nav-bar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
+            background: var(--c-border-strong);
             border-radius: 10px;
         }
 
         .nav-pill {
             background: white;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--c-border-strong);
             padding: 8px 16px;
             border-radius: 25px;
             font-size: 13px;
             font-weight: 700;
-            color: #475569;
+            color: var(--c-muted-2);
             cursor: pointer;
             white-space: nowrap;
             transition: all 0.2s ease;
@@ -134,14 +134,14 @@
         }
 
         .nav-pill:hover {
-            background: #f1f5f9;
-            border-color: #94a3b8;
-            color: #0f172a;
+            background: var(--c-raised);
+            border-color: var(--c-muted);
+            color: var(--c-text);
         }
 
         .nav-pill.active {
-            background: #4f46e5;
-            border-color: #4f46e5;
+            background: var(--c-indigo);
+            border-color: var(--c-indigo);
             color: white;
             box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
         }
@@ -172,7 +172,7 @@
             gap: 10px;
             margin-bottom: 12px;
             padding-bottom: 12px;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid var(--c-raised);
         }
 
         .section-title-start {
@@ -211,7 +211,7 @@
             margin-bottom: 7px;
             font-weight: 700;
             font-size: 13px;
-            color: #334155;
+            color: var(--c-text-2);
         }
 
         .form-group input,
@@ -219,12 +219,12 @@
         .form-group textarea {
             width: 100%;
             padding: 10px 14px;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid var(--c-border-strong);
             border-radius: 9px;
             font-size: 13.5px;
             font-family: inherit;
-            color: #0f172a;
-            background: #fff;
+            color: var(--c-text);
+            background: var(--c-surface);
             transition: all 0.2s ease;
             box-sizing: border-box;
         }
@@ -233,12 +233,12 @@
         .form-group select:focus,
         .form-group textarea:focus {
             outline: none;
-            border-color: #6366f1;
+            border-color: var(--c-indigo-2);
             box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
         }
 
         .form-hint {
-            color: #64748b;
+            color: var(--c-muted);
             font-size: 11.5px;
             display: block;
             margin-top: 5px;
@@ -266,45 +266,45 @@
         }
 
         .btn-primary-m {
-            background: #4f46e5;
+            background: var(--c-indigo);
             color: white;
             box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
         }
 
         .btn-primary-m:hover {
-            background: #4338ca;
+            background: var(--c-indigo);
         }
 
         .btn-secondary-m {
-            background: #f1f5f9;
-            color: #334155;
-            border: 1px solid #cbd5e1;
+            background: var(--c-raised);
+            color: var(--c-text-2);
+            border: 1px solid var(--c-border-strong);
         }
 
         .btn-secondary-m:hover {
-            background: #e2e8f0;
-            color: #0f172a;
+            background: var(--c-border);
+            color: var(--c-text);
         }
 
         .btn-success-m {
-            background: #10b981;
+            background: var(--c-accent-2);
             color: white;
             box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
         }
 
         .btn-success-m:hover {
-            background: #059669;
+            background: var(--c-accent-2);
         }
 
         .btn-warning-m {
-            background: #f59e0b;
+            background: var(--c-warning);
             color: white;
         }
 
         /* Modern Drop Box for Stamps & Logo */
         .upload-drop-zone {
-            background: #f8fafc;
-            border: 1.5px dashed #cbd5e1;
+            background: var(--c-bg);
+            border: 1.5px dashed var(--c-border-strong);
             border-radius: 12px;
             min-height: 125px;
             display: flex;
@@ -317,8 +317,8 @@
         }
 
         .upload-drop-zone:hover {
-            background: #f1f5f9;
-            border-color: #6366f1;
+            background: var(--c-raised);
+            border-color: var(--c-indigo-2);
         }
 
         /* Sticky Bottom Save Bar */
@@ -329,7 +329,7 @@
             right: 0;
             background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(12px);
-            border-top: 1px solid #e2e8f0;
+            border-top: 1px solid var(--c-border);
             box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
             padding: 12px 24px;
             z-index: 1000;
@@ -353,16 +353,16 @@
             gap: 10px;
             font-size: 13px;
             font-weight: 700;
-            color: #334155;
+            color: var(--c-text-2);
         }
 
         .save-status-info kbd {
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
+            background: var(--c-raised);
+            border: 1px solid var(--c-border-strong);
             border-radius: 5px;
             padding: 2px 6px;
             font-size: 11px;
-            color: #475569;
+            color: var(--c-muted-2);
         }
 
         .save-actions-group {
@@ -399,15 +399,15 @@
         }
 
         .toast-item.toast-success {
-            border-right: 4px solid #10b981;
+            border-right: 4px solid var(--c-accent-2);
         }
 
         .toast-item.toast-error {
-            border-right: 4px solid #ef4444;
+            border-right: 4px solid var(--c-danger-2);
         }
 
         .toast-item.toast-warning {
-            border-right: 4px solid #f59e0b;
+            border-right: 4px solid var(--c-warning);
         }
 
         .toast-icon {
@@ -416,29 +416,29 @@
         }
 
         .toast-item.toast-success .toast-icon {
-            color: #10b981;
+            color: var(--c-accent-2);
         }
 
         .toast-item.toast-error .toast-icon {
-            color: #ef4444;
+            color: var(--c-danger-2);
         }
 
         .toast-item.toast-warning .toast-icon {
-            color: #f59e0b;
+            color: var(--c-warning);
         }
 
         .toast-content {
             flex: 1;
             font-size: 13px;
             font-weight: 600;
-            color: #1e293b;
+            color: var(--c-text-2);
             line-height: 1.5;
         }
 
         .toast-close {
             background: none;
             border: none;
-            color: #94a3b8;
+            color: var(--c-muted);
             cursor: pointer;
             padding: 2px;
             font-size: 14px;
@@ -469,7 +469,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -481,7 +481,7 @@
         <div class="settings-header">
             <div class="settings-header-info">
                 <div class="settings-header-icon">
-                    <i class="fa-solid fa-gear"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
                 </div>
                 <div>
                     <h1 class="settings-header-title">إعدادات وتخصيص النظام</h1>
@@ -491,10 +491,10 @@
             </div>
             <div class="settings-header-actions">
                 <button type="button" class="btn-modern btn-secondary-m" onclick="APP_NAV.goBack('admin.html')">
-                    <i class="fa-solid fa-arrow-right"></i> رجوع
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg> رجوع
                 </button>
                 <button type="button" class="btn-modern btn-primary-m" onclick="saveAllSettings()">
-                    <i class="fa-solid fa-floppy-disk"></i> حفظ كافة الإعدادات
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg> حفظ كافة الإعدادات
                 </button>
             </div>
         </div>
@@ -502,25 +502,25 @@
         <!-- Quick Filter Navigation Bar -->
         <div class="settings-nav-bar">
             <button type="button" class="nav-pill active" onclick="filterSettingsSection('all', this)">
-                <i class="fa-solid fa-layer-group"></i> كافة الإعدادات
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg> كافة الإعدادات
             </button>
             <button type="button" class="nav-pill" onclick="filterSettingsSection('branding', this)">
                 <i class="fa-solid fa-paintbrush"></i> الهوية والأختام
             </button>
             <button type="button" class="nav-pill" onclick="filterSettingsSection('android', this)">
-                <i class="fa-solid fa-mobile-screen-button"></i> تطبيق الأندرويد والـ API
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg> تطبيق الأندرويد والـ API
             </button>
             <button type="button" class="nav-pill" onclick="filterSettingsSection('geofence', this)">
                 <i class="fa-solid fa-location-dot"></i> الحضور وGPS
             </button>
             <button type="button" class="nav-pill" onclick="filterSettingsSection('schedule', this)">
-                <i class="fa-solid fa-clock"></i> الدوام والشروط
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> الدوام والشروط
             </button>
             <button type="button" class="nav-pill" onclick="filterSettingsSection('finance', this)">
-                <i class="fa-solid fa-building-columns"></i> البنوك والرواتب
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg> البنوك والرواتب
             </button>
             <button type="button" class="nav-pill" onclick="filterSettingsSection('backup', this)">
-                <i class="fa-solid fa-database"></i> النسخ الاحتياطي
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg> النسخ الاحتياطي
             </button>
         </div>
 
@@ -528,7 +528,7 @@
         <div id="secGeneral" class="section-box settings-sec-item" data-category="branding">
             <div class="section-title">
                 <div class="section-title-start">
-                    <i class="fa-solid fa-mobile-screen" style="color: #4f46e5; font-size: 19px;"></i>
+                    <svg class="ic" style="color: var(--c-indigo); font-size: 19px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg>
                     <span>هوية واسم التطبيق والمركز (App Branding & Workshop Info)</span>
                 </div>
                 <span class="section-title-badge" style="background: #ede9fe; color: #5b21b6;">العلامة التجارية</span>
@@ -536,13 +536,13 @@
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label><i class="fa-solid fa-mobile-screen"></i> اسم التطبيق العام (App Name)</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg> اسم التطبيق العام (App Name)</label>
                     <input type="text" id="appName" placeholder="نظام إدارة الورشة">
                     <small class="form-hint">يظهر هذا الاسم في عناوين الصفحات، شاشات الدخول، الشريط الجانبي وتثبيت
                         التطبيق.</small>
                 </div>
                 <div class="form-group">
-                    <label><i class="fa-solid fa-globe"></i> رابط النظام العام / دومين التتبع (Public Base URL)</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg> رابط النظام العام / دومين التتبع (Public Base URL)</label>
                     <input type="url" id="publicAppUrl" placeholder="مثال: https://atenza-app.com أو الرابط المنشور">
                     <small class="form-hint">يُستخدم هذا الرابط لإنشاء روابط التتبع (track.html) في رسائل الواتساب
                         للعملاء بدون مشاكل المعاينة.</small>
@@ -551,23 +551,23 @@
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label><i class="fa-solid fa-building"></i> اسم الورشة / المؤسسة (للفواتير والكشوفات
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg> اسم الورشة / المؤسسة (للفواتير والكشوفات
                         والطباعة)</label>
                     <input type="text" id="workshopName" placeholder="نظام إدارة الورشة">
                 </div>
                 <div class="form-group">
-                    <label><i class="fa-solid fa-wrench"></i> وصف النشاط</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg> وصف النشاط</label>
                     <input type="text" id="workshopDesc" placeholder="صيانة سيارات - سمكرة - دهان">
                 </div>
             </div>
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label><i class="fa-solid fa-phone"></i> رقم الجوال</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg> رقم الجوال</label>
                     <input type="text" id="workshopPhone" placeholder="05xxxxxxxx">
                 </div>
                 <div class="form-group">
-                    <label><i class="fa-solid fa-receipt"></i> الرقم الضريبي (15 رقمًا)</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg> الرقم الضريبي (15 رقمًا)</label>
                     <input type="text" id="vatNumber" placeholder="3xxxxxxxxxxxxx3" maxlength="15">
                 </div>
             </div>
@@ -616,8 +616,8 @@
 
         <!-- 2. Official Logo & Stamps Settings Box -->
         <div id="secBranding" class="section-box settings-sec-item" data-category="branding"
-            style="border: 2px solid #3b82f6; background: #fafcff;">
-            <div class="section-title" style="color: #1d4ed8;">
+            style="border: 2px solid var(--c-info-2); background: #fafcff;">
+            <div class="section-title" style="color: var(--c-info-2);">
                 <div class="section-title-start">
                     <i class="fa-solid fa-stamp" style="font-size: 20px;"></i>
                     <span>الشعار والأختام الرسمية للطباعة (Logo & Official Stamps)</span>
@@ -625,7 +625,7 @@
                 <span class="section-title-badge" style="background: #dbeafe; color: #1e40af;">تلقائي في التسعيرة وأوامر
                     العمل</span>
             </div>
-            <p style="font-size: 12.5px; color: #475569; margin-bottom: 12px; line-height: 1.6;">
+            <p style="font-size: 12.5px; color: var(--c-muted-2); margin-bottom: 12px; line-height: 1.6;">
                 ارفع شعار المركز (Logo) ليظهر في ترويسة الأوراق، وأختام الاعتماد لتظهر تلقائياً أو اختيارياً عند طباعة
                 التسعيرات والفواتير وأوامر العمل. تم تحسين مساحات الأختام لتتسع للصور المربعة والمستطيلة والدائرية بدون
                 قص.
@@ -633,9 +633,9 @@
 
             <!-- Guide Box for Recommended Dimensions -->
             <div
-                style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; color: #1e40af; line-height: 1.6;">
+                style="background: var(--c-info-soft); border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; color: #1e40af; line-height: 1.6;">
                 <div style="font-weight: 800; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-                    <i class="fa-solid fa-circle-info"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5V8"/></svg>
                     <span>دليل المقاسات الموصى به لتجهيز الصور بجودة عالية (PNG بخلفية شفافة):</span>
                 </div>
                 <ul style="margin: 0; padding-right: 18px; list-style-type: disc; font-size: 11.5px; color: #1e3a8a;">
@@ -660,37 +660,37 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
                 <!-- 1. Workshop Logo -->
                 <div
-                    style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+                    style="background: white; border: 1.5px solid var(--c-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div
-                            style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px; display: flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-image" style="color: #3b82f6;"></i>
+                            style="font-weight: 800; font-size: 14px; color: var(--c-text); margin-bottom: 3px; display: flex; align-items: center; gap: 6px;">
+                            <svg class="ic" style="color: var(--c-info-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 18l6-6 4 4 3-3 5 5"/></svg>
                             <span>شعار المركز (Logo)</span>
                         </div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">يظهر في ترويسة التسعيرة وأمر العمل والفاتورة فقط</div>
-                        <div style="font-size: 11px; color: #0284c7; font-weight: 700; margin-bottom: 8px;">
+                        <div style="font-size: 11px; color: var(--c-muted); margin-bottom: 4px;">يظهر في ترويسة التسعيرة وأمر العمل والفاتورة فقط</div>
+                        <div style="font-size: 11px; color: var(--c-info); font-weight: 700; margin-bottom: 8px;">
                             <i class="fa-solid fa-ruler-combined"></i> المقاس الموصى به: 400×150 بكسل (PNG)
                         </div>
                         <div class="upload-drop-zone">
                             <img id="logoPreviewImg" src="" alt="شعار المركز"
                                 style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
-                            <span id="logoPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;"><i
+                            <span id="logoPlaceholder" style="font-size: 12px; color: var(--c-muted); text-align: center;"><i
                                     class="fa-solid fa-image"></i> لا يوجد شعار مرفوع</span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <label style="display:block;flex-basis:100%;font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px;">حجم اللوجو في المطبوعات (العرض): <input type="number" id="logoSizePx" value="130" min="40" max="260" step="5" style="width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
+                        <label style="display:block;flex-basis:100%;font-size:12px;font-weight:800;color:var(--c-text-2);margin:10px 0 4px;">حجم اللوجو في المطبوعات (العرض): <input type="number" id="logoSizePx" value="130" min="40" max="260" step="5" style="width:90px;padding:8px;border:1px solid var(--c-border-strong);border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
                         <input type="file" id="logoFileInput" accept="image/*" style="display: none;"
                             onchange="uploadBrandingFile('logo', this)">
                         <button type="button" class="btn-modern btn-primary-m"
                             style="flex: 1; justify-content: center; font-size: 12px;"
                             onclick="document.getElementById('logoFileInput').click()">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> رفع شعار
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .8-8.9A6 6 0 0 1 19.5 11 3.8 3.8 0 0 1 18 18zM12 12v9M8.5 16.5L12 13l3.5 3.5"/></svg> رفع شعار
                         </button>
                         <button type="button" id="deleteLogoBtn" class="btn-modern btn-secondary-m"
-                            style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;"
+                            style="display: none; padding: 7px 12px; color: var(--c-danger); border-color: #fca5a5;"
                             onclick="deleteBrandingFile('workshop_logo')">
-                            <i class="fa-solid fa-trash"></i>
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
                         </button>
                     </div>
                 </div>
@@ -699,68 +699,68 @@
         </div>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0;">
-                <div style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="background: white; border: 1.5px solid var(--c-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
-                        <div style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px;">ختم الضمان</div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">يظهر في الفاتورة فقط عند تفعيله لكل فاتورة</div>
+                        <div style="font-weight: 800; font-size: 14px; color: var(--c-text); margin-bottom: 3px;">ختم الضمان</div>
+                        <div style="font-size: 11px; color: var(--c-muted); margin-bottom: 8px;">يظهر في الفاتورة فقط عند تفعيله لكل فاتورة</div>
                         <div class="upload-drop-zone">
                             <img id="warrantyStampPreviewImg" src="" alt="ختم الضمان" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
-                            <span id="warrantyStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
+                            <span id="warrantyStampPlaceholder" style="font-size: 12px; color: var(--c-muted); text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px;">
-                        <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px;">حجم ختم الضمان في الفاتورة (العرض): <input type="number" id="warrantyStampSizePx" value="160" min="60" max="280" step="5" style="width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
-                        <input type="text" id="warrantyStampText" value="ضمان الصيانة أسبوع دون قطع الغيار" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-weight:700;">
+                        <label style="display:block;font-size:12px;font-weight:800;color:var(--c-text-2);margin:10px 0 4px;">حجم ختم الضمان في الفاتورة (العرض): <input type="number" id="warrantyStampSizePx" value="160" min="60" max="280" step="5" style="width:90px;padding:8px;border:1px solid var(--c-border-strong);border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
+                        <input type="text" id="warrantyStampText" value="ضمان الصيانة أسبوع دون قطع الغيار" style="width:100%;padding:9px;border:1px solid var(--c-border-strong);border-radius:8px;margin:8px 0;font-weight:700;">
                         <input type="file" id="warrantyStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('warranty_stamp', this)">
-                        <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('warrantyStampFileInput').click()">رفع ختم الضمان</button>
-                        <button type="button" id="deleteWarrantyStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;" onclick="deleteBrandingFile('warranty_stamp')">حذف</button>
+                        <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: var(--c-success);" onclick="document.getElementById('warrantyStampFileInput').click()">رفع ختم الضمان</button>
+                        <button type="button" id="deleteWarrantyStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: var(--c-danger); border-color: #fca5a5;" onclick="deleteBrandingFile('warranty_stamp')">حذف</button>
                     </div>
                 </div>
 
-                <div style="background: white; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="background: white; border: 1.5px solid var(--c-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
-                        <div style="font-weight: 800; font-size: 14px; color: #0f172a; margin-bottom: 3px;">ختم إضافي</div>
-                        <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">يظهر في الفاتورة فقط عند تفعيله لكل فاتورة</div>
+                        <div style="font-weight: 800; font-size: 14px; color: var(--c-text); margin-bottom: 3px;">ختم إضافي</div>
+                        <div style="font-size: 11px; color: var(--c-muted); margin-bottom: 8px;">يظهر في الفاتورة فقط عند تفعيله لكل فاتورة</div>
                         <div class="upload-drop-zone">
                             <img id="extraStampPreviewImg" src="" alt="ختم إضافي" style="max-width: 100%; max-height: 105px; object-fit: contain; display: none;">
-                            <span id="extraStampPlaceholder" style="font-size: 12px; color: #94a3b8; text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
+                            <span id="extraStampPlaceholder" style="font-size: 12px; color: var(--c-muted); text-align: center;">ختم نصي يظهر إن لم تُرفع صورة</span>
                         </div>
                     </div>
                     <div style="display: flex; gap: 6px;">
-                        <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px;">حجم الختم الإضافي في الفاتورة (العرض): <input type="number" id="extraStampSizePx" value="160" min="60" max="280" step="5" style="width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
-                        <input type="text" id="extraStampText" value="لا يوجد ضمان على الجيربوكس" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;font-weight:700;">
+                        <label style="display:block;font-size:12px;font-weight:800;color:var(--c-text-2);margin:10px 0 4px;">حجم الختم الإضافي في الفاتورة (العرض): <input type="number" id="extraStampSizePx" value="160" min="60" max="280" step="5" style="width:90px;padding:8px;border:1px solid var(--c-border-strong);border-radius:8px;font-weight:800;text-align:center;"> بكسل</label>
+                        <input type="text" id="extraStampText" value="لا يوجد ضمان على الجيربوكس" style="width:100%;padding:9px;border:1px solid var(--c-border-strong);border-radius:8px;margin:8px 0;font-weight:700;">
                         <input type="file" id="extraStampFileInput" accept="image/*" style="display: none;" onchange="uploadBrandingFile('extra_stamp', this)">
-                        <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: #16a34a;" onclick="document.getElementById('extraStampFileInput').click()">رفع ختم إضافي</button>
-                        <button type="button" id="deleteExtraStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: #dc2626; border-color: #fca5a5;" onclick="deleteBrandingFile('extra_stamp')">حذف</button>
+                        <button type="button" class="btn-modern btn-primary-m" style="flex: 1; justify-content: center; font-size: 12px; background: var(--c-success);" onclick="document.getElementById('extraStampFileInput').click()">رفع ختم إضافي</button>
+                        <button type="button" id="deleteExtraStampBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 7px 12px; color: var(--c-danger); border-color: #fca5a5;" onclick="deleteBrandingFile('extra_stamp')">حذف</button>
                     </div>
                 </div>
 </div>
         <!-- 3. Android Mobile REST API Integration Box -->
         <div id="secAndroid" class="section-box settings-sec-item" data-category="android"
-            style="border: 2px solid #6366f1; background: #faf5ff;">
-            <div class="section-title" style="color: #4338ca;">
+            style="border: 2px solid var(--c-indigo-2); background: #faf5ff;">
+            <div class="section-title" style="color: var(--c-indigo);">
                 <div class="section-title-start">
                     <span
-                        style="background: #e0e7ff; color: #4338ca; width: 38px; height: 38px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px;">
-                        <i class="fa-solid fa-mobile-screen-button"></i>
+                        style="background: var(--c-indigo-soft); color: var(--c-indigo); width: 38px; height: 38px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px;">
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg>
                     </span>
                     <div>
                         <span style="font-size: 18px; font-weight: 800;">بوابة ربط تطبيق الأندرويد والـ API (Android
                             Mobile REST API)</span>
-                        <div style="font-size: 11.5px; color: #6366f1; font-weight: 600; margin-top: 2px;">RESTful JSON
+                        <div style="font-size: 11.5px; color: var(--c-indigo-2); font-weight: 600; margin-top: 2px;">RESTful JSON
                             API لكافة بيانات الورشة مع دعم كامل (PULL, PUSH, EDIT, DELETE, SYNC)</div>
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span id="apiOnlineBadge" class="section-title-badge"
-                        style="background: #dcfce7; color: #15803d; display: inline-flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-circle-check"></i> متصل ويعمل
+                        style="background: var(--c-success-soft); color: var(--c-success); display: inline-flex; align-items: center; gap: 6px;">
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> متصل ويعمل
                     </span>
                     <span class="section-title-badge" style="background: #ede9fe; color: #6d28d9;">v1.0 JSON</span>
                 </div>
             </div>
 
-            <p style="font-size: 12.5px; color: #475569; margin-bottom: 16px; line-height: 1.6;">
+            <p style="font-size: 12.5px; color: var(--c-muted-2); margin-bottom: 16px; line-height: 1.6;">
                 تتيح لك هذه الواجهة ربط تطبيق الأندرويد (Android App) بكافة جداول قاعدة بيانات الورشة (أوامر العمل،
                 العملاء، الموظفين، الصندوق اليومي، والخدمات) مع إمكانية القراءة (PULL)، الإضافة (PUSH)، التعديل (EDIT)،
                 الحذف (DELETE)، والمزامنة الدفعية للمركبات بدون اتصال.
@@ -768,7 +768,7 @@
 
             <!-- API Configuration Form -->
             <div
-                style="background: white; border: 1.5px solid #e0e7ff; border-radius: 12px; padding: 18px; margin-bottom: 18px;">
+                style="background: white; border: 1.5px solid var(--c-indigo-soft); border-radius: 12px; padding: 18px; margin-bottom: 18px;">
                 <div
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start;">
                     <!-- Toggle Enable / Disable -->
@@ -776,7 +776,7 @@
                         <label
                             style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e1b4b; cursor: pointer;">
                             <input type="checkbox" id="mobileApiEnabled" checked
-                                style="width: 18px; height: 18px; accent-color: #6366f1; cursor: pointer;">
+                                style="width: 18px; height: 18px; accent-color: var(--c-indigo-2); cursor: pointer;">
                             <span>تفعيل واجهة برمجة التطبيقات (Enable Mobile API)</span>
                         </label>
                         <small class="form-hint">عند إلغاء التفعيل، سيتم حجب كافة طلبات الربط الخارجية من أجهزة وتطبيقات
@@ -786,8 +786,8 @@
                     <!-- Test Connection Quick Button -->
                     <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
                         <button type="button" class="btn-modern btn-primary-m" onclick="testMobileApiPing(event)"
-                            style="background: #4f46e5;">
-                            <i class="fa-solid fa-bolt"></i> فحص الاتصال الفوري (Ping)
+                            style="background: var(--c-indigo);">
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> فحص الاتصال الفوري (Ping)
                         </button>
                     </div>
                 </div>
@@ -796,21 +796,21 @@
                     style="margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
                     <!-- Base URL for Android -->
                     <div>
-                        <label><i class="fa-solid fa-wifi" style="color: #6366f1;"></i> رابط الـ API الأساسي لتطبيق
+                        <label><i class="fa-solid fa-wifi" style="color: var(--c-indigo-2);"></i> رابط الـ API الأساسي لتطبيق
                             الأندرويد (Base URL)</label>
                         <div style="display: flex; gap: 6px;">
                             <input type="text" id="mobileApiBaseUrl" readonly
-                                style="flex: 1; padding: 8px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; font-family: monospace; font-size: 12px; direction: ltr; text-align: left; color: #1e293b;">
+                                style="flex: 1; padding: 8px 12px; background: var(--c-bg); border: 1px solid var(--c-border-strong); border-radius: 8px; font-family: monospace; font-size: 12px; direction: ltr; text-align: left; color: var(--c-text-2);">
                             <button type="button" class="btn-modern btn-secondary-m"
                                 onclick="copyToClipboard('mobileApiBaseUrl', 'تم نسخ رابط الـ API بنجاح!')"
                                 title="نسخ الرابط" style="padding: 8px 12px;">
-                                <i class="fa-solid fa-copy"></i>
+                                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                             </button>
                         </div>
                         <div id="mobileApiUrlHints"
-                            style="font-size: 11px; color: #64748b; margin-top: 5px; line-height: 1.5;">
+                            style="font-size: 11px; color: var(--c-muted); margin-top: 5px; line-height: 1.5;">
                             • للمحاكي (Android Emulator): <code
-                                style="direction:ltr; display:inline-block; font-weight:bold; background:#e0e7ff; color:#3730a3; padding:1px 5px; border-radius:4px;">http://10.0.2.2:8080/api/v1</code>
+                                style="direction:ltr; display:inline-block; font-weight:bold; background:var(--c-indigo-soft); color:#3730a3; padding:1px 5px; border-radius:4px;">http://10.0.2.2:8080/api/v1</code>
                         </div>
                     </div>
 
@@ -818,50 +818,50 @@
                     <div>
                         <label style="display: flex; align-items: center; justify-content: space-between;">
                             <span style="display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-key" style="color: #f59e0b;"></i>
+                                <svg class="ic" style="color: var(--c-warning);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="5"/><path d="M11.5 11.5L21 2M16 7l3 3M13.5 9.5l2 2"/></svg>
                                 <span>مفتاح الأمان السري (Mobile API Key)</span>
                             </span>
-                            <span style="font-size: 11px; font-weight: normal; color: #64748b;">(Header:
+                            <span style="font-size: 11px; font-weight: normal; color: var(--c-muted);">(Header:
                                 x-api-key)</span>
                         </label>
                         <div style="display: flex; gap: 6px;">
                             <div style="position: relative; flex: 1;">
                                 <input type="password" id="mobileApiKey" placeholder="atenza_apk_..."
-                                    style="width: 100%; padding: 8px 36px 8px 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; font-family: monospace; font-size: 12px; direction: ltr; text-align: left;">
+                                    style="width: 100%; padding: 8px 36px 8px 12px; background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: 8px; font-family: monospace; font-size: 12px; direction: ltr; text-align: left;">
                                 <button type="button" onclick="toggleApiKeyVisibility()"
-                                    style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer;">
+                                    style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--c-muted); cursor: pointer;">
                                     <i id="apiKeyVisIcon" class="fa-solid fa-eye"></i>
                                 </button>
                             </div>
                             <button type="button" class="btn-modern btn-secondary-m"
                                 onclick="copyToClipboard('mobileApiKey', 'تم نسخ مفتاح API بنجاح!')" title="نسخ المفتاح"
                                 style="padding: 8px 12px;">
-                                <i class="fa-solid fa-copy"></i>
+                                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                             </button>
                             <button type="button" class="btn-modern" onclick="generateNewApiKey()"
                                 title="توليد مفتاح جديد مشفر"
-                                style="padding: 8px 12px; background: #0284c7; color: white; border-radius: 8px;">
+                                style="padding: 8px 12px; background: var(--c-info); color: white; border-radius: 8px;">
                                 <i class="fa-solid fa-arrows-rotate"></i>
                             </button>
                         </div>
                         <small class="form-hint">يتم إرساله مع كل طلب أندرويد في الـ Header أو كـ Query Parameter باسم
                             <code
-                                style="background:#e2e8f0; padding:1px 4px; border-radius:3px;">api_key</code>.</small>
+                                style="background:var(--c-border); padding:1px 4px; border-radius:3px;">api_key</code>.</small>
                     </div>
                 </div>
             </div>
 
             <!-- AI Developer Guide & Prompt Card (Download & Copy) -->
-            <div style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: white; border-radius: 14px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.25); border: 1px solid #4338ca;">
+            <div style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: white; border-radius: 14px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.25); border: 1px solid var(--c-indigo);">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                     <div style="display: flex; align-items: center; gap: 12px; max-width: 650px;">
                         <div style="width: 46px; height: 46px; min-width: 46px; border-radius: 12px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 22px; color: #a5b4fc;">
-                            <i class="fa-solid fa-robot"></i>
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M8 4h8M9 13.5h.01M15 13.5h.01M9.5 17h5"/></svg>
                         </div>
                         <div>
                             <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <span>دليل الذكاء الاصطناعي لربط الـ API وتطبيق React Native Expo (AI Prompt & Guide)</span>
-                                <span style="font-size: 11px; background: #4f46e5; color: #e0e7ff; padding: 2px 8px; border-radius: 12px; font-weight: 700;">جاهز للـ AI</span>
+                                <span style="font-size: 11px; background: var(--c-indigo); color: var(--c-indigo-soft); padding: 2px 8px; border-radius: 12px; font-weight: 700;">جاهز للـ AI</span>
                             </h3>
                             <p style="margin: 4px 0 0; font-size: 12px; color: #c7d2fe; line-height: 1.5;">
                                 دليل شامل ومُهندس بالكامل لتقديمه لأي مساعد ذكاء اصطناعي (ChatGPT, Claude, Gemini, Cursor) ليتعرف على كافة الجداول الـ 27، عناوين الاتصال، المفتاح السري، وبناء تطبيق الجوال عبر (React Native Expo / TypeScript / Axios / Expo SQLite) بكفاءة تامة.
@@ -870,15 +870,15 @@
                     </div>
                     <!-- Action Buttons -->
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn-modern" onclick="downloadAiApiGuide('markdown')" style="background: #10b981; color: white; font-weight: 700; padding: 9px 16px; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(16,185,129,0.3); border: none; cursor: pointer;">
+                        <button type="button" class="btn-modern" onclick="downloadAiApiGuide('markdown')" style="background: var(--c-accent-2); color: white; font-weight: 700; padding: 9px 16px; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(16,185,129,0.3); border: none; cursor: pointer;">
                             <i class="fa-solid fa-file-arrow-down"></i>
                             <span>تحميل دليل الـ AI (.md)</span>
                         </button>
-                        <button type="button" class="btn-modern" onclick="copyAiPromptToClipboard()" style="background: #6366f1; color: white; font-weight: 700; padding: 9px 16px; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(99,102,241,0.3); border: none; cursor: pointer;">
-                            <i class="fa-solid fa-copy"></i>
+                        <button type="button" class="btn-modern" onclick="copyAiPromptToClipboard()" style="background: var(--c-indigo-2); color: white; font-weight: 700; padding: 9px 16px; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(99,102,241,0.3); border: none; cursor: pointer;">
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                             <span id="copyPromptBtnText">نسخ برومبت الـ AI للحافظة</span>
                         </button>
-                        <button type="button" class="btn-modern" onclick="downloadAiApiGuide('json')" style="background: rgba(255,255,255,0.12); color: #e0e7ff; border: 1px solid rgba(255,255,255,0.25); font-weight: 600; padding: 9px 14px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <button type="button" class="btn-modern" onclick="downloadAiApiGuide('json')" style="background: rgba(255,255,255,0.12); color: var(--c-indigo-soft); border: 1px solid rgba(255,255,255,0.25); font-weight: 600; padding: 9px 14px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
                             <i class="fa-solid fa-code"></i>
                             <span>تصدير JSON Schema</span>
                         </button>
@@ -886,32 +886,32 @@
                 </div>
                 
                 <!-- Quick Tips Bar -->
-                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: #e0e7ff;">
+                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--c-indigo-soft);">
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-circle-info" style="color: #38bdf8;"></i>
+                        <svg class="ic" style="color: #38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5V8"/></svg>
                         <span>كيف تستخدم هذا الدليل؟ اضغط على <b>نسخ برومبت الـ AI</b> أو <b>تحميل الدليل (.md)</b> وزوّده لـ ChatGPT أو Claude أو Android Studio AI واطلب منه بناء واجهات التطبيق أو دوال المزامنة وسينفذها فوراً وبدون أي أخطاء!</span>
                     </div>
                     <a href="/api/v1/meta/ai-guide" target="_blank" style="color: #93c5fd; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> استعراض الدليل مباشرة
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4L10 14M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg> استعراض الدليل مباشرة
                     </a>
                 </div>
             </div>
 
             <!-- Tab Navigation for API Tools -->
             <div
-                style="display: flex; gap: 8px; border-bottom: 2px solid #e2e8f0; margin-bottom: 16px; overflow-x: auto;">
+                style="display: flex; gap: 8px; border-bottom: 2px solid var(--c-border); margin-bottom: 16px; overflow-x: auto;">
                 <button type="button" id="apiTabBtnTester" onclick="switchApiTab('tester')"
-                    style="background: none; border: none; border-bottom: 3px solid #6366f1; color: #4338ca; font-weight: 700; padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    style="background: none; border: none; border-bottom: 3px solid var(--c-indigo-2); color: var(--c-indigo); font-weight: 700; padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i class="fa-solid fa-terminal"></i>
                     <span>مختبر فحص الـ API المباشر (Live Tester)</span>
                 </button>
                 <button type="button" id="apiTabBtnDocs" onclick="switchApiTab('docs')"
-                    style="background: none; border: none; border-bottom: 3px solid transparent; color: #64748b; font-weight: 700; padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    style="background: none; border: none; border-bottom: 3px solid transparent; color: var(--c-muted); font-weight: 700; padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i class="fa-solid fa-book"></i>
                     <span>دليل الروابط والأكواد (Endpoints Guide)</span>
                 </button>
                 <button type="button" id="apiTabBtnTables" onclick="switchApiTab('tables')"
-                    style="background: none; border: none; border-bottom: 3px solid transparent; color: #64748b; font-weight: 700; padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    style="background: none; border: none; border-bottom: 3px solid transparent; color: var(--c-muted); font-weight: 700; padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i class="fa-solid fa-table"></i>
                     <span>خريطة الجداول والبيانات (Database Map)</span>
                 </button>
@@ -919,16 +919,16 @@
 
             <!-- TAB 1: Live Interactive API Tester -->
             <div id="apiTabContentTester">
-                <div style="background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px;">
+                <div style="background: white; border: 1px solid var(--c-border-strong); border-radius: 12px; padding: 18px;">
                     <div
                         style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px;">
                         <!-- Select Action -->
                         <div>
                             <label
-                                style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">نوع
+                                style="font-size: 12px; font-weight: 700; color: var(--c-text-2); display: block; margin-bottom: 4px;">نوع
                                 العملية (Operation)</label>
                             <select id="apiTestOperation" onchange="onApiActionChange()"
-                                style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 12.5px;">
+                                style="width: 100%; padding: 8px 10px; border: 1px solid var(--c-border-strong); border-radius: 8px; font-weight: 700; font-size: 12.5px;">
                                 <option value="PULL_ALL">PULL (GET) - جلب سجلات الجدول</option>
                                 <option value="PULL_ONE">PULL (GET One) - جلب سجل فردي محدد</option>
                                 <option value="PUSH">PUSH (POST) - إضافة سجل جديد</option>
@@ -942,10 +942,10 @@
                         <!-- Select Table -->
                         <div id="apiTestTableWrapper">
                             <label
-                                style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">الجدول
+                                style="font-size: 12px; font-weight: 700; color: var(--c-text-2); display: block; margin-bottom: 4px;">الجدول
                                 (Database Table)</label>
                             <select id="apiTestTable" onchange="onApiTableChange()"
-                                style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; font-weight: 600;">
+                                style="width: 100%; padding: 8px 10px; border: 1px solid var(--c-border-strong); border-radius: 8px; font-size: 12.5px; font-weight: 600;">
                                 <option value="inspections">inspections (أوامر العمل والفحص)</option>
                                 <option value="clients">clients (دليل العملاء)</option>
                                 <option value="employees">employees (الموظفين والفنيين)</option>
@@ -964,20 +964,20 @@
                         <!-- Record ID -->
                         <div id="apiTestIdWrapper" style="display: none;">
                             <label
-                                style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">معرّف
+                                style="font-size: 12px; font-weight: 700; color: var(--c-text-2); display: block; margin-bottom: 4px;">معرّف
                                 السجل (Record ID)</label>
                             <input type="text" id="apiTestRecordId" placeholder="مثال: 1"
-                                style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px;">
+                                style="width: 100%; padding: 8px 10px; border: 1px solid var(--c-border-strong); border-radius: 8px; font-size: 12px;">
                         </div>
 
                         <!-- Query Params -->
                         <div id="apiTestQueryWrapper">
                             <label
-                                style="font-size: 12px; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">معاملات
+                                style="font-size: 12px; font-weight: 700; color: var(--c-text-2); display: block; margin-bottom: 4px;">معاملات
                                 الفلترة والبحث (Query Params)</label>
                             <input type="text" id="apiTestQueryParams" value="limit=5&sort=id&order=DESC"
                                 placeholder="limit=10&search=..."
-                                style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-family: monospace; direction: ltr;">
+                                style="width: 100%; padding: 8px 10px; border: 1px solid var(--c-border-strong); border-radius: 8px; font-size: 12px; font-family: monospace; direction: ltr;">
                         </div>
                     </div>
 
@@ -985,50 +985,50 @@
                     <div id="apiTestJsonWrapper" style="display: none; margin-bottom: 12px;">
                         <div
                             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label style="font-size: 12px; font-weight: 700; color: #334155;">جسم الطلب (JSON Request
+                            <label style="font-size: 12px; font-weight: 700; color: var(--c-text-2);">جسم الطلب (JSON Request
                                 Body):</label>
                             <button type="button" class="btn-modern btn-secondary-m" onclick="generateSamplePayload()"
                                 style="padding: 4px 10px; font-size: 11.5px; border-radius: 6px;">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i> توليد نموذج JSON افتراضي
+                                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21L16 10M15 4l.9 2.1L18 7l-2.1.9L15 10l-.9-2.1L12 7l2.1-.9zM20 11l.6 1.4L22 13l-1.4.6L20 15l-.6-1.4L18 13l1.4-.6z"/></svg> توليد نموذج JSON افتراضي
                             </button>
                         </div>
                         <textarea id="apiTestJsonBody" rows="5"
-                            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: monospace; font-size: 12px; direction: ltr; text-align: left; background: #0f172a; color: #38bdf8;"></textarea>
+                            style="width: 100%; padding: 10px; border: 1px solid var(--c-border-strong); border-radius: 8px; font-family: monospace; font-size: 12px; direction: ltr; text-align: left; background: var(--c-text); color: #38bdf8;"></textarea>
                     </div>
 
                     <!-- Send Request Button -->
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <div id="apiTestEndpointPreview"
-                            style="font-family: monospace; font-size: 12px; color: #4338ca; background: #e0e7ff; padding: 6px 12px; border-radius: 6px; direction: ltr; font-weight: 700;">
+                            style="font-family: monospace; font-size: 12px; color: var(--c-indigo); background: var(--c-indigo-soft); padding: 6px 12px; border-radius: 6px; direction: ltr; font-weight: 700;">
                             GET /api/v1/db/inspections?limit=5&sort=id&order=DESC
                         </div>
                         <button type="button" class="btn-modern btn-success-m" id="apiSendBtn"
                             onclick="executeLiveApiTest()">
-                            <i class="fa-solid fa-play"></i>
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
                             <span>إرسال وفحص الطلب (Send Request)</span>
                         </button>
                     </div>
 
                     <!-- Response Viewer -->
                     <div id="apiTestResultBox"
-                        style="display: none; margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 14px;">
+                        style="display: none; margin-top: 16px; border-top: 1px solid var(--c-border); padding-top: 14px;">
                         <div
                             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span id="apiResultStatus"
                                     style="font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 4px;"></span>
                                 <span id="apiResultTime"
-                                    style="font-size: 11.5px; color: #64748b; font-weight: 600;"></span>
+                                    style="font-size: 11.5px; color: var(--c-muted); font-weight: 600;"></span>
                             </div>
                             <button type="button" class="btn-modern btn-secondary-m"
                                 onclick="copyToClipboard('apiResultPre', 'تم نسخ الاستجابة بنجاح!')"
                                 style="padding: 4px 10px; font-size: 11.5px;">
-                                <i class="fa-solid fa-copy"></i> نسخ النتيجة
+                                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> نسخ النتيجة
                             </button>
                         </div>
                         <pre id="apiResultPre"
-                            style="background: #0f172a; color: #a5f3fc; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 12px; max-height: 280px; overflow-y: auto; direction: ltr; text-align: left; margin: 0;"></pre>
+                            style="background: var(--c-text); color: #a5f3fc; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 12px; max-height: 280px; overflow-y: auto; direction: ltr; text-align: left; margin: 0;"></pre>
                     </div>
                 </div>
             </div>
@@ -1036,17 +1036,17 @@
             <!-- TAB 2: Documentation & Android Guide -->
             <div id="apiTabContentDocs" style="display: none;">
                 <div
-                    style="background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-bottom: 12px;">
+                    style="background: white; border: 1px solid var(--c-border-strong); border-radius: 12px; padding: 16px; margin-bottom: 12px;">
                     <div
                         style="font-weight: 800; font-size: 14px; color: #1e1b4b; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-list-check" style="color: #6366f1;"></i>
+                        <svg class="ic" style="color: var(--c-indigo-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1.2 1.2L7 4.9M3.5 12l1.2 1.2L7 10.9M3.5 18l1.2 1.2L7 16.9"/></svg>
                         <span>جدول مسارات الـ API المدعومة لتطبيق الأندرويد (Endpoints Cheat Sheet):</span>
                     </div>
 
                     <div style="overflow-x: auto;">
                         <table style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: right;">
                             <thead>
-                                <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                                <tr style="background: var(--c-raised); border-bottom: 2px solid var(--c-border-strong);">
                                     <th style="padding: 8px 10px;">العملية</th>
                                     <th style="padding: 8px 10px; text-align: left; direction: ltr;">HTTP Method & Path
                                     </th>
@@ -1054,54 +1054,54 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr style="border-bottom: 1px solid #eee;">
+                                <tr style="border-bottom: 1px solid var(--c-border);">
                                     <td style="padding: 8px 10px;"><span
-                                            style="background:#dcfce7; color:#15803d; font-weight:700; padding:2px 6px; border-radius:4px;">PULL</span>
+                                            style="background:var(--c-success-soft); color:var(--c-success); font-weight:700; padding:2px 6px; border-radius:4px;">PULL</span>
                                     </td>
                                     <td
                                         style="padding: 8px 10px; font-family: monospace; direction: ltr; text-align: left;">
-                                        <b style="color:#059669;">GET</b> /api/v1/db/:table</td>
+                                        <b style="color:var(--c-accent-2);">GET</b> /api/v1/db/:table</td>
                                     <td style="padding: 8px 10px;">سحب السجلات مع دعم الفلترة <code
                                             style="direction:ltr;">?status=...&limit=50</code></td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #eee;">
+                                <tr style="border-bottom: 1px solid var(--c-border);">
                                     <td style="padding: 8px 10px;"><span
-                                            style="background:#dcfce7; color:#15803d; font-weight:700; padding:2px 6px; border-radius:4px;">PULL
+                                            style="background:var(--c-success-soft); color:var(--c-success); font-weight:700; padding:2px 6px; border-radius:4px;">PULL
                                             ONE</span></td>
                                     <td
                                         style="padding: 8px 10px; font-family: monospace; direction: ltr; text-align: left;">
-                                        <b style="color:#059669;">GET</b> /api/v1/db/:table/:id</td>
+                                        <b style="color:var(--c-accent-2);">GET</b> /api/v1/db/:table/:id</td>
                                     <td style="padding: 8px 10px;">جلب بيانات سجل واحد محدد بمعرفه (ID)</td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #eee;">
+                                <tr style="border-bottom: 1px solid var(--c-border);">
                                     <td style="padding: 8px 10px;"><span
-                                            style="background:#dbeafe; color:#1d4ed8; font-weight:700; padding:2px 6px; border-radius:4px;">PUSH</span>
+                                            style="background:#dbeafe; color:var(--c-info-2); font-weight:700; padding:2px 6px; border-radius:4px;">PUSH</span>
                                     </td>
                                     <td
                                         style="padding: 8px 10px; font-family: monospace; direction: ltr; text-align: left;">
-                                        <b style="color:#2563eb;">POST</b> /api/v1/db/:table</td>
+                                        <b style="color:var(--c-info-2);">POST</b> /api/v1/db/:table</td>
                                     <td style="padding: 8px 10px;">إرسال وإضافة سجل جديد (أو مصفوفة سجلات) بصيغة JSON
                                     </td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #eee;">
+                                <tr style="border-bottom: 1px solid var(--c-border);">
                                     <td style="padding: 8px 10px;"><span
-                                            style="background:#fef3c7; color:#b45309; font-weight:700; padding:2px 6px; border-radius:4px;">EDIT</span>
+                                            style="background:var(--c-warning-soft); color:var(--c-warning-2); font-weight:700; padding:2px 6px; border-radius:4px;">EDIT</span>
                                     </td>
                                     <td
                                         style="padding: 8px 10px; font-family: monospace; direction: ltr; text-align: left;">
-                                        <b style="color:#d97706;">PUT</b> /api/v1/db/:table/:id</td>
+                                        <b style="color:var(--c-warning-2);">PUT</b> /api/v1/db/:table/:id</td>
                                     <td style="padding: 8px 10px;">تعديل وتحديث بيانات السجل القائم</td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #eee;">
+                                <tr style="border-bottom: 1px solid var(--c-border);">
                                     <td style="padding: 8px 10px;"><span
-                                            style="background:#fee2e2; color:#b91c1c; font-weight:700; padding:2px 6px; border-radius:4px;">DELETE</span>
+                                            style="background:var(--c-danger-soft); color:var(--c-danger); font-weight:700; padding:2px 6px; border-radius:4px;">DELETE</span>
                                     </td>
                                     <td
                                         style="padding: 8px 10px; font-family: monospace; direction: ltr; text-align: left;">
-                                        <b style="color:#dc2626;">DELETE</b> /api/v1/db/:table/:id</td>
+                                        <b style="color:var(--c-danger);">DELETE</b> /api/v1/db/:table/:id</td>
                                     <td style="padding: 8px 10px;">حذف السجل نهائياً من قاعدة البيانات</td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #eee;">
+                                <tr style="border-bottom: 1px solid var(--c-border);">
                                     <td style="padding: 8px 10px;"><span
                                             style="background:#ede9fe; color:#6d28d9; font-weight:700; padding:2px 6px; border-radius:4px;">FULL
                                             SYNC</span></td>
@@ -1121,12 +1121,12 @@
                                     <td style="padding: 8px 10px;">مزامنة ورفع حزم البيانات المعدلة من الأندرويد دفعة
                                         واحدة</td>
                                 </tr>
-                                <tr style="border-top: 1px solid #e0e7ff; background: #faf5ff;">
+                                <tr style="border-top: 1px solid var(--c-indigo-soft); background: #faf5ff;">
                                     <td style="padding: 8px 10px;"><span
-                                            style="background:#4f46e5; color:#ffffff; font-weight:700; padding:2px 6px; border-radius:4px;">AI GUIDE</span></td>
+                                            style="background:var(--c-indigo); color:#ffffff; font-weight:700; padding:2px 6px; border-radius:4px;">AI GUIDE</span></td>
                                     <td
                                         style="padding: 8px 10px; font-family: monospace; direction: ltr; text-align: left;">
-                                        <b style="color:#4338ca;">GET</b> /api/v1/meta/ai-guide</td>
+                                        <b style="color:var(--c-indigo);">GET</b> /api/v1/meta/ai-guide</td>
                                     <td style="padding: 8px 10px;">دليل وبرومبت الذكاء الاصطناعي الشامل للربط البرمجي وتطبيق الأندرويد (Markdown / JSON)</td>
                                 </tr>
                             </tbody>
@@ -1135,7 +1135,7 @@
                 </div>
 
                 <!-- React Native Expo (TypeScript / Axios) Sample -->
-                <div style="background: #0f172a; color: #f8fafc; border-radius: 12px; padding: 14px;">
+                <div style="background: var(--c-text); color: var(--c-bg); border-radius: 12px; padding: 14px;">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <span style="font-size: 12px; font-weight: 700; color: #38bdf8;">
@@ -1143,8 +1143,8 @@
                         </span>
                         <button type="button" class="btn-modern btn-secondary-m"
                             onclick="copyToClipboard('reactNativeCodeSnippet', 'تم نسخ كود React Native Expo!')"
-                            style="padding: 3px 8px; font-size: 11px; background: #1e293b; color: #cbd5e1; border-color: #334155;">
-                            <i class="fa-solid fa-copy"></i> نسخ الكود
+                            style="padding: 3px 8px; font-size: 11px; background: var(--c-text-2); color: var(--c-border-strong); border-color: var(--c-text-2);">
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> نسخ الكود
                         </button>
                     </div>
                     <pre id="reactNativeCodeSnippet"
@@ -1202,16 +1202,16 @@ export const AtenzaApi = {
 
             <!-- TAB 3: Database Tables Map -->
             <div id="apiTabContentTables" style="display: none;">
-                <div style="background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px;">
+                <div style="background: white; border: 1px solid var(--c-border-strong); border-radius: 12px; padding: 16px;">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                         <div style="font-weight: 800; font-size: 13.5px; color: #1e1b4b;">
-                            <i class="fa-solid fa-database" style="color: #6366f1;"></i>
+                            <svg class="ic" style="color: var(--c-indigo-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
                             <span>خريطة كافة الجداول المدعومة في الـ API:</span>
                         </div>
                         <button type="button" class="btn-modern btn-secondary-m" onclick="loadApiSchemaForTablesTab()"
                             style="padding: 4px 10px; font-size: 11.5px;">
-                            <i class="fa-solid fa-rotate"></i> تحديث الإحصائيات
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg> تحديث الإحصائيات
                         </button>
                     </div>
                     <div id="apiTablesGrid"
@@ -1224,15 +1224,15 @@ export const AtenzaApi = {
 
         <!-- 4. Marketing & Promo Codes Settings Card -->
         <div id="secMarketing" class="section-box settings-sec-item" data-category="branding"
-            style="border: 1.5px solid #6366f1; background: #fdfefe;">
-            <div class="section-title" style="color: #4f46e5;">
+            style="border: 1.5px solid var(--c-indigo-2); background: #fdfefe;">
+            <div class="section-title" style="color: var(--c-indigo);">
                 <div class="section-title-start">
-                    <i class="fa-solid fa-tags" style="font-size: 18px;"></i>
+                    <svg class="ic" style="font-size: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg>
                     <span>إعدادات التسويق وأكواد الخصم</span>
                 </div>
                 <a href="marketing.html" class="btn-modern btn-primary-m"
-                    style="font-size: 12.5px; padding: 6px 14px; background:#4f46e5; border-radius:8px;">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> إدارة أكواد الخصم والحملات
+                    style="font-size: 12.5px; padding: 6px 14px; background:var(--c-indigo); border-radius:8px;">
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4L10 14M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg> إدارة أكواد الخصم والحملات
                 </a>
             </div>
             <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:6px; line-height: 1.6;">
@@ -1243,7 +1243,7 @@ export const AtenzaApi = {
 
         <!-- 5. Geofence Attendance Settings -->
         <div id="secGeofence" class="section-box settings-sec-item" data-category="geofence"
-            style="border: 2px solid #059669; background: #f0fdf4;">
+            style="border: 2px solid var(--c-accent-2); background: #f0fdf4;">
             <div class="section-title" style="color: #047857;">
                 <div class="section-title-start">
                     <i class="fa-solid fa-location-dot" style="font-size: 20px;"></i>
@@ -1253,7 +1253,7 @@ export const AtenzaApi = {
                     <label
                         style="font-size: 13px; font-weight: 700; color: #047857; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                         <input type="checkbox" id="geofenceEnabled"
-                            style="width: 18px; height: 18px; accent-color: #059669;">
+                            style="width: 18px; height: 18px; accent-color: var(--c-accent-2);">
                         تفعيل التحقق من موقع المركز عند الحضور/الانصراف
                     </label>
                 </div>
@@ -1265,11 +1265,11 @@ export const AtenzaApi = {
 
             <div class="form-grid-3" style="margin-bottom: 15px;">
                 <div class="form-group" style="margin-bottom: 0;">
-                    <label><i class="fa-solid fa-location-crosshairs"></i> خط العرض (Latitude)</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg> خط العرض (Latitude)</label>
                     <input type="number" step="any" id="workshopLatitude" placeholder="مثال: 24.7136">
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
-                    <label><i class="fa-solid fa-location-crosshairs"></i> خط الطول (Longitude)</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg> خط الطول (Longitude)</label>
                     <input type="number" step="any" id="workshopLongitude" placeholder="مثال: 46.6753">
                 </div>
                 <div class="form-group" style="margin-bottom: 0;">
@@ -1285,7 +1285,7 @@ export const AtenzaApi = {
                     <i class="fa-solid fa-crosshairs"></i> تحديد إحداثيات موقعي الحالي كمركز للورشة
                 </button>
                 <button type="button" class="btn-modern" onclick="testGeofenceLocation()"
-                    style="min-width: 150px; justify-content: center; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; height: 42px;">
+                    style="min-width: 150px; justify-content: center; background: var(--c-info-soft); color: var(--c-info); border: 1px solid #bae6fd; height: 42px;">
                     <i class="fa-solid fa-map-location-dot"></i> اختبار المسافة الآن
                 </button>
             </div>
@@ -1295,16 +1295,16 @@ export const AtenzaApi = {
         <div id="secSchedule" class="section-box settings-sec-item" data-category="schedule">
             <div class="section-title">
                 <div class="section-title-start">
-                    <i class="fa-solid fa-clock" style="color: #4f46e5;"></i>
+                    <svg class="ic" style="color: var(--c-indigo);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                     <span>مواعيد الدوام الإسبوعية (Work Schedule)</span>
                 </div>
                 <span class="section-title-badge" style="background: #ede9fe; color: #5b21b6;">الورديات</span>
             </div>
-            <p style="font-size:12px; color:#64748b; margin-bottom:15px;">حدد أوقات العمل اليومية أو اختر "مغلق" لأيام
+            <p style="font-size:12px; color:var(--c-muted); margin-bottom:15px;">حدد أوقات العمل اليومية أو اختر "مغلق" لأيام
                 العطلات والإجازات.</p>
             <div style="overflow-x: auto;">
                 <table style="width:100%; border-collapse: collapse; font-size: 13.5px;">
-                    <thead style="background: #f1f5f9;">
+                    <thead style="background: var(--c-raised);">
                         <tr>
                             <th style="padding:10px; text-align:right; border-radius: 0 8px 8px 0;">اليوم</th>
                             <th style="padding:10px; text-align:center;">وقت الحضور (من)</th>
@@ -1323,20 +1323,20 @@ export const AtenzaApi = {
         <div id="secTerms" class="section-box settings-sec-item" data-category="schedule">
             <div class="section-title">
                 <div class="section-title-start">
-                    <i class="fa-solid fa-file-contract" style="color: #0284c7;"></i>
+                    <i class="fa-solid fa-file-contract" style="color: var(--c-info);"></i>
                     <span>الشروط والأحكام والبنود الرسمية (Terms & Conditions)</span>
                 </div>
-                <span class="section-title-badge" style="background: #e0f2fe; color: #0369a1;">الفواتير والطباعة</span>
+                <span class="section-title-badge" style="background: var(--c-info-soft); color: var(--c-info-text);">الفواتير والطباعة</span>
             </div>
-            <p style="font-size:12px; color:#64748b; margin-bottom:12px;">أضف الشروط التي ستظهر في أسفل ورقة الفحص وأمر
+            <p style="font-size:12px; color:var(--c-muted); margin-bottom:12px;">أضف الشروط التي ستظهر في أسفل ورقة الفحص وأمر
                 العمل وكشف التسعير.</p>
 
             <div style="display: flex; gap: 8px; margin-bottom: 12px;">
                 <input type="text" id="newTerm" placeholder="اكتب نص الشرط واضغط Enter أو زر الإضافة..."
                     onkeypress="addTerm(event)"
-                    style="flex: 1; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 8px;">
+                    style="flex: 1; padding: 10px 14px; border: 1.5px solid var(--c-border-strong); border-radius: 8px;">
                 <button type="button" class="btn-modern btn-primary-m" onclick="addTermManual()">
-                    <i class="fa-solid fa-plus"></i> إضافة شرط
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة شرط
                 </button>
             </div>
 
@@ -1347,15 +1347,15 @@ export const AtenzaApi = {
 
         <!-- 8. Banks Management Settings -->
         <div id="secBanks" class="section-box settings-sec-item" data-category="finance"
-            style="border: 2px solid #0284c7; background: #f0f9ff;">
-            <div class="section-title" style="color: #0369a1;">
+            style="border: 2px solid var(--c-info); background: #f0f9ff;">
+            <div class="section-title" style="color: var(--c-info-text);">
                 <div class="section-title-start">
-                    <i class="fa-solid fa-building-columns" style="font-size: 18px;"></i>
+                    <svg class="ic" style="font-size: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg>
                     <span>إدارة البنوك وطرق التحويل والصرف</span>
                 </div>
-                <span class="section-title-badge" style="background: #e0f2fe; color: #0284c7;">الحسابات المالية</span>
+                <span class="section-title-badge" style="background: var(--c-info-soft); color: var(--c-info);">الحسابات المالية</span>
             </div>
-            <p style="font-size:12px; color:#475569; margin-bottom:12px; line-height: 1.6;">
+            <p style="font-size:12px; color:var(--c-muted-2); margin-bottom:12px; line-height: 1.6;">
                 يمكنك إضافة أسماء بنوك جديدة، تعديل البنوك الحالية، أو حذفها. يتم تحديث سجلات الموظفين المرتبطين
                 تلقائياً عند تغيير اسم البنك.
             </p>
@@ -1366,8 +1366,8 @@ export const AtenzaApi = {
                     style="flex: 1; padding: 10px 14px; border: 1px solid #bae6fd; border-radius: 8px; font-family: inherit;"
                     onkeypress="if(event.key==='Enter') addBankManual()">
                 <button type="button" class="btn-modern" onclick="addBankManual()"
-                    style="background: #0284c7; color: white; padding: 0 20px; font-weight: bold; border-radius: 8px;">
-                    <i class="fa-solid fa-plus"></i> إضافة بنك
+                    style="background: var(--c-info); color: white; padding: 0 20px; font-weight: bold; border-radius: 8px;">
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة بنك
                 </button>
             </div>
 
@@ -1381,10 +1381,10 @@ export const AtenzaApi = {
         <div id="secExcel" class="section-box settings-sec-item" data-category="finance">
             <div class="section-title">
                 <div class="section-title-start">
-                    <i class="fa-solid fa-file-excel" style="color: #10b981; font-size: 20px;"></i>
+                    <svg class="ic" style="color: var(--c-accent-2); font-size: 20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg>
                     <span>استيراد وتحديث البيانات ومسير الرواتب من Excel</span>
                 </div>
-                <span class="section-title-badge" style="background: #dcfce7; color: #065f46;">الموارد البشرية</span>
+                <span class="section-title-badge" style="background: var(--c-success-soft); color: #065f46;">الموارد البشرية</span>
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
@@ -1392,7 +1392,7 @@ export const AtenzaApi = {
                 <div style="background: #f0fdf4; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 16px;">
                     <div
                         style="font-weight: 800; font-size: 14px; color: #065f46; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-users-gear"></i>
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5 1.6 0 3 .5 4.1 1.4"/><circle cx="18" cy="17" r="2.4"/><path d="M18 12.5v1.6M18 19.9v1.6M13.5 17h1.6M20.9 17h1.6"/></svg>
                         <span>بيانات الموظفين والأقسام والحسابات</span>
                     </div>
                     <p style="font-size: 12px; color: #374151; margin-bottom: 12px; line-height: 1.5;">
@@ -1400,13 +1400,13 @@ export const AtenzaApi = {
                     </p>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button type="button" class="btn-modern" onclick="ImportTemplates.download('employees')"
-                            style="flex: 1; min-width: 140px; justify-content: center; background: #059669; color: white; font-size: 12px;">
+                            style="flex: 1; min-width: 140px; justify-content: center; background: var(--c-accent-2); color: white; font-size: 12px;">
                             <i class="fa-solid fa-file-arrow-down"></i> تحميل النموذج
                         </button>
                         <button type="button" class="btn-modern btn-success-m"
                             onclick="document.getElementById('importEmployeesExcelInput').click()"
                             style="flex: 1; min-width: 140px; justify-content: center; font-size: 12px;">
-                            <i class="fa-solid fa-file-excel"></i> رفع ملف Excel
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> رفع ملف Excel
                         </button>
                         <button type="button" class="btn-modern" onclick="ImportTemplates.copyPrompt('employees')" style="flex:1;min-width:140px;justify-content:center;font-size:12px;">نسخ برومبت الذكاء الاصطناعي</button><input type="file" id="importEmployeesExcelInput" style="display: none;" accept=".xlsx,.xls"
                             onchange="importEmployeesFromExcel(this)">
@@ -1417,7 +1417,7 @@ export const AtenzaApi = {
                 <div style="background: #f5f3ff; border: 1.5px solid #ddd6fe; border-radius: 12px; padding: 16px;">
                     <div
                         style="font-weight: 800; font-size: 14px; color: #6d28d9; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-money-bill-transfer"></i>
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M14 3.5L17.5 7 14 10.5M20 17H7M10 13.5L6.5 17 10 20.5"/></svg>
                         <span>كشف ومسير الرواتب الدوري</span>
                     </div>
                     <p style="font-size: 12px; color: #374151; margin-bottom: 12px; line-height: 1.5;">
@@ -1428,7 +1428,7 @@ export const AtenzaApi = {
                         <button type="button" class="btn-modern"
                             onclick="document.getElementById('importSalariesExcelInput').click()"
                             style="flex: 1; justify-content: center; background: #7c3aed; color: white; font-size: 12px;">
-                            <i class="fa-solid fa-file-invoice-dollar"></i> اختيار ورفع كشف المسير (Excel)
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg> اختيار ورفع كشف المسير (Excel)
                         </button>
                         <button type="button" class="btn-modern" onclick="ImportTemplates.download('salaries')" style="flex:1;min-width:140px;justify-content:center;font-size:12px;">تحميل نموذج الرواتب</button><button type="button" class="btn-modern" onclick="ImportTemplates.copyPrompt('salaries')" style="flex:1;min-width:140px;justify-content:center;font-size:12px;">نسخ برومبت الذكاء الاصطناعي</button><input type="file" id="importSalariesExcelInput" style="display: none;" accept=".xlsx,.xls"
                             onchange="importSalariesFromExcel(this)">
@@ -1439,13 +1439,13 @@ export const AtenzaApi = {
 
         <!-- 10. Database Backup and Restore -->
         <div id="secBackup" class="section-box settings-sec-item" data-category="backup"
-            style="border: 2px solid var(--primary-color); background: #f8fafc;">
+            style="border: 2px solid var(--primary-color); background: var(--c-bg);">
             <div class="section-title" style="color: var(--primary-color);">
                 <div class="section-title-start">
-                    <i class="fa-solid fa-database"></i>
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
                     <span>النسخ الاحتياطي واستعادة قاعدة البيانات</span>
                 </div>
-                <span class="section-title-badge" style="background: #e0e7ff; color: #3730a3;">أمان البيانات</span>
+                <span class="section-title-badge" style="background: var(--c-indigo-soft); color: #3730a3;">أمان البيانات</span>
             </div>
             <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px; line-height: 1.6;">
                 يمكنك تصدير نسخة احتياطية كاملة من قاعدة بيانات النظام (تشمل سجلات الموظفين، الدخل، السحوبات،
@@ -1455,15 +1455,15 @@ export const AtenzaApi = {
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button type="button" class="btn-modern btn-primary-m" onclick="downloadDbBackup()"
                     style="flex: 1; min-width: 170px; justify-content: center; height: 42px;">
-                    <i class="fa-solid fa-file-import"></i> تحميل نسخة احتياطية
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 18v-7M8.5 14.5L12 11l3.5 3.5"/></svg> تحميل نسخة احتياطية
                 </button>
                 <button type="button" class="btn-modern" onclick="document.getElementById('dbRestoreFileInput').click()"
-                    style="flex: 1; min-width: 170px; justify-content: center; background: #f59e0b; color: white; height: 42px;">
-                    <i class="fa-solid fa-upload"></i> رفع واستعادة قاعدة البيانات
+                    style="flex: 1; min-width: 170px; justify-content: center; background: var(--c-warning); color: white; height: 42px;">
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M6.5 8.5L12 3l5.5 5.5M4 21h16"/></svg> رفع واستعادة قاعدة البيانات
                 </button>
                 <button type="button" class="btn-modern" onclick="syncDefaultSeedData()"
                     title="مخصص فقط في حال كانت قاعدة البيانات فارغة تماماً لملئها ببيانات تجريبية أولية"
-                    style="flex: 1; min-width: 170px; justify-content: center; background: #64748b; color: white; height: 42px;">
+                    style="flex: 1; min-width: 170px; justify-content: center; background: var(--c-muted); color: white; height: 42px;">
                     <i class="fa-solid fa-seedling"></i> استيراد بيانات أولية (للقاعدة الفارغة فقط)
                 </button>
                 <input type="file" id="dbRestoreFileInput" style="display: none;" accept=".sqlite,.db,.json"
@@ -1489,48 +1489,48 @@ export const AtenzaApi = {
         <div style="background: white; border-radius: 20px; max-width: 540px; width: 100%; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.2); overflow: hidden; animation: restoreModalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
             
             <!-- Modal Header Accent Bar -->
-            <div id="restoreModalHeaderBar" style="height: 6px; background: linear-gradient(90deg, #3b82f6, #6366f1, #8b5cf6); transition: all 0.3s ease;"></div>
+            <div id="restoreModalHeaderBar" style="height: 6px; background: linear-gradient(90deg, var(--c-info-2), var(--c-indigo-2), #8b5cf6); transition: all 0.3s ease;"></div>
             
             <div style="padding: 28px 24px;">
                 <!-- Icon Container -->
-                <div id="restoreModalIcon" style="width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; font-size: 32px; background: #eff6ff; color: #2563eb; transition: all 0.3s ease;">
+                <div id="restoreModalIcon" style="width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; font-size: 32px; background: var(--c-info-soft); color: var(--c-info-2); transition: all 0.3s ease;">
                     <i class="fa-solid fa-cloud-arrow-up fa-bounce"></i>
                 </div>
 
                 <!-- Title & Subtitle -->
-                <h3 id="restoreModalTitle" style="font-size: 19px; font-weight: 800; color: #0f172a; text-align: center; margin: 0 0 8px 0; line-height: 1.4;">
+                <h3 id="restoreModalTitle" style="font-size: 19px; font-weight: 800; color: var(--c-text); text-align: center; margin: 0 0 8px 0; line-height: 1.4;">
                     جاري رفع ومعالجة النسخة الاحتياطية...
                 </h3>
-                <p id="restoreModalSubtitle" style="font-size: 13.5px; color: #64748b; text-align: center; margin: 0 0 20px 0; line-height: 1.6;">
+                <p id="restoreModalSubtitle" style="font-size: 13.5px; color: var(--c-muted); text-align: center; margin: 0 0 20px 0; line-height: 1.6;">
                     يرجى الانتظار، جاري نقل البيانات وفحص الجداول...
                 </p>
 
                 <!-- Progress Section (During Upload / Processing) -->
                 <div id="restoreProgressSection" style="margin-bottom: 20px;">
                     <!-- File info badge -->
-                    <div id="restoreFileInfoBadge" style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 12.5px;">
-                        <span id="restoreFileName" style="font-weight: 700; color: #334155; display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-regular fa-file-code" style="color: #6366f1;"></i> <span class="file-name-text">backup.json</span>
+                    <div id="restoreFileInfoBadge" style="display: flex; align-items: center; justify-content: space-between; background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 12.5px;">
+                        <span id="restoreFileName" style="font-weight: 700; color: var(--c-text-2); display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-regular fa-file-code" style="color: var(--c-indigo-2);"></i> <span class="file-name-text">backup.json</span>
                         </span>
-                        <span id="restoreFileSize" style="color: #64748b; font-weight: 600;">--</span>
+                        <span id="restoreFileSize" style="color: var(--c-muted); font-weight: 600;">--</span>
                     </div>
 
                     <!-- Progress Bar Track -->
-                    <div style="height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; position: relative;">
-                        <div id="restoreProgressBar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #6366f1); border-radius: 999px; transition: width 0.25s ease;"></div>
+                    <div style="height: 10px; background: var(--c-border); border-radius: 999px; overflow: hidden; position: relative;">
+                        <div id="restoreProgressBar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--c-info-2), var(--c-indigo-2)); border-radius: 999px; transition: width 0.25s ease;"></div>
                     </div>
 
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: #64748b;">
-                        <span id="restoreProgressStatusText" style="font-weight: 600; color: #2563eb;">
-                            <i class="fa-solid fa-spinner fa-spin"></i> جاري رفع الملف...
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--c-muted);">
+                        <span id="restoreProgressStatusText" style="font-weight: 600; color: var(--c-info-2);">
+                            <svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري رفع الملف...
                         </span>
-                        <span id="restoreProgressPercent" style="font-weight: 700; color: #0f172a;">0%</span>
+                        <span id="restoreProgressPercent" style="font-weight: 700; color: var(--c-text);">0%</span>
                     </div>
 
                     <!-- Time & Safety Note -->
-                    <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 12px; margin-top: 14px; display: flex; align-items: flex-start; gap: 10px;">
-                        <i class="fa-solid fa-triangle-exclamation" style="color: #d97706; font-size: 14px; margin-top: 2px;"></i>
-                        <span style="font-size: 11.5px; color: #92400e; line-height: 1.5;">
+                    <div style="background: var(--c-warning-soft); border: 1px solid var(--c-warning-soft); border-radius: 10px; padding: 10px 12px; margin-top: 14px; display: flex; align-items: flex-start; gap: 10px;">
+                        <svg class="ic" style="color: var(--c-warning-2); font-size: 14px; margin-top: 2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20zM12 10v4M12 17.5v.5"/></svg>
+                        <span style="font-size: 11.5px; color: var(--c-warning-text); line-height: 1.5;">
                             تنبيه: لا تقم بإغلاق أو تحديث هذه الصفحة أثناء عملية الاستيراد لضمان اكتمال تحديث السجلات بنجاح.
                         </span>
                     </div>
@@ -1539,15 +1539,15 @@ export const AtenzaApi = {
                 <!-- Stats Breakdown (Shown on Success) -->
                 <div id="restoreStatsSection" style="display: none; margin-bottom: 20px;">
                     <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 14px; margin-bottom: 14px;">
-                        <div style="font-weight: 800; font-size: 14px; color: #166534; display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                            <i class="fa-solid fa-circle-check" style="color: #16a34a; font-size: 18px;"></i>
+                        <div style="font-weight: 800; font-size: 14px; color: var(--c-success-text); display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                            <svg class="ic" style="color: var(--c-success); font-size: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
                             <span id="restoreSuccessSummary">تم تحديث قاعدة البيانات بنجاح</span>
                         </div>
-                        <p id="restoreSuccessDetail" style="font-size: 12.5px; color: #15803d; margin: 0; line-height: 1.5; font-weight: 600;"></p>
+                        <p id="restoreSuccessDetail" style="font-size: 12.5px; color: var(--c-success); margin: 0; line-height: 1.5; font-weight: 600;"></p>
                     </div>
 
                     <!-- Dynamic Tables Updated Tags Container -->
-                    <div style="font-size: 11.5px; font-weight: 800; color: #475569; margin-bottom: 8px;">
+                    <div style="font-size: 11.5px; font-weight: 800; color: var(--c-muted-2); margin-bottom: 8px;">
                         تفاصيل الجداول والسجلات المحدثة:
                     </div>
                     <div id="restoreTablesGrid" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 140px; overflow-y: auto; padding: 4px;">
@@ -1557,7 +1557,7 @@ export const AtenzaApi = {
                 <!-- Action Buttons Container -->
                 <div id="restoreActionButtons" style="display: flex; gap: 10px; justify-content: center; margin-top: 6px;">
                     <button type="button" id="restoreReloadBtn" class="btn-modern btn-success-m" style="display: none; flex: 1; justify-content: center; padding: 11px 18px; font-size: 13.5px;" onclick="window.location.reload()">
-                        <i class="fa-solid fa-rotate-right"></i> تحديث الصفحة الآن (<span id="restoreCountdown">5</span>)
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg> تحديث الصفحة الآن (<span id="restoreCountdown">5</span>)
                     </button>
                     <button type="button" id="restoreCloseBtn" class="btn-modern btn-secondary-m" style="display: none; padding: 11px 22px; font-size: 13.5px;" onclick="closeDbRestoreModal()">
                         إغلاق
@@ -1571,17 +1571,17 @@ export const AtenzaApi = {
     <div class="sticky-save-bar">
         <div class="sticky-save-inner">
             <div class="save-status-info">
-                <i class="fa-solid fa-circle-check" style="color: #10b981; font-size: 16px;"></i>
+                <svg class="ic" style="color: var(--c-accent-2); font-size: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
                 <span>لوحة التحكم وإعدادات النظام جاهزة ومحدثة</span>
-                <span style="font-size: 12px; color: #64748b;"><kbd>Ctrl + S</kbd> للحفظ السريع في أي وقت</span>
+                <span style="font-size: 12px; color: var(--c-muted);"><kbd>Ctrl + S</kbd> للحفظ السريع في أي وقت</span>
             </div>
             <div class="save-actions-group">
                 <button type="button" class="btn-modern btn-secondary-m" onclick="APP_NAV.goBack('admin.html')">
-                    <i class="fa-solid fa-arrow-right"></i> رجوع
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg> رجوع
                 </button>
                 <button type="button" class="btn-modern btn-success-m" onclick="saveAllSettings()"
                     style="padding: 10px 24px; font-size: 14px;">
-                    <i class="fa-solid fa-floppy-disk"></i> حفظ كافة الإعدادات
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg> حفظ كافة الإعدادات
                 </button>
             </div>
         </div>
@@ -1600,15 +1600,15 @@ export const AtenzaApi = {
             const toast = document.createElement('div');
             toast.className = `toast-item toast-${type}`;
 
-            let iconHtml = '<i class="fa-solid fa-circle-check"></i>';
-            if (type === 'error') iconHtml = '<i class="fa-solid fa-circle-xmark"></i>';
-            else if (type === 'warning') iconHtml = '<i class="fa-solid fa-triangle-exclamation"></i>';
-            else if (type === 'info') iconHtml = '<i class="fa-solid fa-circle-info"></i>';
+            let iconHtml = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
+            if (type === 'error') iconHtml = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+            else if (type === 'warning') iconHtml = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20zM12 10v4M12 17.5v.5"/></svg>';
+            else if (type === 'info') iconHtml = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5V8"/></svg>';
 
             toast.innerHTML = `
                 <div class="toast-icon">${iconHtml}</div>
                 <div class="toast-content">${message.replace(/\n/g, '<br>')}</div>
-                <button type="button" class="toast-close" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="toast-close" onclick="this.parentElement.remove()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             `;
 
             container.appendChild(toast);
@@ -1662,21 +1662,21 @@ export const AtenzaApi = {
             currentSchedule = schedule;
             const tbody = document.getElementById('scheduleTableBody');
             tbody.innerHTML = schedule.map(day => `
-                <tr style="border-bottom: 1px solid #f1f5f9;">
-                    <td style="padding:10px; font-weight:700; color:#1e293b;">${daysMap[day.day_of_week]}</td>
+                <tr style="border-bottom: 1px solid var(--c-raised);">
+                    <td style="padding:10px; font-weight:700; color:var(--c-text-2);">${daysMap[day.day_of_week]}</td>
                     <td style="padding:10px; text-align:center;">
                         <input type="time" value="${day.start_time || ''}" ${day.is_closed ? 'disabled' : ''} 
-                            style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;"
+                            style="padding:6px 10px; border:1px solid var(--c-border-strong); border-radius:6px;"
                             onchange="updateScheduleDay('${day.day_of_week}', 'start_time', this.value)">
                     </td>
                     <td style="padding:10px; text-align:center;">
                         <input type="time" value="${day.end_time || ''}" ${day.is_closed ? 'disabled' : ''} 
-                            style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px;"
+                            style="padding:6px 10px; border:1px solid var(--c-border-strong); border-radius:6px;"
                             onchange="updateScheduleDay('${day.day_of_week}', 'end_time', this.value)">
                     </td>
                     <td style="padding:10px; text-align:center;">
                         <input type="checkbox" ${day.is_closed ? 'checked' : ''} 
-                            style="width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;"
+                            style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--c-danger-2);"
                             onchange="updateScheduleDay('${day.day_of_week}', 'is_closed', this.checked); loadSettings();">
                     </td>
                 </tr>
@@ -1828,7 +1828,7 @@ export const AtenzaApi = {
             let oldText = '';
             if (btn) {
                 oldText = btn.innerHTML;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري قراءة إحداثيات GPS بدقة...';
+                btn.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري قراءة إحداثيات GPS بدقة...';
                 btn.disabled = true;
             }
 
@@ -1921,22 +1921,22 @@ export const AtenzaApi = {
             const container = document.getElementById('banksListContainer');
             if (!container) return;
             if (!banks || banks.length === 0) {
-                container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #64748b; padding: 15px;">لا توجد بنوك مسجلة حالياً</div>';
+                container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--c-muted); padding: 15px;">لا توجد بنوك مسجلة حالياً</div>';
                 return;
             }
 
             container.innerHTML = banks.map(bank => `
-                <div style="background: white; border: 1px solid #e0f2fe; border-radius: 9px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-                    <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #0f172a; font-size: 13.5px;">
-                        <span style="color: #0284c7;"><i class="fa-solid fa-building-columns"></i></span>
+                <div style="background: white; border: 1px solid var(--c-info-soft); border-radius: 9px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--c-text); font-size: 13.5px;">
+                        <span style="color: var(--c-info);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-7 10 7z"/></svg></span>
                         <span>${bank.name}</span>
                     </div>
                     <div style="display: flex; gap: 6px;">
-                        <button type="button" title="تعديل اسم البنك" onclick="editBankPrompt(${bank.id}, '${bank.name.replace(/'/g, "\\'")}')" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #0284c7; width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-                            <i class="fa-solid fa-pen-to-square"></i>
+                        <button type="button" title="تعديل اسم البنك" onclick="editBankPrompt(${bank.id}, '${bank.name.replace(/'/g, "\\'")}')" style="background: var(--c-raised); border: 1px solid var(--c-border-strong); color: var(--c-info); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
                         </button>
-                        <button type="button" title="حذف البنك" onclick="deleteBankPrompt(${bank.id}, '${bank.name.replace(/'/g, "\\'")}')" style="background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-                            <i class="fa-solid fa-trash"></i>
+                        <button type="button" title="حذف البنك" onclick="deleteBankPrompt(${bank.id}, '${bank.name.replace(/'/g, "\\'")}')" style="background: var(--c-danger-soft); border: 1px solid #fecaca; color: var(--c-danger-2); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
                         </button>
                     </div>
                 </div>
@@ -2029,10 +2029,10 @@ export const AtenzaApi = {
 
             currentTerms.forEach((term, index) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'background: white; padding: 10px 14px; border: 1px solid #f1f5f9; border-radius: 8px; margin-bottom: 6px; display:flex; justify-content:space-between; align-items:center;';
+                li.style.cssText = 'background: white; padding: 10px 14px; border: 1px solid var(--c-raised); border-radius: 8px; margin-bottom: 6px; display:flex; justify-content:space-between; align-items:center;';
                 li.innerHTML = `
-                    <span style="font-size: 13px; color: #1e293b; font-weight: 600;"><i class="fa-solid fa-circle-check" style="color: #4f46e5; margin-left: 6px;"></i> ${term}</span>
-                    <button type="button" onclick="removeTerm(${index})" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:16px;" title="حذف الشرط"><i class="fa-solid fa-circle-xmark"></i></button>
+                    <span style="font-size: 13px; color: var(--c-text-2); font-weight: 600;"><svg class="ic" style="color: var(--c-indigo); margin-left: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> ${term}</span>
+                    <button type="button" onclick="removeTerm(${index})" style="background:none; border:none; color:var(--c-danger-2); cursor:pointer; font-size:16px;" title="حذف الشرط"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button>
                 `;
                 list.appendChild(li);
             });
@@ -2256,8 +2256,8 @@ export const AtenzaApi = {
             progressBar.style.width = '0%';
             progressBar.style.background = 'linear-gradient(90deg, #3b82f6, #6366f1)';
             progressPercent.textContent = '0%';
-            progressStatusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري رفع الملف...';
-            if (fileNameEl) fileNameEl.innerHTML = `<i class="fa-solid ${isJson ? 'fa-file-lines' : 'fa-database'}" style="color: #6366f1; margin-left:6px;"></i> ${file.name}`;
+            progressStatusText.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري رفع الملف...';
+            if (fileNameEl) fileNameEl.innerHTML = `<i class="fa-solid ${isJson ? 'fa-file-lines' : 'fa-database'}" style="color: var(--c-indigo-2); margin-left:6px;"></i> ${file.name}`;
             if (fileSizeEl) fileSizeEl.textContent = formattedSize;
 
             const formData = new FormData();
@@ -2281,13 +2281,13 @@ export const AtenzaApi = {
                         headerBar.style.background = 'linear-gradient(90deg, #7c3aed, #ec4899)';
                         iconContainer.style.background = '#f5f3ff';
                         iconContainer.style.color = '#7c3aed';
-                        iconContainer.innerHTML = '<i class="fa-solid fa-database fa-spin"></i>';
+                        iconContainer.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
                         titleEl.innerHTML = 'تم رفع الملف بنجاح! <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>';
-                        subtitleEl.innerHTML = 'جاري الآن قراءة الجداول واستيراد وتحديث السجلات في قاعدة البيانات...<br><strong style="color: #4f46e5;">يرجى عدم إغلاق الصفحة</strong>';
+                        subtitleEl.innerHTML = 'جاري الآن قراءة الجداول واستيراد وتحديث السجلات في قاعدة البيانات...<br><strong style="color: var(--c-indigo);">يرجى عدم إغلاق الصفحة</strong>';
                         progressBar.style.background = 'linear-gradient(90deg, #7c3aed, #a855f7, #ec4899)';
                         progressBar.style.width = '100%';
                         progressPercent.textContent = '100%';
-                        progressStatusText.innerHTML = '<i class="fa-solid fa-gear fa-spin" style="color: #7c3aed;"></i> جاري معالجة وتحديث البيانات... (00:00)';
+                        progressStatusText.innerHTML = '<svg class="ic" style="color: #7c3aed;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> جاري معالجة وتحديث البيانات... (00:00)';
 
                         if (restoreTimerInterval) clearInterval(restoreTimerInterval);
                         secondsElapsed = 0;
@@ -2295,7 +2295,7 @@ export const AtenzaApi = {
                             secondsElapsed++;
                             const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
                             const secs = String(secondsElapsed % 60).padStart(2, '0');
-                            progressStatusText.innerHTML = `<i class="fa-solid fa-gear fa-spin" style="color: #7c3aed;"></i> جاري معالجة وتحديث البيانات... (${mins}:${secs})`;
+                            progressStatusText.innerHTML = `<svg class="ic" style="color: #7c3aed;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> جاري معالجة وتحديث البيانات... (${mins}:${secs})`;
                         }, 1000);
                     }
                 }
@@ -2318,7 +2318,7 @@ export const AtenzaApi = {
                     headerBar.style.background = 'linear-gradient(90deg, #10b981, #059669)';
                     iconContainer.style.background = '#dcfce7';
                     iconContainer.style.color = '#16a34a';
-                    iconContainer.innerHTML = '<i class="fa-solid fa-circle-check" style="font-size: 38px;"></i>';
+                    iconContainer.innerHTML = '<svg class="ic" style="font-size: 38px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
                     titleEl.innerHTML = 'تمت استعادة وتحديث البيانات بنجاح! <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>';
                     subtitleEl.textContent = 'تم نقل ومعالجة كافة سجلات النسخة الاحتياطية وتحديث قاعدة البيانات بنجاح.';
 
@@ -2335,9 +2335,9 @@ export const AtenzaApi = {
                         if (entries.length > 0) {
                             entries.forEach(([tbl, count]) => {
                                 const pill = document.createElement('span');
-                                pill.style.cssText = 'background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; color: #1e293b; display: inline-flex; align-items: center; gap: 6px;';
+                                pill.style.cssText = 'background: white; border: 1px solid var(--c-border-strong); border-radius: 8px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; color: var(--c-text-2); display: inline-flex; align-items: center; gap: 6px;';
                                 const label = DB_TABLE_LABELS[tbl] || tbl;
-                                pill.innerHTML = `<i class="fa-solid fa-table" style="color: #6366f1; font-size: 11px;"></i> ${label}: <span style="color: #059669; font-weight: 800;">${count}</span>`;
+                                pill.innerHTML = `<i class="fa-solid fa-table" style="color: var(--c-indigo-2); font-size: 11px;"></i> ${label}: <span style="color: var(--c-accent-2); font-weight: 800;">${count}</span>`;
                                 tablesGrid.appendChild(pill);
                             });
                         }
@@ -2363,12 +2363,12 @@ export const AtenzaApi = {
                     headerBar.style.background = 'linear-gradient(90deg, #ef4444, #b91c1c)';
                     iconContainer.style.background = '#fee2e2';
                     iconContainer.style.color = '#dc2626';
-                    iconContainer.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="font-size: 36px;"></i>';
+                    iconContainer.innerHTML = '<svg class="ic" style="font-size: 36px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20zM12 10v4M12 17.5v.5"/></svg>';
                     titleEl.innerHTML = 'حدث خطأ أثناء استعادة البيانات';
-                    subtitleEl.innerHTML = `<span style="color: #b91c1c; font-weight: 600;">${(result && result.message) || 'تعذر استعادة البيانات من الملف'}</span>`;
+                    subtitleEl.innerHTML = `<span style="color: var(--c-danger); font-weight: 600;">${(result && result.message) || 'تعذر استعادة البيانات من الملف'}</span>`;
 
                     progressBar.style.background = '#ef4444';
-                    progressStatusText.innerHTML = '<span style="color: #dc2626;"><i class="fa-solid fa-circle-xmark"></i> فشلت العملية</span>';
+                    progressStatusText.innerHTML = '<span style="color: var(--c-danger);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> فشلت العملية</span>';
 
                     reloadBtn.style.display = 'none';
                     closeBtn.style.display = 'inline-flex';
@@ -2521,7 +2521,7 @@ export const AtenzaApi = {
                 if (badge) {
                     badge.style.background = '#dcfce7';
                     badge.style.color = '#15803d';
-                    badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> متصل ويعمل';
+                    badge.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> متصل ويعمل';
                 }
                 currentNetworkIps = pingData.network_connection?.local_ips || [];
                 const port = window.location.port || '8080';
@@ -2533,16 +2533,16 @@ export const AtenzaApi = {
 
                 if (hints) {
                     hints.innerHTML = `
-                        <div>• واي فاي محلي (Local WiFi): <code style="direction:ltr; font-weight:bold; background:#e0e7ff; color:#3730a3; padding:1px 5px; border-radius:4px;">http://${primaryIp}:${port}/api/v1</code></div>
-                        <div>• لمحاكي الأندرويد (Android Emulator): <code style="direction:ltr; font-weight:bold; background:#e0e7ff; color:#3730a3; padding:1px 5px; border-radius:4px;">http://10.0.2.2:${port}/api/v1</code></div>
-                        ${settings.public_app_url ? `<div>• رابط عام سحابي: <code style="direction:ltr; font-weight:bold; background:#dcfce7; color:#15803d; padding:1px 5px; border-radius:4px;">${settings.public_app_url}/api/v1</code></div>` : ''}
+                        <div>• واي فاي محلي (Local WiFi): <code style="direction:ltr; font-weight:bold; background:var(--c-indigo-soft); color:#3730a3; padding:1px 5px; border-radius:4px;">http://${primaryIp}:${port}/api/v1</code></div>
+                        <div>• لمحاكي الأندرويد (Android Emulator): <code style="direction:ltr; font-weight:bold; background:var(--c-indigo-soft); color:#3730a3; padding:1px 5px; border-radius:4px;">http://10.0.2.2:${port}/api/v1</code></div>
+                        ${settings.public_app_url ? `<div>• رابط عام سحابي: <code style="direction:ltr; font-weight:bold; background:var(--c-success-soft); color:var(--c-success); padding:1px 5px; border-radius:4px;">${settings.public_app_url}/api/v1</code></div>` : ''}
                     `;
                 }
             } else {
                 if (badge) {
                     badge.style.background = '#fee2e2';
                     badge.style.color = '#dc2626';
-                    badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> غير متصل';
+                    badge.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20zM12 10v4M12 17.5v.5"/></svg> غير متصل';
                 }
                 if (baseUrlInput) baseUrlInput.value = `${window.location.origin}/api/v1`;
             }
@@ -2585,7 +2585,7 @@ export const AtenzaApi = {
             let oldText = '';
             if (btn) {
                 oldText = btn.innerHTML;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الفحص...';
+                btn.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري الفحص...';
                 btn.disabled = true;
             }
 
@@ -2761,7 +2761,7 @@ export const AtenzaApi = {
             }
 
             const oldBtnText = sendBtn.innerHTML;
-            sendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الإرسال...';
+            sendBtn.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري الإرسال...';
             sendBtn.disabled = true;
 
             try {
@@ -2817,24 +2817,24 @@ export const AtenzaApi = {
         async function loadApiSchemaForTablesTab() {
             const grid = document.getElementById('apiTablesGrid');
             if (!grid) return;
-            grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #64748b; padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> جاري قراءة الجداول...</div>';
+            grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--c-muted); padding: 20px;"><svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري قراءة الجداول...</div>';
 
             try {
                 const res = await fetch('/api/v1/meta/tables');
                 const data = await res.json();
                 if (res.ok && data.tables) {
                     grid.innerHTML = data.tables.map(t => `
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 10px 12px; cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.borderColor='#6366f1'" onmouseout="this.style.borderColor='#e2e8f0'" onclick="document.getElementById('apiTestTable').value='${t.table}'; switchApiTab('tester'); onApiActionChange();">
+                        <div style="background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 9px; padding: 10px 12px; cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.borderColor='#6366f1'" onmouseout="this.style.borderColor='#e2e8f0'" onclick="document.getElementById('apiTestTable').value='${t.table}'; switchApiTab('tester'); onApiActionChange();">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                <span style="font-weight: 700; font-size: 13px; color: #1e293b; font-family: monospace;">${t.table}</span>
-                                <span style="background: #e0e7ff; color: #4338ca; font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 10px;">${t.total_rows} سجل</span>
+                                <span style="font-weight: 700; font-size: 13px; color: var(--c-text-2); font-family: monospace;">${t.table}</span>
+                                <span style="background: var(--c-indigo-soft); color: var(--c-indigo); font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 10px;">${t.total_rows} سجل</span>
                             </div>
-                            <div style="font-size: 11px; color: #64748b;">Primary Key: <code style="color: #0284c7;">${t.primary_key}</code></div>
+                            <div style="font-size: 11px; color: var(--c-muted);">Primary Key: <code style="color: var(--c-info);">${t.primary_key}</code></div>
                         </div>
                     `).join('');
                 }
             } catch (e) {
-                grid.innerHTML = '<div style="grid-column: 1/-1; color: #ef4444; text-align: center;">فشل جلب قائمة الجداول</div>';
+                grid.innerHTML = '<div style="grid-column: 1/-1; color: var(--c-danger-2); text-align: center;">فشل جلب قائمة الجداول</div>';
             }
         }
 
@@ -2902,7 +2902,7 @@ export const AtenzaApi = {
         async function copyAiPromptToClipboard() {
             const btnText = document.getElementById('copyPromptBtnText');
             const originalText = btnText ? btnText.innerText : '';
-            if (btnText) btnText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري النسخ...';
+            if (btnText) btnText.innerHTML = '<svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري النسخ...';
 
             try {
                 const res = await fetch('/api/v1/meta/ai-guide');
@@ -2922,33 +2922,33 @@ export const AtenzaApi = {
     </script>
 
 <!-- المرحلة 8: الترخيص والنسخ الاحتياطي المؤرشف والتحديث الآمن -->
-<div id="phase8Card" style="max-width:900px;margin:24px auto;background:#1e293b;color:#e2e8f0;border-radius:16px;padding:24px;font-family:system-ui,Tahoma,sans-serif">
+<div id="phase8Card" style="max-width:900px;margin:24px auto;background:var(--c-text-2);color:var(--c-border);border-radius:16px;padding:24px;font-family:system-ui,Tahoma,sans-serif">
   <h3 style="margin:0 0 12px;display:flex;align-items:center;gap:8px">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
     الترخيص والنسخ الاحتياطي والتحديث</h3>
-  <p id="licenseStatus" style="color:#94a3b8">جاري قراءة حالة الترخيص...</p>
+  <p id="licenseStatus" style="color:var(--c-muted)">جاري قراءة حالة الترخيص...</p>
   <label style="display:block;font-size:13px;margin:8px 0 4px">مفتاح الترخيص</label>
-  <textarea id="licenseKey" rows="2" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></textarea>
-  <button onclick="saveLicense()" style="margin-top:8px;padding:10px 18px;border:0;border-radius:8px;background:#0284c7;color:#fff;cursor:pointer">حفظ الترخيص</button>
-  <hr style="border-color:#334155;margin:20px 0">
-  <p style="color:#94a3b8">نسخة مؤرشفة كاملة (قاعدة + ملفات + بصمة سلامة)، واستعادة تتحقق من البصمة وتأخذ نسخة قبلها تلقائيًا من قسم الاستعادة أعلاه.</p>
-  <button onclick="downloadArchive()" style="padding:10px 18px;border:0;border-radius:8px;background:#0369a1;color:#fff;cursor:pointer">تنزيل نسخة مؤرشفة</button>
-  <button onclick="runBackupNow()" style="padding:10px 18px;border:0;border-radius:8px;background:#334155;color:#fff;cursor:pointer">نسخة فورية على الخادم</button>
+  <textarea id="licenseKey" rows="2" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--c-text-2);background:var(--c-text);color:var(--c-border)"></textarea>
+  <button onclick="saveLicense()" style="margin-top:8px;padding:10px 18px;border:0;border-radius:8px;background:var(--c-info);color:#fff;cursor:pointer">حفظ الترخيص</button>
+  <hr style="border-color:var(--c-text-2);margin:20px 0">
+  <p style="color:var(--c-muted)">نسخة مؤرشفة كاملة (قاعدة + ملفات + بصمة سلامة)، واستعادة تتحقق من البصمة وتأخذ نسخة قبلها تلقائيًا من قسم الاستعادة أعلاه.</p>
+  <button onclick="downloadArchive()" style="padding:10px 18px;border:0;border-radius:8px;background:var(--c-info-text);color:#fff;cursor:pointer">تنزيل نسخة مؤرشفة</button>
+  <button onclick="runBackupNow()" style="padding:10px 18px;border:0;border-radius:8px;background:var(--c-text-2);color:#fff;cursor:pointer">نسخة فورية على الخادم</button>
   <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px">
     <input type="checkbox" id="backupEnabled"> نسخ احتياطي يومي تلقائي على الخادم
   </label>
   <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
-    <label style="font-size:13px">الساعة <input id="backupHour" type="number" min="0" max="23" value="2" style="width:70px;padding:6px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></label>
-    <label style="font-size:13px">الاحتفاظ بعدد نسخ <input id="backupRetention" type="number" min="1" max="90" value="14" style="width:70px;padding:6px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></label>
-    <button onclick="saveBackupSchedule()" style="padding:8px 16px;border:0;border-radius:8px;background:#0284c7;color:#fff;cursor:pointer">حفظ الجدولة</button>
+    <label style="font-size:13px">الساعة <input id="backupHour" type="number" min="0" max="23" value="2" style="width:70px;padding:6px;border-radius:6px;border:1px solid var(--c-text-2);background:var(--c-text);color:var(--c-border)"></label>
+    <label style="font-size:13px">الاحتفاظ بعدد نسخ <input id="backupRetention" type="number" min="1" max="90" value="14" style="width:70px;padding:6px;border-radius:6px;border:1px solid var(--c-text-2);background:var(--c-text);color:var(--c-border)"></label>
+    <button onclick="saveBackupSchedule()" style="padding:8px 16px;border:0;border-radius:8px;background:var(--c-info);color:#fff;cursor:pointer">حفظ الجدولة</button>
   </div>
-  <p id="backupList" style="color:#94a3b8;font-size:13px"></p>
-  <hr style="border-color:#334155;margin:20px 0">
-  <p id="versionInfo" style="color:#94a3b8"></p>
+  <p id="backupList" style="color:var(--c-muted);font-size:13px"></p>
+  <hr style="border-color:var(--c-text-2);margin:20px 0">
+  <p id="versionInfo" style="color:var(--c-muted)"></p>
   <label style="display:block;font-size:13px;margin:8px 0 4px">رقم أحدث إصدار متاح لديك (x.y.z) لفحص التحديث</label>
-  <input id="availableVersion" style="width:200px;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0">
-  <button onclick="checkUpdate()" style="padding:10px 18px;border:0;border-radius:8px;background:#0369a1;color:#fff;cursor:pointer">فحص التحديث</button>
-  <ol id="updateSteps" style="color:#cbd5e1;font-size:14px"></ol>
+  <input id="availableVersion" style="width:200px;padding:10px;border-radius:8px;border:1px solid var(--c-text-2);background:var(--c-text);color:var(--c-border)">
+  <button onclick="checkUpdate()" style="padding:10px 18px;border:0;border-radius:8px;background:var(--c-info-text);color:#fff;cursor:pointer">فحص التحديث</button>
+  <ol id="updateSteps" style="color:var(--c-border-strong);font-size:14px"></ol>
   <p id="phase8Msg" style="font-size:14px"></p>
 </div>
 <script>
@@ -3017,16 +3017,16 @@ async function checkUpdate() {
 loadPhase8();
 </script>
 <script src="public/js/import-templates.js?v=20261216"></script>
-                <div id="zatcaToggleCard" style="max-width:900px;margin:24px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+                <div id="zatcaToggleCard" style="max-width:900px;margin:24px auto;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface);display:flex;align-items:center;gap:14px;flex-wrap:wrap">
                     <div style="flex:1;min-width:240px">
                         <h3 style="margin:0 0 6px">شروط تقفيل فاتورة ZATCA</h3>
-                        <p style="margin:0;color:#64748b;font-size:13px">مغلق افتراضيًا أثناء التطوير والتجربة: تُقفّل الفاتورة بشكل عادي دون ربط أو اشتراط بيانات المنشأة والمشتري. شغّله عند الاعتماد الرسمي.</p>
+                        <p style="margin:0;color:var(--c-muted);font-size:13px">مغلق افتراضيًا أثناء التطوير والتجربة: تُقفّل الفاتورة بشكل عادي دون ربط أو اشتراط بيانات المنشأة والمشتري. شغّله عند الاعتماد الرسمي.</p>
                     </div>
                     <label style="display:flex;align-items:center;gap:8px;font-weight:900;cursor:pointer">
                         <input type="checkbox" id="zatcaEnforceToggle" onchange="saveZatcaToggle()" style="width:24px;height:24px">
                         تفعيل الشروط
                     </label>
-                    <span id="zatcaToggleMsg" style="font-weight:800;color:#059669"></span>
+                    <span id="zatcaToggleMsg" style="font-weight:800;color:var(--c-accent-2)"></span>
                 </div>
                 <script>
                 (async function(){try{const r=await fetch('/api/settings',{headers:{'Authorization':'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token'))}});const d=await r.json();document.getElementById('zatcaEnforceToggle').checked=String(d.zatca_enforce_closing)==='true';}catch(e){}})();
@@ -3036,10 +3036,10 @@ loadPhase8();
                     document.getElementById('zatcaToggleMsg').textContent=r.ok?(value==='true'?'مفعّلة':'مغلقة'):'فشل الحفظ';
                 }
                 </script>
-                <div id="itemCategoriesCard" style="max-width:900px;margin:24px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+                <div id="itemCategoriesCard" style="max-width:900px;margin:24px auto;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)">
                     <h3 style="margin:0 0 6px">تصنيفات بنود كرت العمل الرئيسية</h3>
-                    <p style="margin:0 0 10px;color:#64748b;font-size:13px">تصنيف في كل سطر. هذه هي التصنيفات التي تظهر في كرت العمل بدل التصنيفات الفرعية.</p>
-                    <textarea id="itemCategoriesInput" rows="6" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px">ميكانيكا
+                    <p style="margin:0 0 10px;color:var(--c-muted);font-size:13px">تصنيف في كل سطر. هذه هي التصنيفات التي تظهر في كرت العمل بدل التصنيفات الفرعية.</p>
+                    <textarea id="itemCategoriesInput" rows="6" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;font-size:15px">ميكانيكا
 كهرباء
 كشف
 مخرطة
@@ -3048,7 +3048,7 @@ loadPhase8();
 محاليل
 غير محدد</textarea>
                     <button type="button" onclick="saveItemCategories()" style="margin-top:10px;padding:11px 20px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:900;cursor:pointer">حفظ التصنيفات</button>
-                    <span id="itemCategoriesMsg" style="font-weight:800;color:#059669"></span>
+                    <span id="itemCategoriesMsg" style="font-weight:800;color:var(--c-accent-2)"></span>
                 </div>
                 <script>
                 (async function(){try{const r=await fetch('/api/settings',{headers:{'Authorization':'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token'))}});const d=await r.json();if(d.item_categories)document.getElementById('itemCategoriesInput').value=String(d.item_categories).split(',').join('\n');}catch(e){}})();
@@ -3058,16 +3058,16 @@ loadPhase8();
                     document.getElementById('itemCategoriesMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';
                 }
                 </script>
-<div style="max-width:900px;margin:24px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<div style="max-width:900px;margin:24px auto;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)">
 <h3 style="margin:0 0 6px">بنود الصرف والإيراد</h3>
-<p style="margin:0 0 10px;color:#64748b;font-size:13px">بند في كل سطر. بنود الجرد الشهري مصاريف عامة في الصندوق فقط ولا تظهر في كرت العمل، وبنود صرف الكرت منفصلة عنها. الإضافة اليدوية من الصندوق أو الكرت تحفظ في قائمتها هنا.</p>
+<p style="margin:0 0 10px;color:var(--c-muted);font-size:13px">بند في كل سطر. بنود الجرد الشهري مصاريف عامة في الصندوق فقط ولا تظهر في كرت العمل، وبنود صرف الكرت منفصلة عنها. الإضافة اليدوية من الصندوق أو الكرت تحفظ في قائمتها هنا.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-<label style="font-weight:800">بنود مصاريف الصندوق العامة<textarea id="cashExpenseCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
-<label style="font-weight:800">بنود صرف كرت العمل<textarea id="cashCardExpenseCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
-<label style="font-weight:800">بنود الإيراد<textarea id="cashReceiptCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+<label style="font-weight:800">بنود مصاريف الصندوق العامة<textarea id="cashExpenseCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+<label style="font-weight:800">بنود صرف كرت العمل<textarea id="cashCardExpenseCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
+<label style="font-weight:800">بنود الإيراد<textarea id="cashReceiptCats" rows="14" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;font-size:15px;box-sizing:border-box"></textarea></label>
 </div>
-<button type="button" onclick="saveCashCategories()" style="margin-top:10px;min-height:44px;padding:11px 20px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:900;cursor:pointer">حفظ البنود</button>
-<span id="cashCatsMsg" style="font-weight:800;color:#059669"></span></div>
+<button type="button" onclick="saveCashCategories()" style="margin-top:10px;min-height:44px;padding:11px 20px;border:0;border-radius:8px;background:var(--c-accent);color:#fff;font-weight:900;cursor:pointer">حفظ البنود</button>
+<span id="cashCatsMsg" style="font-weight:800;color:var(--c-accent-2)"></span></div>
 <script>
 (function(){var h={'Authorization':'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token'))};
 fetch('/api/cash-box/categories',{headers:h}).then(function(r){return r.json();}).then(function(d){
@@ -3083,31 +3083,31 @@ body:JSON.stringify({expense:lines('cashExpenseCats'),cardExpense:lines('cashCar
 m.textContent=res.ok?'تم الحفظ':(res.d.message||'فشل الحفظ');m.style.color=res.ok?'#059669':'#dc2626';})
 .catch(function(){document.getElementById('cashCatsMsg').textContent='فشل الحفظ';});};})();
 </script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">استطلاع فواتير العميل</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="customerInvoicesToggle" style="width:20px;height:20px"> السماح للعميل برؤية فواتيره السابقة من رابط مستقل بلا تسجيل دخول</label><p style="margin:8px 0 0;color:#64748b;font-size:13px">الرابط: <span dir="ltr">/my_invoices.html</span> — يتحقق العميل برقم جواله وآخر 4 من لوحته أو رقم فاتورة سابقة، ويرى فواتيره فقط. مغلق افتراضيًا.</p></div>
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)"><h3 style="margin:0 0 8px">استطلاع فواتير العميل</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="customerInvoicesToggle" style="width:20px;height:20px"> السماح للعميل برؤية فواتيره السابقة من رابط مستقل بلا تسجيل دخول</label><p style="margin:8px 0 0;color:var(--c-muted);font-size:13px">الرابط: <span dir="ltr">/my_invoices.html</span> — يتحقق العميل برقم جواله وآخر 4 من لوحته أو رقم فاتورة سابقة، ويرى فواتيره فقط. مغلق افتراضيًا.</p></div>
 <script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('customerInvoicesToggle');tg.checked=String(settings.customer_invoices_enabled||'')==='true';tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({customer_invoices_enabled:String(tg.checked)})});};}catch(e){}})();</script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">صندوق اقتراحات الموظفين</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="suggestionsToggle" style="width:20px;height:20px"> تفعيل اقتراحات الموظفين النصية والتصويت عليها</label><p style="margin:8px 0 0;color:#64748b;font-size:13px">مفعّل افتراضيًا. الاقتراح يظهر للزملاء دون اسم صاحبه، ورد المدير من صفحة اقتراحات الموظفين في قائمة المزيد.</p></div>
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)"><h3 style="margin:0 0 8px">صندوق اقتراحات الموظفين</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="suggestionsToggle" style="width:20px;height:20px"> تفعيل اقتراحات الموظفين النصية والتصويت عليها</label><p style="margin:8px 0 0;color:var(--c-muted);font-size:13px">مفعّل افتراضيًا. الاقتراح يظهر للزملاء دون اسم صاحبه، ورد المدير من صفحة اقتراحات الموظفين في قائمة المزيد.</p></div>
 <script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('suggestionsToggle');tg.checked=String(settings.suggestions_enabled||'')!=='false';tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({suggestions_enabled:String(tg.checked)})});};}catch(e){}})();</script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">استعارة الأدوات بين الموظفين</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="toolLoansToggle" checked style="width:20px;height:20px"> تفعيل استعارة الأدوات (صفحة خاصة ثانوية للموظفين)</label><label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-top:10px">تنبيه التأخير بعد <input type="number" id="toolLoanDays" min="1" max="90" style="width:80px;padding:8px;border:1px solid #cbd5e1;border-radius:8px"> يوم</label><p style="margin:8px 0 0;color:#64748b;font-size:13px">مفعّلة افتراضيًا. <span id="toolLoansMsg" style="font-weight:800"></span> الموظف يستعير بكتابة اسم الأداة نصًا، ويؤكد صاحبها الاستلام عند الإرجاع.</p></div>
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)"><h3 style="margin:0 0 8px">استعارة الأدوات بين الموظفين</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="toolLoansToggle" checked style="width:20px;height:20px"> تفعيل استعارة الأدوات (صفحة خاصة ثانوية للموظفين)</label><label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-top:10px">تنبيه التأخير بعد <input type="number" id="toolLoanDays" min="1" max="90" style="width:80px;padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"> يوم</label><p style="margin:8px 0 0;color:var(--c-muted);font-size:13px">مفعّلة افتراضيًا. <span id="toolLoansMsg" style="font-weight:800"></span> الموظف يستعير بكتابة اسم الأداة نصًا، ويؤكد صاحبها الاستلام عند الإرجاع.</p></div>
 <script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('toolLoansToggle');const dy=document.getElementById('toolLoanDays');tg.checked=String(settings.tool_loans_enabled||'')!=='false';dy.value=settings.tool_loan_overdue_days||3;const msg=document.getElementById('toolLoansMsg');const save=async()=>{try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({tool_loans_enabled:String(tg.checked),tool_loan_overdue_days:String(Math.max(1,Math.min(90,parseInt(dy.value,10)||3)))})});if(msg){msg.textContent=r.ok?'تم الحفظ':'فشل الحفظ';msg.style.color=r.ok?'#059669':'#dc2626';}}catch(e){if(msg){msg.textContent='فشل الحفظ';msg.style.color='#dc2626';}}};tg.onchange=save;dy.onchange=save;}catch(e){}})();</script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">حد السحب اليومي</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;flex-wrap:wrap">الحد الأقصى للسحب اليومي <input type="number" id="maxWithdrawalLimit" min="0" step="any" inputmode="decimal" placeholder="الحد" style="width:140px;padding:10px;border:1px solid #cbd5e1;border-radius:8px"> ريال <span id="maxWithdrawalMsg" style="font-weight:800"></span></label><p style="margin:8px 0 0;color:#64748b;font-size:13px">يُحفظ تلقائيًا عند تغييره، ومكانه الإعدادات فقط.</p></div>
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)"><h3 style="margin:0 0 8px">حد السحب اليومي</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;flex-wrap:wrap">الحد الأقصى للسحب اليومي <input type="number" id="maxWithdrawalLimit" min="0" step="any" inputmode="decimal" placeholder="الحد" style="width:140px;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px"> ريال <span id="maxWithdrawalMsg" style="font-weight:800"></span></label><p style="margin:8px 0 0;color:var(--c-muted);font-size:13px">يُحفظ تلقائيًا عند تغييره، ومكانه الإعدادات فقط.</p></div>
 <script>(async function(){try{const settings=await fetch('/api/settings').then(r=>r.json());const inp=document.getElementById('maxWithdrawalLimit');if(settings.max_withdrawal_limit)inp.value=settings.max_withdrawal_limit;inp.onchange=async()=>{const msg=document.getElementById('maxWithdrawalMsg');const v=String(inp.value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();if(!v)return;const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({max_withdrawal_limit:v})});msg.textContent=r.ok?'تم الحفظ':'فشل الحفظ';msg.style.color=r.ok?'#059669':'#dc2626';};}catch(e){}})();</script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">مفاتيح الذكاء الاصطناعي</h3><p style="margin:0 0 10px;color:#64748b;font-size:13px">مفاتيح Gemini وGroq وOpenRouter وDeepSeek للمدير فقط، وتظهر مقنّعة ولا تعود كاملة للمتصفح.</p><a href="ai_keys.html" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:9px;background:#0f766e;color:#fff;font-weight:800;text-decoration:none">إدارة مفاتيح الذكاء</a></div>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)"><h3 style="margin:0 0 8px">مفاتيح الذكاء الاصطناعي</h3><p style="margin:0 0 10px;color:var(--c-muted);font-size:13px">مفاتيح Gemini وGroq وOpenRouter وDeepSeek للمدير فقط، وتظهر مقنّعة ولا تعود كاملة للمتصفح.</p><a href="ai_keys.html" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:9px;background:var(--c-accent);color:#fff;font-weight:800;text-decoration:none">إدارة مفاتيح الذكاء</a></div>
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)">
 <h3 style="margin:0 0 8px">ربط تابي</h3>
-<p style="margin:0 0 12px;color:#64748b;font-size:13px">مفاتيح تابي للإنتاج من لوحة تابي أعمال، للمدير فقط وتظهر مقنّعة ولا تعود كاملة للمتصفح. اترك خانة المفتاح فارغة إن لم يتغير. رسوم تابي هنا تستخدمها حاسبة تابي في الاستقبال وكرت العمل.</p>
+<p style="margin:0 0 12px;color:var(--c-muted);font-size:13px">مفاتيح تابي للإنتاج من لوحة تابي أعمال، للمدير فقط وتظهر مقنّعة ولا تعود كاملة للمتصفح. اترك خانة المفتاح فارغة إن لم يتغير. رسوم تابي هنا تستخدمها حاسبة تابي في الاستقبال وكرت العمل.</p>
 <label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="tabbyEnabled" checked style="width:20px;height:20px"> تفعيل ربط تابي</label>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-<div><label>المفتاح العام API</label><input id="tabbyPublicKey" type="password" dir="ltr" autocomplete="off" placeholder="pk_..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"><div id="tabbyPublicMasked" dir="ltr" style="color:#64748b;font-size:12px;margin-top:4px"></div></div>
-<div><label>المفتاح السري API</label><input id="tabbySecretKey" type="password" dir="ltr" autocomplete="off" placeholder="sk_..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"><div id="tabbySecretMasked" dir="ltr" style="color:#64748b;font-size:12px;margin-top:4px"></div></div>
-<div><label>رمز التاجر</label><input id="tabbyMerchantCode" dir="ltr" value="default" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
-<div><label>رسوم العمليات %</label><input id="tabbyFeePercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
-<div><label>ضريبة على الرسوم %</label><input id="tabbyFeeVatPercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
-<div><label>رسوم عدم اكتمال دورة التحويل (ريال)</label><input id="tabbyCycleFee" type="number" min="0" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box"></div>
+<div><label>المفتاح العام API</label><input id="tabbyPublicKey" type="password" dir="ltr" autocomplete="off" placeholder="pk_..." style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;box-sizing:border-box"><div id="tabbyPublicMasked" dir="ltr" style="color:var(--c-muted);font-size:12px;margin-top:4px"></div></div>
+<div><label>المفتاح السري API</label><input id="tabbySecretKey" type="password" dir="ltr" autocomplete="off" placeholder="sk_..." style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;box-sizing:border-box"><div id="tabbySecretMasked" dir="ltr" style="color:var(--c-muted);font-size:12px;margin-top:4px"></div></div>
+<div><label>رمز التاجر</label><input id="tabbyMerchantCode" dir="ltr" value="default" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;box-sizing:border-box"></div>
+<div><label>رسوم العمليات %</label><input id="tabbyFeePercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;box-sizing:border-box"></div>
+<div><label>ضريبة على الرسوم %</label><input id="tabbyFeeVatPercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;box-sizing:border-box"></div>
+<div><label>رسوم عدم اكتمال دورة التحويل (ريال)</label><input id="tabbyCycleFee" type="number" min="0" step="0.01" inputmode="decimal" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px;box-sizing:border-box"></div>
 </div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-<button type="button" onclick="saveTabbySettings()" style="min-height:44px;padding:11px 20px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حفظ ربط تابي</button>
-<button type="button" onclick="testTabbySettings()" style="min-height:44px;padding:11px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;color:#334155;font-weight:900;cursor:pointer">اختبار الاتصال بتابي</button>
-<button type="button" onclick="deleteTabbyKeys()" style="min-height:44px;padding:11px 20px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#dc2626;font-weight:900;cursor:pointer">حذف المفاتيح</button>
+<button type="button" onclick="saveTabbySettings()" style="min-height:44px;padding:11px 20px;border:0;border-radius:8px;background:var(--c-info-2);color:#fff;font-weight:900;cursor:pointer">حفظ ربط تابي</button>
+<button type="button" onclick="testTabbySettings()" style="min-height:44px;padding:11px 20px;border:1px solid var(--c-border-strong);border-radius:8px;background:var(--c-raised);color:var(--c-text-2);font-weight:900;cursor:pointer">اختبار الاتصال بتابي</button>
+<button type="button" onclick="deleteTabbyKeys()" style="min-height:44px;padding:11px 20px;border:1px solid #fecaca;border-radius:8px;background:var(--c-surface);color:var(--c-danger);font-weight:900;cursor:pointer">حذف المفاتيح</button>
 <span id="tabbyMsg" style="font-weight:800;align-self:center"></span>
 </div>
 </div>
@@ -3130,36 +3130,36 @@ try{const r=await fetch('/api/tabby/test',{method:'POST',headers:{'Content-Type'
 window.deleteTabbyKeys=async function(){if(!confirm('حذف مفاتيح تابي المحفوظة؟'))return;
 try{const r=await fetch('/api/tabby/settings/keys',{method:'DELETE',headers:h()});const d=await r.json();if(r.ok){fill(d);msg('حُذفت مفاتيح تابي',true);}else msg(d.message||'فشل الحذف',false);}catch(e){msg('فشل الحذف',false);}};})();
 </script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px">حجز المواعيد</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="appointmentsToggle" style="width:20px;height:20px"> تفعيل حجز المواعيد في شاشة الاستقبال (اختياري)</label></div>
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)"><h3 style="margin:0 0 8px">حجز المواعيد</h3><label style="display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="appointmentsToggle" style="width:20px;height:20px"> تفعيل حجز المواعيد في شاشة الاستقبال (اختياري)</label></div>
 <script>(async function(){const token=localStorage.getItem('token')||localStorage.getItem('auth_token');const headers={'Authorization':'Bearer '+token};try{const sr=await fetch('/api/settings',{headers});const settings=await sr.json();const tg=document.getElementById('appointmentsToggle');tg.checked=String(settings.appointments_enabled||'')==='true';tg.onchange=async()=>{await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({appointments_enabled:String(tg.checked)})});};}catch(e){}})();</script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)">
 <h3 style="margin:0 0 10px">اتصال OpenWA (إعادة الاستهداف)</h3>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-<div><label>رابط OpenWA (مثال http://localhost:2785)</label><input id="openwaUrl" placeholder="http://localhost:2785" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></div>
-<div><label>اسم جلسة OpenWA</label><input id="openwaSession" value="default" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></div>
-<div><label>مفتاح API الخاص بـ OpenWA</label><input id="openwaKey" type="password" placeholder="اتركه فارغًا إن لم يتغير" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></div>
+<div><label>رابط OpenWA (مثال http://localhost:2785)</label><input id="openwaUrl" placeholder="http://localhost:2785" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px"></div>
+<div><label>اسم جلسة OpenWA</label><input id="openwaSession" value="default" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px"></div>
+<div><label>مفتاح API الخاص بـ OpenWA</label><input id="openwaKey" type="password" placeholder="اتركه فارغًا إن لم يتغير" style="width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:8px"></div>
 </div>
-<button type="button" onclick="saveOpenWaSettings()" style="margin-top:12px;padding:11px 20px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:900;cursor:pointer">حفظ اتصال OpenWA</button>
-<span id="openwaMsg" style="font-weight:800;color:#059669"></span>
+<button type="button" onclick="saveOpenWaSettings()" style="margin-top:12px;padding:11px 20px;border:0;border-radius:8px;background:var(--c-info-2);color:#fff;font-weight:900;cursor:pointer">حفظ اتصال OpenWA</button>
+<span id="openwaMsg" style="font-weight:800;color:var(--c-accent-2)"></span>
 </div>
 <script>
 (function(){const h=()=>({Authorization:'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token')||'')});
 fetch('/api/settings',{headers:h()}).then(r=>r.json()).then(d=>{document.getElementById('openwaUrl').value=d.openwa_url||'';document.getElementById('openwaSession').value=d.openwa_session||'default';}).catch(()=>{});
 window.saveOpenWaSettings=async function(){const body={openwa_url:document.getElementById('openwaUrl').value,openwa_session:document.getElementById('openwaSession').value};const k=document.getElementById('openwaKey').value.trim();if(k)body['openwa_api_key']=k;const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify(body)});document.getElementById('openwaMsg').textContent=r.ok?'تم الحفظ':'فشل الحفظ';};})();
 </script>
-<div style="margin:20px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+<div style="margin:20px;padding:16px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-surface)">
 <h3 style="margin:0 0 6px">صلاحيات وإعدادات الأقسام</h3>
-<p style="margin:0 0 12px;color:#64748b;font-size:13px">صلاحيات موظفي كل قسم وساعات دوامه، تُضبط هنا في الإعدادات.</p>
+<p style="margin:0 0 12px;color:var(--c-muted);font-size:13px">صلاحيات موظفي كل قسم وساعات دوامه، تُضبط هنا في الإعدادات.</p>
 <div id="sectionPermsList">جارٍ التحميل...</div>
 </div>
 <script>
 (function(){const h=()=>({Authorization:'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token')||'')});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function load(){const el=document.getElementById('sectionPermsList');try{const r=await fetch('/api/sections',{headers:h()});const secs=await r.json();const list=Array.isArray(secs)?secs:(secs.data||[]);
-el.innerHTML=list.map(sec=>'<div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:12px">'
-+'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div style="flex:1;min-width:180px"><label>اسم القسم</label><input id="sp-name-'+sec.id+'" value="'+esc(sec.name)+'" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px"></div>'
-+'<div><label>بداية الوردية</label><input type="time" id="sp-start-'+sec.id+'" value="'+esc(sec.shift_start||'')+'" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px"></div>'
-+'<div><label>نهاية الوردية</label><input type="time" id="sp-end-'+sec.id+'" value="'+esc(sec.shift_end||'')+'" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px"></div></div>'
+el.innerHTML=list.map(sec=>'<div style="border:1px solid var(--c-border);border-radius:10px;padding:14px;margin-bottom:12px">'
++'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div style="flex:1;min-width:180px"><label>اسم القسم</label><input id="sp-name-'+sec.id+'" value="'+esc(sec.name)+'" style="width:100%;padding:9px;border:1px solid var(--c-border-strong);border-radius:8px"></div>'
++'<div><label>بداية الوردية</label><input type="time" id="sp-start-'+sec.id+'" value="'+esc(sec.shift_start||'')+'" style="padding:9px;border:1px solid var(--c-border-strong);border-radius:8px"></div>'
++'<div><label>نهاية الوردية</label><input type="time" id="sp-end-'+sec.id+'" value="'+esc(sec.shift_end||'')+'" style="padding:9px;border:1px solid var(--c-border-strong);border-radius:8px"></div></div>'
 +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">'
 +'<label><input type="checkbox" id="sp-income-'+sec.id+'" '+(sec.can_view_income!==0?'checked':'')+'> عرض دخل اليوم والأهداف</label>'
 +'<label><input type="checkbox" id="sp-withdraw-'+sec.id+'" '+(sec.can_withdraw!==0?'checked':'')+'> طلب سحب مالي</label>'
@@ -3167,8 +3167,8 @@ el.innerHTML=list.map(sec=>'<div style="border:1px solid #e2e8f0;border-radius:1
 +'<label><input type="checkbox" id="sp-jobs-'+sec.id+'" '+((sec.can_job_orders==1||/استقبال|إدار/.test(sec.name||''))?'checked':'')+'> إدارة أوامر العمل الكاملة</label>'
 +'<label><input type="checkbox" id="sp-parts-'+sec.id+'" '+(sec.can_manage_parts==1?'checked':'')+'> إدارة وبحث قطع الغيار</label></div>'
 +'<div style="margin-top:12px;display:flex;gap:10px"><button type="button" onclick="saveSectionPerm('+sec.id+')" style="padding:10px 18px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:900;cursor:pointer">حفظ صلاحيات القسم</button>'
-+'<button type="button" onclick="deleteSectionPerm('+sec.id+')" style="padding:10px 18px;border:1px solid #dc2626;border-radius:8px;background:#fff;color:#dc2626;font-weight:900;cursor:pointer">حذف القسم</button>'
-+'<span id="sp-msg-'+sec.id+'" style="font-weight:800;color:#059669"></span></div></div>').join('')||'لا أقسام بعد';
++'<button type="button" onclick="deleteSectionPerm('+sec.id+')" style="padding:10px 18px;border:1px solid var(--c-danger);border-radius:8px;background:var(--c-surface);color:var(--c-danger);font-weight:900;cursor:pointer">حذف القسم</button>'
++'<span id="sp-msg-'+sec.id+'" style="font-weight:800;color:var(--c-accent-2)"></span></div></div>').join('')||'لا أقسام بعد';
 }catch(e){el.textContent='تعذر تحميل الأقسام';}}
 window.saveSectionPerm=async function(id){const body={name:document.getElementById('sp-name-'+id).value.trim(),can_view_income:document.getElementById('sp-income-'+id).checked?1:0,can_withdraw:document.getElementById('sp-withdraw-'+id).checked?1:0,can_inspect:document.getElementById('sp-inspect-'+id).checked?1:0,can_job_orders:document.getElementById('sp-jobs-'+id).checked?1:0,can_manage_parts:document.getElementById('sp-parts-'+id).checked?1:0,shift_start:document.getElementById('sp-start-'+id).value||null,shift_end:document.getElementById('sp-end-'+id).value||null};
 const r=await fetch('/api/sections/'+id,{method:'PUT',headers:{'Content-Type':'application/json',...h()},body:JSON.stringify(body)});

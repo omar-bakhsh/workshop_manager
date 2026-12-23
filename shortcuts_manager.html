@@ -7,14 +7,14 @@
     <title>إدارة اختصارات الكشف - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
-            --success: #10b981;
-            --danger: #ef4444;
+            --primary: var(--c-indigo);
+            --primary-hover: var(--c-indigo);
+            --success: var(--c-accent-2);
+            --danger: var(--c-danger-2);
             --bg-gray: #f3f4f6;
             --text-dark: #111827;
             --text-gray: #4b5563;
@@ -25,7 +25,7 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
         }
 
         body {
@@ -107,7 +107,7 @@
         td {
             padding: 12px;
             text-align: right;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--c-border);
         }
 
         th {
@@ -183,7 +183,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -193,7 +193,7 @@
             <h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> إدارة اختصارات الكشف (الباقات)</h1>
             <div style="display: flex; gap: 10px;">
                 <button class="btn btn-secondary" onclick="APP_NAV.goBack('admin.html')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M9 6l-6 6 6 6M3 12h11a6 6 0 0 1 0 12h-3"/></svg> رجوع</button>
-                <button class="btn btn-primary" onclick="showAddModal()">إضافة باقة جديدة <i class="fa-solid fa-plus"></i></button>
+                <button class="btn btn-primary" onclick="showAddModal()">إضافة باقة جديدة <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
             </div>
         </div>
 
@@ -238,8 +238,8 @@
                         <!-- Item rows will be added here -->
                     </div>
                     <button type="button" class="btn btn-primary" onclick="addItemRow()"
-                        style="margin-top:10px; width:100%; background:#eef2ff; color:var(--primary); border:1px dashed var(--primary);">إضافة
-                        خدمة للباقة <i class="fa-solid fa-plus"></i></button>
+                        style="margin-top:10px; width:100%; background:var(--c-indigo-soft); color:var(--primary); border:1px dashed var(--primary);">إضافة
+                        خدمة للباقة <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
                 </div>
 
                 <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
@@ -285,8 +285,8 @@
 
             container.innerHTML = bundles.map(b => `
                 <div class="card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:1px solid #eee; padding-bottom:10px;">
-                        <h3 style="font-size:18px;">${b.icon || '<i class="fa-solid fa-box"></i>'} ${b.name}</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:1px solid var(--c-border); padding-bottom:10px;">
+                        <h3 style="font-size:18px;">${b.icon || '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>'} ${b.name}</h3>
                         <div style="display:flex; gap:10px;">
                             <button class="btn btn-primary" style="padding:5px 15px; font-size:12px;" onclick="editBundle(${b.id})">تعديل <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></button>
                             <button class="btn btn-danger" style="padding:5px 15px; font-size:12px;" onclick="deleteBundle(${b.id})">حذف <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
@@ -294,7 +294,7 @@
                     </div>
                     <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:10px;">
                         ${b.items.map(item => `
-                            <div style="background:#f8fafc; padding:8px 12px; border-radius:8px; border:1px solid #e2e8f0; font-size:13px;">
+                            <div style="background:var(--c-bg); padding:8px 12px; border-radius:8px; border:1px solid var(--c-border); font-size:13px;">
                                 <span style="color:var(--primary); font-weight:700;">[${item.category}]</span> ${item.service_description}
                             </div>
                         `).join('')}
@@ -368,7 +368,7 @@
 
             const data = {
                 name: document.getElementById('bundleName').value,
-                icon: document.getElementById('bundleIcon').value || '<i class="fa-solid fa-box"></i>',
+                icon: document.getElementById('bundleIcon').value || '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>',
                 items: items
             };
 

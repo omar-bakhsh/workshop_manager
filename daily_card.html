@@ -9,15 +9,15 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
-  :root{--primary:#0f766e;--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#d8dee3}
-  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  :root{--primary:var(--c-accent);--bg:#f4f6f8;--card:#fff;--text:#14202b;--muted:#63707c;--border:#d8dee3}
+  *{box-sizing:border-box;font-family: var(--theme-font)}
   body{margin:0;background:var(--bg);color:var(--text)}
   header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border)}
   header h1{font-size:19px;margin:0}
   header h1 span{color:var(--muted);font-size:15px;direction:ltr;unicode-bidi:isolate}
   .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .tools input{padding:9px;border:1px solid #d5dde3;border-radius:8px;min-height:44px}
-  .btn{padding:10px 18px;border:1px solid var(--primary);border-radius:8px;background:#fff;color:var(--primary);font-weight:700;cursor:pointer;min-height:44px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+  .btn{padding:10px 18px;border:1px solid var(--primary);border-radius:8px;background:var(--c-surface);color:var(--primary);font-weight:700;cursor:pointer;min-height:44px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
   .btn-primary{background:var(--primary);color:#fff}
   main{max-width:1500px;margin:0 auto;padding:16px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
@@ -49,7 +49,7 @@
   .summary-table{min-width:0;max-width:640px}
   .summary-table td{text-align:right;font-size:14px;padding:8px 12px}
   .summary-table td.sumval{text-align:center;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;width:34%}
-  .summary-table tr.sumrow-strong td{background:#eee;font-weight:800}
+  .summary-table tr.sumrow-strong td{background:var(--c-raised);font-weight:800}
   .exp-table{min-width:0;table-layout:fixed}
   .exp-table .detail{min-width:0;overflow-wrap:anywhere}
   @media (max-width:720px){
@@ -73,7 +73,7 @@
   }
   @media print{
     @page{size:A4 portrait;margin:8mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:#555}}
-    body{background:#fff;color:#000}
+    body{background:var(--c-surface);color:#000}
     .no-print{display:none!important}
     header{border:0;padding:0 0 8px}
     main{padding:0;max-width:none}
@@ -119,7 +119,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <header>

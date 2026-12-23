@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جدول الحضور والانصراف</title>
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0}
-body.dark-mode{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:14px;max-width:560px;margin-inline:auto}
+:root{--bg:var(--c-raised);--card:#fff;--text:var(--c-text);--muted:var(--c-muted);--border:var(--c-border)}
+body.dark-mode{--bg:var(--c-text);--card:var(--c-text-2);--text:var(--c-raised);--muted:var(--c-muted);--border:var(--c-text-2)}
+*{box-sizing:border-box}body{margin:0;font-family: var(--theme-font);background:var(--bg);color:var(--text);padding:14px;max-width:560px;margin-inline:auto}
 .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px}
 h1{font-size:19px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px}
 .monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -17,26 +17,26 @@ h1{font-size:19px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px}
 .weekdays div{color:var(--muted);font-size:12px;font-weight:800;padding:4px 0}
 .day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:800;font-size:14px;background:transparent;color:var(--muted)}
 .day.present{background:#ccfbf1;color:#115e59}
-.day.late{background:#f59e0b;color:#fff}
-.day.absent{background:#ef4444;color:#fff}
-.day.overtime{background:#059669;color:#fff}
+.day.late{background:var(--c-warning);color:#fff}
+.day.absent{background:var(--c-danger-2);color:#fff}
+.day.overtime{background:var(--c-accent-2);color:#fff}
 .day.incomplete{background:#8b5cf6;color:#fff}
-.day.early{background:#fde68a;color:#92400e}
-.day.today{outline:3px solid #0f766e;outline-offset:1px}
+.day.early{background:var(--c-warning-soft);color:var(--c-warning-text)}
+.day.today{outline:3px solid var(--c-accent);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:12px;font-weight:700}
 .legend span{padding:5px 10px;border-radius:999px}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .summary div{border-radius:14px;padding:12px 6px;font-weight:900}
-.sum-absent{background:#fee2e2;color:#991b1b}.sum-late{background:#fef3c7;color:#92400e}.sum-ot{background:#dcfce7;color:#166534}
+.sum-absent{background:var(--c-danger-soft);color:var(--c-danger-text)}.sum-late{background:var(--c-warning-soft);color:var(--c-warning-text)}.sum-ot{background:var(--c-success-soft);color:var(--c-success-text)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
 .row:last-child{border-bottom:0}
 .badge{padding:5px 12px;border-radius:999px;font-weight:900;font-size:12px;white-space:nowrap}
-.b-present{background:#ccfbf1;color:#115e59}.b-late{background:#f59e0b;color:#fff}.b-absent{background:#ef4444;color:#fff}
-.b-overtime{background:#059669;color:#fff}.b-incomplete{background:#8b5cf6;color:#fff}.b-early{background:#fde68a;color:#92400e}
+.b-present{background:#ccfbf1;color:#115e59}.b-late{background:var(--c-warning);color:#fff}.b-absent{background:var(--c-danger-2);color:#fff}
+.b-overtime{background:var(--c-accent-2);color:#fff}.b-incomplete{background:#8b5cf6;color:#fff}.b-early{background:var(--c-warning-soft);color:var(--c-warning-text)}
 .times{color:var(--muted);font-size:13px;margin-top:2px}
-.back{display:inline-flex;align-items:center;gap:6px;color:#0f766e;text-decoration:none;font-weight:900;margin-bottom:12px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--c-accent);text-decoration:none;font-weight:900;margin-bottom:12px}
 @page{size:A4 portrait;margin:10mm}
-@media print{body{background:#fff}.monthbar button,.back{display:none}}
+@media print{body{background:var(--c-surface)}.monthbar button,.back{display:none}}
 </style>
 <style data-ui-guard="20261221">
 @media screen and (max-width:700px){
@@ -46,7 +46,7 @@ h1{font-size:19px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px}
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <a class="back" href="employee.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>رجوع لصفحتي</a>

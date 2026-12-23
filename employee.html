@@ -17,7 +17,7 @@
   <!-- Fonts & FontAwesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <!-- Core Scripts & Toast -->
@@ -30,27 +30,27 @@
 
   <style>
     :root {
-      --primary: #4f46e5;
-      --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-      --primary-card-grad: linear-gradient(135deg, #4338ca 0%, #4f46e5 50%, #6366f1 100%);
-      --primary-light: #eef2ff;
+      --primary: var(--c-indigo);
+      --primary-gradient: linear-gradient(135deg, var(--c-indigo) 0%, #7c3aed 100%);
+      --primary-card-grad: linear-gradient(135deg, var(--c-indigo) 0%, var(--c-indigo) 50%, var(--c-indigo-2) 100%);
+      --primary-light: var(--c-indigo-soft);
       --primary-dark: #3730a3;
       --secondary: #0ea5e9;
       --secondary-gradient: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-      --success: #10b981;
-      --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      --warning: #f59e0b;
-      --warning-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      --danger: #ef4444;
-      --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      --dark-card: #1e293b;
-      --bg-body: #f1f5f9;
+      --success: var(--c-accent-2);
+      --success-gradient: linear-gradient(135deg, var(--c-accent-2) 0%, var(--c-accent-2) 100%);
+      --warning: var(--c-warning);
+      --warning-gradient: linear-gradient(135deg, var(--c-warning) 0%, var(--c-warning-2) 100%);
+      --danger: var(--c-danger-2);
+      --danger-gradient: linear-gradient(135deg, var(--c-danger-2) 0%, var(--c-danger) 100%);
+      --dark-card: var(--c-text-2);
+      --bg-body: var(--c-raised);
       --surface: rgba(255, 255, 255, 0.72);
       --surface-hover: rgba(255, 255, 255, 0.88);
       --surface-solid: #ffffff;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --text-sub: #94a3b8;
+      --text-main: var(--c-text);
+      --text-muted: var(--c-muted);
+      --text-sub: var(--c-muted);
       --border-color: rgba(226, 232, 240, 0.85);
 
       /* <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> Glassmorphic UI Design System Tokens (Light Mode) */
@@ -82,9 +82,9 @@
       --surface: rgba(18, 26, 45, 0.72);
       --surface-hover: rgba(25, 35, 60, 0.85);
       --surface-solid: #121a2d;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --text-sub: #64748b;
+      --text-main: var(--c-bg);
+      --text-muted: var(--c-muted);
+      --text-sub: var(--c-muted);
       --border-color: rgba(255, 255, 255, 0.1);
 
       /* <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> Glassmorphic UI Design System Tokens (Dark Mode) */
@@ -115,7 +115,7 @@
 
     /* Ambient Aurora Glow Canvas */
     body {
-      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--theme-font);
       background-color: var(--bg-body);
       color: var(--text-main);
       min-height: 100vh;
@@ -560,7 +560,7 @@
     .kpi-sub-badge {
       font-size: 11.5px !important;
       font-weight: 700 !important;
-      color: #059669;
+      color: var(--c-accent-2);
       background: rgba(16, 185, 129, 0.1);
       border: 1px solid rgba(16, 185, 129, 0.25);
       padding: 3px 8px;
@@ -734,9 +734,9 @@
       gap: 3px;
     }
 
-    .job-status-pending { background: #fef3c7; color: #92400e; }
-    .job-status-in-progress { background: #e0f2fe; color: #0284c7; }
-    .job-status-completed { background: #dcfce7; color: #166534; }
+    .job-status-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
+    .job-status-in-progress { background: var(--c-info-soft); color: var(--c-info); }
+    .job-status-completed { background: var(--c-success-soft); color: var(--c-success-text); }
 
     /* Forms & Request Cards (Glassmorphism Styled) */
     .form-card {
@@ -802,14 +802,14 @@
       font-size: 12px;
       font-weight: 800;
     }
-    .tag-withdrawal { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .tag-withdrawal { background: var(--c-indigo-soft); color: var(--c-indigo); border: 1px solid #c7d2fe; }
     body.dark-mode .tag-withdrawal { background: rgba(79,70,229,0.25); color: #c7d2fe; border-color: rgba(99,102,241,0.4); }
 
     .tag-leave { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
     body.dark-mode .tag-leave { background: rgba(16,185,129,0.25); color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
 
-    .tag-docs { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-    body.dark-mode .tag-docs { background: rgba(245,158,11,0.25); color: #fde68a; border-color: rgba(245,158,11,0.4); }
+    .tag-docs { background: var(--c-warning-soft); color: var(--c-warning-text); border: 1px solid var(--c-warning-soft); }
+    body.dark-mode .tag-docs { background: rgba(245,158,11,0.25); color: var(--c-warning-soft); border-color: rgba(245,158,11,0.4); }
 
     .form-card-title {
       font-size: 14px;
@@ -997,9 +997,9 @@
       white-space: nowrap;
     }
 
-    .pill-pending { background: #fef3c7; color: #92400e; }
-    .pill-approved { background: #dcfce7; color: #166534; }
-    .pill-rejected { background: #fee2e2; color: #991b1b; }
+    .pill-pending { background: var(--c-warning-soft); color: var(--c-warning-text); }
+    .pill-approved { background: var(--c-success-soft); color: var(--c-success-text); }
+    .pill-rejected { background: var(--c-danger-soft); color: var(--c-danger-text); }
 
     /* Chat System (Frosted Crystal Glass Container) */
     .chat-container-card {
@@ -1313,7 +1313,7 @@
         left: 0;
         top: 0;
         width: 100%;
-        background: #fff !important;
+        background: var(--c-surface) !important;
         color: #000 !important;
         padding: 20px;
       }
@@ -1327,7 +1327,7 @@
       background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(254, 249, 231, 0.72) 45%, rgba(254, 243, 199, 0.62) 100%);
       backdrop-filter: var(--glass-blur-heavy);
       -webkit-backdrop-filter: var(--glass-blur-heavy);
-      color: #0f172a;
+      color: var(--c-text);
       border: 1.5px solid rgba(253, 230, 138, 0.8);
       border-top: 1.5px solid rgba(255, 255, 255, 0.95);
       border-radius: var(--radius-lg);
@@ -1365,7 +1365,7 @@
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.82) 0%, rgba(30, 30, 45, 0.78) 50%, rgba(22, 24, 40, 0.72) 100%);
       backdrop-filter: var(--glass-blur-heavy);
       -webkit-backdrop-filter: var(--glass-blur-heavy);
-      color: #f8fafc;
+      color: var(--c-bg);
       border: 1.5px solid rgba(245, 158, 11, 0.35);
       border-top: 1.5px solid rgba(255, 255, 255, 0.25);
       box-shadow: 0 12px 36px -4px rgba(0, 0, 0, 0.6), 0 0 24px rgba(245, 158, 11, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.15);
@@ -1397,7 +1397,7 @@
     .vault-icon-badge {
       width: 44px;
       height: 44px;
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      background: linear-gradient(135deg, var(--c-warning) 0%, var(--c-warning-2) 100%);
       border-radius: 14px;
       display: flex;
       align-items: center;
@@ -1432,18 +1432,18 @@
     .vault-subtitle {
       font-size: 12px;
       font-weight: 600;
-      color: #92400e;
+      color: var(--c-warning-text);
       opacity: 0.85;
       margin-top: 1px;
     }
 
     body.dark-mode .vault-subtitle {
-      color: #94a3b8;
+      color: var(--c-muted);
       opacity: 1;
     }
 
     .vault-percent-pill {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
+      background: linear-gradient(135deg, var(--c-warning), var(--c-warning-2));
       color: #ffffff;
       font-weight: 900;
       padding: 4px 12px;
@@ -1459,7 +1459,7 @@
 
     body.dark-mode .vault-percent-pill {
       background: linear-gradient(135deg, #fbbf24, #f59e0b);
-      color: #0f172a;
+      color: var(--c-text);
       box-shadow: 0 0 14px rgba(245, 158, 11, 0.5);
       border: none;
     }
@@ -1504,7 +1504,7 @@
     }
 
     body.dark-mode .vault-kpi-item .kpi-sub {
-      color: #94a3b8;
+      color: var(--c-muted);
     }
 
     .vault-kpi-item .kpi-main {
@@ -1514,9 +1514,9 @@
     }
 
     /* Light mode specific KPI colors */
-    .vault-kpi-item .kpi-net { color: #059669; }
-    .vault-kpi-item .kpi-target { color: #d97706; }
-    .vault-kpi-item .kpi-rem { color: #2563eb; }
+    .vault-kpi-item .kpi-net { color: var(--c-accent-2); }
+    .vault-kpi-item .kpi-target { color: var(--c-warning-2); }
+    .vault-kpi-item .kpi-rem { color: var(--c-info-2); }
 
     /* Dark mode specific KPI colors */
     body.dark-mode .vault-kpi-item .kpi-net { color: #34d399;  }
@@ -1562,7 +1562,7 @@
 
     .fill-bar-active {
       height: 100%;
-      background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #eab308 100%);
+      background: linear-gradient(90deg, var(--c-accent-2) 0%, var(--c-warning) 50%, #eab308 100%);
       border-radius: 12px;
       width: 0%;
       transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1591,13 +1591,13 @@
       justify-content: space-between;
       margin-top: 6px;
       font-size: 12px;
-      color: #92400e;
+      color: var(--c-warning-text);
       font-weight: 700;
       padding: 0 2px;
     }
 
     body.dark-mode .fill-markers {
-      color: #94a3b8;
+      color: var(--c-muted);
     }
 
     .vault-motivational-msg {
@@ -1812,7 +1812,7 @@
 
     .badge-present {
       background: rgba(16, 185, 129, 0.14);
-      color: #059669;
+      color: var(--c-accent-2);
       border: 1px solid rgba(16, 185, 129, 0.35);
     }
     body.dark-mode .badge-present {
@@ -1823,7 +1823,7 @@
 
     .badge-not-recorded {
       background: rgba(245, 158, 11, 0.14);
-      color: #d97706;
+      color: var(--c-warning-2);
       border: 1px solid rgba(245, 158, 11, 0.35);
     }
     body.dark-mode .badge-not-recorded {
@@ -1834,7 +1834,7 @@
 
     .badge-off-duty {
       background: rgba(37, 99, 235, 0.12);
-      color: #2563eb;
+      color: var(--c-info-2);
       border: 1px solid rgba(37, 99, 235, 0.3);
     }
     body.dark-mode .badge-off-duty {
@@ -1845,7 +1845,7 @@
 
     .badge-absent {
       background: rgba(239, 68, 68, 0.14);
-      color: #dc2626;
+      color: var(--c-danger);
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
     body.dark-mode .badge-absent {
@@ -1906,7 +1906,7 @@
     }
     .quick-attendance-btn.btn-checkin:hover {
       background: rgba(16, 185, 129, 0.15);
-      border-color: #10b981;
+      border-color: var(--c-accent-2);
       transform: translateY(-2px);
       box-shadow: 0 6px 18px rgba(16, 185, 129, 0.18);
     }
@@ -1914,7 +1914,7 @@
     .quick-attendance-btn.btn-checkout {
       background: rgba(239, 68, 68, 0.07);
       border-color: rgba(239, 68, 68, 0.30);
-      color: #991b1b;
+      color: var(--c-danger-text);
     }
     body.dark-mode .quick-attendance-btn.btn-checkout {
       background: rgba(239, 68, 68, 0.15);
@@ -1923,7 +1923,7 @@
     }
     .quick-attendance-btn.btn-checkout:hover {
       background: rgba(239, 68, 68, 0.14);
-      border-color: #ef4444;
+      border-color: var(--c-danger-2);
       transform: translateY(-2px);
       box-shadow: 0 6px 18px rgba(239, 68, 68, 0.18);
     }
@@ -1940,13 +1940,13 @@
     }
 
     .btn-checkin .quick-att-icon {
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      background: linear-gradient(135deg, var(--c-accent-2) 0%, var(--c-accent-2) 100%);
       color: #ffffff;
       box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
     }
 
     .btn-checkout .quick-att-icon {
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      background: linear-gradient(135deg, var(--c-danger-2) 0%, var(--c-danger) 100%);
       color: #ffffff;
       box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
     }
@@ -2045,14 +2045,14 @@
     }
 
     /* Colors requested */
-    .vault-kpi-item .kpi-net { color: #059669; }
+    .vault-kpi-item .kpi-net { color: var(--c-accent-2); }
     body.dark-mode .vault-kpi-item .kpi-net { color: #34d399; }
-    .vault-kpi-item .kpi-target { color: #d97706; }
+    .vault-kpi-item .kpi-target { color: var(--c-warning-2); }
     body.dark-mode .vault-kpi-item .kpi-target { color: #fbbf24; }
     .vault-kpi-item .kpi-rem { color: var(--text-muted); }
-    .vault-kpi-item .kpi-percent { color: #2563eb; }
+    .vault-kpi-item .kpi-percent { color: var(--c-info-2); }
     body.dark-mode .vault-kpi-item .kpi-percent { color: #60a5fa; }
-    .vault-kpi-item .kpi-incentive { color: #059669; font-size: 15px; }
+    .vault-kpi-item .kpi-incentive { color: var(--c-accent-2); font-size: 15px; }
     body.dark-mode .vault-kpi-item .kpi-incentive { color: #34d399; }
 
     .highlight-incentive {
@@ -2076,7 +2076,7 @@
       font-weight: 800;
     }
     .fill-header-row .fill-label { color: var(--text-muted); }
-    .fill-header-row .fill-rate { color: #059669; font-size: 13px; font-weight: 900; }
+    .fill-header-row .fill-rate { color: var(--c-accent-2); font-size: 13px; font-weight: 900; }
     body.dark-mode .fill-header-row .fill-rate { color: #34d399; }
 
     /* Orange to Green Progress Fill */
@@ -2155,14 +2155,14 @@
       font-size: 12px;
       font-weight: 800;
     }
-    .tag-withdrawal { background: rgba(99, 102, 241, 0.12); color: #4338ca; border: 1px solid rgba(99, 102, 241, 0.3); }
+    .tag-withdrawal { background: rgba(99, 102, 241, 0.12); color: var(--c-indigo); border: 1px solid rgba(99, 102, 241, 0.3); }
     body.dark-mode .tag-withdrawal { background: rgba(99, 102, 241, 0.25); color: #c7d2fe; border-color: rgba(99, 102, 241, 0.4); }
 
     .tag-leave { background: rgba(16, 185, 129, 0.12); color: #065f46; border: 1px solid rgba(16, 185, 129, 0.3); }
     body.dark-mode .tag-leave { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
 
-    .tag-docs { background: rgba(245, 158, 11, 0.12); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.3); }
-    body.dark-mode .tag-docs { background: rgba(245, 158, 11, 0.25); color: #fde68a; border-color: rgba(245, 158, 11, 0.4); }
+    .tag-docs { background: rgba(245, 158, 11, 0.12); color: var(--c-warning-text); border: 1px solid rgba(245, 158, 11, 0.3); }
+    body.dark-mode .tag-docs { background: rgba(245, 158, 11, 0.25); color: var(--c-warning-soft); border-color: rgba(245, 158, 11, 0.4); }
 
     .touch-input {
       width: 100%;
@@ -2294,11 +2294,11 @@
       align-items: center;
       gap: 4px;
     }
-    .pill-pending { background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .pill-pending { background: rgba(245, 158, 11, 0.15); color: var(--c-warning-2); border: 1px solid rgba(245, 158, 11, 0.3); }
     body.dark-mode .pill-pending { background: rgba(245, 158, 11, 0.25); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
-    .pill-approved { background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .pill-approved { background: rgba(16, 185, 129, 0.15); color: var(--c-accent-2); border: 1px solid rgba(16, 185, 129, 0.3); }
     body.dark-mode .pill-approved { background: rgba(16, 185, 129, 0.25); color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
-    .pill-rejected { background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .pill-rejected { background: rgba(239, 68, 68, 0.15); color: var(--c-danger); border: 1px solid rgba(239, 68, 68, 0.3); }
     body.dark-mode .pill-rejected { background: rgba(239, 68, 68, 0.25); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
 
     /* Modal Glass Card */
@@ -2345,17 +2345,17 @@
        ==================================================================== */
     :root {
       /* High-Contrast Light Mode Text */
-      --text-main: #0f172a;
-      --text-muted: #334155;
-      --text-sub: #475569;
-      --text-positive: #15803d;
-      --text-finance: #b45309;
+      --text-main: var(--c-text);
+      --text-muted: var(--c-text-2);
+      --text-sub: var(--c-muted-2);
+      --text-positive: var(--c-success);
+      --text-finance: var(--c-warning-2);
     }
 
     body.dark-mode {
       /* High-Contrast Dark Mode Text (User Mandated) */
       --text-main: #FFFFFF;
-      --text-muted: #CBD5E1;
+      --text-muted: var(--c-border-strong);
       --text-sub: #B6C2D2;
       --text-positive: #4ADE80;
       --text-finance: #FACC15;
@@ -2363,7 +2363,7 @@
 
     /* Core Font & Baseline Typography */
     body {
-      font-family: 'Tajawal', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family: var(--theme-font);
       line-height: 1.6 !important;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -2710,14 +2710,14 @@
     .target-road::after{content:"";position:absolute;left:8px;right:8px;top:50%;border-top:3px dashed rgba(255,255,255,.85)}
     .target-milestone{position:absolute;top:-22px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#6b7280;white-space:nowrap}
     .target-milestone::after{content:"";display:block;width:2px;height:20px;margin:1px auto 0;background:#9ca3af}
-    .target-milestone.reached{color:#15803d}.target-milestone.reached::after{background:#16a34a}
-    .target-finish{position:absolute;right:-2px;top:-24px;font-size:11px;font-weight:800;color:#b45309;white-space:nowrap}
+    .target-milestone.reached{color:var(--c-success)}.target-milestone.reached::after{background:var(--c-success)}
+    .target-finish{position:absolute;right:-2px;top:-24px;font-size:11px;font-weight:800;color:var(--c-warning-2);white-space:nowrap}
     .target-finish::after{content:"";display:block;width:8px;height:34px;margin:2px 0 0 auto;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/8px 8px;border:1px solid #9ca3af}
     .target-car{position:absolute;bottom:16px;left:0;width:64px;height:34px;transform:translateX(-50%) scaleX(-1);transition:left 1.1s cubic-bezier(.16,1,.3,1);z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
     .target-pace-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px}
-    .target-pace{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(22,163,74,.12);color:#15803d}
-    .target-pace.slow{background:rgba(217,119,6,.14);color:#b45309}
-    .target-goal-badge{display:none;font-weight:800;padding:4px 10px;border-radius:999px;background:#16a34a;color:#fff}
+    .target-pace{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(22,163,74,.12);color:var(--c-success)}
+    .target-pace.slow{background:rgba(217,119,6,.14);color:var(--c-warning-2)}
+    .target-goal-badge{display:none;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--c-success);color:#fff}
     .target-car-colors{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px;color:#6b7280}
     .target-car-color{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d1d5db;cursor:pointer;padding:0}
     .target-car-color.selected{box-shadow:0 0 0 3px #111827}
@@ -2750,7 +2750,7 @@
  .quick-action-tile{min-height:76px;border-radius:16px!important}
  .form-card{border-radius:18px!important;padding:16px!important;margin-bottom:14px}
  #myFinanceDetail{border-radius:18px!important;box-shadow:0 4px 18px rgba(15,23,42,.06);line-height:1.9}
- .bottom-nav,.nav-tabs{position:fixed!important;bottom:0;right:0;left:0;z-index:999;background:#fff;border-top:1px solid #e5e7eb;padding-bottom:env(safe-area-inset-bottom)}
+ .bottom-nav,.nav-tabs{position:fixed!important;bottom:0;right:0;left:0;z-index:999;background:var(--c-surface);border-top:1px solid var(--c-border);padding-bottom:env(safe-area-inset-bottom)}
 }
 </style>
 
@@ -2763,20 +2763,20 @@
  button,.btn{min-height:54px!important;border-radius:16px!important;font-weight:800!important;transition:transform .08s}
  button:active,.btn:active,.quick-action-tile:active{transform:scale(.98)}
  .quick-actions-grid,.quick-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
- input,select,textarea{background:#f8fafc!important;border:1px solid #e2e8f0!important}
+ input,select,textarea{background:var(--c-bg)!important;border:1px solid var(--c-border)!important}
  h2,h3{letter-spacing:-.2px}
 }
 </style>
 
 <style>
 /* Unified design system + dark mode contrast */
-:root{--brand:#6d28d9;--success:#059669;--danger:#dc2626;--surface:#ffffff;--ink:#14202b;--muted:#63707c;--line:#e5e7eb}
+:root{--brand:#6d28d9;--success:var(--c-accent-2);--danger:var(--c-danger);--surface:#ffffff;--ink:#14202b;--muted:#63707c;--line:var(--c-border)}
 body.dark-mode{--surface:#1e2430;--ink:#f3f4f6;--muted:#a7b0bc;--line:#333c4d;background:#141922!important;color:var(--ink)!important}
 body.dark-mode .kpi-card,body.dark-mode .form-card,body.dark-mode #myFinanceDetail,body.dark-mode #employeeExtras{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
 body.dark-mode input,body.dark-mode select,body.dark-mode textarea{background:#252d3b!important;color:var(--ink)!important;border-color:var(--line)!important}
 body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--muted)!important}
 .kpi-card,.form-card{color:var(--ink)}
-#tabFinance .kpi-card.highlight{background:linear-gradient(135deg,var(--brand),#4f46e5)!important;color:#fff!important}
+#tabFinance .kpi-card.highlight{background:linear-gradient(135deg,var(--brand),var(--c-indigo))!important;color:#fff!important}
 @media(max-width:767px){#tabFinance{display:flex;flex-direction:column;gap:12px}#myFinanceDetail{order:1}#employeeExtras{order:3}}
 </style>
 <style data-ui-guard="20261221">
@@ -2787,7 +2787,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -2826,7 +2826,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
   <!-- Notifications Drawer -->
   <div id="notifDrawer" class="notif-drawer">
     <div class="notif-drawer-header">
-      <h4 style="font-size: 14px; font-weight: 800;"><i class="fa-solid fa-bell"></i> مركز الإشعارات</h4>
+      <h4 style="font-size: 14px; font-weight: 800;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2.2 2.2 0 0 0 4 0"/></svg> مركز الإشعارات</h4>
       <button onclick="markAllRead()" style="background:none; border:none; color:var(--primary); font-size:12px; font-weight:700; cursor:pointer;">تحديد الكل كمقروء</button>
     </div>
     <div id="notifList" class="notif-scroll-area">
@@ -2851,7 +2851,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             <span id="liveDate">اليوم</span>
           </div>
           <div class="shift-info-pill" id="shiftTimeLabel" style="margin-bottom: 0;">
-            <i class="fa-solid fa-clock"></i>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             <span>جاري تحميل أوقات الدوام...</span>
           </div>
         </div>
@@ -2878,7 +2878,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
       <!-- <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> قسم الإجراءات السريعة (زرين زجاجيين متناسقين) -->
       <div class="section-headline">
-        <h3><i class="fa-solid fa-bolt" style="color: #0ea5e9;"></i> الإجراءات السريعة</h3>
+        <h3><svg class="ic" style="color: #0ea5e9;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> الإجراءات السريعة</h3>
       </div>
       <div class="attendance-actions-pair">
         <!-- الزر الأول: تسجيل الحضور -->
@@ -2907,8 +2907,8 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       <style>#employeeInlineActions:empty{display:none}</style>
       <div id="incomeUpdateReqWrap" style="display: none; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0;">
         <span id="incomeUpdateReqNote" style="font-size:12px; color:var(--text-muted);"></span>
-        <button type="button" id="incomeUpdateReqBtn" style="font-size:12px; padding:6px 12px; border-radius:999px; border:1px solid var(--border, #d1d5db); background:var(--glass-surface-elevated, #fff); color:var(--text-main, #111827); cursor:pointer;">طلب تحديث الدخل من الإدارة</button>
-        <span id="incomeUpdateReqMsg" style="font-size:12px; color:#059669;"></span>
+        <button type="button" id="incomeUpdateReqBtn" style="font-size:12px; padding:6px 12px; border-radius:999px; border:1px solid var(--border, #d1d5db); background:var(--glass-surface-elevated, var(--c-surface)); color:var(--text-main, #111827); cursor:pointer;">طلب تحديث الدخل من الإدارة</button>
+        <span id="incomeUpdateReqMsg" style="font-size:12px; color:var(--c-accent-2);"></span>
       </div>
       <div id="employeeInlineActions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"></div>
 
@@ -2916,8 +2916,8 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       <div id="vaultTargetSection" class="vault-target-card" style="display:none;">
         <div class="vault-header">
           <div class="vault-title-group">
-            <div class="vault-icon-badge" title="الهدف المالي والحوافز" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
-              <i class="fa-solid fa-bullseye"></i>
+            <div class="vault-icon-badge" title="الهدف المالي والحوافز" style="background: linear-gradient(135deg, var(--c-warning) 0%, var(--c-warning-2) 100%);">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>
             </div>
             <div>
               <div class="vault-title">الهدف المالي والحوافز</div>
@@ -2925,7 +2925,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             </div>
           </div>
           <div id="vaultPercentBadge" class="vault-percent-pill" style="background: linear-gradient(135deg, #0ea5e9, #2563eb);">
-            <i class="fa-solid fa-chart-line"></i>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>
             <span id="targetPercentDisplay">0%</span>
           </div>
         </div>
@@ -2945,7 +2945,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             <div class="kpi-main kpi-rem" id="vaultRemainingVal">0 ﷼</div>
           </div>
           <div class="vault-kpi-item highlight-incentive">
-            <div class="kpi-sub" style="color: #059669 !important;">الحافز المستحق</div>
+            <div class="kpi-sub" style="color: var(--c-accent-2) !important;">الحافز المستحق</div>
             <div class="kpi-main kpi-incentive" id="vaultEarnedIncentiveVal">0 ﷼</div>
           </div>
         </div>
@@ -2981,7 +2981,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           <div class="target-car-colors" id="targetCarColors"><span>لون سيارتي:</span></div>
           <div id="vaultMotivationalFill" style="display:none"></div>
           <div id="vaultMotivationalMsg" class="vault-motivational-msg" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); color: #065f46;">
-            <i class="fa-solid fa-quote-right" style="color: #10b981;"></i>
+            <i class="fa-solid fa-quote-right" style="color: var(--c-accent-2);"></i>
             <span id="vaultMsgText">بداية موفقة، واصل التقدم!</span>
           </div>
         </div>
@@ -2992,7 +2992,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
       <!-- Quick KPI Summary -->
       <div id="dashKpiSection" class="section-headline">
-        <h3><i class="fa-solid fa-chart-line" style="color: #10b981;"></i> الراتب ومؤشرات الأداء</h3>
+        <h3><svg class="ic" style="color: var(--c-accent-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg> الراتب ومؤشرات الأداء</h3>
       </div>
       <div id="dashKpiGrid" class="kpi-stats-grid">
         <!-- 4. الراتب + التارقت (المحصلة النهائية الكبرى - مميزة) -->
@@ -3003,8 +3003,8 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
               <span class="highlight-badge">المحصلة النهائية</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span class="highlight-nav-btn">المالية <i class="fa-solid fa-chevron-left" style="font-size: 8px;"></i></span>
-              <div class="kpi-icon highlight-icon"><i class="fa-solid fa-wallet"></i></div>
+              <span class="highlight-nav-btn">المالية <svg class="ic" style="font-size: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span>
+              <div class="kpi-icon highlight-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v3M3 7v11a2 2 0 0 0 2 2h16a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><path d="M16.5 15h.01"/></svg></div>
             </div>
           </div>
           <div class="kpi-value" id="dashSalaryPlusTarget">0 ﷼</div>
@@ -3020,7 +3020,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             </div>
           </div>
           <div class="salary-calc-note">
-            <i class="fa-solid fa-circle-info"></i>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5V8"/></svg>
             <span>إجمالي الراتب المستحق بعد خصم السحوبات وإضافة حافز التارقت المحقق</span>
           </div>
         </div>
@@ -3029,9 +3029,9 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="kpi-card">
           <div class="kpi-card-header">
             <span class="kpi-label">الراتب الأساسي</span>
-            <div class="kpi-icon" style="background: rgba(59,130,246,0.12); color: #2563eb;"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+            <div class="kpi-icon" style="background: rgba(59,130,246,0.12); color: var(--c-info-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg></div>
           </div>
-          <div class="kpi-value" id="dashBaseSalary" style="color: #2563eb;">0 ﷼</div>
+          <div class="kpi-value" id="dashBaseSalary" style="color: var(--c-info-2);">0 ﷼</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">من الإعدادات</div>
         </div>
 
@@ -3039,19 +3039,19 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="kpi-card">
           <div class="kpi-card-header">
             <span class="kpi-label">إجمالي السحوبات</span>
-            <div class="kpi-icon" style="background: rgba(239,68,68,0.12); color: #dc2626;"><i class="fa-solid fa-credit-card"></i></div>
+            <div class="kpi-icon" style="background: rgba(239,68,68,0.12); color: var(--c-danger);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
           </div>
-          <div class="kpi-value" id="dashTotalWithdrawals" style="color: #dc2626;">0 ﷼</div>
+          <div class="kpi-value" id="dashTotalWithdrawals" style="color: var(--c-danger);">0 ﷼</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">مخصومة من الأساسي</div>
         </div>
 
         <!-- 3. التارقت المستحق (الحافز المستحق) -->
         <div class="kpi-card span-2" style="background: var(--glass-surface-elevated); border: 1.5px solid rgba(16, 185, 129, 0.35);">
           <div class="kpi-card-header">
-            <span class="kpi-label" style="color: #059669 !important;">التارقت المستحق (الحافز)</span>
-            <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: #059669;"><i class="fa-solid fa-bullseye"></i></div>
+            <span class="kpi-label" style="color: var(--c-accent-2) !important;">التارقت المستحق (الحافز)</span>
+            <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--c-accent-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></div>
           </div>
-          <div class="kpi-value" id="dashEarnedTarget" style="color: #059669;">0 ﷼</div>
+          <div class="kpi-value" id="dashEarnedTarget" style="color: var(--c-accent-2);">0 ﷼</div>
           <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">بناءً على الدخل المحقق في الورشة</div>
         </div>
 
@@ -3066,7 +3066,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
       <!-- Live Assigned Job Orders & Tasks -->
       <div class="section-headline" style="margin-top: 10px;">
-        <h3><i class="fa-solid fa-car-side" style="color: var(--secondary);"></i> أوامر العمل والسيارات المسندة</h3>
+        <h3><svg class="ic" style="color: var(--secondary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16l2-6a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 10l2 6M3 16h18v3h-2.4M3 19h2.4"/><circle cx="7.5" cy="19" r="1.7"/><circle cx="16.5" cy="19" r="1.7"/></svg> أوامر العمل والسيارات المسندة</h3>
       </div>
       <div id="assignedJobsContainer" class="assigned-jobs-grid">
         <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">جاري فحص المهام المسندة...</div>
@@ -3083,14 +3083,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       <div class="form-card form-card-withdrawal" id="withdrawalFormCard">
         <div class="form-card-title">
           <span class="form-tag-badge tag-withdrawal">
-            <i class="fa-solid fa-money-bill-transfer"></i> طلب سحب مالي وسلفة
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M14 3.5L17.5 7 14 10.5M20 17H7M10 13.5L6.5 17 10 20.5"/></svg> طلب سحب مالي وسلفة
           </span>
           <button type="button" class="btn-print-action" onclick="printCurrentWithdrawalForm()">
-            <i class="fa-solid fa-print"></i> طباعة نموذج يدوي
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> طباعة نموذج يدوي
           </button>
         </div>
         <div id="withdrawalLockNotice" class="permission-lock-notice" style="display: none;">
-          <i class="fa-solid fa-lock" style="font-size: 16px;"></i>
+          <svg class="ic" style="font-size: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           <span>خاصية طلبات السحب غير مفعّلة لقسمك حالياً. يمكنك تقديم طلب إجازة كالمعتاد.</span>
         </div>
         <form id="withdrawalRequestForm">
@@ -3113,7 +3113,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
           <button type="submit" class="btn-submit-main" style="background: var(--primary-gradient);">
             <span>إرسال طلب السحب للإدارة</span>
-            <i class="fa-solid fa-paper-plane"></i>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
           </button>
         </form>
       </div>
@@ -3122,10 +3122,10 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       <div class="form-card form-card-leave">
         <div class="form-card-title">
           <span class="form-tag-badge tag-leave">
-            <i class="fa-solid fa-umbrella-beach"></i> تقديم طلب إجازة رسمية
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6a3 3 0 0 0 6 0"/></svg> تقديم طلب إجازة رسمية
           </span>
           <button type="button" class="btn-print-action" onclick="printCurrentLeaveForm()">
-            <i class="fa-solid fa-print"></i> طباعة نموذج يدوي
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> طباعة نموذج يدوي
           </button>
         </div>
         <form id="leaveRequestForm">
@@ -3156,14 +3156,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           </div>
 
           <div class="input-field-group">
-            <label><i class="fa-solid fa-paperclip" style="color:var(--primary);"></i> إرفاق السكليف / التقرير الطبي (اختياري)</label>
+            <label><svg class="ic" style="color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5l-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></svg> إرفاق السكليف / التقرير الطبي (اختياري)</label>
             <input type="file" id="leaveAttachment" accept="image/*,.pdf" class="touch-input" style="padding: 8px; font-size: 12px;">
             <small style="font-size: 12px; color: var(--text-muted); display: block; margin-top: 3px;">يدعم إرفاق تقارير صحتي الطبية أو صور السكليف (PNG, JPG, PDF)</small>
           </div>
 
           <button type="submit" class="btn-submit-main" style="background: var(--success-gradient);">
             <span>إرسال طلب الإجازة للإدارة</span>
-            <i class="fa-solid fa-paper-plane"></i>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
           </button>
         </form>
       </div>
@@ -3172,10 +3172,10 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       <div class="form-card form-card-docs">
         <div class="form-card-title">
           <span class="form-tag-badge tag-docs">
-            <i class="fa-solid fa-folder-open"></i> مركز المستندات والسكليفات
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> مركز المستندات والسكليفات
           </span>
-          <button type="button" onclick="openUploadDocModal()" style="background:linear-gradient(135deg, #d97706, #f59e0b); color:white; border:none; padding:6px 13px; border-radius:10px; font-size: 12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:5px; box-shadow:0 3px 10px rgba(217,119,6,0.25);">
-            <i class="fa-solid fa-cloud-arrow-up"></i> رفع مستند جديد
+          <button type="button" onclick="openUploadDocModal()" style="background:linear-gradient(135deg, var(--c-warning-2), var(--c-warning)); color:white; border:none; padding:6px 13px; border-radius:10px; font-size: 12px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:5px; box-shadow:0 3px 10px rgba(217,119,6,0.25);">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .8-8.9A6 6 0 0 1 19.5 11 3.8 3.8 0 0 1 18 18zM12 12v9M8.5 16.5L12 13l3.5 3.5"/></svg> رفع مستند جديد
           </button>
         </div>
         <div style="font-size: 12px; color:var(--text-muted); margin-bottom:12px; line-height:1.6;">
@@ -3188,7 +3188,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
       <!-- Requests History -->
       <div class="section-headline">
-        <h3><i class="fa-solid fa-clipboard-list"></i> سجل الطلبات السابقة والردود</h3>
+        <h3><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg> سجل الطلبات السابقة والردود</h3>
       </div>
       <div id="requestHistory">
         <div style="padding: 20px; text-align: center; color: var(--text-muted);">جاري المزامنة...</div>
@@ -3200,14 +3200,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
          TAB 3: المالية والإنتاجية (Financials)
          ========================================================= -->
     <section id="tabFinance" class="tab-view">
-      <div id="employeeExtras" style="background:#fff;border:1px solid #e3e8ec;border-radius:18px;padding:16px;margin-bottom:14px">
+      <div id="employeeExtras" style="background:var(--c-surface);border:1px solid #e3e8ec;border-radius:18px;padding:16px;margin-bottom:14px">
  <h3 style="margin:0 0 10px">تنبيهاتي وإجازاتي وحضوري</h3><div id="employeeExtrasBody">جاري التحميل...</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
  <style>body.large-font{zoom:1.12}@media print{body.print-finance-only *{visibility:hidden}body.print-finance-only #myFinanceDetail,body.print-finance-only #myFinanceDetail *{visibility:visible}body.print-finance-only #myFinanceDetail{position:absolute;inset:0}}</style>
  <button type="button" onclick="document.body.classList.add('print-finance-only');window.print();document.body.classList.remove('print-finance-only')">طباعة ملخص راتبي PDF</button>
  <button type="button" onclick="var f=document.body.classList.toggle('large-font');localStorage.setItem('emp_large_font',f?'1':'0')">خط أكبر</button>
  </div></div>
- <div id="myFinanceDetail" style="background:#fff;border:1px solid #e3e8ec;border-radius:16px;padding:16px;margin-bottom:14px">
+ <div id="myFinanceDetail" style="background:var(--c-surface);border:1px solid #e3e8ec;border-radius:16px;padding:16px;margin-bottom:14px">
         <h3 style="margin:0 0 10px">سحبياتي بالتاريخ وملخص راتبي</h3>
         <div id="myFinanceSummary">جاري التحميل...</div>
         <div id="myWithdrawalsList"></div>
@@ -3222,7 +3222,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
               <span class="kpi-label">إجمالي المستحق (الراتب + التارقت)</span>
               <span class="highlight-badge">المحصلة النهائية</span>
             </div>
-            <div class="kpi-icon highlight-icon"><i class="fa-solid fa-wallet"></i></div>
+            <div class="kpi-icon highlight-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v3M3 7v11a2 2 0 0 0 2 2h16a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><path d="M16.5 15h.01"/></svg></div>
           </div>
           <div class="kpi-value" id="finSalaryPlusTarget">0 ﷼</div>
           <div class="salary-calc-box">
@@ -3243,9 +3243,9 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="kpi-card">
           <div class="kpi-card-header">
             <span class="kpi-label">الراتب الأساسي</span>
-            <div class="kpi-icon" style="background: rgba(59,130,246,0.12); color: #2563eb;"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+            <div class="kpi-icon" style="background: rgba(59,130,246,0.12); color: var(--c-info-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 10v8M9.8 12c.5-.7 3.9-.7 4.4.5.4 1-.7 1.6-2.2 1.6s-2.6.6-2.2 1.6c.5 1.2 3.9 1.2 4.4.5"/></svg></div>
           </div>
-          <div class="kpi-value" id="finBaseSalary" style="color: #2563eb;">0 ﷼</div>
+          <div class="kpi-value" id="finBaseSalary" style="color: var(--c-info-2);">0 ﷼</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">من الإعدادات</div>
         </div>
 
@@ -3253,19 +3253,19 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="kpi-card">
           <div class="kpi-card-header">
             <span class="kpi-label">إجمالي السحوبات</span>
-            <div class="kpi-icon" style="background: rgba(239,68,68,0.12); color: #dc2626;"><i class="fa-solid fa-credit-card"></i></div>
+            <div class="kpi-icon" style="background: rgba(239,68,68,0.12); color: var(--c-danger);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
           </div>
-          <div class="kpi-value" id="finTotalWithdrawals" style="color: #dc2626;">0 ﷼</div>
+          <div class="kpi-value" id="finTotalWithdrawals" style="color: var(--c-danger);">0 ﷼</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">مخصومة من الأساسي</div>
         </div>
 
         <!-- 3. التارقت المستحق -->
         <div class="kpi-card">
           <div class="kpi-card-header">
-            <span class="kpi-label" style="color: #059669 !important;">التارقت المستحق</span>
-            <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: #059669;"><i class="fa-solid fa-bullseye"></i></div>
+            <span class="kpi-label" style="color: var(--c-accent-2) !important;">التارقت المستحق</span>
+            <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--c-accent-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></div>
           </div>
-          <div class="kpi-value" id="finEarnedTarget" style="color: #059669;">0 ﷼</div>
+          <div class="kpi-value" id="finEarnedTarget" style="color: var(--c-accent-2);">0 ﷼</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">الحافز المعتمد</div>
         </div>
 
@@ -3273,7 +3273,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="kpi-card">
           <div class="kpi-card-header">
             <span class="kpi-label">الراتب المتبقي بعد السحب</span>
-            <div class="kpi-icon" style="background:#e0f2fe; color:#0369a1;"><i class="fa-solid fa-money-bill"></i></div>
+            <div class="kpi-icon" style="background:var(--c-info-soft); color:var(--c-info-text);"><i class="fa-solid fa-money-bill"></i></div>
           </div>
           <div class="kpi-value" id="finNetRemaining">0 ﷼</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">الأساسي - السحوبات</div>
@@ -3283,7 +3283,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="kpi-card">
           <div class="kpi-card-header">
             <span class="kpi-label">إجمالي الدخل</span>
-            <div class="kpi-icon" style="background:#dcfce7; color:#166534;"><i class="fa-solid fa-sack-dollar"></i></div>
+            <div class="kpi-icon" style="background:var(--c-success-soft); color:var(--c-success-text);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg></div>
           </div>
           <div class="kpi-value" id="finTotalIncome">0</div>
           <div id="finIncomeHidden" style="display:none; font-size:12px; color:var(--text-muted); font-weight:700;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> مخفي</div>
@@ -3292,7 +3292,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="kpi-card">
           <div class="kpi-card-header">
             <span class="kpi-label">نسبة الإنجاز</span>
-            <div class="kpi-icon" style="background: rgba(245,158,11,0.15); color: #d97706;"><i class="fa-solid fa-bullseye"></i></div>
+            <div class="kpi-icon" style="background: rgba(245,158,11,0.15); color: var(--c-warning-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></div>
           </div>
           <div class="kpi-value" id="finTargetAchievement">0%</div>
           <div class="progress-track">
@@ -3308,7 +3308,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       <!-- Income Operations Record -->
       <div id="incomeSection" class="form-card" style="display: none;">
         <div class="form-card-title">
-          <span><i class="fa-solid fa-receipt" style="color: #0ea5e9;"></i> سجل العمليات والإنتاجية اليومية</span>
+          <span><svg class="ic" style="color: #0ea5e9;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg> سجل العمليات والإنتاجية اليومية</span>
         </div>
         <div id="entriesContainer"></div>
       </div>
@@ -3335,7 +3335,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div class="chat-input-bar">
           <input type="text" id="chatInput" class="chat-text-input" placeholder="اكتب رسالتك للإدارة..." onkeypress="if(event.key==='Enter')sendMessage()">
           <button class="chat-send-btn" onclick="sendMessage()" title="إرسال">
-            <i class="fa-solid fa-paper-plane"></i>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
           </button>
         </div>
       </div>
@@ -3346,7 +3346,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
   <!-- Bottom Navigation Bar -->
   <nav class="bottom-navbar">
     <button class="nav-tab-btn active" onclick="switchTab('tabHome')" id="navBtn-tabHome">
-      <div class="nav-tab-icon"><i class="fa-solid fa-house"></i></div>
+      <div class="nav-tab-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg></div>
       <span class="nav-tab-label">الرئيسية</span>
       <div class="nav-tab-dot"></div>
     </button>
@@ -3358,14 +3358,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
     </button>
 
     <button class="nav-tab-btn" onclick="switchTab('tabFinance')" id="navBtn-tabFinance">
-      <div class="nav-tab-icon"><i class="fa-solid fa-chart-pie"></i></div>
+      <div class="nav-tab-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg></div>
       <span class="nav-tab-label">المالية</span>
       <div class="nav-tab-dot"></div>
     </button>
 
     <button class="nav-tab-btn" onclick="switchTab('tabChat')" id="navBtn-tabChat">
       <div class="nav-tab-icon">
-        <i class="fa-solid fa-comment-dots"></i>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>
         <span class="tab-badge" id="chatTabBadge">0</span>
       </div>
       <span class="nav-tab-label">المحادثة</span>
@@ -3378,7 +3378,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
     <div class="modal-glass-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 style="margin:0; font-size:16px; font-weight:800; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-          <i class="fa-solid fa-cloud-arrow-up" style="color:var(--primary);"></i> رفع مستند أو سكليف للإدارة
+          <svg class="ic" style="color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .8-8.9A6 6 0 0 1 19.5 11 3.8 3.8 0 0 1 18 18zM12 12v9M8.5 16.5L12 13l3.5 3.5"/></svg> رفع مستند أو سكليف للإدارة
         </h3>
         <button type="button" onclick="closeUploadDocModal()" style="background:none; border:none; font-size:18px; color:var(--text-muted); cursor:pointer; padding:4px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
@@ -3410,14 +3410,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           <label>الملف المرفق (صورة أو PDF) *</label>
           <input type="file" id="docFileInput" accept="image/*,.pdf" class="touch-input" required style="padding:10px;" onchange="previewSelectedDocFile(this)">
           <div id="docFilePreviewArea" style="display:none; margin-top:10px; text-align:center;">
-            <img id="docPreviewImg" style="max-width:100%; max-height:160px; border-radius:10px; border:1px solid #e2e8f0; object-fit:contain;">
+            <img id="docPreviewImg" style="max-width:100%; max-height:160px; border-radius:10px; border:1px solid var(--c-border); object-fit:contain;">
           </div>
         </div>
 
         <div style="display:flex; gap:10px; margin-top:20px;">
-          <button type="button" onclick="closeUploadDocModal()" style="flex:1; padding:12px; border-radius:12px; border:1.5px solid #e2e8f0; background:#f8fafc; font-weight:700; cursor:pointer;">إلغاء</button>
-          <button type="submit" id="submitDocBtn" style="flex:2; padding:12px; border-radius:12px; border:none; background:linear-gradient(135deg, #4f46e5, #6366f1); color:white; font-weight:800; cursor:pointer;">
-            <span>رفع وإرسال للإدارة</span> <i class="fa-solid fa-cloud-arrow-up"></i>
+          <button type="button" onclick="closeUploadDocModal()" style="flex:1; padding:12px; border-radius:12px; border:1.5px solid var(--c-border); background:var(--c-bg); font-weight:700; cursor:pointer;">إلغاء</button>
+          <button type="submit" id="submitDocBtn" style="flex:2; padding:12px; border-radius:12px; border:none; background:linear-gradient(135deg, var(--c-indigo), var(--c-indigo-2)); color:white; font-weight:800; cursor:pointer;">
+            <span>رفع وإرسال للإدارة</span> <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .8-8.9A6 6 0 0 1 19.5 11 3.8 3.8 0 0 1 18 18zM12 12v9M8.5 16.5L12 13l3.5 3.5"/></svg>
           </button>
         </div>
       </form>
@@ -3426,17 +3426,17 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
   <!-- Document Viewer Lightbox Modal -->
   <div id="docViewerModal" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(6px); z-index:10000; align-items:center; justify-content:center; padding:15px;" onclick="closeDocViewer()">
-    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:650px; max-height:90vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 25px 50px rgba(0,0,0,0.5);" onclick="event.stopPropagation()">
-      <div style="padding:14px 20px; background:#1e293b; color:#ffffff; display:flex; justify-content:space-between; align-items:center;">
+    <div style="background:var(--c-surface); border-radius:20px; width:100%; max-width:650px; max-height:90vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 25px 50px rgba(0,0,0,0.5);" onclick="event.stopPropagation()">
+      <div style="padding:14px 20px; background:var(--c-text-2); color:#ffffff; display:flex; justify-content:space-between; align-items:center;">
         <h4 id="viewerDocTitle" style="margin:0; font-size:14px; font-weight:700;">معاينة المستند</h4>
         <button onclick="closeDocViewer()" style="background:none; border:none; color:#ffffff; font-size:18px; cursor:pointer;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
-      <div id="viewerContentArea" style="flex:1; padding:15px; overflow-y:auto; text-align:center; background:#0f172a;">
+      <div id="viewerContentArea" style="flex:1; padding:15px; overflow-y:auto; text-align:center; background:var(--c-text);">
         <!-- Image or PDF iframe loaded here -->
       </div>
-      <div style="padding:12px 20px; background:#ffffff; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-        <a id="viewerDownloadBtn" href="#" target="_blank" download class="btn-print-action" style="background:#4f46e5; color:#ffffff;">
-          <i class="fa-solid fa-download"></i> فتح / تنزيل الملف الأصلي
+      <div style="padding:12px 20px; background:var(--c-surface); border-top:1px solid var(--c-border); display:flex; justify-content:space-between; align-items:center;">
+        <a id="viewerDownloadBtn" href="#" target="_blank" download class="btn-print-action" style="background:var(--c-indigo); color:#ffffff;">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5M4 21h16"/></svg> فتح / تنزيل الملف الأصلي
         </a>
         <button onclick="closeDocViewer()" class="btn-print-action">إغلاق</button>
       </div>
@@ -3656,14 +3656,14 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       if (canInspect) {
         navContainer.innerHTML += `
           <a href="inspector.html" class="quick-action-tile">
-            <div class="quick-action-icon" style="background:#eef2ff; color:#4f46e5;"><i class="fa-solid fa-magnifying-glass"></i></div>
+            <div class="quick-action-icon" style="background:var(--c-indigo-soft); color:var(--c-indigo);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
             <div class="quick-action-text">
               <div class="quick-action-title">كشف فني / تسعيرة</div>
               <div class="quick-action-sub">فحص جديد للسيارة</div>
             </div>
           </a>
           <a href="inspections_list.html" class="quick-action-tile">
-            <div class="quick-action-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-clipboard-list"></i></div>
+            <div class="quick-action-icon" style="background:var(--c-info-soft); color:var(--c-info);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg></div>
             <div class="quick-action-text">
               <div class="quick-action-title">سجل التسعيرات</div>
               <div class="quick-action-sub">أرشيف الفحوصات</div>
@@ -3677,7 +3677,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       navContainer.innerHTML += `
         
           <a href="sticker.html" class="quick-action-tile">
-            <div class="quick-action-icon" style="background:#fee2e2; color:#dc2626;">
+            <div class="quick-action-icon" style="background:var(--c-danger-soft); color:var(--c-danger);">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/>
                     <path d="M7 7h.01"/>
@@ -3689,7 +3689,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             </div>
           </a>
 <a href="job_orders_list.html" class="quick-action-tile">
-          <div class="quick-action-icon" style="background:#dcfce7; color:#16a34a;"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+          <div class="quick-action-icon" style="background:var(--c-success-soft); color:var(--c-success);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg></div>
           <div class="quick-action-text">
             <div class="quick-action-title">${jobTitle}</div>
             <div class="quick-action-sub">${jobSub}</div>
@@ -3699,7 +3699,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
       navContainer.innerHTML += `
         <a href="attendance_calendar.html" class="quick-action-tile">
-          <div class="quick-action-icon" style="background:#ccfbf1; color:#0f766e;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <div class="quick-action-icon" style="background:#ccfbf1; color:var(--c-accent);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
           <div class="quick-action-text">
             <div class="quick-action-title">جدول الحضور والانصراف</div>
             <div class="quick-action-sub">تقويم شهري ملون لحضورك</div>
@@ -3709,7 +3709,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       if (isReception) {
         navContainer.innerHTML += `
           <a href="reception.html" class="quick-action-tile">
-            <div class="quick-action-icon" style="background:#ccfbf1; color:#0f766e;"><i class="fa-solid fa-bell-concierge"></i></div>
+            <div class="quick-action-icon" style="background:#ccfbf1; color:var(--c-accent);"><i class="fa-solid fa-bell-concierge"></i></div>
             <div class="quick-action-text">
               <div class="quick-action-title">شاشة الاستقبال</div>
               <div class="quick-action-sub">أوامر عمل وفواتير وعملاء</div>
@@ -3737,7 +3737,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       })();
       navContainer.innerHTML += `
         <a href="my_info.html" class="quick-action-tile" id="myInfoTile">
-          <div class="quick-action-icon" style="background:#e0e7ff; color:#4338ca;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5 17c.6-1.2 1.7-2 3-2s2.4.8 3 2M14 9h5M14 13h5"/></svg></div>
+          <div class="quick-action-icon" style="background:var(--c-indigo-soft); color:var(--c-indigo);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5 17c.6-1.2 1.7-2 3-2s2.4.8 3 2M14 9h5M14 13h5"/></svg></div>
           <div class="quick-action-text">
             <div class="quick-action-title">معلوماتي</div>
             <div class="quick-action-sub">جوالي وهويتي وتاريخ انتهائها</div>
@@ -3754,7 +3754,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           if(document.getElementById('toolLoansLink'))return;
           navContainer.innerHTML += `
             <a href="tool_loans.html" class="quick-action-tile" id="toolLoansLink">
-              <div class="quick-action-icon" style="background:#f0fdfa; color:#0f766e;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></div>
+              <div class="quick-action-icon" style="background:#f0fdfa; color:var(--c-accent);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></div>
               <div class="quick-action-text">
                 <div class="quick-action-title">استعارة الأدوات</div>
                 <div class="quick-action-sub">استعر أداة من زميل وأعدها</div>
@@ -3765,7 +3765,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       if (canManageParts) {
         navContainer.innerHTML += `
           <a href="inventory.html" class="quick-action-tile">
-            <div class="quick-action-icon" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-box-open"></i></div>
+            <div class="quick-action-icon" style="background:var(--c-warning-soft); color:var(--c-warning-2);"><i class="fa-solid fa-box-open"></i></div>
             <div class="quick-action-text">
               <div class="quick-action-title">مندوب قطع الغيار والمستودع</div>
               <div class="quick-action-sub">مخزون ومحاليل وموردون وإيصالات</div>
@@ -3850,7 +3850,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       const originalText = stat ? stat.innerHTML : '';
 
       try {
-        if (stat) stat.innerHTML = '<span style="color:var(--primary);"><i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق من موقعك والبصمة...</span>';
+        if (stat) stat.innerHTML = '<span style="color:var(--primary);"><svg class="ic ic-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg> جاري التحقق من موقعك والبصمة...</span>';
         if (btn) btn.style.pointerEvents = 'none';
 
         // 1. جلب إحداثيات الموقع الحالية للموظف
@@ -3960,7 +3960,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         if (delayAlert) {
           let statusHTML = '';
           if (data.is_delay || (data.delay_minutes && data.delay_minutes > 0)) {
-            statusHTML += `<div style="color:var(--danger); margin-bottom:2px;"><i class="fa-solid fa-clock"></i> تأخير مسجل: ${data.delay_minutes} دقيقة</div>`;
+            statusHTML += `<div style="color:var(--danger); margin-bottom:2px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> تأخير مسجل: ${data.delay_minutes} دقيقة</div>`;
           }
           if (data.early_minutes && data.early_minutes > 0) {
             statusHTML += `<div style="color:var(--warning);"><i class="fa-solid fa-person-walking-arrow-right"></i> انصراف مبكر: ${data.early_minutes} دقيقة</div>`;
@@ -4300,7 +4300,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
               const pBadge = document.getElementById('vaultPercentBadge');
               if (pBadge) {
-                pBadge.style.display = hasTarget ? '' : 'none'; pBadge.innerHTML = `<i class="fa-solid fa-chart-line"></i> <span>${rawAchievement}%</span>`;
+                pBadge.style.display = hasTarget ? '' : 'none'; pBadge.innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg> <span>${rawAchievement}%</span>`;
               }
 
               const finRewardCard = document.getElementById('finMechanicRewardCard');
@@ -4493,7 +4493,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
             <a href="${targetUrl}" class="assigned-job-card">
               <div style="display: flex; align-items: center; gap: 12px;">
                 <div class="job-car-badge">
-                  <i class="fa-solid fa-car-side"></i>
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16l2-6a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 10l2 6M3 16h18v3h-2.4M3 19h2.4"/><circle cx="7.5" cy="19" r="1.7"/><circle cx="16.5" cy="19" r="1.7"/></svg>
                 </div>
                 <div>
                   <div style="font-weight: 800; font-size: 13.5px; color: var(--text-main);">${carModel}</div>
@@ -4502,7 +4502,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
               </div>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span class="job-status-pill ${statusClass}">${statusLabel}</span>
-                <i class="fa-solid fa-chevron-left" style="color: var(--text-sub); font-size: 12px;"></i>
+                <svg class="ic" style="color: var(--text-sub); font-size: 12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
               </div>
             </a>
           `;
@@ -4539,7 +4539,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
         container.innerHTML = loadedRequestsList.map((item, idx) => {
           const isWithdrawal = item.type === 'withdrawal';
-          const typeLabel = isWithdrawal ? `<i class="fa-solid fa-credit-card" style="color:var(--primary);"></i> سحب مالي (${item.amount} ﷼)` : `<i class="fa-solid fa-umbrella-beach" style="color:#059669;"></i> طلب إجازة (${item.amount || item.leave_type || 'رسمية'})`;
+          const typeLabel = isWithdrawal ? `<svg class="ic" style="color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> سحب مالي (${item.amount} ﷼)` : `<svg class="ic" style="color:var(--c-accent-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6a3 3 0 0 0 6 0"/></svg> طلب إجازة (${item.amount || item.leave_type || 'رسمية'})`;
           const status = statusMap[item.status] || { label: item.status, class: 'pill-pending' };
           const date = formatDateYMD(item.created_at || Date.now());
           
@@ -4553,12 +4553,12 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
               <div style="flex:1;">
                 <div style="font-weight:800; font-size:14px; margin-bottom:3px;">${typeLabel}</div>
                 <div style="font-size:12px; color:var(--text-muted);">${durationText}${item.reason || 'بدون تفاصيل'} • ${date}</div>
-                ${item.admin_note ? `<div style="font-size:12px; color:var(--primary); font-weight:800; margin-top:5px; background:var(--surface-hover); padding:4px 8px; border-radius:6px;"><i class="fa-solid fa-comment-dots"></i> رد الإدارة: ${item.admin_note}</div>` : ''}
+                ${item.admin_note ? `<div style="font-size:12px; color:var(--primary); font-weight:800; margin-top:5px; background:var(--surface-hover); padding:4px 8px; border-radius:6px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> رد الإدارة: ${item.admin_note}</div>` : ''}
               </div>
               <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
                 <span class="status-badge-pill ${status.class}">${status.label}</span>
                 <button type="button" class="btn-print-action" onclick="printSavedRequest(${idx})" title="طباعة سند أو نموذج الطلب">
-                  <i class="fa-solid fa-print"></i> طباعة
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> طباعة
                 </button>
               </div>
             </div>
@@ -4655,8 +4655,8 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         const res = await fetch(`/api/employee/${employeeId}/documents`);
         if (!res.ok) {
           container.innerHTML = `
-            <div style="text-align:center; padding:20px; background:#f8fafc; border-radius:12px; border:1px dashed #cbd5e1; color:var(--text-muted); font-size:12.5px;">
-              <i class="fa-regular fa-folder-open" style="font-size:24px; color:#94a3b8; display:block; margin-bottom:6px;"></i>
+            <div style="text-align:center; padding:20px; background:var(--c-bg); border-radius:12px; border:1px dashed var(--c-border-strong); color:var(--text-muted); font-size:12.5px;">
+              <svg class="ic" style="font-size:24px; color:var(--c-muted); display:block; margin-bottom:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
               لا توجد مستندات مسجلة حتى الآن. اضغط على زر "رفع مستند جديد" بالأعلى للبدء.
             </div>
           `;
@@ -4667,8 +4667,8 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         
         if (!docs || docs.length === 0) {
           container.innerHTML = `
-            <div style="text-align:center; padding:20px; background:#f8fafc; border-radius:12px; border:1px dashed #cbd5e1; color:var(--text-muted); font-size:12.5px;">
-              <i class="fa-regular fa-folder-open" style="font-size:24px; color:#94a3b8; display:block; margin-bottom:6px;"></i>
+            <div style="text-align:center; padding:20px; background:var(--c-bg); border-radius:12px; border:1px dashed var(--c-border-strong); color:var(--text-muted); font-size:12.5px;">
+              <svg class="ic" style="font-size:24px; color:var(--c-muted); display:block; margin-bottom:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
               لا توجد مستندات أو تقارير طبية مرفوعة حتى الآن. اضغط على زر "رفع مستند جديد" بالأعلى للبدء.
             </div>
           `;
@@ -4687,7 +4687,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           const isImage = (d.mime_type && d.mime_type.startsWith('image')) || d.file_path.match(/\.(jpg|jpeg|png|webp|gif)$/i);
 
           return `
-            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+            <div style="background:var(--c-surface); border:1px solid var(--c-border); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
                   <span style="background:${meta.bg}; color:${meta.color}; width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px;">
@@ -4701,20 +4701,20 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
                 ${statusBadges[d.status] || statusBadges['pending']}
               </div>
 
-              ${d.notes ? `<div style="font-size:12px; color:#475569; background:#f8fafc; padding:6px 10px; border-radius:8px;">${d.notes}</div>` : ''}
+              ${d.notes ? `<div style="font-size:12px; color:var(--c-muted-2); background:var(--c-bg); padding:6px 10px; border-radius:8px;">${d.notes}</div>` : ''}
               
               ${d.admin_notes ? `
-                <div style="font-size: 12px; color:var(--primary); font-weight:700; background:#eef2ff; padding:6px 10px; border-radius:8px; border-right:3px solid var(--primary);">
-                  <i class="fa-solid fa-comment-dots"></i> رد الإدارة: ${d.admin_notes}
+                <div style="font-size: 12px; color:var(--primary); font-weight:700; background:var(--c-indigo-soft); padding:6px 10px; border-radius:8px; border-right:3px solid var(--primary);">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg> رد الإدارة: ${d.admin_notes}
                 </div>` : ''}
 
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; padding-top:6px; border-top:1px dashed #f1f5f9;">
-                <button type="button" onclick="viewDocument('${d.file_path}', '${d.title}', '${d.mime_type || ''}')" style="background:#f1f5f9; border:none; padding:5px 12px; border-radius:8px; font-size:12px; font-weight:700; color:var(--primary); cursor:pointer; display:flex; align-items:center; gap:5px;">
-                  <i class="fa-solid fa-eye"></i> معاينة المرفق
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; padding-top:6px; border-top:1px dashed var(--c-raised);">
+                <button type="button" onclick="viewDocument('${d.file_path}', '${d.title}', '${d.mime_type || ''}')" style="background:var(--c-raised); border:none; padding:5px 12px; border-radius:8px; font-size:12px; font-weight:700; color:var(--primary); cursor:pointer; display:flex; align-items:center; gap:5px;">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> معاينة المرفق
                 </button>
                 ${d.status === 'pending' ? `
-                  <button type="button" onclick="deleteEmployeeDoc(${d.id})" style="background:none; border:none; color:#ef4444; font-size: 12px; cursor:pointer; padding:4px;">
-                    <i class="fa-solid fa-trash"></i> حذف
+                  <button type="button" onclick="deleteEmployeeDoc(${d.id})" style="background:none; border:none; color:var(--c-danger-2); font-size: 12px; cursor:pointer; padding:4px;">
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg> حذف
                   </button>
                 ` : ''}
               </div>
@@ -4835,10 +4835,10 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       } else {
         contentEl.innerHTML = `
           <div style="padding:40px 20px; color:#ffffff;">
-            <i class="fa-solid fa-file-pdf" style="font-size:48px; color:#ef4444; margin-bottom:15px; display:block;"></i>
+            <svg class="ic" style="font-size:48px; color:var(--c-danger-2); margin-bottom:15px; display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 17c2-4 4-4 6 0"/></svg>
             <div style="font-size:15px; font-weight:700; margin-bottom:15px;">ملف مستند / تقرير PDF</div>
-            <a href="${filePath}" target="_blank" style="display:inline-block; padding:10px 20px; background:#4f46e5; color:#ffffff; border-radius:10px; font-weight:700; text-decoration:none;">
-              <i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الملف في نافذة جديدة
+            <a href="${filePath}" target="_blank" style="display:inline-block; padding:10px 20px; background:var(--c-indigo); color:#ffffff; border-radius:10px; font-weight:700; text-decoration:none;">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4L10 14M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg> فتح الملف في نافذة جديدة
             </a>
           </div>
         `;
@@ -4979,7 +4979,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       }
 
       printArea.innerHTML = `
-        <div style="font-family:'Cairo', sans-serif; direction:rtl; max-width:800px; margin:0 auto; padding:20px; border:2px solid #333; border-radius:8px;">
+        <div style="font-family: var(--theme-font); direction:rtl; max-width:800px; margin:0 auto; padding:20px; border:2px solid #333; border-radius:8px;">
           <!-- Header -->
           <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #333; padding-bottom:14px; margin-bottom:16px;">
             <div>
@@ -5039,7 +5039,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
               <div style="font-size:12px; color:#555;">.......................................</div>
             </div>
           </div>
-          <div style="margin-top:25px; font-size: 12px; color:#64748b; text-align:center; border-top:1px dotted #ccc; padding-top:4px;">
+          <div style="margin-top:25px; font-size: 12px; color:var(--c-muted); text-align:center; border-top:1px dotted #ccc; padding-top:4px;">
             نظام إدارة الموارد البشرية • برمجة وتطوير: م. عمر
           </div>
         </div>
@@ -5059,7 +5059,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         const chatBody = document.getElementById('chatBody');
         
         if (!msgs || msgs.length === 0) {
-          chatBody.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted); font-size:13px;"><i class="fa-regular fa-comments" style="font-size:28px; margin-bottom:8px; display:block;"></i>ابدأ المحادثة مع الإدارة مباشرة...</div>';
+          chatBody.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted); font-size:13px;"><svg class="ic" style="font-size:28px; margin-bottom:8px; display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>ابدأ المحادثة مع الإدارة مباشرة...</div>';
           return;
         }
 
@@ -5072,7 +5072,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
               </div>
             </div>
             <button class="btn-msg-del" onclick="deleteMessage(${m.id})" title="حذف الرسالة">
-              <i class="fa-solid fa-trash"></i>
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
             </button>
           </div>
         `).join('');
@@ -5166,7 +5166,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
         list.innerHTML = notifs.map(n => `
           <div class="notif-single-item ${n.is_read === 0 ? 'unread' : ''}" onclick="markRead(${n.id}, this)">
-            <div style="font-weight:800; font-size:13px; margin-bottom:2px;">${n.title} ${n.is_read === 0 ? '<i class="fa-solid fa-circle" style="color: #ef4444;"></i>' : ''}</div>
+            <div style="font-weight:800; font-size:13px; margin-bottom:2px;">${n.title} ${n.is_read === 0 ? '<i class="fa-solid fa-circle" style="color: var(--c-danger-2);"></i>' : ''}</div>
             <div style="font-size:12px; color:var(--text-muted);">${n.message}</div>
             <div style="font-size: 12px; color:var(--text-sub); margin-top:4px;">${new Date(n.created_at).toLocaleString('en-GB')}</div>
           </div>
@@ -5258,13 +5258,13 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  const r=await fetch('/api/my-finance?employee_id='+empId,{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}});
  const d=await r.json();if(!d.success)return;const m=v=>Number(v||0).toLocaleString('ar-SA-u-nu-latn');
  document.getElementById('myFinanceSummary').innerHTML=
-  'الراتب الأساسي: <b>'+m(d.summary.base_salary)+'</b> | إجمالي السحبيات: <b style="color:#dc2626">'+m(d.summary.total_withdrawals)+'</b>'+
-  ' | التارقت: <b style="color:#059669">'+m(d.summary.target_incentive)+'</b> | إيداع مؤسسة: <b>'+m(d.summary.institution_deposit)+'</b>'+
-  ' | خصم غياب: <b style="color:#dc2626">'+m(d.summary.absence_deduction)+'</b> | المتبقي: <b>'+m(d.summary.net_remaining)+'</b> ريال';
+  'الراتب الأساسي: <b>'+m(d.summary.base_salary)+'</b> | إجمالي السحبيات: <b style="color:var(--c-danger)">'+m(d.summary.total_withdrawals)+'</b>'+
+  ' | التارقت: <b style="color:var(--c-accent-2)">'+m(d.summary.target_incentive)+'</b> | إيداع مؤسسة: <b>'+m(d.summary.institution_deposit)+'</b>'+
+  ' | خصم غياب: <b style="color:var(--c-danger)">'+m(d.summary.absence_deduction)+'</b> | المتبقي: <b>'+m(d.summary.net_remaining)+'</b> ريال';
  document.getElementById('myWithdrawalsList').innerHTML='<h4>سحبياتي</h4>'+(d.withdrawals.map(w=>
-  '<div style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0"><span>'+String(w.date||w.created_at||'').slice(0,10)+' '+ (w.reason||'')+'</span><b>'+m(w.amount)+' ريال</b></div>').join('')||'لا سحبيات مسجلة');
- document.getElementById('myAbsencesList').innerHTML=d.absences.length?'<h4 style="color:#dc2626">غياباتي</h4>'+d.absences.map(a=>
-  '<div style="color:#dc2626;display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0"><span>'+String(a.period||a.created_at||'').slice(0,10)+' '+(a.note||'')+'</span><b>'+m(a.amount)+' ريال</b></div>').join(''):'';
+  '<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--c-border);padding:8px 0"><span>'+String(w.date||w.created_at||'').slice(0,10)+' '+ (w.reason||'')+'</span><b>'+m(w.amount)+' ريال</b></div>').join('')||'لا سحبيات مسجلة');
+ document.getElementById('myAbsencesList').innerHTML=d.absences.length?'<h4 style="color:var(--c-danger)">غياباتي</h4>'+d.absences.map(a=>
+  '<div style="color:var(--c-danger);display:flex;justify-content:space-between;border-bottom:1px solid var(--c-border);padding:8px 0"><span>'+String(a.period||a.created_at||'').slice(0,10)+' '+(a.note||'')+'</span><b>'+m(a.amount)+' ريال</b></div>').join(''):'';
 }catch(e){}})();
 </script>
 <script>
@@ -5280,11 +5280,11 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  const attText=att.checked_in?('حاضر من '+esc(att.check_in_time||'')+(att.checked_out?' إلى '+esc(att.check_out_time||''):'')+(att.delay_minutes?' (تأخير '+esc(att.delay_minutes)+' دقيقة)':'')):'لم يسجل حضور اليوم';
  document.getElementById('employeeExtrasBody').innerHTML=
   '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px">'
-  +'<div style="background:#ecfdf5;color:#14202b;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:#059669">'+esc(leave.remaining??'—')+'</div><div>يوم إجازة متبقٍ</div></div>'
-  +'<div style="background:#eff6ff;color:#14202b;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:#2563eb">'+esc(leave.total??'—')+'</div><div>إجمالي الإجازة السنوية</div></div>'
-  +'<div style="background:#fffbeb;color:#14202b;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:#d97706">'+esc(leave.used??'—')+'</div><div>المستخدم</div></div>'
+  +'<div style="background:#ecfdf5;color:#14202b;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:var(--c-accent-2)">'+esc(leave.remaining??'—')+'</div><div>يوم إجازة متبقٍ</div></div>'
+  +'<div style="background:var(--c-info-soft);color:#14202b;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:var(--c-info-2)">'+esc(leave.total??'—')+'</div><div>إجمالي الإجازة السنوية</div></div>'
+  +'<div style="background:var(--c-warning-soft);color:#14202b;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:900;color:var(--c-warning-2)">'+esc(leave.used??'—')+'</div><div>المستخدم</div></div>'
   +'<div style="background:#f5f3ff;color:#14202b;border-radius:12px;padding:14px;text-align:center"><div style="font-size:16px;font-weight:900;color:#6d28d9">'+attText+'</div><div>حضور اليوم</div></div></div>'+
-  '<h4>آخر تنبيهاتي</h4>'+(notes.map(n=>'<div style="border-bottom:1px solid #eee;padding:7px 0"><b>'+esc(n.title||'')+'</b> '+esc(n.message||'')+' <small>'+esc(String(n.created_at||'').slice(0,10))+'</small></div>').join('')||'لا تنبيهات جديدة')+
+  '<h4>آخر تنبيهاتي</h4>'+(notes.map(n=>'<div style="border-bottom:1px solid var(--c-border);padding:7px 0"><b>'+esc(n.title||'')+'</b> '+esc(n.message||'')+' <small>'+esc(String(n.created_at||'').slice(0,10))+'</small></div>').join('')||'لا تنبيهات جديدة')+
   '<p style="color:#63707c">مستنداتك وسكليفاتك ترفعها من تبويب الطلبات.</p>';
 }catch(e){}})();
 </script>
@@ -5297,7 +5297,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  btn.innerHTML='<div class="quick-action-icon" style="background:#ede9fe;color:#6d28d9"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div><div class="quick-action-text"><div class="quick-action-title" id="voiceSummaryTitle">اسمع ملخصي الصوتي</div><div class="quick-action-sub">ملخص دخلك وهدفك</div></div>';
  const voiceTitle=btn.querySelector('#voiceSummaryTitle');
  const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='×';closeBtn.title='إخفاء زر الملخص الصوتي';
- closeBtn.style.cssText='position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border:0;border-radius:50%;background:var(--glass-surface-elevated,#fff);color:var(--text-muted,#64748b);font-weight:900;font-size:15px;line-height:1;cursor:pointer;z-index:1';
+ closeBtn.style.cssText='position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border:0;border-radius:50%;background:var(--glass-surface-elevated,var(--c-surface));color:var(--text-muted,var(--c-muted));font-weight:900;font-size:15px;line-height:1;cursor:pointer;z-index:1';
  closeBtn.onclick=()=>{speechSynthesis.cancel();wrap.remove();};
  wrap.appendChild(btn);wrap.appendChild(closeBtn);(document.getElementById('employeeInlineActions')||document.body).appendChild(wrap);
  if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}

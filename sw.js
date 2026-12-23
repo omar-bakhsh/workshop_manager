@@ -4,7 +4,7 @@
    - الأصول الثابتة: محفوظة أولًا مع تحديث خلفي.
    - API لا يمر هنا: طبقة public/js/offline.js تدير بياناتها وقائمة انتظارها.
    - لا يمسح إلا كاش الإصدارات القديمة من هذا التطبيق. */
-const CACHE_NAME = 'workshop-manager-v8.2-plate-date-20261223';
+const CACHE_NAME = 'workshop-manager-v8.3-design-20261223';
 const CORE_URLS = [
     '/',
     '/login.html',

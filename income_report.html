@@ -7,7 +7,7 @@
     <title>تقرير دخل وأداء الموظفين - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/app-config.js?v=20261223plate-date"></script>
@@ -18,19 +18,19 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
+            --primary: var(--c-indigo);
+            --primary-hover: var(--c-indigo);
             --text-dark: #111827;
             --text-gray: #6b7280;
-            --border-color: #e5e7eb;
-            --bg-gray: #f8fafc;
+            --border-color: var(--c-border);
+            --bg-gray: var(--c-bg);
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
         }
 
         body {
@@ -80,7 +80,7 @@
         .filter-label {
             font-size: 13px;
             font-weight: 800;
-            color: #334155;
+            color: var(--c-text-2);
             display: flex;
             align-items: center;
             gap: 6px;
@@ -91,9 +91,9 @@
             font-size: 11.5px;
             font-weight: 700;
             border-radius: 6px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #475569;
+            border: 1px solid var(--c-border-strong);
+            background: var(--c-bg);
+            color: var(--c-muted-2);
             cursor: pointer;
             transition: all 0.2s;
             display: inline-flex;
@@ -102,7 +102,7 @@
         }
 
         .quick-action-btn:hover {
-            background: #eef2ff;
+            background: var(--c-indigo-soft);
             color: var(--primary);
             border-color: var(--primary);
         }
@@ -117,9 +117,9 @@
         .filter-chip {
             padding: 6px 14px;
             border-radius: 20px;
-            border: 1.5px solid #cbd5e1;
-            background: #f8fafc;
-            color: #64748b;
+            border: 1.5px solid var(--c-border-strong);
+            background: var(--c-bg);
+            color: var(--c-muted);
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
@@ -143,16 +143,16 @@
         }
 
         .filter-chip.inactive {
-            background: #f8fafc;
-            border-color: #e2e8f0;
-            color: #94a3b8;
+            background: var(--c-bg);
+            border-color: var(--c-border);
+            color: var(--c-muted);
             opacity: 0.65;
         }
 
         .filter-chip.inactive:hover {
             opacity: 0.9;
-            border-color: #94a3b8;
-            color: #475569;
+            border-color: var(--c-muted);
+            color: var(--c-muted-2);
         }
 
         .action-btns {
@@ -178,12 +178,12 @@
 
         .btn-print { background: var(--primary); }
         .btn-print:hover { background: var(--primary-hover); }
-        .btn-image { background: #10b981; }
-        .btn-image:hover { background: #059669; }
-        .btn-excel { background: #16a34a; }
-        .btn-excel:hover { background: #15803d; }
+        .btn-image { background: var(--c-accent-2); }
+        .btn-image:hover { background: var(--c-accent-2); }
+        .btn-excel { background: var(--c-success); }
+        .btn-excel:hover { background: var(--c-success); }
         .btn-back { background: white; color: var(--text-dark); border: 1.5px solid var(--border-color); box-shadow: none; }
-        .btn-back:hover { background: #f1f5f9; }
+        .btn-back:hover { background: var(--c-raised); }
 
         .page {
             width: 210mm;
@@ -214,7 +214,7 @@
         .logo-box {
             width: 58px;
             height: 58px;
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            background: linear-gradient(135deg, var(--c-indigo), #7c3aed);
             border-radius: 14px;
             display: flex;
             align-items: center;
@@ -254,7 +254,7 @@
         }
 
         .mini-stat {
-            background: #f8fafc;
+            background: var(--c-bg);
             padding: 12px 14px;
             border-radius: 10px;
             border: 1px solid var(--border-color);
@@ -269,7 +269,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 12px;
-            background: #eef2ff;
+            background: var(--c-indigo-soft);
             padding: 6px 12px;
             border-radius: 8px;
             font-size: 12.5px;
@@ -284,7 +284,7 @@
         }
 
         table.report-table th {
-            background: #f1f5f9;
+            background: var(--c-raised);
             padding: 10px 12px;
             text-align: right;
             border-bottom: 2px solid var(--primary);
@@ -301,7 +301,7 @@
         }
 
         table.report-table tr:hover {
-            background: #f8fafc;
+            background: var(--c-bg);
         }
 
         .rank-col { width: 45px; text-align: center !important; font-weight: 900; }
@@ -317,11 +317,11 @@
             font-weight: 800;
         }
 
-        .sec-admin { background: #e0e7ff; color: #3730a3; }
-        .sec-mech { background: #fef3c7; color: #92400e; }
-        .sec-elec { background: #dcfce7; color: #166534; }
-        .sec-insp { background: #e0f2fe; color: #0369a1; }
-        .sec-other { background: #f1f5f9; color: #475569; }
+        .sec-admin { background: var(--c-indigo-soft); color: #3730a3; }
+        .sec-mech { background: var(--c-warning-soft); color: var(--c-warning-text); }
+        .sec-elec { background: var(--c-success-soft); color: var(--c-success-text); }
+        .sec-insp { background: var(--c-info-soft); color: var(--c-info-text); }
+        .sec-other { background: var(--c-raised); color: var(--c-muted-2); }
 
         .footer {
             margin-top: 30px;
@@ -347,15 +347,15 @@
             .stats-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
             .mini-stat { padding: 8px 6px; background: #f5f5f5 !important; border-color: #999 !important; }
             .mini-stat .label { font-size: 10px; color: #333 !important; }
-            .mini-stat .value { font-size: 14px; color: #111 !important; overflow-wrap: anywhere; }
-            .report-filter-badge-bar { background: #eee !important; color: #111 !important; font-size: 11.5px; flex-wrap: wrap; gap: 4px; }
+            .mini-stat .value { font-size: 14px; color: var(--c-text) !important; overflow-wrap: anywhere; }
+            .report-filter-badge-bar { background: var(--c-raised) !important; color: var(--c-text) !important; font-size: 11.5px; flex-wrap: wrap; gap: 4px; }
             table.report-table { width: 100%; table-layout: auto; }
             table.report-table thead { display: table-header-group; }
             table.report-table tr { break-inside: avoid; }
-            table.report-table th { background: #eee !important; color: #111 !important; border-bottom: 2px solid #111 !important; padding: 7px 6px; font-size: 11px; }
-            table.report-table td { color: #111 !important; border-bottom: 1px solid #999 !important; padding: 7px 6px; font-size: 11.5px; overflow-wrap: anywhere; }
-            .amount-col, .target-col { color: #111 !important; font-variant-numeric: tabular-nums; }
-            .sec-badge { background: #eee !important; color: #111 !important; border: 1px solid #999; }
+            table.report-table th { background: var(--c-raised) !important; color: var(--c-text) !important; border-bottom: 2px solid #111 !important; padding: 7px 6px; font-size: 11px; }
+            table.report-table td { color: var(--c-text) !important; border-bottom: 1px solid #999 !important; padding: 7px 6px; font-size: 11.5px; overflow-wrap: anywhere; }
+            .amount-col, .target-col { color: var(--c-text) !important; font-variant-numeric: tabular-nums; }
+            .sec-badge { background: var(--c-raised) !important; color: var(--c-text) !important; border: 1px solid #999; }
             .footer { color: #333 !important; border-top-color: #999 !important; margin-top: 16px; }
         }
     </style>
@@ -367,7 +367,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -379,7 +379,7 @@
             <div class="filter-section-wrapper">
                 <div class="filter-header-row">
                     <span class="filter-label">
-                        <i class="fa-solid fa-filter" style="color:var(--primary);"></i>
+                        <svg class="ic" style="color:var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>
                         تصفية الأقسام (تحديد / استثناء):
                     </span>
                     <div style="display:flex; gap:6px;">
@@ -399,7 +399,7 @@
             <!-- Export Actions -->
             <div class="action-btns">
                 <button class="btn btn-back" onclick="APP_NAV.goBack('admin.html')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M9 6l-6 6 6 6M3 12h11a6 6 0 0 1 0 12h-3"/></svg> عودة</button>
-                <button class="btn btn-excel" onclick="exportToExcel()"><i class="fa-solid fa-file-excel"></i> إكسل</button>
+                <button class="btn btn-excel" onclick="exportToExcel()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9.5 12l5 6M14.5 12l-5 6"/></svg> إكسل</button>
                 <button class="btn btn-image" onclick="exportToImage()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="4" y="5" width="16" height="14"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg> صورة</button>
                 <button class="btn btn-print" onclick="window.print()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><rect x="6" y="9" width="12" height="8"/><path d="M6 9V4h12v5M6 14h12v6H6z"/></svg> طباعة</button>
             </div>
@@ -409,7 +409,7 @@
     <div class="page" id="reportPage">
         <div class="report-header">
             <div class="logo-section">
-                <div class="logo-box"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="logo-box"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg></div>
                 <div class="title-text">
                     <h1 id="mainReportTitle">تقرير دخل وأداء الموظفين</h1>
                     <p id="reportWorkshopName" class="workshop-name-text">مركز صيانة السيارات</p>
@@ -428,11 +428,11 @@
 
         <div class="stats-summary">
             <div class="mini-stat">
-                <div class="label"><i class="fa-solid fa-coins" style="color:var(--primary); margin-left:4px;"></i> إجمالي الدخل التراكمي للجميع منذ البداية (بدون ضريبة)</div>
+                <div class="label"><svg class="ic" style="color:var(--primary); margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 20.5"/></svg> إجمالي الدخل التراكمي للجميع منذ البداية (بدون ضريبة)</div>
                 <div class="value" id="summaryTotalIncome">0 ﷼</div>
             </div>
             <div class="mini-stat">
-                <div class="label"><i class="fa-solid fa-receipt" style="color:#7c3aed; margin-left:4px;"></i> إجمالي الدخل للجميع (شامل ضريبة 15%)</div>
+                <div class="label"><svg class="ic" style="color:#7c3aed; margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg> إجمالي الدخل للجميع (شامل ضريبة 15%)</div>
                 <div class="value" id="summaryTotalIncomeWithTax" style="color:#7c3aed;">0 ﷼</div>
             </div>
             <div class="mini-stat">
@@ -463,7 +463,7 @@
 
         <div class="footer">
             <p>تم استخراج هذا التقرير تلقائياً من نظام <span class="app-name-text" id="reportFooterBrand">Atenza App</span></p>
-            <p style="font-size: 10.5px; margin-top: 4px;">جميع الحقوق محفوظة © 2026 • <span style="font-size: 10px; color: #64748b; font-weight: 600;">برمجة وتطوير: م. عمر</span></p>
+            <p style="font-size: 10.5px; margin-top: 4px;">جميع الحقوق محفوظة © 2026 • <span style="font-size: 10px; color: var(--c-muted); font-weight: 600;">برمجة وتطوير: م. عمر</span></p>
         </div>
     </div>
 
@@ -474,11 +474,11 @@
 
         function getSectionBadge(secName) {
             const s = (secName || '').trim();
-            if (s.includes('ادارة') || s.includes('إدارة')) return `<span class="sec-badge sec-admin"><i class="fa-solid fa-user-tie"></i> ${s}</span>`;
-            if (s.includes('مكانيكا')) return `<span class="sec-badge sec-mech"><i class="fa-solid fa-wrench"></i> ${s}</span>`;
-            if (s.includes('كهرباء')) return `<span class="sec-badge sec-elec"><i class="fa-solid fa-bolt"></i> ${s}</span>`;
-            if (s.includes('كشف')) return `<span class="sec-badge sec-insp"><i class="fa-solid fa-magnifying-glass"></i> ${s}</span>`;
-            return `<span class="sec-badge sec-other"><i class="fa-solid fa-folder"></i> ${s || 'أخرى'}</span>`;
+            if (s.includes('ادارة') || s.includes('إدارة')) return `<span class="sec-badge sec-admin"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.6"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6M12 12l-1.2 2L12 19l1.2-5z"/></svg> ${s}</span>`;
+            if (s.includes('مكانيكا')) return `<span class="sec-badge sec-mech"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg> ${s}</span>`;
+            if (s.includes('كهرباء')) return `<span class="sec-badge sec-elec"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> ${s}</span>`;
+            if (s.includes('كشف')) return `<span class="sec-badge sec-insp"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> ${s}</span>`;
+            return `<span class="sec-badge sec-other"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> ${s || 'أخرى'}</span>`;
         }
 
         async function loadReport() {
@@ -625,7 +625,7 @@
             let targetCount = 0;
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 25px; color:#64748b; font-weight:700;">لا توجد بيانات للأقسام المحددة (تأكد من تفعيل الأقسام في الفلتر)</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 25px; color:var(--c-muted); font-weight:700;">لا توجد بيانات للأقسام المحددة (تأكد من تفعيل الأقسام في الفلتر)</td></tr>`;
             } else {
                 filtered.forEach((emp, index) => {
                     const inc = parseFloat(emp.total_income) || 0;
@@ -647,13 +647,13 @@
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td class="rank-col">${rankDisplay}</td>
-                        <td style="font-weight: 800; color: #1e293b;">${emp.name}</td>
+                        <td style="font-weight: 800; color: var(--c-text-2);">${emp.name}</td>
                         <td>${getSectionBadge(emp.section_name)}</td>
-                        <td class="target-col" style="color: #64748b;">${tgt > 0 ? tgt.toLocaleString('en-US') + ' ﷼' : '-'}</td>
+                        <td class="target-col" style="color: var(--c-muted);">${tgt > 0 ? tgt.toLocaleString('en-US') + ' ﷼' : '-'}</td>
                         <td class="target-col" style="font-weight:800; color: ${tgt > 0 ? (percent >= 100 ? '#059669' : percent >= 75 ? '#d97706' : '#dc2626') : '#475569'};">
                             ${tgt > 0 ? percent + '%' : '-'}
                         </td>
-                        <td class="amount-col" style="font-weight:800; color:#059669; font-size:14.5px;">${inc.toLocaleString('en-US')} ﷼</td>
+                        <td class="amount-col" style="font-weight:800; color:var(--c-accent-2); font-size:14.5px;">${inc.toLocaleString('en-US')} ﷼</td>
                     `;
                     tbody.appendChild(tr);
                 });

@@ -7,7 +7,7 @@
     <title>إدارة العملاء - استيراد وتصدير | Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="toast.css?v=5.0">
     <script src="toast.js?v=5.0"></script>
     <script src="toast_helpers.js?v=5.0"></script>
@@ -16,17 +16,17 @@
     <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-light: #e0e7ff;
-            --primary-hover: #4338ca;
-            --success: #10b981;
+            --primary: var(--c-indigo);
+            --primary-light: var(--c-indigo-soft);
+            --primary-hover: var(--c-indigo);
+            --success: var(--c-accent-2);
             --success-light: #d1fae5;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --bg-gray: #f8fafc;
-            --text-dark: #0f172a;
-            --text-gray: #64748b;
-            --border-color: #e2e8f0;
+            --danger: var(--c-danger-2);
+            --warning: var(--c-warning);
+            --bg-gray: var(--c-bg);
+            --text-dark: var(--c-text);
+            --text-gray: var(--c-muted);
+            --border-color: var(--c-border);
             --glass: rgba(255, 255, 255, 0.95);
             --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
         }
@@ -35,7 +35,7 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
         }
 
         body {
@@ -80,7 +80,7 @@
         .header-icon {
             width: 58px;
             height: 58px;
-            background: linear-gradient(135deg, var(--primary), #6366f1);
+            background: linear-gradient(135deg, var(--primary), var(--c-indigo-2));
             border-radius: 16px;
             display: flex;
             align-items: center;
@@ -178,7 +178,7 @@
             font-size: 14px;
             outline: none;
             transition: all 0.2s;
-            background: #f8fafc;
+            background: var(--c-bg);
         }
 
         .search-box input:focus {
@@ -235,7 +235,7 @@
         }
 
         .btn-success:hover {
-            background: #059669;
+            background: var(--c-accent-2);
             transform: translateY(-1px);
         }
 
@@ -246,17 +246,17 @@
         }
 
         .btn-secondary:hover {
-            background: #f1f5f9;
+            background: var(--c-raised);
         }
 
         .btn-default-import {
-            background: linear-gradient(135deg, #0284c7, #0369a1);
+            background: linear-gradient(135deg, var(--c-info), var(--c-info-text));
             color: white;
             box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
         }
 
         .btn-default-import:hover {
-            background: linear-gradient(135deg, #0369a1, #075985);
+            background: linear-gradient(135deg, var(--c-info-text), #075985);
             transform: translateY(-1px);
         }
 
@@ -280,7 +280,7 @@
         }
 
         th {
-            background: #f8fafc;
+            background: var(--c-bg);
             padding: 14px 18px;
             font-size: 12px;
             font-weight: 700;
@@ -292,21 +292,21 @@
         td {
             padding: 14px 18px;
             font-size: 13px;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid var(--c-raised);
             color: var(--text-dark);
             vertical-align: middle;
         }
 
         tr:hover td {
-            background: #f8fafc;
+            background: var(--c-bg);
         }
 
         .phone-badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            background: #eff6ff;
-            color: #1d4ed8;
+            background: var(--c-info-soft);
+            color: var(--c-info-2);
             padding: 4px 10px;
             border-radius: 8px;
             font-family: monospace;
@@ -336,8 +336,8 @@
         }
 
         .action-edit {
-            background: #e0e7ff;
-            color: #4338ca;
+            background: var(--c-indigo-soft);
+            color: var(--c-indigo);
         }
 
         .action-edit:hover {
@@ -345,8 +345,8 @@
         }
 
         .action-delete {
-            background: #fee2e2;
-            color: #b91c1c;
+            background: var(--c-danger-soft);
+            color: var(--c-danger);
         }
 
         .action-delete:hover {
@@ -360,7 +360,7 @@
             justify-content: space-between;
             align-items: center;
             border-top: 1px solid var(--border-color);
-            background: #fafafa;
+            background: var(--c-bg);
             flex-wrap: wrap;
             gap: 12px;
         }
@@ -475,11 +475,11 @@
 
         /* Dropzone */
         .dropzone {
-            border: 2px dashed #cbd5e1;
+            border: 2px dashed var(--c-border-strong);
             border-radius: 16px;
             padding: 30px 20px;
             text-align: center;
-            background: #f8fafc;
+            background: var(--c-bg);
             cursor: pointer;
             transition: all 0.2s;
             margin-bottom: 20px;
@@ -487,7 +487,7 @@
 
         .dropzone:hover, .dropzone.dragover {
             border-color: var(--primary);
-            background: #eef2ff;
+            background: var(--c-indigo-soft);
         }
 
         .dropzone-icon {
@@ -510,7 +510,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -518,7 +518,7 @@
         <!-- Top Glass Header -->
         <div class="header-glass">
             <div class="header-title-group">
-                <div class="header-icon"><i class="fa-solid fa-users"></i></div>
+                <div class="header-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg></div>
                 <div>
                     <h1>قاعدة بيانات العملاء</h1>
                     <p>استيراد وتصدير وإدارة سجلات العملاء والربط الفوري مع أوامر العمل</p>
@@ -529,8 +529,8 @@
                     <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M9 6l-6 6 6 6M3 12h11a6 6 0 0 1 0 12h-3"/></svg></span>
                     <span>لوحة التحكم</span>
                 </a>
-                <a href="inspector.html" class="btn btn-secondary" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;">
-                    <span><i class="fa-solid fa-screwdriver-wrench"></i></span>
+                <a href="inspector.html" class="btn btn-secondary" style="background:var(--c-info-soft); color:var(--c-info-text); border-color:#bae6fd;">
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.6L17 6l1 3 3-1a4 4 0 0 1-5.2 4.6L7 21a2.1 2.1 0 0 1-3-3l8.7-8.8a4 4 0 0 1 1.8-2.7z"/></svg></span>
                     <span>أوامر العمل</span>
                 </a>
             </div>
@@ -539,21 +539,21 @@
         <!-- KPI Cards -->
         <div class="kpi-grid">
             <div class="kpi-card">
-                <div class="kpi-icon-box" style="background: var(--primary-light); color: var(--primary);"><i class="fa-solid fa-chart-pie"></i></div>
+                <div class="kpi-icon-box" style="background: var(--primary-light); color: var(--primary);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg></div>
                 <div class="kpi-content">
                     <h3>إجمالي العملاء في النظام</h3>
                     <div class="kpi-value" id="kpiTotal">0</div>
                 </div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-icon-box" style="background: var(--success-light); color: var(--success);"><i class="fa-solid fa-mobile-screen"></i></div>
+                <div class="kpi-icon-box" style="background: var(--success-light); color: var(--success);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg></div>
                 <div class="kpi-content">
                     <h3>أرقام جوال مفعلة</h3>
                     <div class="kpi-value" id="kpiWithPhone">0</div>
                 </div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-icon-box" style="background: #fef3c7; color: #b45309;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></div>
+                <div class="kpi-icon-box" style="background: var(--c-warning-soft); color: var(--c-warning-2);"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg></div>
                 <div class="kpi-content">
                     <h3>ملف النظام المعتمد</h3>
                     <div class="kpi-value" style="font-size: 15px; margin-top: 6px;">CLIENTS NO.xls</div>
@@ -564,7 +564,7 @@
         <!-- Toolbar -->
         <div class="toolbar-card">
             <div class="search-box">
-                <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <span class="search-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
                 <input type="text" id="searchInput" placeholder="بحث فوري بالاسم أو برقم الجوال (05xxxxxxx)..." oninput="debounceSearch()">
             </div>
 
@@ -575,7 +575,7 @@
                 </button>
 
                 <button class="btn btn-secondary" onclick="openImportModal()" title="رفع ملف إكسل من جهازك">
-                    <span><i class="fa-solid fa-file-import"></i></span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 18v-7M8.5 14.5L12 11l3.5 3.5"/></svg></span>
                     <span>استيراد ملف إكسل</span>
                 </button>
 
@@ -585,7 +585,7 @@
                 </button>
 
                 <button class="btn btn-primary" onclick="openAddModal()">
-                    <span><i class="fa-solid fa-plus"></i></span>
+                    <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
                     <span>إضافة عميل</span>
                 </button>
             </div>
@@ -632,13 +632,13 @@
     <div class="modal-overlay" id="clientModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 id="modalTitle"><i class="fa-solid fa-plus"></i> إضافة عميل جديد</h2>
+                <h2 id="modalTitle"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة عميل جديد</h2>
                 <button class="close-btn" onclick="closeClientModal()">&times;</button>
             </div>
             <form id="clientForm" onsubmit="saveClient(event)">
                 <input type="hidden" id="clientId">
                 <div class="form-group">
-                    <label><i class="fa-solid fa-user"></i> اسم العميل *</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></svg> اسم العميل *</label>
                     <input type="text" id="clientName" placeholder="الاسم الكريم" required>
                 </div>
                 <div class="form-group">
@@ -650,7 +650,7 @@
                     <input type="text" id="clientIntlPhone" placeholder="9665xxxxxxxx" dir="ltr">
                 </div>
                 <div class="form-group">
-                    <label><i class="fa-solid fa-pen-to-square"></i> ملاحظات إضافية</label>
+                    <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> ملاحظات إضافية</label>
                     <textarea id="clientNotes" rows="2" placeholder="أي ملاحظات حول العميل"></textarea>
                 </div>
                 <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
@@ -665,7 +665,7 @@
     <div class="modal-overlay" id="importModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-file-import"></i> استيراد بيانات العملاء من ملف إكسل</h2>
+                <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M12 18v-7M8.5 14.5L12 11l3.5 3.5"/></svg> استيراد بيانات العملاء من ملف إكسل</h2>
                 <button class="close-btn" onclick="closeImportModal()">&times;</button>
             </div>
             <div>
@@ -675,7 +675,7 @@
 
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;"><button type="button" class="btn btn-secondary" onclick="ImportTemplates.download('clients')">تحميل نموذج الاستيراد</button><button type="button" class="btn btn-secondary" onclick="ImportTemplates.copyPrompt('clients')">نسخ برومبت الذكاء الاصطناعي</button></div>
 <div class="dropzone" id="dropzone" onclick="document.getElementById('excelFileInput').click()">
-                    <div class="dropzone-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                    <div class="dropzone-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg></div>
                     <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">اسحب وأفلت ملف الإكسل هنا أو انقر للاختيار</div>
                     <div style="font-size: 12px; color: var(--text-gray);" id="selectedFileName">يدعم ملفات .xls و .xlsx حتى 20 ميجابايت</div>
                     <input type="file" id="excelFileInput" accept=".xls,.xlsx" style="display: none;" onchange="handleFileSelected(event)">
@@ -727,7 +727,7 @@
                 updatePagination(data);
             } catch (err) {
                 console.error(err);
-                tableBody.innerHTML = `<tr><td colspan="7" class="empty-state" style="color:red;"><i class="fa-solid fa-circle-xmark"></i> حدث خطأ في تحميل البيانات</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="7" class="empty-state" style="color:red;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> حدث خطأ في تحميل البيانات</td></tr>`;
             }
         }
 
@@ -748,10 +748,10 @@
                             ${escapeHtml(c.name || 'عميل غير مسجل')}
                         </td>
                         <td>
-                            ${c.phone ? `<span class="phone-badge"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg> ${escapeHtml(c.phone)}</span>` : '<span style="color:#94a3b8;">-</span>'}
+                            ${c.phone ? `<span class="phone-badge"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg> ${escapeHtml(c.phone)}</span>` : '<span style="color:var(--c-muted);">-</span>'}
                         </td>
                         <td>
-                            ${c.intl_phone ? `<span class="intl-badge">${escapeHtml(c.intl_phone)}</span>` : '<span style="color:#94a3b8;">-</span>'}
+                            ${c.intl_phone ? `<span class="intl-badge">${escapeHtml(c.intl_phone)}</span>` : '<span style="color:var(--c-muted);">-</span>'}
                         </td>
                         <td style="color: var(--text-gray); font-size: 12px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                             ${escapeHtml(c.notes || '-')}
@@ -799,7 +799,7 @@
 
         // Add/Edit Modal
         function openAddModal() {
-            document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-plus"></i> إضافة عميل جديد';
+            document.getElementById('modalTitle').innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة عميل جديد';
             document.getElementById('clientId').value = '';
             document.getElementById('clientName').value = '';
             document.getElementById('clientPhone').value = '';
@@ -930,7 +930,7 @@
             const files = e.target.files;
             if (files && files.length > 0) {
                 selectedFile = files[0];
-                document.getElementById('selectedFileName').innerHTML = `<i class="fa-solid fa-file-lines"></i> تم اختيار: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`;
+                document.getElementById('selectedFileName').innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></svg> تم اختيار: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`;
                 document.getElementById('startImportBtn').disabled = false;
             }
         }
@@ -956,7 +956,7 @@
                 const files = dt.files;
                 if (files && files.length > 0) {
                     selectedFile = files[0];
-                    document.getElementById('selectedFileName').innerHTML = `<i class="fa-solid fa-file-lines"></i> تم اختيار: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`;
+                    document.getElementById('selectedFileName').innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></svg> تم اختيار: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`;
                     document.getElementById('startImportBtn').disabled = false;
                 }
             }, false);

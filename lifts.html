@@ -7,7 +7,7 @@
     <title>نظام إدارة العمل - Atenza App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <style>
         :root {
@@ -16,20 +16,20 @@
             --text-primary: #1f2937;
             --text-secondary: #6b7280;
             --status-idle: #9ca3af;
-            --status-working: #10b981;
-            --status-parts: #f59e0b;
+            --status-working: var(--c-accent-2);
+            --status-parts: var(--c-warning);
             --status-lathe: #8b5cf6;
-            --status-supervisor: #ef4444;
+            --status-supervisor: var(--c-danger-2);
             --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            --primary: #4f46e5;
-            --danger: #ef4444;
+            --primary: var(--c-indigo);
+            --danger: var(--c-danger-2);
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Cairo', sans-serif;
+            font-family: var(--theme-font);
         }
 
         body {
@@ -175,7 +175,7 @@
 
         .btn-outline {
             background-color: transparent;
-            border: 2px solid #e5e7eb;
+            border: 2px solid var(--c-border);
             color: var(--text-secondary);
         }
 
@@ -192,7 +192,7 @@
         .admin-controls {
             margin-top: 15px;
             padding-top: 15px;
-            border-top: 1px dashed #e5e7eb;
+            border-top: 1px dashed var(--c-border);
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -202,7 +202,7 @@
             width: 100%;
             padding: 8px;
             border-radius: 8px;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--c-border);
             font-family: inherit;
         }
 
@@ -211,9 +211,9 @@
             align-items: center;
             gap: 8px;
             padding: 8px 16px;
-            background: #ffffff;
+            background: var(--c-surface);
             color: var(--primary);
-            border: 2px solid #e5e7eb;
+            border: 2px solid var(--c-border);
             border-radius: 8px;
             font-family: inherit;
             font-weight: 600;
@@ -243,7 +243,7 @@
 
         .lift-card.status-parts {
             border-top-color: var(--status-parts);
-            background-color: #fffbeb;
+            background-color: var(--c-warning-soft);
         }
 
         .lift-card.status-lathe {
@@ -253,7 +253,7 @@
 
         .lift-card.status-supervisor {
             border-top-color: var(--status-supervisor);
-            background-color: #fef2f2;
+            background-color: var(--c-danger-soft);
             animation: pulse 2s infinite;
         }
 
@@ -297,7 +297,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -373,12 +373,12 @@
                     case 'working':
                         statusClass = 'status-working';
                         statusText = 'يعمل';
-                        icon = '<i class="fa-solid fa-gear"></i>';
+                        icon = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>';
                         break;
                     case 'parts':
                         statusClass = 'status-parts';
                         statusText = 'نقص قطع';
-                        icon = '<i class="fa-solid fa-box"></i>';
+                        icon = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>';
                         break;
                     case 'lathe':
                         statusClass = 'status-lathe';
@@ -436,14 +436,14 @@
                     <div class="admin-controls">
                         ${lift.status === 'supervisor' ? `
                             <button class="btn btn-success" style="margin-bottom: 10px;" onclick="updateStatus('${lift.id}', 'working')">
-                                <i class="fa-solid fa-circle-check"></i> تم المراجعة (وضع سليم)
+                                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم المراجعة (وضع سليم)
                             </button>
                         ` : ''}
                         
                         <div style="margin-bottom: 5px; font-size: 0.8rem; color: var(--text-secondary);">تغيير الحالة:</div>
                         <div class="btn-group" style="margin-bottom: 10px;">
-                            <button class="btn btn-success ${lift.status === 'working' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'working')"><i class="fa-solid fa-gear"></i> يعمل</button>
-                            <button class="btn btn-warning ${lift.status === 'parts' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'parts')"><i class="fa-solid fa-box"></i> قطع</button>
+                            <button class="btn btn-success ${lift.status === 'working' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'working')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> يعمل</button>
+                            <button class="btn btn-warning ${lift.status === 'parts' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'parts')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg> قطع</button>
                             <button class="btn btn-purple ${lift.status === 'lathe' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'lathe')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> مخرطة</button>
                             <button class="btn btn-danger ${lift.status === 'supervisor' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'supervisor')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> مشرف</button>
                             <button class="btn btn-danger ${lift.status === 'red' ? 'active' : ''}" style="grid-column: span 2; background-color: #000;" onclick="updateStatus('${lift.id}', 'red')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> خطر / توقف</button>
@@ -467,8 +467,8 @@
             if (isAssignedToMe) {
                 return `
                     <div class="btn-group">
-                        <button class="btn btn-success ${lift.status === 'working' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'working')"><i class="fa-solid fa-gear"></i> يعمل</button>
-                        <button class="btn btn-warning ${lift.status === 'parts' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'parts')"><i class="fa-solid fa-box"></i> قطع</button>
+                        <button class="btn btn-success ${lift.status === 'working' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'working')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> يعمل</button>
+                        <button class="btn btn-warning ${lift.status === 'parts' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'parts')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg> قطع</button>
                         <button class="btn btn-purple ${lift.status === 'lathe' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'lathe')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> مخرطة</button>
                         <button class="btn btn-danger ${lift.status === 'supervisor' ? 'active' : ''}" onclick="updateStatus('${lift.id}', 'supervisor')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> مشرف</button>
                     </div>

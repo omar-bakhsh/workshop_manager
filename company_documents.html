@@ -6,21 +6,21 @@
 <title>متابعة أوراق المركز الرسمية</title>
 <script src="public/js/app-config.js?v=20261223plate-date"></script>
 <style>
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+body{font-family: var(--theme-font);background:var(--c-raised);margin:0;padding:16px;color:var(--c-text)}
 h1{font-size:22px;margin:4px 0 14px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;box-sizing:border-box}
-label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5px}
+.card{background:var(--c-surface);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--c-border-strong);border-radius:9px;font-size:15px;box-sizing:border-box}
+label{font-weight:800;font-size:13px;color:var(--c-text-2);display:block;margin-bottom:5px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.btn{border:0;padding:11px 16px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px;color:#fff;background:#0f766e}
-.btn.blue{background:#2563eb}.btn.gray{background:#475569}.btn.red{background:#dc2626}.btn.orange{background:#ea580c}
+.btn{border:0;padding:11px 16px;border-radius:10px;font-weight:900;cursor:pointer;min-height:44px;color:#fff;background:var(--c-accent)}
+.btn.blue{background:var(--c-info-2)}.btn.gray{background:var(--c-muted-2)}.btn.red{background:var(--c-danger)}.btn.orange{background:#ea580c}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900}
-.b-high{background:#fee2e2;color:#b91c1c}.b-med{background:#fef3c7;color:#92400e}.b-low{background:#dcfce7;color:#166534}
-.warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 14px;font-weight:800;margin-bottom:10px}
-.soon{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.b-high{background:var(--c-danger-soft);color:var(--c-danger)}.b-med{background:var(--c-warning-soft);color:var(--c-warning-text)}.b-low{background:var(--c-success-soft);color:var(--c-success-text)}
+.warn{background:var(--c-danger-soft);border:1px solid #fecaca;color:var(--c-danger);border-radius:10px;padding:10px 14px;font-weight:800;margin-bottom:10px}
+.soon{background:var(--c-warning-soft);border-color:var(--c-warning-soft);color:var(--c-warning-text)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @page{size:A4 portrait;margin:10mm}
-@media print{body{background:#fff}.no-print{display:none!important}.card{box-shadow:none;border:1px solid #999}}
+@media print{body{background:var(--c-surface)}.no-print{display:none!important}.card{box-shadow:none;border:1px solid #999}}
 </style>
 <style data-ui-guard="20261221">
 @media screen and (max-width:700px){
@@ -30,7 +30,7 @@ label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <h1>متابعة أوراق المركز الرسمية</h1>
@@ -52,7 +52,7 @@ label{font-weight:800;font-size:13px;color:#334155;display:block;margin-bottom:5
     <button class="btn" onclick="saveDoc()">حفظ المستند</button>
     <button class="btn gray" onclick="resetForm()">تفريغ</button>
     <button class="btn blue" onclick="window.print()">طباعة القائمة</button>
-    <span id="msg" style="font-weight:800;color:#059669;align-self:center"></span>
+    <span id="msg" style="font-weight:800;color:var(--c-accent-2);align-self:center"></span>
   </div>
 </div>
 <div id="list"><div class="card">جارٍ التحميل...</div></div>
