@@ -7,7 +7,7 @@
     <title>أمر عمل - Atenza App</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
-    <script src="public/js/app-config.js?v=20261220plate1"></script>
+    <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
     <script src="public/js/tabby-payment.js?v=20261221tabbypay1"></script>
@@ -446,7 +446,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body class="job-order-page print-job-order-mode">
@@ -966,7 +966,7 @@
     </div>
 
 
-    <script src="public/js/app-config.js?v=20261220plate1"></script>
+    <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <script>
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
         if (!currentUser || !currentUser.role) window.location.href = 'login.html';
@@ -1075,7 +1075,7 @@
                 if (data.locked_at || data.status === 'invoiced') { document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel(); }
 
                 document.getElementById('orderId').textContent = data.id;
-                document.getElementById('orderDate').textContent = new Date(data.created_at).toLocaleDateString('en-GB');
+                document.getElementById('orderDate').innerHTML = '<span class="date-ymd" dir="ltr">' + formatDateYMD(data.created_at) + '</span>';
                 document.getElementById('custName').textContent = data.customer_name || '';
                 document.getElementById('custPhone').textContent = data.customer_phone || '';
                 document.getElementById('carType').textContent = data.car_type || '';
@@ -1254,9 +1254,9 @@
 
             let curDate = getSafeVal('orderDate', 'created_at') || 
                           getSafeVal('currentDate', 'created_at') || 
-                          new Date().toLocaleDateString('en-GB');
+                          formatDateYMD(new Date());
             if (curDate.includes('T')) {
-                curDate = new Date(curDate).toLocaleDateString('en-GB');
+                curDate = formatDateYMD(new Date(curDate));
             }
             const jcDateRight = document.getElementById('jcDateRight');
             if (jcDateRight) jcDateRight.textContent = curDate;
@@ -1463,7 +1463,7 @@
             const docId = String(currentInspectionId || document.getElementById('inspectionIdDisplay')?.textContent || '').replace(/[^0-9]/g, '') || '---';
             document.getElementById('opsQuoteNo').textContent = docId;
 
-            const curDate = document.getElementById('currentDate')?.textContent || new Date().toLocaleDateString('ar-SA-u-nu-latn');
+            const curDate = document.getElementById('currentDate')?.textContent || formatDateYMD(new Date());
             document.getElementById('opsDate').textContent = curDate;
 
             const custName = document.getElementById('custName')?.value || '---';
@@ -1716,7 +1716,7 @@
             if (invJobRef) invJobRef.textContent = `#${docId}`;
 
             const now = new Date();
-            const dateStr = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            const dateStr = '\u2066' + formatDateYMD(now) + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '\u2069';
             const invIssueDate = document.getElementById('invIssueDate');
             if (invIssueDate) invIssueDate.textContent = dateStr;
 

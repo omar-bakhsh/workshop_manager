@@ -971,7 +971,7 @@ function printAttendanceReport() {
                     <div style="font-size:13px; color:#555;">الموظف: <strong>${empNameFilter}</strong> | الفترة: من <strong>${fromDate}</strong> إلى <strong>${toDate}</strong></div>
                 </div>
                 <div style="text-align:left; font-size:12px;">
-                    <div>تاريخ الاستخراج: ${new Date().toLocaleDateString('ar-SA-u-nu-latn')}</div>
+                    <div>تاريخ الاستخراج: ${formatDateYMD(new Date())}</div>
                     <div>عدد السجلات: ${currentAttendanceData.length}</div>
                     <div>بصمة ناقصة: ${currentAttendanceData.filter(r => r.status === 'missing_punch').length} يوم</div>
                 </div>
@@ -1547,7 +1547,7 @@ async function loadAdminDocuments() {
                         ${d.notes ? `<div style="font-size:11.5px; color:var(--text-gray);">${d.notes}</div>` : ''}
                     </td>
                     <td>${previewBtn}</td>
-                    <td dir="ltr" style="font-size:12px;">${new Date(d.created_at || Date.now()).toLocaleDateString('en-GB')}</td>
+                    <td dir="ltr" style="font-size:12px;">${formatDateYMD(d.created_at || Date.now())}</td>
                     <td>${statusBadge}</td>
                     <td>${actions}</td>
                 </tr>

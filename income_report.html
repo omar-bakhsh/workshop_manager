@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
@@ -367,7 +367,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -484,7 +484,7 @@
         async function loadReport() {
             try {
                 const now = new Date();
-                document.getElementById('reportDate').textContent = 'التاريخ: ' + now.toLocaleDateString('en-GB');
+                document.getElementById('reportDate').textContent = 'التاريخ: ' + formatDateYMD(now);
 
                 try {
                     const setRes = await fetch('/api/settings');
@@ -669,7 +669,7 @@
             const page = document.getElementById('reportPage');
             html2canvas(page, { scale: 2 }).then(canvas => {
                 const link = document.createElement('a');
-                link.download = `تقرير_دخل_الموظفين_${new Date().toLocaleDateString('ar-SA-u-nu-latn').replace(/\//g, '-')}.png`;
+                link.download = `تقرير_دخل_الموظفين_${formatDateYMD(new Date()).replace(/\//g, '-')}.png`;
                 link.href = canvas.toDataURL();
                 link.click();
             });
@@ -696,7 +696,7 @@
             const ws = XLSX.utils.json_to_sheet(data);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "تقرير الدخل والأداء");
-            XLSX.writeFile(wb, `تقرير_الدخل_والأداء_${new Date().toLocaleDateString('ar-SA-u-nu-latn').replace(/\//g, '-')}.xlsx`);
+            XLSX.writeFile(wb, `تقرير_الدخل_والأداء_${formatDateYMD(new Date()).replace(/\//g, '-')}.xlsx`);
         }
 
         loadReport();

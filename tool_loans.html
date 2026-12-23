@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>استعارة الأدوات</title>
-<script src="public/js/app-config.js?v=20261219nonav"></script>
+<script src="public/js/app-config.js?v=20261223plate-date"></script>
 <style>
 body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
 .wrap{max-width:820px;margin:0 auto}
@@ -30,7 +30,7 @@ h3{margin:0 0 10px}
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <div class="wrap">
@@ -53,7 +53,7 @@ let state={enabled:true,is_admin:false,my_id:null,employees:[],loans:[],overdue_
 const LABELS={borrowed:'مستعارة',returned:'بانتظار تأكيد الاستلام',confirmed:'مُرجعة ومؤكدة'};
 function h(){const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';return t?{Authorization:'Bearer '+t}:{}}
 function esc(x){return String(x==null?'':x).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
-function fmtDate(d){if(!d)return '';const x=new Date(String(d).replace(' ','T'));return isNaN(x)?esc(d):x.toLocaleDateString('en-GB')+' '+x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function fmtDate(d){if(!d)return '';const x=new Date(String(d).replace(' ','T'));return isNaN(x)?esc(d):formatDateYMD(x)+' '+x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
 async function load(){
   try{
     const r=await fetch('/api/tool-loans',{headers:h()});

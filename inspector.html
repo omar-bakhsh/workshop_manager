@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="toast.css">
-    <script src="public/js/app-config.js?v=20261220plate1"></script>
+    <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
     <script src="public/js/mazda-maintenance-schedule.js?v=20261221oilalt"></script>
@@ -563,26 +563,34 @@
             box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
         }
 
+        .plate-form-group { grid-column: span 2; }
         .plate-container {
             display: flex;
-            gap: 2px;
+            gap: 4px;
             align-items: center;
-            background: #f8fafc;
-            padding: 4px;
-            border-radius: 8px;
-            border: 1.5px solid #cbd5e1;
-            direction: rtl;
+            background: #e2e8f0;
+            padding: 6px;
+            border-radius: 10px;
+            border: 2px solid #64748b;
+            direction: ltr;
             width: 100%;
             max-width: 100%;
             box-sizing: border-box;
         }
+        .plate-sep { font-weight: 900; font-size: 20px; color: #0f172a; flex: none; }
+        .plate-clear-btn {
+            flex: none; min-height: 44px; padding: 0 12px; border-radius: 8px;
+            border: 1.5px solid #991b1b; background: #fff; color: #991b1b;
+            font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+        }
+        .plate-clear-btn:hover, .plate-clear-btn:focus-visible { background: #fef2f2; outline: 2px solid #991b1b; outline-offset: 1px; }
 
         .plate-input {
             flex: 1 1 0;
             min-width: 0;
             width: auto;
-            max-width: 30px;
-            height: 32px;
+            max-width: none;
+            height: 44px;
             text-align: center;
             border: 1.5px solid #475569;
             border-radius: 6px;
@@ -590,12 +598,13 @@
             background: #ffffff;
             color: #0f172a;
             padding: 0;
-            line-height: 32px;
+            line-height: 44px;
             box-sizing: border-box;
             outline: none;
             transition: all 0.15s ease;
         }
 
+        .plate-input::placeholder { color: #334155; opacity: 1; font-weight: 800; }
         .plate-input:focus {
             border-color: #2563eb;
             background: #eff6ff;
@@ -603,13 +612,13 @@
         }
 
         .plate-input.letter {
-            font-size: 12.5px;
+            font-size: 20px;
             font-family: 'Cairo', sans-serif;
             font-weight: 800;
         }
 
         .plate-input.number {
-            font-size: 13px;
+            font-size: 20px;
             font-family: monospace, sans-serif;
             font-weight: 800;
         }
@@ -1186,7 +1195,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body class="quotation-mode">
@@ -1382,17 +1391,18 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg> رقم الهيكل (VIN)</label>
                     <input type="text" id="vin" placeholder="اختياري">
                 </div>
-                <div class="form-group">
+                <div class="form-group plate-form-group">
                     <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><path d="M4 16l2-6h12l2 6M4 16h16M6 20v-4M18 20v-4"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg> رقم اللوحة</label>
                     <div class="plate-container" dir="ltr" style="direction:ltr">
-                        <input type="text" class="plate-input letter" maxlength="1" id="pL1" placeholder="أ">
-                        <input type="text" class="plate-input letter" maxlength="1" id="pL2" placeholder="ب">
-                        <input type="text" class="plate-input letter" maxlength="1" id="pL3" placeholder="ج">
-                        <span style="font-weight:900;">-</span>
-                        <input type="text" class="plate-input number" maxlength="1" id="pN1" placeholder="1">
-                        <input type="text" class="plate-input number" maxlength="1" id="pN2" placeholder="2">
-                        <input type="text" class="plate-input number" maxlength="1" id="pN3" placeholder="3">
-                        <input type="text" class="plate-input number" maxlength="1" id="pN4" placeholder="4">
+                        <input type="text" class="plate-input letter" maxlength="1" id="pL1" placeholder="أ" aria-label="حرف اللوحة الأول" autocomplete="off">
+                        <input type="text" class="plate-input letter" maxlength="1" id="pL2" placeholder="ب" aria-label="حرف اللوحة الثاني" autocomplete="off">
+                        <input type="text" class="plate-input letter" maxlength="1" id="pL3" placeholder="ج" aria-label="حرف اللوحة الثالث" autocomplete="off">
+                        <span class="plate-sep" aria-hidden="true">-</span>
+                        <input type="text" class="plate-input number" maxlength="1" id="pN1" placeholder="1" aria-label="رقم اللوحة 1" inputmode="numeric" autocomplete="off">
+                        <input type="text" class="plate-input number" maxlength="1" id="pN2" placeholder="2" aria-label="رقم اللوحة 2" inputmode="numeric" autocomplete="off">
+                        <input type="text" class="plate-input number" maxlength="1" id="pN3" placeholder="3" aria-label="رقم اللوحة 3" inputmode="numeric" autocomplete="off">
+                        <input type="text" class="plate-input number" maxlength="1" id="pN4" placeholder="4" aria-label="رقم اللوحة 4" inputmode="numeric" autocomplete="off">
+                        <button type="button" class="plate-clear-btn" id="plateClearBtn" title="مسح اللوحة">مسح اللوحة</button>
                     </div>
                 </div>
             </div>
@@ -2152,7 +2162,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
             const empName = currentUser.name || currentUser.employee_name || 'موظف الكشف';
             document.getElementById('inspectorNameDisplay').textContent = empName;
-            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('ar-SA-u-nu-latn');
+            document.getElementById('currentDate').innerHTML = '<span class="date-ymd" dir="ltr">' + formatDateYMD(new Date()) + '</span>';
 
             try {
                 const setRes = await fetch('/api/settings');
@@ -2485,22 +2495,62 @@ body.quotation-mode .job-only-bulk{display:none!important}
         }
 
         function setupPlateInputs() {
-            const inputs = document.querySelectorAll('.plate-input');
+            const inputs = Array.from(document.querySelectorAll('.plate-input'));
+            const refreshSheets = () => {
+                if (typeof prepareOfficialQuotationSheet === 'function') prepareOfficialQuotationSheet();
+                if (typeof prepareJobOrderSheet === 'function') prepareJobOrderSheet();
+            };
+            const toEnglishDigits = (raw) => String(raw || '').replace(/[\u0660-\u0669\u06F0-\u06F9]/g, d => {
+                const c = d.charCodeAt(0); return String(c - (c >= 0x06F0 ? 0x06F0 : 0x0660));
+            });
+            const normalize = (input, raw) => {
+                const s = toEnglishDigits(raw);
+                const valid = input.classList.contains('number')
+                    ? s.replace(/[^0-9]/g, '')
+                    : (s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g) || []).join('').toUpperCase();
+                return valid.slice(-1);
+            };
+            const fillPlate = (raw) => {
+                const s = toEnglishDigits(raw);
+                const letters = (s.match(/[\u0621-\u064A\u066E-\u06D3a-zA-Z]/g) || []).slice(0, 3);
+                const digits = (s.match(/[0-9]/g) || []).slice(0, 4);
+                inputs.forEach((el, i) => { el.value = i < 3 ? (letters[i] || '').toUpperCase() : (digits[i - 3] || ''); });
+                const filled = letters.length + digits.length;
+                inputs[Math.min(filled, inputs.length - 1)].focus();
+                refreshSheets();
+            };
             inputs.forEach((input, index) => {
+                input.addEventListener('focus', () => input.select());
                 input.addEventListener('input', () => {
-                    const val = input.value.trim();
-                    if (val.length >= 1) {
-                        input.value = val.slice(-1).toUpperCase();
-                        if (index < inputs.length - 1) inputs[index + 1].focus();
-                    }
-                    if (typeof prepareOfficialQuotationSheet === 'function') prepareOfficialQuotationSheet();
-                    if (typeof prepareJobOrderSheet === 'function') prepareJobOrderSheet();
+                    input.value = normalize(input, input.value);
+                    if (input.value && index < inputs.length - 1) inputs[index + 1].focus();
+                    refreshSheets();
                 });
                 input.addEventListener('keydown', (e) => {
                     if (e.key === 'Backspace' && input.value.length === 0 && index > 0) {
+                        e.preventDefault();
+                        inputs[index - 1].value = '';
                         inputs[index - 1].focus();
+                        refreshSheets();
+                    } else if (e.key === 'Delete') {
+                        input.value = '';
+                        refreshSheets();
+                    } else if (e.key === 'ArrowRight' && index < inputs.length - 1) {
+                        e.preventDefault(); inputs[index + 1].focus();
+                    } else if (e.key === 'ArrowLeft' && index > 0) {
+                        e.preventDefault(); inputs[index - 1].focus();
                     }
                 });
+                input.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    fillPlate((e.clipboardData || window.clipboardData).getData('text'));
+                });
+            });
+            const clearBtn = document.getElementById('plateClearBtn');
+            if (clearBtn) clearBtn.addEventListener('click', () => {
+                document.querySelectorAll('.plate-input').forEach(el => { el.value = ''; });
+                if (inputs[0]) inputs[0].focus();
+                refreshSheets();
             });
         }
 
@@ -3031,7 +3081,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 document.getElementById('inspectionIdBadge').textContent = `#${data.id}`;
                 if (data.created_at) {
                     try {
-                        document.getElementById('currentDate').textContent = new Date(data.created_at).toLocaleDateString('ar-SA-u-nu-latn');
+                        document.getElementById('currentDate').innerHTML = '<span class="date-ymd" dir="ltr">' + formatDateYMD(data.created_at) + '</span>';
                     } catch(e) {}
                 }
                 document.getElementById('custName').value = data.customer_name || '';
@@ -3280,9 +3330,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
             let curDate = getSafeVal('orderDate', 'created_at') || 
                           getSafeVal('currentDate', 'created_at') || 
-                          new Date().toLocaleDateString('en-GB');
+                          formatDateYMD(new Date());
             if (curDate.includes('T')) {
-                curDate = new Date(curDate).toLocaleDateString('en-GB');
+                curDate = formatDateYMD(new Date(curDate));
             }
             const jcDateRight = document.getElementById('jcDateRight');
             if (jcDateRight) jcDateRight.textContent = curDate;
@@ -3515,9 +3565,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
             let curDate = getSafeVal('orderDate', 'created_at') || 
                           getSafeVal('currentDate', 'created_at') || 
-                          new Date().toLocaleDateString('en-GB');
+                          formatDateYMD(new Date());
             if (curDate && curDate.includes('T')) {
-                try { curDate = new Date(curDate).toLocaleDateString('en-GB'); } catch(e){}
+                try { curDate = formatDateYMD(curDate); } catch(e){}
             }
             const opsDateEl = document.getElementById('opsDate');
             if (opsDateEl) opsDateEl.textContent = curDate;
@@ -3733,7 +3783,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             if (invJobRef) invJobRef.textContent = `#${docId}`;
 
             const now = new Date();
-            const dateStr = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            const dateStr = '\u2066' + formatDateYMD(now) + ' ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '\u2069';
             const invIssueDate = document.getElementById('invIssueDate');
             if (invIssueDate) invIssueDate.textContent = dateStr;
 

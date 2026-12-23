@@ -764,3 +764,23 @@ window.formatPlateDisplay = function (plate, fallback) {
     if (digits.length) return digits.join('');
     return s;
 };
+
+// تاريخ موحد لا ينقلب في RTL: YYYY/MM/DD دائمًا بأرقام إنجليزية
+window.formatDateYMD = function (value) {
+    if (value == null || value === '') return '';
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var ymd = function (y, m, d) { return y + '/' + pad(m) + '/' + pad(d); };
+    if (typeof value === 'number') value = new Date(value);
+    if (value && typeof value.getFullYear === 'function') {
+        return isNaN(value) ? '' : ymd(value.getFullYear(), value.getMonth() + 1, value.getDate());
+    }
+    var s = String(value).trim().replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) {
+        var c = d.charCodeAt(0); return String(c - (c >= 0x06F0 ? 0x06F0 : 0x0660));
+    });
+    var m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if (m) return ymd(m[1], m[2], m[3]);
+    m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+    if (m) return ymd(m[3], m[2], m[1]);
+    var d = new Date(s.replace(' ', 'T'));
+    return isNaN(d) ? s : ymd(d.getFullYear(), d.getMonth() + 1, d.getDate());
+};

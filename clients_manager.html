@@ -13,7 +13,7 @@
     <script src="toast_helpers.js?v=5.0"></script>
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
-    <script src="public/js/app-config.js?v=20261219nonav"></script>
+    <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <style>
         :root {
             --primary: #4f46e5;
@@ -510,7 +510,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -740,7 +740,7 @@
 
             tableBody.innerHTML = clients.map((c, index) => {
                 const sn = (currentPage - 1) * pageSize + index + 1;
-                const dateStr = c.created_at ? new Date(c.created_at).toLocaleDateString('en-GB') : '-';
+                const dateStr = c.created_at ? formatDateYMD(new Date(c.created_at)) : '-';
                 return `
                     <tr>
                         <td style="color: var(--text-gray); font-weight: 700;">${sn}</td>

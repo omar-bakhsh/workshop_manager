@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
-    <script src="public/js/app-config.js?v=20261220plate1"></script>
+    <script src="public/js/app-config.js?v=20261223plate-date"></script>
     <link rel="stylesheet" href="toast.css">
     <script src="toast.js"></script>
     <script src="toast_helpers.js"></script>
@@ -346,10 +346,13 @@
             background: #fff;
             border: 1.5px solid #000;
             border-radius: 4px;
-            padding: 2px 6px;
+            padding: 4px 10px;
             font-weight: 900;
             letter-spacing: 1px;
-            font-size: 12px;
+            font-size: 16px;
+            line-height: 1.5;
+            direction: ltr;
+            unicode-bidi: isolate;
             color: #000;
         }
 
@@ -648,7 +651,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -1038,7 +1041,7 @@
             window.__jobOrders = data;
             data.forEach(item => {
                 const d = new Date(item.created_at || Date.now());
-                const dateStr = d.toLocaleDateString('en-GB');
+                const dateStr = formatDateYMD(d);
                 const timeStr = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
                 const currentStatus = item.car_status || 'in_progress';
                 const finalAmt = parseFloat(item.final_amount) || 0;
@@ -1080,7 +1083,7 @@
                 tr.innerHTML = `
                     <td><b>#${item.id}</b></td>
                     <td>
-                        <div style="font-weight:700;">${dateStr}</div>
+                        <div style="font-weight:700;"><span class="date-ymd" dir="ltr">${dateStr}</span></div>
                         <div style="font-size:11px; color:var(--text-muted);">${timeStr}</div>
                     </td>
                     <td><b>${item.customer_name || 'عميل نقدي'}</b></td>
@@ -1089,7 +1092,7 @@
                     </td>
                     <td>
                         <div><b>${item.car_type || ''} ${item.car_model || ''}</b> ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}</div>
-                        ${item.plate_number ? `<div style="margin-top:3px;"><span class="plate-box">${formatPlateDisplay(item.plate_number)}</span></div>` : ''}
+                        ${item.plate_number ? `<div style="margin-top:3px;"><span class="plate-box" dir="ltr">${formatPlateDisplay(item.plate_number)}</span></div>` : ''}
                     </td>
                     <td>${statusSelectOrBadge} ${checklistBadge}</td>
                     <td><span style="font-size:12px; font-weight:600;">${techNames}</span></td>
@@ -1117,7 +1120,7 @@
                     <div class="job-card-header">
                         <div class="job-card-id-wrap">
                             <span class="job-card-id">أمر عمل #${item.id}</span>
-                            <span class="job-card-date">${dateStr} • ${timeStr}</span>
+                            <span class="job-card-date"><span class="date-ymd" dir="ltr">${dateStr}</span> • <span class="date-ymd" dir="ltr">${timeStr}</span></span>
                         </div>
                         <div>
                             ${statusSelectOrBadge}
@@ -1129,7 +1132,7 @@
                             <i class="fa-solid fa-car"></i> ${item.car_type || ''} ${item.car_model || ''}
                             ${item.car_color ? `<small style="color:var(--text-muted);">(${item.car_color})</small>` : ''}
                         </div>
-                        ${item.plate_number ? `<span class="plate-box">${formatPlateDisplay(item.plate_number)}</span>` : ''}
+                        ${item.plate_number ? `<span class="plate-box" dir="ltr">${formatPlateDisplay(item.plate_number)}</span>` : ''}
                     </div>
 
                     <div class="job-customer-row">

@@ -23,7 +23,7 @@
   <!-- Core Scripts & Toast -->
   <script src="public/js/motion.js"></script>
   <script src="public/js/motion-ui.js"></script>
-  <script src="public/js/app-config.js?v=20261220plate1"></script>
+  <script src="public/js/app-config.js?v=20261223plate-date"></script>
   <link rel="stylesheet" href="toast.css?v=5.5">
   <script src="toast.js?v=5.5"></script>
   <script src="toast_helpers.js?v=5.5"></script>
@@ -2787,7 +2787,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=5"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=6-plate-date"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 
 <body>
@@ -4434,7 +4434,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-color); font-size:13px;">
           <div>
             <div style="font-weight:700;">عملية دخل</div>
-            <div style="font-size: 12px; color:var(--text-muted);">${new Date(item.created_at || Date.now()).toLocaleDateString('en-GB')}</div>
+            <div style="font-size: 12px; color:var(--text-muted);">${formatDateYMD(item.created_at || Date.now())}</div>
           </div>
           <div style="font-weight:800; color:var(--success);">+${(item.income || 0).toLocaleString('en-US')} ﷼</div>
         </div>
@@ -4541,7 +4541,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
           const isWithdrawal = item.type === 'withdrawal';
           const typeLabel = isWithdrawal ? `<i class="fa-solid fa-credit-card" style="color:var(--primary);"></i> سحب مالي (${item.amount} ﷼)` : `<i class="fa-solid fa-umbrella-beach" style="color:#059669;"></i> طلب إجازة (${item.amount || item.leave_type || 'رسمية'})`;
           const status = statusMap[item.status] || { label: item.status, class: 'pill-pending' };
-          const date = new Date(item.created_at || Date.now()).toLocaleDateString('en-GB');
+          const date = formatDateYMD(item.created_at || Date.now());
           
           let durationText = '';
           if (!isWithdrawal && item.start_date && item.end_date) {
@@ -4683,7 +4683,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
 
         container.innerHTML = docs.map(d => {
           const meta = docTypesMeta[d.document_type] || docTypesMeta['other'];
-          const date = new Date(d.created_at || Date.now()).toLocaleDateString('en-GB');
+          const date = formatDateYMD(d.created_at || Date.now());
           const isImage = (d.mime_type && d.mime_type.startsWith('image')) || d.file_path.match(/\.(jpg|jpeg|png|webp|gif)$/i);
 
           return `
@@ -4858,7 +4858,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       const empName = (employeeData && employeeData.info) ? employeeData.info.name : (currentUser.employee_name || 'الموظف');
       const sectionName = (employeeData && employeeData.info) ? (employeeData.info.section_name || 'عام') : 'عام';
       const bankName = (employeeData && employeeData.info) ? (employeeData.info.bank_name || 'كاش') : 'كاش';
-      const dateStr = new Date().toLocaleDateString('ar-SA-u-nu-latn') + ' م (' + new Date().toLocaleDateString('en-GB') + ')';
+      const dateStr = formatDateYMD(new Date()) + ' م (' + formatDateYMD(new Date()) + ')';
 
       renderAndPrintVoucher({
         title: 'سند طلب سحب مالي يدوي',
@@ -4881,7 +4881,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       const reason = document.getElementById('leaveReason').value || 'بدون ملاحظات إضافية';
       const empName = (employeeData && employeeData.info) ? employeeData.info.name : (currentUser.employee_name || 'الموظف');
       const sectionName = (employeeData && employeeData.info) ? (employeeData.info.section_name || 'عام') : 'عام';
-      const dateStr = new Date().toLocaleDateString('ar-SA-u-nu-latn') + ' م (' + new Date().toLocaleDateString('en-GB') + ')';
+      const dateStr = formatDateYMD(new Date()) + ' م (' + formatDateYMD(new Date()) + ')';
 
       renderAndPrintVoucher({
         title: 'نموذج طلب إجازة رسمية',
@@ -4904,7 +4904,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
       const empName = req.employee_name || (employeeData?.info?.name) || currentUser.employee_name || 'الموظف';
       const sectionName = req.section_name || (employeeData?.info?.section_name) || 'عام';
       const bankName = req.bank_name || (employeeData?.info?.bank_name) || 'كاش';
-      const dateStr = new Date(req.created_at || Date.now()).toLocaleDateString('en-GB');
+      const dateStr = formatDateYMD(req.created_at || Date.now());
 
       if (req.type === 'withdrawal') {
         renderAndPrintVoucher({
