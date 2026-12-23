@@ -46,5 +46,14 @@ for (const [name,src] of [['job orders',jobList],['inspections',inspList],['insp
 check('date displays isolated LTR in lists', /class="date-ymd" dir="ltr"/.test(jobList) && /class="date-ymd" dir="ltr"/.test(inspList));
 check('cache bust app-config on key pages', [inspector,jobList,inspList,jobOrder].every(s=>/app-config\.js\?v=20261223plate-date/.test(s)));
 
+
+// Warranty stamps: invoice only, not quotation
+const jobOrderSrc=read('job_order.html');
+check('stamps not in inspector top bar', !/top-nav-actions[\s\S]{0,3000}showWarrantyStamp/.test(inspector.slice(0,inspector.indexOf('controls-row'))));
+check('stamps in invoice-only options hidden by default', /id="invoiceStampOptions"[^>]*display:none/.test(inspector) && inspector.indexOf('invoiceStampOptions') < inspector.indexOf('showWarrantyStamp'));
+check('stamp visibility tied to invoice/closing', /updateStampOptionsVisibility/.test(inspector) && /tax_invoice/.test(inspector.slice(inspector.indexOf('function updateStampOptionsVisibility'), inspector.indexOf('function updateStampOptionsVisibility')+600)));
+check('job order invoice stamps kept', /id="showWarrantyStamp"/.test(jobOrderSrc) && /id="showExtraStamp"/.test(jobOrderSrc));
+check('invoice sheet stamps kept opt-in', inspector.includes("getElementById('showWarrantyStamp')?.checked"));
+
 console.log(`\n${pass}/${pass+fail} passed`);
 process.exit(fail?1:0);

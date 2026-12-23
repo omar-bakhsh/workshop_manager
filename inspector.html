@@ -1218,8 +1218,6 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
                         <span>فاتورة ضريبية</span>
                     </button>
-                    <label class="btn-action-top" style="display:inline-flex;gap:6px;align-items:center;font-weight:800;cursor:pointer;"><input type="checkbox" id="showWarrantyStamp"> ختم ضمان الصيانة</label>
-                    <label class="btn-action-top" style="display:inline-flex;gap:6px;align-items:center;font-weight:800;cursor:pointer;"><input type="checkbox" id="showExtraStamp"> ختم لا ضمان على الجيربوكس</label>
                     <button type="button" class="btn-action-top btn-bottom-save" style="background: linear-gradient(135deg, #10b981, #059669); color: white; font-weight: 800; border: none; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);" onclick="saveInspection()" title="حفظ">
                         <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
                         <span>حفظ</span>
@@ -1503,6 +1501,14 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 </div>
             </div>
 
+            <div id="invoiceStampOptions" class="no-print" style="display:none;margin-top:12px;padding:12px 16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+                <div style="font-weight:900;margin-bottom:8px">أختام الفاتورة (اختيارية لكل فاتورة)</div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px">
+                    <label class="btn-action-top" style="display:inline-flex;gap:6px;align-items:center;font-weight:800;cursor:pointer;min-height:44px;"><input type="checkbox" id="showWarrantyStamp"> ختم ضمان الصيانة</label>
+                    <label class="btn-action-top" style="display:inline-flex;gap:6px;align-items:center;font-weight:800;cursor:pointer;min-height:44px;"><input type="checkbox" id="showExtraStamp"> ختم لا ضمان على الجيربوكس</label>
+                </div>
+            </div>
+
             <div id="inlineClosePanel" class="no-print" style="display:none">
                 <h3 style="margin:0 0 16px">تقفيل الفاتورة</h3>
                 <div id="paymentEntryInlineBox"></div>
@@ -1711,11 +1717,28 @@ body.quotation-mode .job-only-bulk{display:none!important}
             return cat.includes('مخرطة') || cat.includes('أخرى') || cat.includes('قطع غيار') || cat.includes('قطع') || cat.includes('مخارط');
         }
 
+
+        function updateStampOptionsVisibility() {
+            const box = document.getElementById('invoiceStampOptions');
+            if (!box) return;
+            const panel = document.getElementById('inlineClosePanel');
+            const closing = panel && panel.style.display !== 'none' && panel.style.display !== '';
+            const invoiced = currentDocType === 'tax_invoice' || currentDocType === 'invoiced';
+            box.style.display = (closing || invoiced) ? 'block' : 'none';
+            if (!closing && !invoiced) {
+                const w = document.getElementById('showWarrantyStamp');
+                const e = document.getElementById('showExtraStamp');
+                if (w) w.checked = false;
+                if (e) e.checked = false;
+            }
+        }
+
         function changeDocType(type) {
             currentDocType = type;
             document.body.classList.toggle('quotation-mode', type !== 'job_order');
             const selectEl = document.getElementById('docTypeSelect');
             if (selectEl) selectEl.value = type;
+            updateStampOptionsVisibility();
 
             const titleEl = document.getElementById('documentTitleDisplay');
             const badgeEl = document.getElementById('docStatusPrintBadge');
@@ -1984,6 +2007,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 'الإجمالي شامل الضريبة: ' + finalTotal.toFixed(2) + ' ريال. تأكد من اسم الفني بجانب كل خدمة، وعدّل توزيع الدفع إن لزم.';
             const panel = document.getElementById('inlineClosePanel');
             panel.style.display = 'block';
+            updateStampOptionsVisibility();
             panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
             adjustInlineCash();
         }
