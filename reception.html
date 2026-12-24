@@ -100,7 +100,7 @@
         <button type="button" class="dp-btn secondary" id="dpPrintList">طباعة القائمة A4</button>
       </div>
     </div>
-    <p class="dp-note">استطلع فاتورة المندوب مع وقت وصولها، وكبّر صورتها أو اطبعها، ثم سجلها مرة واحدة في كرت العمل كبند «قطع خارجية». اعتماد المدير وحده يسجل مصروف الشراء في الصندوق؛ التسجيل في الكرت لا ينشئ مصروف صندوق جديد حتى لا يتكرر المبلغ.</p>
+    <p class="dp-note">استطلع فاتورة المندوب مع وقت وصولها، وكبّر صورتها أو اطبعها، ثم سجلها مرة واحدة في كرت العمل كبند «قطع وكالة». اعتماد المدير وحده يسجل مصروف الشراء في الصندوق؛ التسجيل في الكرت لا ينشئ مصروف صندوق جديد حتى لا يتكرر المبلغ.</p>
     <div class="dp-filters">
       <label>بحث<input id="dpSearch" type="search" placeholder="محل أو مندوب أو عنوان أو رقم فاتورة"></label>
       <label>من تاريخ<input id="dpFrom" type="date"></label>
@@ -391,18 +391,18 @@ function printSummaryCalc(){
     if(!list.length){box.innerHTML='<p class="dp-note">لا فواتير قطع مطابقة للتصفية الحالية.</p>';return}
     box.innerHTML=list.map(function(r){
       var img=r.file_path?'/'+String(r.file_path).replace(/^\//,''):'';
-      var sale=r.amount? (Number(r.amount)/1.15).toFixed(2):'';
+      var incl=Number(r.amount)||0, sale=incl? (incl/1.15).toFixed(2):'', vatPart=incl? (incl-Number(sale)).toFixed(2):'';
       var register=r.linked_inspection_id
-        ? '<div class="dp-linked">مسجلة في كرت عمل #'+esc(r.linked_inspection_id)+' — '+esc(r.linked_customer_name||'')+' · '+esc(formatPlateDisplay(r.linked_plate_number))+'<br>سجلها '+esc(r.linked_by||'')+' في <span dir="ltr">'+esc(dpDateTime(r.linked_at))+'</span> بسعر بيع '+money(r.linked_sale_price)+' ريال قبل الضريبة. <a href="job_order.html?id='+encodeURIComponent(r.linked_inspection_id)+'">فتح الكرت</a></div>'
+        ? '<div class="dp-linked">مسجلة في كرت عمل #'+esc(r.linked_inspection_id)+' — '+esc(r.linked_customer_name||'')+' · '+esc(formatPlateDisplay(r.linked_plate_number))+'<br>سجلها '+esc(r.linked_by||'')+' في <span dir="ltr">'+esc(dpDateTime(r.linked_at))+'</span> بمبلغ '+money(r.linked_sale_price)+' ريال قبل الضريبة. <a href="job_order.html?id='+encodeURIComponent(r.linked_inspection_id)+'">فتح الكرت</a></div>'
         : '<div class="dp-register">'
           +'<label>بحث كرت برقم الكرت أو اللوحة أو العميل<input id="dpJobSearch'+r.id+'" type="search" placeholder="مثال: رقم الكرت أو اللوحة"></label>'
           +'<label>كرت العمل المفتوح<select id="dpJob'+r.id+'"><option value="">اختر كرتًا مفتوحًا</option>'
           +openCards.map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('')+'</select></label>'
           +'<label>اسم القطعة في الكرت<input id="dpDesc'+r.id+'" value="'+esc((r.title||'قطع غيار من المندوب')+(r.supplier_name?' — '+r.supplier_name:''))+'"></label>'
-          +'<label>سعر البيع للعميل قبل الضريبة<input id="dpSale'+r.id+'" type="number" min="0" step="0.01" value="'+sale+'"></label>'
+          +'<div class="dp-linked">المبلغ شامل الضريبة: <b dir="ltr">'+money(incl)+'</b> ريال<br>المبلغ قبل الضريبة (يُضاف للكرت): <b dir="ltr">'+sale+'</b> ريال<br>قيمة الضريبة: <b dir="ltr">'+vatPart+'</b> ريال</div>'
           +'<button type="button" class="dp-btn" data-dp-register="'+r.id+'">تسجيل في كرت عمل</button></div>'
           +(r.status==='reception_rejected'?'<div class="dp-linked">رفضها الاستقبال: '+esc(r.reception_reject_reason||'')+' — بانتظار رد المندوب وإعادة الإرسال.</div>':(r.status==='approved'||r.cash_entry_id?'':'<div class="dp-register"><label>سبب الرفض للمندوب<textarea id="dpRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب" style="width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text)"></textarea></label><button type="button" class="dp-btn secondary" data-dp-reject="'+r.id+'">رفض الفاتورة</button></div>'))
-          +'<p class="dp-note">السعر الافتراضي هو مبلغ الشراء مقسومًا على 1.15 لأن مبلغ الفاتورة شامل الضريبة غالبًا وبنود الكرت قبلها؛ عدّله إن أردت هامش بيع.</p>';
+          +'<p class="dp-note">فاتورة المندوب شاملة الضريبة، ويُضاف للكرت مبلغها قبل الضريبة فقط (الشامل ÷ 1.15) حتى لا تُدبل الضريبة عند التقفيل، وتصنيف البند قطع وكالة.</p>';
       return '<article class="dp-card">'
         +(img?'<img src="'+esc(img)+'" alt="صورة فاتورة المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')
         +'<div><div class="dp-meta"><b>فاتورة مندوب #'+r.id+' — '+esc(r.receipt_type||'قطع غيار')+'</b> <span class="dp-badge">'+esc(statusAr(r.status))+'</span><br>'
@@ -437,11 +437,12 @@ function printSummaryCalc(){
   async function registerOne(id,btn){
     var job=document.getElementById('dpJob'+id).value;
     if(!job){msg('اختر كرت العمل المفتوح أولًا');return}
-    if(!confirm('تسجيل فاتورة المندوب #'+id+' في كرت عمل #'+job+' كبند قطع خارجية؟ لن تُسجل مرتين ولن ينشأ مصروف صندوق جديد.'))return;
+    var rr=rows.find(function(x){return x.id===id})||{},incl=Number(rr.amount)||0,ex=(incl/1.15).toFixed(2),vt=(incl-Number(ex)).toFixed(2);
+    if(!confirm('تسجيل فاتورة المندوب #'+id+' في كرت عمل #'+job+' كبند قطع وكالة؟\nالمبلغ شامل الضريبة: '+incl.toFixed(2)+' ريال\nالمبلغ قبل الضريبة: '+ex+' ريال\nقيمة الضريبة: '+vt+' ريال\nلن تُسجل مرتين ولن ينشأ مصروف صندوق جديد.'))return;
     btn.disabled=true;
     try{var d=await api('/api/receipts/'+id+'/register-to-job',{method:'POST',body:JSON.stringify({
       inspection_id:Number(job),description:document.getElementById('dpDesc'+id).value,
-      sale_price:Number(document.getElementById('dpSale'+id).value)})});
+      sale_price:undefined})});
       msg(d.message); await load();
     }catch(e){msg(e.message);btn.disabled=false}
   }

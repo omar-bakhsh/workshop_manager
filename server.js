@@ -9203,7 +9203,7 @@ app.get('/api/receipts', async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
-// تسجيل فاتورة قطع مصورة من المندوب في كرت عمل: بند قطع خارجية فقط،
+// تسجيل فاتورة قطع مصورة من المندوب في كرت عمل: بند قطع وكالة قبل الضريبة فقط،
 // ولا ينشئ مصروف صندوق؛ اعتماد المدير وحده يسجل مصروف المشتريات مرة واحدة.
 app.post('/api/receipts/:id/register-to-job', async (req, res) => {
     try {
@@ -9230,21 +9230,21 @@ app.post('/api/receipts/:id/register-to-job', async (req, res) => {
             if (!card) { const e = new Error('كرت العمل غير موجود'); e.status = 404; throw e; }
             if (isInvoiceLocked(card)) { const e = new Error('كرت العمل مقفل كفاتورة، اختر كرتًا مفتوحًا'); e.status = 409; throw e; }
             const purchaseAmount = r2(row.amount);
-            // مبلغ الشراء شامل الضريبة غالبًا وبنود الكرت قبلها؛ الافتراضي يقسم على 1.15
-            // حتى يساوي إجمالي العميل مبلغ الفاتورة، والاستقبال يستطيع رفع سعر البيع.
-            let salePrice = r2(req.body && req.body.sale_price);
-            if (!(salePrice > 0)) salePrice = purchaseAmount > 0 ? r2(purchaseAmount / 1.15) : 0;
-            if (!(salePrice > 0)) { const e = new Error('اكتب سعر بيع القطعة للعميل قبل الضريبة'); e.status = 400; throw e; }
+            // فاتورة المندوب شاملة الضريبة، وبنود كرت العمل قبلها: يُضاف
+            // قبل الضريبة فقط حتى لا تُدبل عند التقفيل. نسبة النظام 15%.
+            const vatRate = vatRateFor('standard');
+            const salePrice = purchaseAmount > 0 ? r2(purchaseAmount / (1 + vatRate)) : 0;
+            if (!(salePrice > 0)) { const e = new Error('مبلغ فاتورة المندوب الشامل للضريبة مطلوب قبل تسجيلها في الكرت'); e.status = 400; throw e; }
+            const vatAdd = r2(purchaseAmount - salePrice);
             const description = String((req.body && req.body.description) || '').trim()
                 || [row.title || 'قطع غيار من المندوب', row.supplier_name ? '— ' + row.supplier_name : '', `(فاتورة مندوب #${row.id})`].join(' ').trim();
-            const item = { category: 'قطع خارجية', service_description: description, quantity: 1,
-                price: salePrice, item_type: 'external' };
+            const item = { category: 'قطع وكالة', service_description: description, quantity: 1,
+                price: salePrice, item_type: 'parts' };
             const ins = await dbRun(`INSERT INTO inspection_items
                 (inspection_id, category, service_description, quantity, price, total, item_type, work_type, technician_id, line_discount, part_id, vat_category, vat_exemption_reason)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [inspectionId, item.category, item.service_description, 1, salePrice, salePrice,
                  item.item_type, null, null, 0, null, cleanVatCategory(null), null]);
-            const vatAdd = r2(salePrice * 0.15);
             const newFinal = r2((Number(card.final_amount) || 0) + salePrice + vatAdd);
             await dbRun(`UPDATE inspections SET total_amount = ?, vat_amount = ?, final_amount = ?, remaining_amount = ? WHERE id = ?`,
                 [r2((Number(card.total_amount) || 0) + salePrice),
@@ -9255,12 +9255,12 @@ app.post('/api/receipts/:id/register-to-job', async (req, res) => {
                 linked_by = ?, linked_at = ?, linked_sale_price = ? WHERE id = ?`,
                 [inspectionId, ins.lastID, cashActor(req), linkedAt, salePrice, row.id]);
             await receiptHistory(row.id, cashActor(req), 'linked_to_job',
-                `كرت عمل #${inspectionId} — بند قطع خارجية بسعر ${salePrice} قبل الضريبة`);
+                `كرت عمل #${inspectionId} — بند قطع وكالة: شامل ${purchaseAmount}، قبل الضريبة ${salePrice}، الضريبة ${vatAdd}`);
             return { receipt_id: row.id, inspection_id: inspectionId, item_id: ins.lastID,
                 sale_price: salePrice, vat: vatAdd, final_amount: newFinal, linked_at: linkedAt };
         });
         res.json({ success: true, ...result,
-            message: `سُجلت الفاتورة في كرت عمل #${result.inspection_id} كبند قطع خارجية، دون مصروف صندوق جديد` });
+            message: `سُجلت الفاتورة في كرت عمل #${result.inspection_id} كبند قطع وكالة قبل الضريبة، دون مصروف صندوق جديد` });
     } catch (e) { res.status(e.status || 500).json({ success: false, code: e.code || null, message: e.message }); }
 });
 
