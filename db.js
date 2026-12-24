@@ -1491,6 +1491,7 @@ async function initDatabase() {
     // المرحلة 5: نسبة عمولة الفني، افتراضيها صفر ولا تُخترع نسبة
     await safeAddColumn('employees', 'commission_rate', "DOUBLE DEFAULT 0");
     await safeAddColumn('employees', 'absence_deduction_amount', "DOUBLE DEFAULT 0");
+    await safeAddColumn('employees', 'salary_period', "VARCHAR(7) NULL");
     await safeAddColumn('employees', 'phone', "VARCHAR(30) NULL");
     await safeAddColumn('employees', 'national_id', "VARCHAR(30) NULL");
     await safeAddColumn('employees', 'id_photo', "VARCHAR(500) NULL");

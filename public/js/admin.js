@@ -1863,7 +1863,7 @@ async function importSalariesFromExcel(input) {
             const name = cell(headerRow, c) && String(cell(headerRow, c).v || '').trim();
             if (!name || name === 'التاريخ' || /^\d+(\.\d+)?$/.test(name)) continue;
             const dateCol = [...dateCols].reverse().find(d => d < c) ?? range.s.c;
-            employees[name] = { name, withdrawals: [], absences: [] };
+            employees[name] = { name, withdrawals: [], absences: [], _periods: {} };
             for (let r = headerRow + 1; r <= range.e.r; r++) {
                 const dateCell = cell(r, dateCol) || cell(r, range.s.c);
                 const label = dateCell && String(dateCell.v || '').trim();
@@ -1875,25 +1875,50 @@ async function importSalariesFromExcel(input) {
                 }
                 const rawDate = dateCell && dateCell.v;
                 if (!rawDate) continue;
-                if (isRed(valueCell) && isNaN(value)) { const d0 = rawDate instanceof Date ? rawDate.toISOString().slice(0, 10) : String(rawDate).slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d0)) employees[name].absences.push({ date: d0, amount: 0 }); continue; }
+                if (isRed(valueCell) && isNaN(value)) { const d0 = rawDate instanceof Date ? rawDate.getFullYear() + '-' + String(rawDate.getMonth() + 1).padStart(2, '0') + '-' + String(rawDate.getDate()).padStart(2, '0') : String(rawDate).slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d0)) employees[name].absences.push({ date: d0, amount: 0 }); continue; }
                 if (isNaN(value)) continue;
-                const date = rawDate instanceof Date ? rawDate.toISOString().slice(0, 10) : String(rawDate).slice(0, 10);
+                const date = rawDate instanceof Date ? rawDate.getFullYear() + '-' + String(rawDate.getMonth() + 1).padStart(2, '0') + '-' + String(rawDate.getDate()).padStart(2, '0') : String(rawDate).slice(0, 10);
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+                employees[name]._periods[date.slice(0, 7)] = (employees[name]._periods[date.slice(0, 7)] || 0) + 1;
                 if (isRed(valueCell)) employees[name].absences.push({ date, amount: value });
                 else if (value > 0) employees[name].withdrawals.push({ date, amount: value });
             }
         }
         const list = Object.values(employees).filter(e => e.withdrawals.length || e.absences.length || e.base_salary);
+        for (const e of list) {
+            e.period = Object.entries(e._periods || {}).sort((a, b) => b[1] - a[1])[0]?.[0]
+                || (e.withdrawals[0]?.date || e.absences[0]?.date || '').slice(0, 7);
+            e.withdrawals = e.withdrawals.filter(w => w.date.startsWith(e.period));
+            e.absences = e.absences.filter(a => a.date.startsWith(e.period));
+            delete e._periods;
+        }
         window._salaryImportPreview = list;
+        let diffByName = {};
+        try {
+            const pvRes = await fetch('/api/employees/import-salaries-detailed/preview', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+                body: JSON.stringify({ employees: list })
+            });
+            const pvData = await pvRes.json();
+            (pvData.previews || []).forEach(pv => { diffByName[pv.name] = pv; });
+        } catch (e) { diffByName = {}; }
         resultDiv.innerHTML = '<div style="font-weight:800;margin-bottom:10px;">معاينة الاستيراد: راجع ثم أكد الحفظ، واطبع ملخص أي موظف PDF</div>' +
             list.map((e, i) => {
                 const totalW = e.withdrawals.reduce((a, w) => a + w.amount, 0);
                 return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;">
-                  <b>${e.name}</b> | أساسي ${e.base_salary || 0} | سحبيات ${totalW.toLocaleString('en-US')} (${e.withdrawals.length}) |
+                  <b>${e.name}</b> | شهر ${e.period || ''} | أساسي ${e.base_salary || 0} | سحبيات ${totalW.toLocaleString('en-US')} (${e.withdrawals.length}) |
                   <span style="color:#dc2626;font-weight:800;">غيابات ${e.absences.length}</span> |
                   خصم غياب ${e.absence_deduction || 0} | إيداع مؤسسة ${e.institution_deposit || 0} | حافز تارجت ${e.target_incentive || 0}
                   <button type="button" class="btn btn-secondary" onclick="printEmployeeSalarySummary(${i})">طباعة ملخص PDF</button>
                   <div style="font-size:13px;margin-top:6px;">${e.withdrawals.map(w => w.date + ': ' + w.amount).join(' | ')}</div>
+                  ${(() => { const pv = diffByName[e.name]; if (!pv) return '<div style="color:#b45309;font-weight:700;margin-top:8px;">تعذرت معاينة الفروق مع المسجل حاليًا</div>';
+                    const fmt = arr => arr && arr.length ? arr.map(w => w.date + ': ' + w.amount).join(' | ') : 'لا شيء';
+                    return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-top:8px;font-size:13px;line-height:1.9">
+                      <b>مزامنة إكسل ${pv.period} (المصدر المعتمد)</b><br>
+                      <span style="color:#047857;font-weight:700;">سيُضاف:</span> ${fmt(pv.added)}<br>
+                      <span style="color:#dc2626;font-weight:700;">سيُحذف من سحوبات استيراد الشهر:</span> ${fmt(pv.removed)}<br>
+                      سحوبات يدوية معتمدة تبقى: ${pv.manual_total || 0} | <b>المجموع بعد المزامنة: ${pv.total_after}</b> | <b>المتبقي بعد المزامنة: ${pv.remaining_after}</b>
+                    </div>`; })()}
                   <div style="font-size:13px;color:#dc2626;">${e.absences.map(a => 'غياب ' + a.date).join(' | ')}</div>
                 </div>`;
             }).join('') +

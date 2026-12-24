@@ -5268,7 +5268,7 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
  const r=await fetch('/api/my-finance?employee_id='+empId,{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}});
  const d=await r.json();if(!d.success)return;const m=v=>Number(v||0).toLocaleString('ar-SA-u-nu-latn');
  document.getElementById('myFinanceSummary').innerHTML=
-  'الراتب الأساسي: <b>'+m(d.summary.base_salary)+'</b> | إجمالي السحبيات: <b style="color:var(--c-danger)">'+m(d.summary.total_withdrawals)+'</b>'+
+  'شهر المسير: <b>'+(d.summary.period||'')+'</b> | الراتب الأساسي: <b>'+m(d.summary.base_salary)+'</b> | إجمالي السحبيات: <b style="color:var(--c-danger)">'+m(d.summary.total_withdrawals)+'</b>'+
   ' | التارقت: <b style="color:var(--c-accent-2)">'+m(d.summary.target_incentive)+'</b> | إيداع مؤسسة: <b>'+m(d.summary.institution_deposit)+'</b>'+
   ' | خصم غياب: <b style="color:var(--c-danger)">'+m(d.summary.absence_deduction)+'</b> | المتبقي: <b>'+m(d.summary.net_remaining)+'</b> ريال';
  document.getElementById('myWithdrawalsList').innerHTML='<h4>سحبياتي</h4>'+(d.withdrawals.map(w=>

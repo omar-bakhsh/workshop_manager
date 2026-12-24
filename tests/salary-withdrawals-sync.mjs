@@ -55,7 +55,7 @@ try {
   // Re-import same file shape including the later 800: only the new one is added.
   const full = [...first, { date: '2026-12-17', amount: 800 }];
   r = await req('POST', '/api/employees/import-salaries-detailed', entry(full), admin);
-  check('reimport-adds-only-800', r.status === 200 && r.data.withdrawals === 1, JSON.stringify(r.data));
+  check('reimport-replaces-period', r.status === 200 && r.data.withdrawals === 5, JSON.stringify(r.data));
   r = await req('GET', '/api/employees', undefined, admin);
   emp = (r.data || []).find(e => e.id === empId) || {};
   check('actual-total-1060', Number(emp.total_withdrawal) === 1060, JSON.stringify(emp));
@@ -67,7 +67,7 @@ try {
 
   // Third import: nothing duplicated, figures unchanged.
   r = await req('POST', '/api/employees/import-salaries-detailed', entry(full), admin);
-  check('third-import-no-duplicates', r.status === 200 && r.data.withdrawals === 0, JSON.stringify(r.data));
+  check('third-import-replaces-no-duplicates', r.status === 200 && r.data.withdrawals === 5, JSON.stringify(r.data));
   r = await req('GET', '/api/employees', undefined, admin);
   emp = (r.data || []).find(e => e.id === empId) || {};
   check('unchanged-after-third', Number(emp.total_withdrawal) === 1060 && Number(emp.net_remaining) === 1440, JSON.stringify(emp));

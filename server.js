@@ -1527,7 +1527,7 @@ app.get('/api/employees', async (req, res) => {
                 e.id,
                 e.name,
                 e.target,
-                e.base_salary, e.target_amount, e.deposit_amount, e.total_withdrawals, e.remaining_salary, e.net_remaining, e.last_sync_at,
+                e.base_salary, e.target_amount, e.deposit_amount, e.total_withdrawals, e.remaining_salary, e.net_remaining, e.salary_period, e.absence_deduction_amount, e.last_sync_at,
                 e.hide_income,
                 e.section_id,
                 e.bank_name,
@@ -1548,6 +1548,15 @@ app.get('/api/employees', async (req, res) => {
             WHERE e.is_active = 1
             ORDER BY e.id
         `);
+        for (const e of employees) {
+            e.salary_period = await currentSalaryPeriod(e.id, e.salary_period);
+            const row = await dbGet(`SELECT COALESCE(SUM(amount), 0) AS total FROM withdrawals
+                WHERE employee_id = ? AND status = 'approved' AND substr(date, 1, 7) = ?`, [e.id, e.salary_period]);
+            e.total_withdrawal = Number(row?.total) || 0;
+            e.total_withdrawals = e.total_withdrawal;
+            e.net_remaining = Math.max(0, (Number(e.base_salary) || 0) - e.total_withdrawal
+                - (Number(e.absence_deduction_amount) || 0) + (Number(e.deposit_amount) || 0) + (Number(e.target_amount) || 0));
+        }
         res.json(employees);
     } catch (error) {
         console.error("Fetch Employees Error:", error);
@@ -1992,17 +2001,19 @@ app.get('/api/employee-stats/:id', async (req, res) => {
         // جلب إجمالي الدخل
         const totalIncomeRow = await dbGet(`SELECT COALESCE(SUM(income), 0) AS total_income FROM entries WHERE employee_id = ?`, [id]);
 
-        // جلب إجمالي السحوبات (المقبولة فقط)
-        const totalWithdrawalRow = await dbGet(`SELECT COALESCE(SUM(amount), 0) AS total_withdrawal FROM withdrawals WHERE employee_id = ? AND status = 'approved'`, [id]);
+        const salaryPeriod = await currentSalaryPeriod(id, info.salary_period);
+        info.salary_period = salaryPeriod;
+        // جلب إجمالي سحوبات شهر المسير الحالي فقط (المقبولة فقط)
+        const totalWithdrawalRow = await dbGet(`SELECT COALESCE(SUM(amount), 0) AS total_withdrawal FROM withdrawals WHERE employee_id = ? AND status = 'approved' AND substr(date, 1, 7) = ?`, [id, salaryPeriod]);
 
         // جلب جميع الإدخالات
         const entries = await dbAll(`SELECT * FROM entries WHERE employee_id = ? ORDER BY created_at DESC`, [id]);
 
         // جلب جميع السحوبات (مع الحالة)
-        const withdrawals = await dbAll(`SELECT * FROM withdrawals WHERE employee_id = ? ORDER BY created_at DESC`, [id]);
+        const withdrawals = await dbAll(`SELECT * FROM withdrawals WHERE employee_id = ? AND substr(date, 1, 7) = ? ORDER BY date DESC, id DESC`, [id, salaryPeriod]);
 
         // جلب الغيابات
-        const absences = await dbAll(`SELECT * FROM absences WHERE employee_id = ? ORDER BY date DESC`, [id]);
+        const absences = await dbAll(`SELECT * FROM absences WHERE employee_id = ? AND substr(date, 1, 7) = ? ORDER BY date DESC`, [id, salaryPeriod]);
 
         const isIncomeHidden = (info.hide_income == 1 || info.can_view_income === 0);
         const incomeUpdate = isIncomeHidden ? {} : await incomeUpdateState(id).catch(() => ({}));
@@ -2023,6 +2034,7 @@ app.get('/api/employee-stats/:id', async (req, res) => {
             shift_start: info.shift_start,
             shift_end: info.shift_end,
             total_income: isIncomeHidden ? -1 : totalIncomeRow.total_income,
+            salary_period: salaryPeriod,
             total_withdrawal: totalWithdrawalRow.total_withdrawal,
             entries: isIncomeHidden ? [] : entries,
             withdrawals,
@@ -6911,6 +6923,44 @@ dbReady.then(() => app.listen(PORT, () => {
 // ==========================
 // 📊 استيراد وتحديث الرواتب والموظفين من Excel (ذكي)
 // ==========================
+app.post('/api/employees/import-salaries-detailed/preview', async (req, res) => {
+    try {
+        const employees = Array.isArray(req.body.employees) ? req.body.employees : [];
+        const previews = [];
+        for (const entry of employees) {
+            const period = salaryPeriodFromEntry(entry);
+            const emp = await dbGet(`SELECT id, name, base_salary FROM employees
+                WHERE LOWER(name) = LOWER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1`,
+                [entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
+            const excel = (entry.withdrawals || [])
+                .filter(w => String(w.date || '').startsWith(period) && Number(w.amount) > 0)
+                .map(w => ({ date: w.date, amount: Math.round(Number(w.amount)) }));
+            if (!emp) { previews.push({ name: entry.name, period, matched: false, added: excel, removed: [], manual_total: 0, total_after: excel.reduce((a,w)=>a+w.amount,0), remaining_after: null }); continue; }
+            const existing = await dbAll(`SELECT date, amount, reason, status FROM withdrawals
+                WHERE employee_id = ? AND substr(date, 1, 7) = ? ORDER BY date, id`, [emp.id, period]);
+            const imported = existing.filter(w => String(w.reason || '').startsWith('استيراد مسير رواتب'))
+                .map(w => ({ date: String(w.date).slice(0,10), amount: Math.round(Number(w.amount)||0) }));
+            const manualTotal = existing.filter(w => w.status === 'approved' && !String(w.reason || '').startsWith('استيراد مسير رواتب'))
+                .reduce((a,w)=>a+(Number(w.amount)||0),0);
+            const key = w => w.date + '|' + w.amount;
+            const importedCounts = {}; imported.forEach(w=>importedCounts[key(w)]=(importedCounts[key(w)]||0)+1);
+            const added = [];
+            for (const w of excel) { if (importedCounts[key(w)] > 0) importedCounts[key(w)]--; else added.push(w); }
+            const excelCounts = {}; excel.forEach(w=>excelCounts[key(w)]=(excelCounts[key(w)]||0)+1);
+            const removed = [];
+            for (const w of imported) { if (excelCounts[key(w)] > 0) excelCounts[key(w)]--; else removed.push(w); }
+            const excelTotal = excel.reduce((a,w)=>a+w.amount,0);
+            const totalAfter = excelTotal + manualTotal;
+            const base = Number(entry.base_salary) || Number(emp.base_salary) || 0;
+            const remainingAfter = Math.max(0, base - totalAfter - (Number(entry.absence_deduction)||0)
+                + (Number(entry.institution_deposit)||0) + (Number(entry.target_incentive)||0));
+            previews.push({ name: entry.name, employee_id: emp.id, period, matched: true,
+                added, removed, manual_total: manualTotal, excel_total: excelTotal,
+                total_after: totalAfter, remaining_after: remainingAfter });
+        }
+        res.json({ success: true, previews });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
 app.post('/api/employees/import-salaries-detailed', async (req, res) => {
     try {
         const employees = Array.isArray(req.body.employees) ? req.body.employees : [];
@@ -6922,43 +6972,35 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
             if (!emp) { unmatched.push(entry.name); continue; }
             matched++;
             await notifyEmployee(emp.id, 'تم تحديث راتبك وسحبياتك', 'تم استيراد مسير الرواتب وتحديث سحبياتك وغياباتك وحافزك. افتح صفحة المالية لمراجعة التفاصيل.');
-            await dbRun(`UPDATE employees SET base_salary = COALESCE(?, base_salary), deposit_amount = ?, target_amount = ?, absence_deduction_amount = ? WHERE id = ?`,
-                [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, entry.absence_deduction || 0, emp.id]).catch(() => {});
+            const period = salaryPeriodFromEntry(entry);
+            await dbRun(`UPDATE employees SET base_salary = COALESCE(?, base_salary), deposit_amount = ?, target_amount = ?, absence_deduction_amount = ?, salary_period = ? WHERE id = ?`,
+                [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, entry.absence_deduction || 0, period, emp.id]).catch(() => {});
+            // إعادة استيراد نفس الشهر تستبدل بنود الاستيراد لذلك الشهر فقط:
+            // تُحذف سحوبات/غيابات الاستيراد القديمة داخل الفترة ثم تُدخل
+            // بنود الملف الحالية، وتبقى السحوبات اليدوية المعتمدة كما هي.
+            // هذا يزيل أيضًا بنودًا قديمة رُحّلت تواريخها يومًا داخل الشهر.
+            await dbRun(`DELETE FROM withdrawals WHERE employee_id = ? AND substr(date, 1, 7) = ?
+                AND reason LIKE 'استيراد مسير رواتب%'`, [emp.id, period]);
+            await dbRun(`DELETE FROM absences WHERE employee_id = ? AND substr(date, 1, 7) = ?
+                AND reason LIKE 'غياب مستورد من مسير الرواتب%'`, [emp.id, period]).catch(() => {});
             for (const w of entry.withdrawals || []) {
-                const exists = await dbGet(`SELECT id FROM withdrawals WHERE employee_id = ? AND date = ? AND amount = ? AND reason LIKE 'استيراد مسير رواتب%'`,
-                    [emp.id, w.date, Math.round(w.amount)]);
-                if (!exists) {
-                    await dbRun(`INSERT INTO withdrawals (employee_id, amount, reason, status, date, payment_method)
-                        VALUES (?, ?, 'استيراد مسير رواتب', 'approved', ?, 'cash')`,
-                        [emp.id, Math.round(w.amount), w.date]);
-                    withdrawals++;
-                }
+                if (!String(w.date || '').startsWith(period) || !(Number(w.amount) > 0)) continue;
+                await dbRun(`INSERT INTO withdrawals (employee_id, amount, reason, status, date, payment_method)
+                    VALUES (?, ?, ?, 'approved', ?, 'cash')`,
+                    [emp.id, Math.round(w.amount), 'استيراد مسير رواتب ' + period, w.date]);
+                withdrawals++;
             }
             for (const a of entry.absences || []) {
-                const exists = await dbGet(`SELECT id FROM absences WHERE employee_id = ? AND date = ?`, [emp.id, a.date]);
-                if (!exists) {
-                    await dbRun(`INSERT INTO absences (employee_id, date, reason) VALUES (?, ?, ?)`,
-                        [emp.id, a.date, 'غياب مستورد من مسير الرواتب (خلية حمراء)' + (a.amount ? ' خصم ' + a.amount : '')]);
-                    absences++;
-                }
+                if (!String(a.date || '').startsWith(period)) continue;
+                await dbRun(`INSERT INTO absences (employee_id, date, reason) VALUES (?, ?, ?)`,
+                    [emp.id, a.date, 'غياب مستورد من مسير الرواتب ' + period + ' (خلية حمراء)' + (a.amount ? ' خصم ' + a.amount : '')]);
+                absences++;
             }
-            // مزامنة الحقول المخزنة مع مجموع السحوبات المعتمدة الفعلي،
-            // حتى لا تبقى قيمة net_remaining قديمة تحجب سحوبة أحدث
-            // في بطاقة الموظف وتقارير الرواتب.
-            const syncRow = await dbGet(`SELECT e.base_salary, e.absence_deduction_amount,
-                (SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE employee_id = e.id AND status = 'approved') AS actual_withdrawals
-                FROM employees e WHERE e.id = ?`, [emp.id]);
-            if (syncRow) {
-                const actualWithdrawals = Number(syncRow.actual_withdrawals) || 0;
-                const netRemaining = Math.max(0, (Number(syncRow.base_salary) || 0) - actualWithdrawals - (Number(syncRow.absence_deduction_amount) || 0));
-                await dbRun(`UPDATE employees SET total_withdrawals = ?, net_remaining = ? WHERE id = ?`,
-                    [actualWithdrawals, netRemaining, emp.id]);
-            }
+            await syncSalaryTotals(emp.id, period);
             const notes = [];
             if (entry.absence_deduction) notes.push('خصم غيابات ' + entry.absence_deduction);
             if (entry.institution_deposit) notes.push('إيداع مؤسسة ' + entry.institution_deposit);
             if (entry.target_incentive) notes.push('حافز تارجت ' + entry.target_incentive);
-            const period = (entry.withdrawals && entry.withdrawals[0] && entry.withdrawals[0].date || new Date().toISOString()).slice(0, 7);
             // Re-import must replace, not duplicate: remove the previous
             // imported incentive action for this period (approved only;
             // posted/paid actions stay). Old imports had no marker, so
@@ -7366,11 +7408,12 @@ app.post('/api/employee-actions', async (req, res) => {
 
 app.get('/api/salaries-summary', async (req, res) => {
     try {
-        const employees = await dbAll(`SELECT id, name, base_salary, target_amount, deposit_amount, absence_deduction_amount, target FROM employees WHERE is_active = 1 ORDER BY name`);
+        const employees = await dbAll(`SELECT id, name, base_salary, target_amount, deposit_amount, absence_deduction_amount, target, salary_period FROM employees WHERE is_active = 1 ORDER BY name`);
         const out = [];
         for (const e of employees) {
-            const withdrawals = await dbAll(`SELECT amount, reason, date FROM withdrawals WHERE employee_id = ? AND status = 'approved' ORDER BY date`, [e.id]).catch(() => []);
-            const absences = await dbAll(`SELECT date, reason FROM absences WHERE employee_id = ? ORDER BY date`, [e.id]).catch(() => []);
+            e.salary_period = await currentSalaryPeriod(e.id, e.salary_period);
+            const withdrawals = await dbAll(`SELECT amount, reason, date FROM withdrawals WHERE employee_id = ? AND status = 'approved' AND substr(date, 1, 7) = ? ORDER BY date`, [e.id, e.salary_period]).catch(() => []);
+            const absences = await dbAll(`SELECT date, reason FROM absences WHERE employee_id = ? AND substr(date, 1, 7) = ? ORDER BY date`, [e.id, e.salary_period]).catch(() => []);
             const totalW = withdrawals.reduce((a, w) => a + Number(w.amount || 0), 0);
             out.push({ ...e, withdrawals, absences, total_withdrawals: totalW,
                 absence_deduction_amount: Number(e.absence_deduction_amount || 0),
@@ -7384,15 +7427,17 @@ app.get('/api/my-finance', async (req, res) => {
     try {
         const empId = req.query.employee_id || req.auth?.employee_id;
         if (!empId) return res.status(400).json({ success: false, message: 'employee_id مطلوب' });
-        const employee = await dbGet('SELECT id, name, base_salary, target, target_amount, deposit_amount, absence_deduction_amount FROM employees WHERE id = ?', [empId]);
-        const withdrawals = await dbAll(`SELECT id, amount, reason, status, date, created_at FROM withdrawals WHERE employee_id = ? ORDER BY date DESC, id DESC`, [empId]).catch(() => []);
+        const employee = await dbGet('SELECT id, name, base_salary, target, target_amount, deposit_amount, absence_deduction_amount, salary_period FROM employees WHERE id = ?', [empId]);
+        const salaryPeriod = await currentSalaryPeriod(empId, employee?.salary_period);
+        if (employee) employee.salary_period = salaryPeriod;
+        const withdrawals = await dbAll(`SELECT id, amount, reason, status, date, created_at FROM withdrawals WHERE employee_id = ? AND substr(date, 1, 7) = ? ORDER BY date DESC, id DESC`, [empId, salaryPeriod]).catch(() => []);
         const actions = await dbAll(`SELECT * FROM employee_actions WHERE employee_id = ? ORDER BY id DESC LIMIT 100`, [empId]).catch(() => []);
-        const absences = await dbAll(`SELECT id, date, reason AS note, 0 AS amount FROM absences WHERE employee_id = ? ORDER BY date DESC`, [empId]).catch(() => actions.filter(a => a.action_type === 'absence'));
+        const absences = await dbAll(`SELECT id, date, reason AS note, 0 AS amount FROM absences WHERE employee_id = ? AND substr(date, 1, 7) = ? ORDER BY date DESC`, [empId, salaryPeriod]).catch(() => actions.filter(a => a.action_type === 'absence'));
         const incentive = actions.find(a => a.action_type === 'incentive');
         const totalWithdrawals = withdrawals.filter(w => w.status === 'approved').reduce((a, w) => a + Number(w.amount || 0), 0);
         const base = Number(employee?.base_salary || 0);
         res.json({ success: true, employee, withdrawals, absences, actions,
-            summary: { base_salary: base, total_withdrawals: totalWithdrawals,
+            summary: { period: salaryPeriod, base_salary: base, total_withdrawals: totalWithdrawals,
                 target_incentive: Number(employee?.target_amount || incentive?.amount || 0),
                 target_goal: Number(employee?.target || 0),
                 institution_deposit: Number(employee?.deposit_amount || 0),
@@ -8268,6 +8313,41 @@ const cashActor = req => (req.authUser && req.authUser.username) || 'admin';
 // تاريخ القيد بتوقيت الرياض (UTC+3 بلا توقيت صيفي) لا UTC،
 // فمصروف فجرًا بتوقيت الرياض يظهر في كرت يومه لا اليوم السابق.
 const cashToday = (now = new Date()) => new Date(now.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+// فترة مسير الراتب YYYY-MM: العرض والمجاميع لشهر المسير الحالي فقط،
+// لا مجموع كل الشهور. إعادة استيراد الشهر تستبدل بنود الاستيراد
+// لذلك الشهر وحده وتبقي السحوبات اليدوية المعتمدة.
+function validSalaryPeriod(v) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(v || '')) ? String(v) : null; }
+function salaryPeriodFromEntry(entry) {
+    const given = validSalaryPeriod(entry && entry.period);
+    if (given) return given;
+    const counts = {};
+    for (const x of [...(entry?.withdrawals || []), ...(entry?.absences || [])]) {
+        const period = validSalaryPeriod(String(x.date || '').slice(0, 7));
+        if (period) counts[period] = (counts[period] || 0) + 1;
+    }
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || cashToday().slice(0, 7);
+}
+async function currentSalaryPeriod(employeeId, storedPeriod) {
+    const stored = validSalaryPeriod(storedPeriod);
+    if (stored) return stored;
+    const row = await dbGet(`SELECT MAX(substr(date, 1, 7)) AS period FROM withdrawals
+        WHERE employee_id = ? AND reason LIKE 'استيراد مسير رواتب%'`, [employeeId]).catch(() => null);
+    return validSalaryPeriod(row && row.period) || cashToday().slice(0, 7);
+}
+async function syncSalaryTotals(employeeId, period) {
+    const row = await dbGet(`SELECT e.base_salary, e.absence_deduction_amount, e.deposit_amount, e.target_amount,
+        (SELECT COALESCE(SUM(amount), 0) FROM withdrawals
+         WHERE employee_id = e.id AND status = 'approved' AND substr(date, 1, 7) = ?) AS actual_withdrawals
+        FROM employees e WHERE e.id = ?`, [period, employeeId]);
+    if (!row) return null;
+    const total = Number(row.actual_withdrawals) || 0;
+    const net = Math.max(0, (Number(row.base_salary) || 0) - total
+        - (Number(row.absence_deduction_amount) || 0)
+        + (Number(row.deposit_amount) || 0) + (Number(row.target_amount) || 0));
+    await dbRun(`UPDATE employees SET total_withdrawals = ?, net_remaining = ?, salary_period = ? WHERE id = ?`,
+        [total, net, period, employeeId]);
+    return { total, net };
+}
 const cashNowTime = () => new Date(Date.now() + 3 * 3600 * 1000).toLocaleTimeString('en-US', { timeZone: 'UTC' });
 let cashBoxReady = false;
 
