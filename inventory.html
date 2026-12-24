@@ -78,6 +78,13 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 .uni-nav button,.uni-nav a{width:auto}
 .uni-nav .conn-indicator{width:auto;min-height:44px;padding:6px 10px;font-size:12px}
 .tabs button{width:auto;min-width:0}
+.purchase-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.purchase-types button{min-height:56px;padding:10px 6px;background:var(--c-raised);color:var(--text);border:2px solid var(--c-border);font-size:15px}
+.purchase-types button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.purchase-step{font-weight:800;margin:14px 0 8px}.purchase-photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;font-size:17px}
+.purchase-photo svg{width:24px;height:24px}#purchasePreview{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px}
+#sendPurchaseBtn{min-height:60px;font-size:18px;width:100%}
+@media(max-width:420px){.purchase-types{grid-template-columns:1fr 1fr}}
 </style>
 
 <style>
@@ -103,12 +110,38 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <body>
 <header><h1>مندوب قطع الغيار والمستودع</h1><a href="reception.html">الاستقبال</a></header>
 <nav class="tabs" id="tabs">
-<button data-tab="home" class="active">الرئيسية</button><button data-tab="stock">المستودع</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">الطلبات</button><button data-tab="payments">الإيصالات</button>
+<button data-tab="home" class="active">المشتريات</button><button data-tab="stock">المستودع</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">طلباتي</button><button data-tab="payments">الإيصالات</button>
 </nav>
 <main>
 <div id="msg"></div>
 
 <div class="tabpane active" id="tab-home">
+<section id="purchaseSection"><h2>تسجيل فاتورة مشتريات</h2>
+<p class="hint">صوّر الفاتورة، اختر نوعها، اكتب المبلغ، ثم أرسلها للأدمن. بعد اعتماد المدير تُسجل مصروفًا تلقائيًا.</p>
+<div class="purchase-step">1) صوّر الفاتورة</div>
+<label class="filebtn purchase-photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>تصوير فاتورة<input id="purchasePhoto" type="file" accept="image/*,.pdf" capture="environment" hidden></label>
+<img id="purchasePreview" alt="صورة الفاتورة" style="display:none">
+<div class="purchase-step">2) ما نوع المشتريات؟</div>
+<div class="purchase-types" id="purchaseTypes">
+<button type="button" class="active" data-type="قطع سيارات">قطع سيارات</button>
+<button type="button" data-type="مستلزمات">مستلزمات</button>
+<button type="button" data-type="غداء">غداء</button>
+<button type="button" data-type="بنزين">بنزين</button>
+<button type="button" data-type="أخرى">أخرى</button>
+</div>
+<div class="purchase-step">3) اكتب المبلغ والمحل</div>
+<div class="row">
+<label>المبلغ بالريال<input id="purchaseAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+<label>المورد أو المحل<input id="purchaseSupplier" placeholder="مثال: محل القطع أو المطعم"></label>
+<label>تاريخ الفاتورة<input id="purchaseDate" type="date"></label>
+<label>دفعت كيف؟<select id="purchaseMethod"><option value="cash">كاش</option><option value="card">شبكة</option><option value="transfer">تحويل</option></select></label>
+<label>ملاحظة (اختياري)<textarea id="purchaseNote" rows="2" placeholder="مثال: قطع لسيارة العميل أو غداء الفريق"></textarea></label>
+</div>
+<div class="purchase-step">4) أرسلها</div>
+<button type="button" id="sendPurchaseBtn">إرسال للأدمن</button>
+<p class="hint">ستظهر الفاتورة للأدمن للاعتماد، وتظهر حالتها هنا: بانتظار الاعتماد أو معتمدة أو مرفوضة مع السبب.</p>
+<h2 style="margin-top:18px">آخر فواتيري وحالتها</h2><div id="myPurchaseList"><p class="hint">جاري التحميل...</p></div>
+</section>
 <div class="kpis">
 <div class="kpi"><b id="kpiParts">…</b>صنف بالمستودع</div>
 <div class="kpi"><b id="kpiLow">…</b>تحت حد التنبيه</div>
@@ -279,18 +312,41 @@ $('addSupplierBtn').onclick=async()=>{await api('POST','/api/suppliers',{name:$(
 $('addQuoteBtn').onclick=async()=>{await api('POST','/api/supplier-quotes',{supplier_id:$('quoteSupplier').value,item_name:$('quoteItem').value,price:$('quotePrice').value,valid_until:$('quoteValid').value||null});loadSuppliers()};
 $('partsImportBtn').onclick=async()=>{const file=$('partsImportFile').files[0];if(!file)return alert('اختر ملف قائمة الأسعار أولًا');const wb=XLSX.read(await file.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);const d=await api('POST','/api/parts/import',{rows});alert('استورد '+d.imported+' صنفًا وحدث '+d.updated+' وتخطى '+d.skipped);loadParts()};
 
+
+let purchaseType='قطع سيارات';
+document.querySelectorAll('#purchaseTypes button').forEach(b=>b.onclick=()=>{purchaseType=b.dataset.type;document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x===b))});
+$('purchaseDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});
+$('purchasePhoto').addEventListener('change',()=>{const f=$('purchasePhoto').files[0];const img=$('purchasePreview');
+ if(f&&f.type.startsWith('image/')){img.src=URL.createObjectURL(f);img.style.display=''}else img.style.display='none'});
+$('sendPurchaseBtn').onclick=async()=>{const file=$('purchasePhoto').files[0];const amount=Number($('purchaseAmount').value);
+ if(!file)return showMsg('صوّر الفاتورة أولًا','error');
+ if(!(amount>0))return showMsg('اكتب مبلغ الفاتورة','error');
+ const fd=new FormData();fd.append('file',file);fd.append('receipt_type',purchaseType);
+ fd.append('title',purchaseType+($('purchaseSupplier').value?' — '+$('purchaseSupplier').value:''));
+ fd.append('amount',amount);fd.append('supplier_name',$('purchaseSupplier').value.trim());
+ fd.append('purchase_date',$('purchaseDate').value);fd.append('delegate_note',$('purchaseNote').value.trim());
+ fd.append('payment_method',$('purchaseMethod').value);
+ $('sendPurchaseBtn').disabled=true;$('sendPurchaseBtn').textContent='جاري الإرسال...';
+ try{const r=await fetch('/api/receipts/upload',{method:'POST',headers:{'Authorization':'Bearer '+localStorage.getItem('token')},body:fd});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'تعذر الإرسال');
+  showMsg('وصلت الفاتورة للأدمن وهي بانتظار اعتماد المدير');
+  $('purchasePhoto').value='';$('purchasePreview').style.display='none';$('purchaseAmount').value='';$('purchaseSupplier').value='';$('purchaseNote').value='';
+  loadServerReceipts();
+ }catch(e){showMsg('لم تصل الأدمن بعد — تحقق من الاتصال واضغط إرسال مرة أخرى، لا تغلق الصفحة حتى تصل','error')}
+ finally{$('sendPurchaseBtn').disabled=false;$('sendPurchaseBtn').textContent='إرسال للأدمن'}};
 const receiptStatus=s=>({pending:'بانتظار اعتماد المدير',approved:'معتمدة',rejected:'مرفوضة'}[s]||s||'بانتظار اعتماد المدير');
 async function loadServerReceipts(){try{const d=await api('GET','/api/receipts');const rows=d.receipts||[];
- const card=r=>`<div class="card"><b>${esc(r.receipt_type||'صورة')}: ${esc(r.title||'')}</b> | ${money(r.amount)} ريال | بواسطة ${esc(r.created_by||'')} <span class="badge ${r.status==='approved'?'badge-success':r.status==='rejected'?'badge-danger':'badge-warning'}">${receiptStatus(r.status)}</span>${r.file_path?`<div style="margin-top:8px"><a href="/${esc(r.file_path)}" target="_blank" rel="noopener"><img src="/${esc(r.file_path)}" alt="صورة مرسلة" style="max-width:100%;max-height:320px;border-radius:10px"></a></div>`:''}${r.review_note?`<div class="hint">ملاحظة المدير: ${esc(r.review_note)}</div>`:''}${r.delegate_reply?`<div class="hint">رد المندوب: ${esc(r.delegate_reply)}</div>`:''}${r.original_file_path&&r.original_file_path!==r.file_path?`<div class="hint"><a href="/${esc(r.original_file_path)}" target="_blank" rel="noopener">الصورة الأصلية قبل التعديل</a></div>`:''}${r.ocr_text?`<div class="hint">${esc(String(r.ocr_text).slice(0,300))}</div>`:''}${(r.history&&r.history.length)?`<details><summary>سجل المراجعة</summary>${r.history.map(h=>`<div class="hint">${esc(h.created_at||'')} — ${esc(h.actor||'')} — ${esc({uploaded:'رفع',edited:'تعديل',approved:'اعتماد',rejected:'رفض',replied:'رد وإعادة إرسال'}[h.action]||h.action)}${h.note?': '+esc(h.note):''}</div>`).join('')}</details>`:''}</div>`;
+ const card=r=>`<div class="card"><b>${esc(r.receipt_type||'صورة')}: ${esc(r.title||'')}</b> | ${money(r.amount)} ريال | بواسطة ${esc(r.created_by||'')} <span class="badge ${r.status==='approved'?'badge-success':r.status==='rejected'?'badge-danger':'badge-warning'}">${receiptStatus(r.status)}</span>${r.file_path?`<div style="margin-top:8px"><a href="/${esc(r.file_path)}" target="_blank" rel="noopener"><img src="/${esc(r.file_path)}" alt="صورة مرسلة" style="max-width:100%;max-height:320px;border-radius:10px"></a></div>`:''}${r.supplier_name?`<div class="hint">المورد أو المحل: ${esc(r.supplier_name)}${r.purchase_date?' | التاريخ: <span dir="ltr">'+esc(r.purchase_date)+'</span>:''}</div>`:''}${r.delegate_note?`<div class="hint">ملاحظة المندوب: ${esc(r.delegate_note)}</div>`:''}${r.review_note?`<div class="hint">ملاحظة المدير: ${esc(r.review_note)}</div>`:''}${r.delegate_reply?`<div class="hint">رد المندوب: ${esc(r.delegate_reply)}</div>`:''}${r.original_file_path&&r.original_file_path!==r.file_path?`<div class="hint"><a href="/${esc(r.original_file_path)}" target="_blank" rel="noopener">الصورة الأصلية قبل التعديل</a></div>`:''}${r.ocr_text?`<div class="hint">${esc(String(r.ocr_text).slice(0,300))}</div>`:''}${(r.history&&r.history.length)?`<details><summary>سجل المراجعة</summary>${r.history.map(h=>`<div class="hint">${esc(h.created_at||'')} — ${esc(h.actor||'')} — ${esc({uploaded:'رفع',edited:'تعديل',approved:'اعتماد',rejected:'رفض',replied:'رد وإعادة إرسال'}[h.action]||h.action)}${h.note?': '+esc(h.note):''}</div>`).join('')}</details>`:''}</div>`;
+ $('myPurchaseList').innerHTML=rows.slice(0,5).map(r=>card(r)).join('')||'<p class="hint">لا فواتير مرسلة بعد</p>';
  $('serverReceipts').innerHTML=rows.map(r=>card(r)+(r.status==='rejected'?`<div class="row"><label>ردك على الرفض<textarea id="replyNote${r.id}" rows="2" placeholder="اشرح التصحيح"></textarea></label><label>صورة معدلة (اختياري)<input id="replyFile${r.id}" type="file" accept="image/*,.pdf"></label><label>العنوان<input id="replyTitle${r.id}" value="${esc(r.title||'')}"></label><label>المبلغ<input id="replyAmount${r.id}" type="number" step="0.01" value="${r.amount||''}"></label><button type="button" onclick="replyReceipt(${r.id})">رد وإعادة إرسال للأدمن</button></div>`:'')).join('')||'<p class="hint">لا صور مرسلة بعد</p>';
  let user={};try{user=JSON.parse(localStorage.getItem('user')||'{}')}catch(e){}
  if(user.role==='admin'){$('adminReceiptsSection').style.display='';
   const pending=rows.filter(r=>(r.status||'pending')==='pending');
-  $('adminReceipts').innerHTML=pending.map(r=>card(r)+`<div class="row"><label>النوع<input id="editType${r.id}" value="${esc(r.receipt_type||'')}"></label><label>العنوان<input id="editTitle${r.id}" value="${esc(r.title||'')}"></label><label>المبلغ<input id="editAmount${r.id}" type="number" step="0.01" value="${r.amount||''}"></label><label>ملاحظة / سبب الرفض<textarea id="editNote${r.id}" rows="2" placeholder="ملاحظة للمندوب، وسبب الرفض عند الرفض">${esc(r.review_note||'')}</textarea></label><button type="button" class="secondary" onclick="editReceipt(${r.id})">حفظ التعديل والملاحظة</button></div><div class="finance-actions"><button type="button" onclick="reviewReceipt(${r.id},'approved')">اعتماد</button><button type="button" class="secondary" onclick="reviewReceipt(${r.id},'rejected')">رفض</button></div>`).join('')||'<p class="hint">لا صور بانتظار الاعتماد</p>'}
+  $('adminReceipts').innerHTML=pending.map(r=>card(r)+`<div class="row"><label>النوع<input id="editType${r.id}" value="${esc(r.receipt_type||'')}"></label><label>العنوان<input id="editTitle${r.id}" value="${esc(r.title||'')}"></label><label>المبلغ<input id="editAmount${r.id}" type="number" step="0.01" value="${r.amount||''}"></label><label>المورد أو المحل<input id="editSupplier${r.id}" value="${esc(r.supplier_name||'')}"></label><label>تاريخ الفاتورة<input id="editDate${r.id}" type="date" value="${esc(r.purchase_date||'')}"></label><label>ملاحظة / سبب الرفض<textarea id="editNote${r.id}" rows="2" placeholder="ملاحظة للمندوب، وسبب الرفض عند الرفض">${esc(r.review_note||'')}</textarea></label><button type="button" class="secondary" onclick="editReceipt(${r.id})">حفظ التعديل والملاحظة</button></div><div class="finance-actions"><button type="button" onclick="reviewReceipt(${r.id},'approved')">اعتماد</button><button type="button" class="secondary" onclick="reviewReceipt(${r.id},'rejected')">رفض</button></div>`).join('')||'<p class="hint">لا صور بانتظار الاعتماد</p>'}
 }catch(e){$('serverReceipts').innerHTML='<p class="hint">تعذر تحميل الصور المرسلة</p>'}}
 window.reviewReceipt=async(id,status)=>{try{const note=($('editNote'+id)||{}).value||'';await api('PUT','/api/receipts/'+id+'/review',{status,note});showMsg(status==='approved'?'اعتُمدت الصورة وأُشعر المندوب':'رُفضت الصورة وأُشعر المندوب');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 
-window.editReceipt=async id=>{try{await api('PUT','/api/receipts/'+id,{receipt_type:$('editType'+id).value,title:$('editTitle'+id).value,amount:$('editAmount'+id).value,note:$('editNote'+id).value});showMsg('حُفظ تعديل الصورة وملاحظتها');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
+window.editReceipt=async id=>{try{await api('PUT','/api/receipts/'+id,{receipt_type:$('editType'+id).value,title:$('editTitle'+id).value,amount:$('editAmount'+id).value,note:$('editNote'+id).value,supplier_name:$('editSupplier'+id).value,purchase_date:$('editDate'+id).value});showMsg('حُفظ تعديل الصورة وملاحظتها');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 window.replyReceipt=async id=>{try{const fd=new FormData();fd.append('note',$('replyNote'+id).value);fd.append('title',$('replyTitle'+id).value);fd.append('amount',$('replyAmount'+id).value);const f=$('replyFile'+id).files[0];if(f)fd.append('file',f);
  const r=await fetch('/api/receipts/'+id+'/reply',{method:'POST',headers:{'Authorization':'Bearer '+localStorage.getItem('token')},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'تعذر الإرسال');
  showMsg('أُرسل ردك للأدمن وعادت الصورة بانتظار اعتماد المدير');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
