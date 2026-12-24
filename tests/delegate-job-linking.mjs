@@ -1,6 +1,6 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const read=p=>fs.readFileSync(path.join(repo,p),'utf8');
-const rec=read('reception.html'),inv=read('inventory.html'),server=read('server.js'),sw=read('sw.js');
+const rec=read('delegate_parts.html'),inv=read('inventory.html'),server=read('server.js'),sw=read('sw.js');
 const inspector=read('inspector.html'),job=read('job_order.html');
 let pass=0,fail=0;const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
 check('delegate-job-search-ui',inv.includes('purchaseJobSearch')&&inv.includes('purchaseJobId')&&inv.includes('دون ربط بكرت'));
@@ -27,5 +27,5 @@ check('reception-notification',server.includes("VALUES ('reception', 0, 'مرا�
 check('reception-bell-route',read('public/js/notif-bell.js').includes('delegate-receipt-'));
 check('reception-accept-label',rec.includes('قبول اعتماد التسجيل في الكرت'));
 check('pending-before-accept',rec.includes('بانتظار قبول الاستقبال')&&inv.includes('بانتظار قبول الاستقبال'));
-check('cache-bumped',/v8\.11-price-width-20261224/.test(sw));
+check('cache-bumped',/v8\.12-delegate-parts-page-20261224/.test(sw));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

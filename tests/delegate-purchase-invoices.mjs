@@ -13,5 +13,5 @@ check('receipt-stores-supplier-date-note-method',/supplier_name/.test(server)&&/
 check('approval-posts-expense-once',/cash_entry_id/.test(server)&&/insertCashEntry/.test(server)&&/فاتورة مشتريات معتمدة/.test(server));
 check('admin-edits-purchase-fields',inv.includes('editSupplier')&&inv.includes('editDate'));
 check('offline-honest',inv.includes('لم تصل الأدمن بعد'));
-check('cache-bumped',/v8\.11-price-width-20261224/.test(read('sw.js')));
+check('cache-bumped',/v8\.12-delegate-parts-page-20261224/.test(read('sw.js')));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

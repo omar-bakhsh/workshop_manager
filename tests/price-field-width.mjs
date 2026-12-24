@@ -29,7 +29,7 @@ check('pricing qty 3 total 2998.434', t2.items[0].total===2998.434 && t2.net_tax
 check('server closing item net round3', server.includes('item._net = round3('));
 check('server closing VAT round3 final round2', server.includes('item._vat_amount = round3(') && server.includes('const finalAmount = round2(taxable + vat)'));
 check('invoice sheet unit price 3 decimals', read('public/js/invoice-sheet.js').includes('money3(i.price)'));
-check('cache bumped v8.11', read('sw.js').includes('v8.11-price-width'));
+check('cache bumped v8.12', read('sw.js').includes('v8.12-delegate-parts-page'));
 
 console.log(`\n${pass}/${pass+fail}`);
 process.exit(fail?1:0);

@@ -1,8 +1,8 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const read=p=>fs.readFileSync(path.join(repo,p),'utf8');
-const rec=read('reception.html'),inv=read('inventory.html'),server=read('server.js'),sw=read('sw.js');let pass=0,fail=0;
+const rec=read('delegate_parts.html'),inv=read('inventory.html'),server=read('server.js'),sw=read('sw.js');let pass=0,fail=0;
 const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
-check('reception-section',rec.includes('فواتير قطع الغيار المصورة من المندوب')&&rec.includes('delegatePartsSection'));
+check('delegate-page-section',rec.includes('فواتير قطع الغيار المصورة من المندوب')&&rec.includes('delegatePartsSection'));check('reception-tile-only',read('reception.html').includes('href="delegate_parts.html"')&&!read('reception.html').includes('delegatePartsSection'));
 check('reception-filters',rec.includes('dpFrom')&&rec.includes('dpTo')&&rec.includes('dpStatus')&&rec.includes('dpSearch'));
 check('reception-time-image-print',rec.includes('dpDateTime')&&rec.includes('تكبير الصورة')&&rec.includes('طباعة A4')&&rec.includes('@page{size:A4'));
 check('reception-register-ui',rec.includes('تسجيل في كرت عمل')&&rec.includes('dpJobSearch')&&rec.includes('المبلغ قبل الضريبة (يُضاف للكرت)'));
@@ -13,7 +13,7 @@ check('agency-item',server.includes("category: 'قطع وكالة'")&&server.inc
 check('no-cash-duplication',server.includes('لا ينشئ مصروف صندوق')||server.includes('اعتماد المدير وحده'));
 check('reception-admin-only-register',server.includes("role !== 'admin' && role !== 'reception'"));
 check('locked-card-guard',server.includes('isInvoiceLocked(card)'));
-check('cache-bumped',/v8\.11-price-width-20261224/.test(sw));
+check('cache-bumped',/v8\.12-delegate-parts-page-20261224/.test(sw));
 check('reception-reject-ui',rec.includes('رفض الفاتورة')&&rec.includes('سبب الرفض للمندوب'));
 check('reception-reject-endpoint',server.includes("/api/receipts/:id/reception-reject")&&server.includes('reception_rejected'));
 check('reception-reject-reason-required',server.includes('سبب رفض الاستقبال مطلوب'));

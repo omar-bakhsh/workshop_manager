@@ -4,12 +4,12 @@
    - الأصول الثابتة: محفوظة أولًا مع تحديث خلفي.
    - API لا يمر هنا: طبقة public/js/offline.js تدير بياناتها وقائمة انتظارها.
    - لا يمسح إلا كاش الإصدارات القديمة من هذا التطبيق. */
-const CACHE_NAME = 'workshop-manager-v8.11-price-width-20261224';
+const CACHE_NAME = 'workshop-manager-v8.12-delegate-parts-page-20261224';
 const CORE_URLS = [
     '/',
     '/login.html',
     '/admin.html',
-    '/reception.html',
+    '/reception.html', '/delegate_parts.html',
     '/employee.html',
     '/inspector.html',
     '/job_order.html',
