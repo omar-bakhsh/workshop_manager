@@ -9175,7 +9175,9 @@ async function ensureReceiptUploads() {
                        'proposed_inspection_id INTEGER NULL', 'proposed_by VARCHAR(100) NULL',
                        'proposed_at VARCHAR(40) NULL',
                        'daily_registered_by VARCHAR(100) NULL', 'daily_registered_at VARCHAR(40) NULL',
-                       'daily_entry_date VARCHAR(20) NULL', 'expense_tab VARCHAR(20) NULL', 'expense_item_id INTEGER NULL']) {
+                       'daily_entry_date VARCHAR(20) NULL', 'expense_tab VARCHAR(20) NULL', 'expense_item_id INTEGER NULL',
+                       'reception_accepted_by VARCHAR(100) NULL', 'reception_accepted_at VARCHAR(40) NULL',
+                       'deleted_at VARCHAR(40) NULL', 'deleted_by VARCHAR(100) NULL']) {
         await dbRun(`ALTER TABLE receipt_uploads ADD COLUMN ${col}`).catch(() => {});
     }
     await dbRun(`CREATE TABLE IF NOT EXISTS receipt_history (
@@ -9224,6 +9226,37 @@ async function delegateExpenseItemHistory(itemId, actor, action, note) {
 async function receiptHistory(receiptId, actor, action, note) {
     await dbRun(`INSERT INTO receipt_history (receipt_id, actor, action, note) VALUES (?, ?, ?, ?)`,
         [receiptId, actor || null, action, note || null]).catch(() => {});
+}
+// يوم الرياض لفاتورة مصورة: created_at من CURRENT_TIMESTAMP بتوقيت UTC،
+// فيُحوَّل لليوم المحلي حتى لا يُحرم المندوب حذف فاتورة أرسلها بعد منتصف الليل.
+function receiptRiyadhDay(value) {
+    if (!value) return null;
+    let text = String(value).trim().replace(' ', 'T');
+    if (!/[zZ]|[+-]\d{2}:?\d{2}$/.test(text)) text += 'Z';
+    const d = new Date(text);
+    if (isNaN(d)) return String(value).slice(0, 10);
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function receiptDeleteBlock(row) {
+    if (row.deleted_at) return 'الفاتورة محذوفة مسبقًا';
+    if (row.linked_inspection_id) return `لا تُحذف: مسجلة في كرت عمل #${row.linked_inspection_id} كبند قطع وكالة، وحذفها يكسر مجموع الكرت. عدّل الربط أو راجع المدير لعكس البند بمسار واضح`;
+    if (row.daily_registered_by || row.daily_entry_date) return 'لا تُحذف: سُجلت في الكرت اليومي والمصاريف ونُقصت من الصندوق، وحذفها يكسر الصندوق. راجع المدير لعكس القيد بمسار واضح';
+    if (row.cash_entry_id || row.status === 'approved') return 'لا تُحذف: اعتُمد مصروفها وسُجل قيد صندوق، وحذفها يكسر المحاسبة. راجع المدير لعكس القيد بمسار واضح';
+    return null;
+}
+function receiptCanDelete(req, row) {
+    const role = normalizeRole(req.authUser && req.authUser.role);
+    if (receiptDeleteBlock(row)) return { ok: false, reason: receiptDeleteBlock(row) };
+    if (role === 'admin' || role === 'reception') return { ok: true, reason: null };
+    if (role === 'technician') {
+        const own = (row.employee_id != null && String(row.employee_id) === String(req.authUser && req.authUser.employee_id))
+            || row.created_by === cashActor(req);
+        if (!own) return { ok: false, reason: 'لا تُحذف: ليست فاتورتك' };
+        if (receiptRiyadhDay(row.created_at) !== receiptRiyadhDay(new Date().toISOString()))
+            return { ok: false, reason: 'لا تُحذف من المندوب إلا في نفس اليوم فقط بتوقيت الرياض؛ اطلب الحذف من الاستقبال أو الأدمن' };
+        return { ok: true, reason: null };
+    }
+    return { ok: false, reason: 'صلاحية غير كافية لحذف الفاتورة المصورة' };
 }
 async function validateProposedJob(inspectionId) {
     if (!inspectionId) return null;
@@ -9324,7 +9357,7 @@ app.get('/api/receipts', async (req, res) => {
                     p.plate_number AS proposed_plate_number, p.car_type AS proposed_car_type, p.car_model AS proposed_car_model
                 FROM receipt_uploads r LEFT JOIN inspections i ON i.id = r.linked_inspection_id
                 LEFT JOIN inspections p ON p.id = r.proposed_inspection_id
-                WHERE r.employee_id = ? OR r.created_by = ? ORDER BY r.id DESC LIMIT 200`,
+                WHERE r.deleted_at IS NULL AND (r.employee_id = ? OR r.created_by = ?) ORDER BY r.id DESC LIMIT 200`,
                 [(req.authUser && req.authUser.employee_id) || -1, cashActor(req)]);
         } else {
             rows = await dbAll(`SELECT r.*, i.customer_name AS linked_customer_name,
@@ -9333,10 +9366,10 @@ app.get('/api/receipts', async (req, res) => {
                     p.plate_number AS proposed_plate_number, p.car_type AS proposed_car_type, p.car_model AS proposed_car_model
                 FROM receipt_uploads r LEFT JOIN inspections i ON i.id = r.linked_inspection_id
                 LEFT JOIN inspections p ON p.id = r.proposed_inspection_id
-                ORDER BY r.id DESC LIMIT 200`);
+                WHERE r.deleted_at IS NULL ORDER BY r.id DESC LIMIT 200`);
         }
         const hist = await dbAll(`SELECT * FROM receipt_history ORDER BY id ASC LIMIT 1000`).catch(() => []);
-        rows.forEach(r => { r.history = hist.filter(h => h.receipt_id === r.id); });
+        rows.forEach(r => { r.history = hist.filter(h => h.receipt_id === r.id); const del = receiptCanDelete(req, r); r.can_delete = del.ok; r.delete_block_reason = del.reason; });
         res.json({ receipts: rows });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
@@ -9391,8 +9424,14 @@ app.post('/api/receipts/:id/register-to-job', async (req, res) => {
                  r2(Math.max(0, newFinal - (Number(card.paid_amount) || 0))), inspectionId]);
             const linkedAt = new Date().toISOString();
             await dbRun(`UPDATE receipt_uploads SET linked_inspection_id = ?, linked_item_id = ?,
-                linked_by = ?, linked_at = ?, linked_sale_price = ?, proposed_inspection_id = ? WHERE id = ?`,
-                [inspectionId, ins.lastID, cashActor(req), linkedAt, salePrice, inspectionId, row.id]);
+                linked_by = ?, linked_at = ?, linked_sale_price = ?, proposed_inspection_id = ?,
+                reception_accepted_by = ?, reception_accepted_at = ? WHERE id = ?`,
+                [inspectionId, ins.lastID, cashActor(req), linkedAt, salePrice, inspectionId, cashActor(req), linkedAt, row.id]);
+            if (row.employee_id) {
+                await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                    VALUES ('employee', ?, 'قُبلت فاتورتك من الاستقبال', ?, 'info')`,
+                    [row.employee_id, `فاتورة القطع #${row.id} مقبول من الاستقبال: سجلها ${cashActor(req)} في كرت عمل #${inspectionId} كبند قطع وكالة قبل الضريبة ${salePrice} ريال. اعتماد مصروف الشراء من المدير خطوة منفصلة`]).catch(() => {});
+            }
             await receiptHistory(row.id, cashActor(req), 'linked_to_job',
                 `كرت عمل #${inspectionId} — بند قطع وكالة: شامل ${purchaseAmount}، قبل الضريبة ${salePrice}، الضريبة ${vatAdd}`);
             return { receipt_id: row.id, inspection_id: inspectionId, item_id: ins.lastID,
@@ -9641,6 +9680,34 @@ app.put('/api/receipts/:id', async (req, res) => {
              b.payment_method != null ? b.payment_method : row.payment_method, req.params.id]);
         await receiptHistory(req.params.id, cashActor(req), 'edited', b.note || null);
         res.json({ success: true, id: Number(req.params.id) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// حذف آمن للفاتورة المصورة: الاستقبال والأدمن كل الأيام، والمندوب فواتيره
+// في نفس اليوم فقط بتوقيت الرياض. حذف ناعم بسجل وإشعار، ولا حذف لمقيدة محاسبيًا.
+app.delete('/api/receipts/:id', async (req, res) => {
+    try {
+        await ensureReceiptUploads();
+        const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'فاتورة المندوب غير موجودة' });
+        const del = receiptCanDelete(req, row);
+        if (!del.ok) return res.status(409).json({ success: false, code: 'RECEIPT_DELETE_BLOCKED', message: del.reason });
+        const actor = cashActor(req), at = new Date().toISOString();
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        await dbRun(`UPDATE receipt_uploads SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL`, [at, actor, row.id]);
+        await receiptHistory(row.id, actor, 'deleted', `حذف ${role === 'technician' ? 'المندوب' : role === 'reception' ? 'الاستقبال' : 'الأدمن'} فاتورة ${row.receipt_type || ''} #${row.id} بمبلغ ${Number(row.amount || 0).toFixed(2)} ريال`);
+        if (role === 'technician') {
+            for (const recipient of ['admin', 'reception']) {
+                await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                    VALUES (?, 0, 'حذف المندوب فاتورة مصورة', ?, 'info')`,
+                    [recipient, `حذف ${actor} فاتورة ${row.receipt_type || 'مصورة'} #${row.id} بمبلغ ${Number(row.amount || 0).toFixed(2)} ريال في نفس يوم إرسالها`]).catch(() => {});
+            }
+        } else if (row.employee_id) {
+            await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                VALUES ('employee', ?, 'حُذفت فاتورتك المصورة', ?, 'warning')`,
+                [row.employee_id, `حذف ${actor} فاتورة ${row.receipt_type || 'مصورة'} #${row.id} بمبلغ ${Number(row.amount || 0).toFixed(2)} ريال من قائمة فواتير المندوب`]).catch(() => {});
+        }
+        res.json({ success: true, id: row.id, deleted_at: at, deleted_by: actor,
+            message: 'حُذفت الفاتورة المصورة من القائمة مع حفظ سجل الحذف وإشعار الطرف الآخر' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.post('/api/receipts/:id/reply', uploadDocument.single('file'), async (req, res) => {

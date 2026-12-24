@@ -31,6 +31,24 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 .tabpane{display:none}.tabpane.active{display:grid;gap:16px}
 #msg{min-height:22px;color:var(--primary);font-weight:800}
 .card{border:1px solid var(--c-border);border-radius:12px;padding:12px;margin-top:10px}
+/* صوري المرسلة: ملخص واضح مثل بطاقة الاستقبال */
+.sent-card{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start;background:var(--c-bg)}
+.sent-thumb img{width:132px;height:118px;object-fit:cover;border-radius:10px;border:1px solid var(--c-border);background:#fff;display:block}
+.sent-body{min-width:0;display:grid;gap:9px}
+.sent-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sent-title{font-weight:800;font-size:16px}
+.sent-summary{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.sent-amount{font-size:22px;font-weight:800;color:var(--text)}
+.sent-link-strip{background:var(--c-raised);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700}
+.sent-reject-alert{background:#fef3f2;border:1px solid #fecdca;color:#b42318;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700}
+.sent-accepted{background:#ecfdf3;border:1px solid #a6f4c5;color:#027a48;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:800}
+.sent-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sent-actions button{min-height:44px}
+button.danger{background:#b42318;color:#fff}
+.sent-reply-details{border-top:1px dashed var(--c-border-strong);padding-top:4px}
+.sent-reply-details summary{cursor:pointer;font-weight:800;color:var(--primary);min-height:44px;display:flex;align-items:center}
+.sent-reply-details .row{margin-top:8px}
+@media(max-width:640px){.sent-card{grid-template-columns:minmax(0,1fr);padding:12px;gap:10px}.sent-thumb img{width:100%;height:170px}.sent-amount{font-size:19px}}
 @media(min-width:800px){.kpis{grid-template-columns:repeat(4,1fr)}body{padding-bottom:20px}.tabs{position:static;max-width:1180px;margin:14px auto 0;border:1px solid #dbe3e8;border-radius:14px;overflow:hidden}}
 
 /* Mobile UX: cards instead of wide tables, short forms, thumb targets */
@@ -285,24 +303,52 @@ $('sendPurchaseBtn').onclick=async()=>{const file=processedPurchaseFile||$('purc
   loadServerReceipts();
  }catch(e){showMsg('لم تصل الأدمن بعد — تحقق من الاتصال واضغط إرسال مرة أخرى، لا تغلق الصفحة حتى تصل','error')}
  finally{$('sendPurchaseBtn').disabled=false;$('sendPurchaseBtn').textContent=purchaseMode==='other'?'إرسال المصروف للأدمن والاستقبال':'إرسال فاتورة القطع'}};
-const receiptStatus=s=>({pending:'بانتظار اعتماد المدير',approved:'معتمدة من المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير');
+const receiptStatus=s=>({pending:'بانتظار اعتماد المدير',approved:'معتمد مصروف المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير');
+const fmtDT=v=>{if(!v)return '—';const d=new Date(String(v).replace(' ','T'));if(isNaN(d))return String(v).replace('T',' ').slice(0,16);const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
+function receiptState(r){
+ if(r.status==='reception_rejected')return{label:'مرفوضة من الاستقبال',cls:'badge-danger'};
+ if(r.status==='rejected')return{label:'مرفوضة من المدير',cls:'badge-danger'};
+ if(r.daily_registered_by||r.daily_entry_date)return{label:'مسجلة في الكرت اليومي',cls:'badge-success'};
+ if(r.status==='approved'||r.cash_entry_id)return{label:r.linked_inspection_id?'مقبول من الاستقبال · معتمد مصروف المدير':'معتمد مصروف المدير',cls:'badge-success'};
+ if(r.linked_inspection_id||r.reception_accepted_at)return{label:'مقبول من الاستقبال',cls:'badge-success'};
+ if(r.proposed_inspection_id)return{label:'بانتظار قبول الاستقبال',cls:'badge-warning'};
+ return{label:'بانتظار اعتماد المدير',cls:'badge-warning'};
+}
 function renderMyPurchases(rows){const mine=(rows||[]).filter(r=>r.expense_tab?r.expense_tab===purchaseMode:(purchaseMode==='parts'?/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||'')):/مستلزمات|غداء|بنزين|أخرى/.test(String(r.receipt_type||''))));
  $('myPurchaseList').innerHTML=mine.slice(0,5).map(r=>window.__receiptCard(r)).join('')||'<p class="hint">لا فواتير مرسلة في هذا التبويب بعد</p>'}
 async function loadServerReceipts(){try{const d=await api('GET','/api/receipts');const rows=d.receipts||[];window.__receiptRows=rows;
- const card=window.__receiptCard=r=>`<div class="card"><b>${esc(r.receipt_type||'صورة')}: ${esc(r.title||'')}</b> | ${money(r.amount)} ريال | بواسطة ${esc(r.created_by||'')} <span class="badge ${r.status==='approved'?'badge-success':(r.status==='rejected'||r.status==='reception_rejected')?'badge-danger':'badge-warning'}">${receiptStatus(r.status)}</span>${r.file_path?`<div style="margin-top:8px"><a href="/${esc(r.file_path)}" target="_blank" rel="noopener"><img src="/${esc(r.file_path)}" alt="صورة مرسلة" style="max-width:100%;max-height:320px;border-radius:10px"></a></div>`:''}${r.supplier_name?`<div class="hint">المورد أو المحل: ${esc(r.supplier_name)}${r.purchase_date?' | التاريخ: <span dir="ltr">'+esc(r.purchase_date)+'</span>':''}</div>`:''}${(r.linked_inspection_id||r.proposed_inspection_id)?`<div class="hint"><b>مرتبطة بكرت #${r.linked_inspection_id||r.proposed_inspection_id}</b> — لوحة ${esc(r.linked_plate_number||r.proposed_plate_number||'')} · ${esc(r.linked_customer_name||r.proposed_customer_name||'')}${r.linked_inspection_id?' · سُجلت في الكرت':' · بانتظار قبول الاستقبال'}${r.proposed_at?' · وقت الربط: <span dir="ltr">'+esc(String(r.proposed_at).replace('T',' ').slice(0,16))+'</span>':''}</div>`:''}${r.daily_registered_by?`<div class="hint"><b>سُجل في الكرت اليومي والمصاريف</b> بواسطة ${esc(r.daily_registered_by)}${r.daily_entry_date?' بتاريخ <span dir="ltr">'+esc(String(r.daily_entry_date).replaceAll('-','/'))+'</span>':''} — بند ${esc(r.receipt_type||'')} — دفع ${esc({card:'شبكة',cash:'كاش',transfer:'تحويل'}[r.payment_method]||r.payment_method||'شبكة')}</div>`:''}${r.delegate_note?`<div class="hint">ملاحظة المندوب: ${esc(r.delegate_note)}</div>`:''}${r.review_note?`<div class="hint">ملاحظة المدير: ${esc(r.review_note)}</div>`:''}${r.reception_reject_reason?`<div class="hint">سبب رفض الاستقبال (${esc(r.reception_rejected_by||'')}): ${esc(r.reception_reject_reason)}</div>`:''}${r.delegate_reply?`<div class="hint">رد المندوب: ${esc(r.delegate_reply)}</div>`:''}${r.original_file_path&&r.original_file_path!==r.file_path?`<div class="hint"><a href="/${esc(r.original_file_path)}" target="_blank" rel="noopener">الصورة الأصلية قبل التعديل</a></div>`:''}${r.ocr_text?`<div class="hint">${esc(String(r.ocr_text).slice(0,300))}</div>`:''}${(r.history&&r.history.length)?`<details><summary>سجل المراجعة</summary>${r.history.map(h=>`<div class="hint">${esc(h.created_at||'')} — ${esc(h.actor||'')} — ${esc({uploaded:'رفع',edited:'تعديل',approved:'اعتماد المدير',rejected:'رفض المدير',reception_rejected:'رفض الاستقبال',linked_to_job:'تسجيل في كرت عمل',job_link_changed:'تعديل ربط القطعة',delegate_expense_warning_acknowledged:'تقفل قبل اعتماد مصروف المندوب',daily_expense_registered:'تسجيل في الكرت اليومي والمصاريف',replied:'رد وإعادة إرسال'}[h.action]||h.action)}${h.note?': '+esc(h.note):''}</div>`).join('')}</details>`:''}</div>`;
+ const card=window.__receiptCard=r=>{const st=receiptState(r);const img=r.file_path?'/'+String(r.file_path).replace(/^\//,''):'';
+  const link=(r.linked_inspection_id||r.proposed_inspection_id)?`<div class="sent-link-strip">${r.linked_inspection_id?'مقبول من الاستقبال وسُجلت في كرت #'+r.linked_inspection_id:'مرتبطة بكرت #'+r.proposed_inspection_id+' · بانتظار قبول الاستقبال'} — لوحة ${esc(r.linked_plate_number||r.proposed_plate_number||'')} · ${esc(r.linked_customer_name||r.proposed_customer_name||'')}${r.proposed_at?' · وقت الربط: <span dir="ltr">'+esc(fmtDT(r.proposed_at))+'</span>':''}</div>`:'';
+  const accepted=(r.linked_inspection_id||r.reception_accepted_at)?`<div class="sent-accepted">مقبول من الاستقبال${r.reception_accepted_by||r.linked_by?' بواسطة '+esc(r.reception_accepted_by||r.linked_by):''}${r.reception_accepted_at||r.linked_at?' · <span dir="ltr">'+esc(fmtDT(r.reception_accepted_at||r.linked_at))+'</span>':''}${r.status==='approved'||r.cash_entry_id?' · معتمد مصروف المدير':' · اعتماد مصروف المدير خطوة منفصلة'}</div>`:'';
+  const daily=r.daily_registered_by?`<div class="sent-accepted">سُجل في الكرت اليومي والمصاريف بواسطة ${esc(r.daily_registered_by)}${r.daily_entry_date?' بتاريخ <span dir="ltr">'+esc(String(r.daily_entry_date).replaceAll('-','/'))+'</span>':''} — بند ${esc(r.receipt_type||'')} — دفع ${esc({card:'شبكة',cash:'كاش',transfer:'تحويل'}[r.payment_method]||r.payment_method||'شبكة')}</div>`:'';
+  const reject=r.reception_reject_reason?`<div class="sent-reject-alert">سبب رفض الاستقبال (${esc(r.reception_rejected_by||'')}): ${esc(r.reception_reject_reason)}</div>`
+    :(r.status==='rejected'&&r.review_note?`<div class="sent-reject-alert">سبب رفض المدير: ${esc(r.review_note)}</div>`:'');
+  const notes=[r.title?esc(r.title):'',r.delegate_note?'ملاحظة المندوب: '+esc(r.delegate_note):'',(r.review_note&&r.status!=='rejected')?'ملاحظة المدير: '+esc(r.review_note):'',r.delegate_reply?'رد المندوب: '+esc(r.delegate_reply):''].filter(Boolean).join(' · ');
+  const del=r.can_delete?`<button type="button" class="danger" data-receipt-delete="${r.id}" onclick="deleteReceipt(${r.id})">حذف الفاتورة</button>`
+    :(r.delete_block_reason?`<span class="hint">${esc(r.delete_block_reason)}</span>`:'');
+  return `<article class="card sent-card"><div class="sent-thumb">${img?`<a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="صورة مرسلة"></a>`:'<p class="hint">لا صورة</p>'}</div>
+  <div class="sent-body"><div class="sent-head"><span class="sent-title">فاتورة #${r.id} — ${esc(r.receipt_type||'صورة')}</span><span class="badge ${st.cls}">${st.label}</span></div>
+  <div class="sent-summary"><span class="sent-amount" dir="ltr">${money(r.amount)}</span> ريال · ${esc(r.supplier_name||'—')} · المندوب ${esc(r.created_by||'—')} · <span dir="ltr">${esc(fmtDT(r.created_at))}</span>${r.purchase_date?' · تاريخ الفاتورة <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':''}</div>
+  ${link}${accepted}${daily}${reject}${notes?`<div class="hint">${notes}</div>`:''}
+  ${r.original_file_path&&r.original_file_path!==r.file_path?`<div class="hint"><a href="/${esc(r.original_file_path)}" target="_blank" rel="noopener">الصورة الأصلية قبل التعديل</a></div>`:''}
+  <div class="sent-actions">${del}</div>
+  ${(r.history&&r.history.length)?`<details><summary>سجل المراجعة</summary>${r.history.map(h=>`<div class="hint"><span dir="ltr">${esc(fmtDT(h.created_at))}</span> — ${esc(h.actor||'')} — ${esc({uploaded:'رفع',edited:'تعديل',approved:'اعتماد المدير',rejected:'رفض المدير',reception_rejected:'رفض الاستقبال',linked_to_job:'قبول الاستقبال وتسجيل في كرت عمل',job_link_changed:'تعديل ربط القطعة',delegate_expense_warning_acknowledged:'تقفل قبل اعتماد مصروف المندوب',daily_expense_registered:'تسجيل في الكرت اليومي والمصاريف',replied:'رد وإعادة إرسال',deleted:'حذف'}[h.action]||h.action)}${h.note?': '+esc(h.note):''}</div>`).join('')}</details>`:''}
+  </div></article>`};
  renderMyPurchases(rows);
- $('serverReceipts').innerHTML=rows.map(r=>card(r)+((r.status==='rejected'||r.status==='reception_rejected')?`<div class="row"><label>ردك على الرفض<textarea id="replyNote${r.id}" rows="2" placeholder="اشرح التصحيح"></textarea></label><label>صورة معدلة (اختياري)<input id="replyFile${r.id}" type="file" accept="image/*,.pdf"></label><label>العنوان<input id="replyTitle${r.id}" value="${esc(r.title||'')}"></label><label>المبلغ<input id="replyAmount${r.id}" type="number" step="0.01" value="${r.amount||''}"></label><button type="button" onclick="replyReceipt(${r.id})">رد وإعادة إرسال للاستقبال والأدمن</button></div>`:'')).join('')||'<p class="hint">لا صور مرسلة بعد</p>';
+ $('serverReceipts').innerHTML=rows.map(r=>card(r)+((r.status==='rejected'||r.status==='reception_rejected')?`<details class="sent-reply-details" open><summary>الرد على الرفض وتعديل الفاتورة</summary><div class="row"><label>ردك على الرفض<textarea id="replyNote${r.id}" rows="2" placeholder="اشرح التصحيح"></textarea></label><label>صورة معدلة (اختياري)<input id="replyFile${r.id}" type="file" accept="image/*,.pdf"></label><label>العنوان<input id="replyTitle${r.id}" value="${esc(r.title||'')}"></label><label>المبلغ<input id="replyAmount${r.id}" type="number" step="0.01" value="${r.amount||''}"></label><button type="button" onclick="replyReceipt(${r.id})">رد وإعادة إرسال للاستقبال والأدمن</button></div></details>`:'' )).join('')||'<p class="hint">لا صور مرسلة بعد</p>';
  let user={};try{user=JSON.parse(localStorage.getItem('user')||'{}')}catch(e){}
  if(user.role==='admin'){$('adminReceiptsSection').style.display='';
   const pending=rows.filter(r=>(r.status||'pending')==='pending');
   $('adminReceipts').innerHTML=pending.map(r=>card(r)+`<div class="row"><label>النوع<input id="editType${r.id}" value="${esc(r.receipt_type||'')}"></label><label>العنوان<input id="editTitle${r.id}" value="${esc(r.title||'')}"></label><label>المبلغ<input id="editAmount${r.id}" type="number" step="0.01" value="${r.amount||''}"></label><label>المورد أو المحل<input id="editSupplier${r.id}" value="${esc(r.supplier_name||'')}"></label><label>تاريخ الفاتورة<input id="editDate${r.id}" type="date" value="${esc(r.purchase_date||'')}"></label><label>ملاحظة / سبب الرفض<textarea id="editNote${r.id}" rows="2" placeholder="ملاحظة للمندوب، وسبب الرفض عند الرفض">${esc(r.review_note||'')}</textarea></label><button type="button" class="secondary" onclick="editReceipt(${r.id})">حفظ التعديل والملاحظة</button></div><div class="finance-actions"><button type="button" onclick="reviewReceipt(${r.id},'approved')">اعتماد</button><button type="button" class="secondary" onclick="reviewReceipt(${r.id},'rejected')">رفض</button></div>`).join('')||'<p class="hint">لا صور بانتظار الاعتماد</p>'}
 }catch(e){$('serverReceipts').innerHTML='<p class="hint">تعذر تحميل الصور المرسلة</p>'}}
+window.deleteReceipt=async id=>{if(!confirm('حذف الفاتورة المصورة نهائيًا من القائمة؟ سيُحفظ سجل الحذف ويُشعر الطرف الآخر.'))return;
+ try{const d=await api('DELETE','/api/receipts/'+id);showMsg(d.message||'حُذفت الفاتورة المصورة');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 window.reviewReceipt=async(id,status)=>{try{const note=($('editNote'+id)||{}).value||'';await api('PUT','/api/receipts/'+id+'/review',{status,note});showMsg(status==='approved'?'اعتُمدت الصورة وأُشعر المندوب':'رُفضت الصورة وأُشعر المندوب');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 
 window.editReceipt=async id=>{try{await api('PUT','/api/receipts/'+id,{receipt_type:$('editType'+id).value,title:$('editTitle'+id).value,amount:$('editAmount'+id).value,note:$('editNote'+id).value,supplier_name:$('editSupplier'+id).value,purchase_date:$('editDate'+id).value});showMsg('حُفظ تعديل الصورة وملاحظتها');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 window.replyReceipt=async id=>{try{const fd=new FormData();fd.append('note',$('replyNote'+id).value);fd.append('title',$('replyTitle'+id).value);fd.append('amount',$('replyAmount'+id).value);const f=$('replyFile'+id).files[0];if(f)fd.append('file',f);
  const r=await fetch('/api/receipts/'+id+'/reply',{method:'POST',headers:{'Authorization':'Bearer '+localStorage.getItem('token')},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'تعذر الإرسال');
- showMsg('أُرسل ردك للأدمن وعادت الصورة بانتظار اعتماد المدير');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
+ showMsg('أُرسل ردك وعادت الفاتورة بانتظار قبول الاستقبال واعتماد المدير');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 if(location.hash==='#requests')document.querySelector('[data-tab="requests"]').click();
 (async()=>{loadFinance();loadServerReceipts();
  const results=await Promise.allSettled([loadExpenseItems(),loadSuppliers()]);

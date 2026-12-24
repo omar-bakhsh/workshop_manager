@@ -65,6 +65,8 @@
   .dp-reject-details textarea{width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text);margin-bottom:8px}
   .dp-tax-details summary{cursor:pointer;color:var(--muted);font-size:12px;min-height:32px;display:flex;align-items:center}
   .dp-note-line{color:var(--muted);font-size:13px}
+  .dp-btn.danger{background:#b42318;color:#fff}
+  .dp-delete-note{color:var(--muted);font-size:12px}
   @media(max-width:640px){.dp-card{grid-template-columns:minmax(0,1fr);padding:12px;gap:10px}.dp-thumb img{width:100%;height:170px}.dp-fields{grid-template-columns:1fr}.dp-money-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dp-money b{font-size:13px}.dp-filters-compact{grid-template-columns:1fr 1fr}.dp-amount-main{font-size:19px}}
 </style>
 <style data-ui-guard="20261221">
@@ -137,7 +139,20 @@
   function money(v){return (Number(v)||0).toFixed(2)}
   function dpDateTime(v){ if(!v)return '—'; var d=new Date(String(v).replace(' ','T')); if(isNaN(d))return String(v);
     function p(n){return String(n).padStart(2,'0')} return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
-  function statusAr(s){return {pending:'بانتظار اعتماد المدير',approved:'معتمدة من المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير'}
+  function statusAr(s){return {pending:'بانتظار اعتماد المدير',approved:'معتمد مصروف المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير'}
+  function receiptStateAr(r){
+    if(r.status==='reception_rejected')return 'مرفوضة من الاستقبال';
+    if(r.status==='rejected')return 'مرفوضة من المدير';
+    if(r.daily_registered_by||r.daily_entry_date)return 'مسجلة في الكرت اليومي';
+    if(r.status==='approved'||r.cash_entry_id)return r.linked_inspection_id?'مقبول من الاستقبال · معتمد مصروف المدير':'معتمد مصروف المدير';
+    if(r.linked_inspection_id||r.reception_accepted_at)return 'مقبول من الاستقبال';
+    if(r.proposed_inspection_id)return 'بانتظار قبول الاستقبال';
+    return statusAr(r.status);
+  }
+  function deleteHtml(r,attr){
+    return r.can_delete?'<button type="button" class="dp-btn danger" '+attr+'="'+r.id+'">حذف الفاتورة</button>'
+      :(r.delete_block_reason?'<span class="dp-delete-note">'+esc(r.delete_block_reason)+'</span>':'');
+  }
   function isParts(r){return r.expense_tab?r.expense_tab==='parts':/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||''))}
   function methodAr(m){return {card:'شبكة',cash:'كاش',transfer:'تحويل'}[m]||m||'شبكة'}
   function api(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+token},opts.headers||{});
@@ -189,7 +204,7 @@
         +(r.linked_inspection_id?'':'<button type="button" class="dp-btn main" data-dp-register="'+r.id+'">'+(r.proposed_inspection_id?'قبول اعتماد التسجيل في الكرت':'تسجيل في كرت عمل')+'</button>'
           +'<button type="button" class="dp-btn secondary" data-dp-change="'+r.id+'">تعديل ربط القطعة</button>')
         +(img?'<button type="button" class="dp-btn secondary" data-dp-zoom="'+esc(img)+'">تكبير الصورة</button>':'')
-        +'<button type="button" class="dp-btn secondary" data-dp-print="'+r.id+'">طباعة A4</button></div>';
+        +'<button type="button" class="dp-btn secondary" data-dp-print="'+r.id+'">طباعة A4</button>'+deleteHtml(r,'data-dp-delete')+'</div>';
       var reject=r.linked_inspection_id?''
         : (r.status==='reception_rejected'?'<div class="dp-link-strip">رفضها الاستقبال: '+esc(r.reception_reject_reason||'')+' — بانتظار رد المندوب وإعادة الإرسال.</div>'
           :(r.status==='approved'||r.cash_entry_id?'':'<details class="dp-reject-details"><summary>رفض الفاتورة</summary>'
@@ -200,7 +215,7 @@
       return '<article class="dp-card" id="delegate-receipt-'+r.id+'">'
         +'<div class="dp-thumb">'+(img?'<img src="'+esc(img)+'" alt="صورة فاتورة المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')+'</div>'
         +'<div class="dp-body">'
-        +'<div class="dp-card-head"><span class="dp-title">فاتورة مندوب #'+r.id+' — '+esc(r.receipt_type||'قطع غيار')+'</span><span class="dp-badge">'+esc(statusAr(r.status))+'</span></div>'
+        +'<div class="dp-card-head"><span class="dp-title">فاتورة مندوب #'+r.id+' — '+esc(r.receipt_type||'قطع غيار')+'</span><span class="dp-badge">'+esc(receiptStateAr(r))+'</span></div>'
         +'<div class="dp-summary"><span class="dp-amount-main" dir="ltr">'+money(r.amount)+'</span> ريال · '+esc(r.supplier_name||'—')+' · المندوب '+esc(r.created_by||'—')+' · <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
         +(r.purchase_date?' · تاريخ الفاتورة <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')+'</div>'
         +((r.title||r.delegate_note||r.review_note)?'<div class="dp-note-line">'+esc(r.title||'')+(r.delegate_note?' · ملاحظة المندوب: '+esc(r.delegate_note):'')+(r.review_note?' · ملاحظة المدير: '+esc(r.review_note):'')+'</div>':'')
@@ -209,6 +224,7 @@
     box.querySelectorAll('[data-dp-zoom]').forEach(function(el){el.onclick=function(){
       document.getElementById('dpModalImg').src=el.getAttribute('data-dp-zoom');
       document.getElementById('dpModal').style.display='flex';}});
+    box.querySelectorAll('[data-dp-delete]').forEach(function(el){el.onclick=function(){deleteOne(Number(el.getAttribute('data-dp-delete')),el)}});
     box.querySelectorAll('[data-dp-print]').forEach(function(el){el.onclick=function(){printOne(Number(el.getAttribute('data-dp-print')))}});
     box.querySelectorAll('[data-dp-reject]').forEach(function(el){el.onclick=function(){rejectOne(Number(el.getAttribute('data-dp-reject')),el)}});
     box.querySelectorAll('[data-dp-register]').forEach(function(el){el.onclick=function(){registerOne(Number(el.getAttribute('data-dp-register')),el)}});
@@ -225,6 +241,12 @@
       },300)};});});
   }
 
+  async function deleteOne(id,btn){
+    if(!confirm('حذف الفاتورة المصورة نهائيًا من القائمة؟ سيُحفظ سجل الحذف ويُشعر المندوب.'))return;
+    if(btn)btn.disabled=true;
+    try{var d=await api('/api/receipts/'+id,{method:'DELETE'});msg(d.message||'حُذفت الفاتورة المصورة');await load();}
+    catch(e){msg(e.message);if(btn)btn.disabled=false}
+  }
   function otherFiltered(){
     var q=document.getElementById('doSearch').value.trim(),st=document.getElementById('doStatus').value;
     return otherRows.filter(function(r){
@@ -251,7 +273,7 @@
       var actions='<div class="dp-primary-actions">'
         +(!r.cash_entry_id&&r.status!=='reception_rejected'&&r.status!=='rejected'?'<button type="button" class="dp-btn main" data-do-register="'+r.id+'">تسجيل في الكرت اليومي والمصاريف</button>':'')
         +(img?'<button type="button" class="dp-btn secondary" data-dp-zoom="'+esc(img)+'">تكبير الصورة</button>':'')
-        +'<button type="button" class="dp-btn secondary" data-do-print="'+r.id+'">طباعة A4</button></div>';
+        +'<button type="button" class="dp-btn secondary" data-do-print="'+r.id+'">طباعة A4</button>'+deleteHtml(r,'data-do-delete')+'</div>';
       var reject=(!r.cash_entry_id&&r.status!=='reception_rejected'&&r.status!=='rejected')
         ? '<details class="dp-reject-details"><summary>رفض الفاتورة</summary>'
           +'<textarea id="doRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب"></textarea>'
@@ -261,7 +283,7 @@
       return '<article class="dp-card" id="delegate-expense-'+r.id+'">'
         +'<div class="dp-thumb">'+(img?'<img src="'+esc(img)+'" alt="صورة مصروف المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')+'</div>'
         +'<div class="dp-body">'
-        +'<div class="dp-card-head"><span class="dp-title">مصروف مندوب #'+r.id+' — '+esc(r.receipt_type||'أخرى')+'</span><span class="dp-badge">'+esc(r.cash_entry_id?'مسجل في الكرت اليومي':statusAr(r.status))+'</span></div>'
+        +'<div class="dp-card-head"><span class="dp-title">مصروف مندوب #'+r.id+' — '+esc(r.receipt_type||'أخرى')+'</span><span class="dp-badge">'+esc(receiptStateAr(r))+'</span></div>'
         +'<div class="dp-summary"><span class="dp-amount-main" dir="ltr">'+money(r.amount)+'</span> ريال · '+esc(r.supplier_name||'—')+' · دفع '+esc(methodAr(r.payment_method))+' · المندوب '+esc(r.created_by||'—')+' · <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
         +(r.purchase_date?' · تاريخ الفاتورة <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')+'</div>'
         +((r.title||r.delegate_note||r.delegate_reply)?'<div class="dp-note-line">'+esc(r.title||'')+(r.delegate_note?' · ملاحظة المندوب: '+esc(r.delegate_note):'')+(r.delegate_reply?' · رد المندوب: '+esc(r.delegate_reply):'')+'</div>':'')
@@ -270,6 +292,7 @@
     box.querySelectorAll('[data-dp-zoom]').forEach(function(el){el.onclick=function(){document.getElementById('dpModalImg').src=el.getAttribute('data-dp-zoom');document.getElementById('dpModal').style.display='flex';}});
     box.querySelectorAll('[data-do-print]').forEach(function(el){el.onclick=function(){var r=otherRows.find(function(x){return x.id===Number(el.getAttribute('data-do-print'))});if(r)printHtml([r],'مصروف مندوب آخر مصور')}});
     box.querySelectorAll('[data-do-register]').forEach(function(el){el.onclick=function(){registerOther(Number(el.getAttribute('data-do-register')),el)}});
+    box.querySelectorAll('[data-do-delete]').forEach(function(el){el.onclick=function(){deleteOne(Number(el.getAttribute('data-do-delete')),el)}});
     box.querySelectorAll('[data-do-reject]').forEach(function(el){el.onclick=function(){rejectOther(Number(el.getAttribute('data-do-reject')),el)}});
   }
   async function registerOther(id,btn){

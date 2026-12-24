@@ -11,5 +11,5 @@ check('items-api',server.includes("app.get('/api/delegate-expense-items'")&&serv
 check('supplier-edit-api',server.includes("app.put('/api/suppliers/:id'"));
 check('receipt-tab-stored',server.includes('expense_tab')&&server.includes('expense_item_id'));
 check('workshop-wide-note',inv.includes('بنود عامة للورشة'));
-check('cache-bumped',/v8\.16-delegate-settings-20261224/.test(sw));
+check('cache-bumped',/v8\.18-delegate-sent-delete-20261224/.test(sw));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);
