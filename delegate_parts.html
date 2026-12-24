@@ -34,6 +34,38 @@
   .dp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.dp-tabs button{min-height:52px;border:1px solid var(--c-border-strong);border-radius:12px;background:var(--c-surface);color:var(--text);font-weight:800;cursor:pointer}.dp-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary)}@media(max-width:640px){.dp-card{grid-template-columns:1fr}.dp-card img{width:100%;height:210px}main{padding:14px}}
 
   @media(max-width:640px){main{padding:14px}}
+
+  /* بطاقة مرتبة: عنوان، ملخص، ربط، مبالغ، حقول، إجراء رئيسي، رفض مطوي */
+  body{overflow-x:hidden}
+  .dp-details{margin:8px 0 2px}.dp-details summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:700;min-height:44px;display:flex;align-items:center}
+  .dp-filters-compact{grid-template-columns:2fr 1fr 1fr 1fr}
+  .dp-card{grid-template-columns:132px minmax(0,1fr);align-items:start;padding:16px}
+  .dp-thumb{display:grid;gap:8px}.dp-thumb img{width:132px;height:118px}
+  .dp-thumb .dp-btn{width:100%;padding:8px}
+  .dp-body{min-width:0;display:grid;gap:10px}
+  .dp-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .dp-title{font-size:16px;font-weight:800}
+  .dp-summary{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+  .dp-amount-main{font-size:22px;font-weight:800;color:var(--text)}
+  .dp-link-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--c-raised);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700}
+  .dp-link-strip a{color:var(--primary);font-weight:800}
+  .dp-money-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .dp-money{border:1px solid var(--c-border);border-radius:10px;padding:8px 10px;text-align:center}
+  .dp-money small{display:block;color:var(--muted);font-size:12px;font-weight:700}
+  .dp-money b{font-size:16px}
+  .dp-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dp-fields label{font-size:13px;font-weight:700;display:grid;gap:6px;min-width:0}
+  .dp-fields .wide{grid-column:1/-1}
+  .dp-fields input,.dp-fields select{width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text);font-size:15px}
+  .dp-primary-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .dp-primary-actions .dp-btn{flex:1 1 auto}
+  .dp-primary-actions .dp-btn.main{flex:2 1 220px;font-size:15px}
+  .dp-reject-details{border-top:1px dashed var(--c-border-strong);padding-top:4px}
+  .dp-reject-details summary{cursor:pointer;color:#b42318;font-weight:800;font-size:13px;min-height:44px;display:flex;align-items:center}
+  .dp-reject-details textarea{width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text);margin-bottom:8px}
+  .dp-tax-details summary{cursor:pointer;color:var(--muted);font-size:12px;min-height:32px;display:flex;align-items:center}
+  .dp-note-line{color:var(--muted);font-size:13px}
+  @media(max-width:640px){.dp-card{grid-template-columns:minmax(0,1fr);padding:12px;gap:10px}.dp-thumb img{width:100%;height:170px}.dp-fields{grid-template-columns:1fr}.dp-money-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dp-money b{font-size:13px}.dp-filters-compact{grid-template-columns:1fr 1fr}.dp-amount-main{font-size:19px}}
 </style>
 <style data-ui-guard="20261221">
 @media screen and (max-width:700px){img,video{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}button,.btn{min-height:44px}input,select,textarea{font-size:16px;max-width:100%}}
@@ -54,7 +86,7 @@
     <div class="dp-head"><h2>مصاريف المندوب الأخرى</h2>
       <div class="dp-actions" style="margin:0"><button type="button" class="dp-btn secondary" id="doRefresh">تحديث</button>
       <button type="button" class="dp-btn secondary" id="doPrintList">طباعة القائمة A4</button></div></div>
-    <p class="dp-note">مستلزمات وغداء وبنزين وأخرى مصورة من المندوب. عاين الصورة ثم سجل المصروف في الكرت اليومي والمصاريف، فيُنقص من الصندوق حسب البند وطريقة الدفع مرة واحدة فقط. الرفض لا يتم دون سبب يصل للمندوب.</p>
+    <details class="dp-details"><summary>كيف تعمل المراجعة؟</summary><p class="dp-note">مستلزمات وغداء وبنزين وأخرى مصورة من المندوب. عاين الصورة ثم سجل المصروف في الكرت اليومي والمصاريف، فيُنقص من الصندوق حسب البند وطريقة الدفع مرة واحدة فقط. الرفض لا يتم دون سبب يصل للمندوب.</p></details>
     <div class="dp-filters">
       <label>بحث<input id="doSearch" type="search" placeholder="محل أو مندوب أو بند أو رقم مصروف"></label>
       <label>الحالة<select id="doStatus"><option value="all">الكل</option><option value="pending">بانتظار التسجيل</option><option value="approved">مسجلة في الكرت اليومي</option><option value="rejected">مرفوضة من المدير</option><option value="reception_rejected">مرفوضة من الاستقبال</option></select></label>
@@ -70,8 +102,8 @@
         <button type="button" class="dp-btn secondary" id="dpPrintList">طباعة القائمة A4</button>
       </div>
     </div>
-    <p class="dp-note">استطلع فاتورة المندوب مع وقت وصولها، وكبّر صورتها أو اطبعها، ثم سجلها مرة واحدة في كرت العمل كبند «قطع وكالة». اعتماد المدير وحده يسجل مصروف الشراء في الصندوق؛ التسجيل في الكرت لا ينشئ مصروف صندوق جديد حتى لا يتكرر المبلغ.</p>
-    <div class="dp-filters">
+    <details class="dp-details"><summary>كيف تعمل المراجعة؟</summary><p class="dp-note">استطلع فاتورة المندوب مع وقت وصولها، وكبّر صورتها أو اطبعها، ثم سجلها مرة واحدة في كرت العمل كبند «قطع وكالة». اعتماد المدير وحده يسجل مصروف الشراء في الصندوق؛ التسجيل في الكرت لا ينشئ مصروف صندوق جديد حتى لا يتكرر المبلغ.</p></details>
+    <div class="dp-filters dp-filters-compact">
       <label>بحث<input id="dpSearch" type="search" placeholder="محل أو مندوب أو عنوان أو رقم فاتورة"></label>
       <label>من تاريخ<input id="dpFrom" type="date"></label>
       <label>إلى تاريخ<input id="dpTo" type="date"></label>
@@ -130,7 +162,7 @@
       +'<label>الكرت الصحيح<select id="dpChangeJob'+r.id+'"><option value="">اختر الكرت الصحيح</option>'
       +openCards.filter(function(c){return c.id!==r.linked_inspection_id}).map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('')
       +'</select></label><button type="button" class="dp-btn secondary" data-dp-change="'+r.id+'">تعديل ربط القطعة ونقل البند</button>'
-      +'<p class="dp-note">ينقل البند نفسه دون تكرار مبلغ أو مصروف، ويُشعر المندوب. إن كان الكرت الحالي مقفلًا يرفض النظام ويطلب مراجعة مدير.</p></div>';
+      +'<p class="dp-note">ينقل البند دون تكرار مبلغ، ويُشعر المندوب. الكرت المقفل يرفضه النظام.</p></div>';
   }
   function render(){
     var list=filtered(),box=document.getElementById('dpList');
@@ -138,31 +170,40 @@
     box.innerHTML=list.map(function(r){
       var img=r.file_path?'/'+String(r.file_path).replace(/^\//,''):'';
       var incl=Number(r.amount)||0, sale=incl? (incl/1.15).toFixed(2):'', vatPart=incl? (incl-Number(sale)).toFixed(2):'';
-      var register=r.linked_inspection_id
-        ? '<div class="dp-linked">مسجلة في كرت عمل #'+esc(r.linked_inspection_id)+' — '+esc(r.linked_customer_name||'')+' · '+esc(formatPlateDisplay(r.linked_plate_number))+'<br>سجلها '+esc(r.linked_by||'')+' في <span dir="ltr">'+esc(dpDateTime(r.linked_at))+'</span> بمبلغ '+money(r.linked_sale_price)+' ريال قبل الضريبة. <a href="job_order.html?id='+encodeURIComponent(r.linked_inspection_id)+'">فتح الكرت</a></div>'
-        : (r.proposed_inspection_id?'<div class="dp-linked"><b>مرتبطة بكرت #'+esc(r.proposed_inspection_id)+'</b> — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(formatPlateDisplay(r.proposed_plate_number))+'<br>ربطها '+esc(r.proposed_by||'المندوب')+' في <span dir="ltr">'+esc(dpDateTime(r.proposed_at))+'</span>، بانتظار قبول الاستقبال. <a href="job_order.html?id='+encodeURIComponent(r.proposed_inspection_id)+'">فتح الكرت</a></div>':'')
-          +'<div class="dp-register">'
+      var moneyGrid='<div class="dp-money-grid">'
+        +'<div class="dp-money"><small>شامل الضريبة</small><b dir="ltr">'+money(incl)+'</b> ريال</div>'
+        +'<div class="dp-money"><small>قبل الضريبة (يُضاف للكرت)</small><b dir="ltr">'+sale+'</b> ريال</div>'
+        +'<div class="dp-money"><small>الضريبة</small><b dir="ltr">'+vatPart+'</b> ريال</div></div>';
+      var linkStrip=r.linked_inspection_id
+        ? '<div class="dp-link-strip">مسجلة في كرت #'+esc(r.linked_inspection_id)+' — '+esc(r.linked_customer_name||'')+' · لوحة '+esc(formatPlateDisplay(r.linked_plate_number))+' · سجلها '+esc(r.linked_by||'')+' <span dir="ltr">'+esc(dpDateTime(r.linked_at))+'</span> <a href="job_order.html?id='+encodeURIComponent(r.linked_inspection_id)+'">فتح الكرت</a></div>'
+        : (r.proposed_inspection_id?'<div class="dp-link-strip">مرتبطة بكرت #'+esc(r.proposed_inspection_id)+' — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(formatPlateDisplay(r.proposed_plate_number))+' · بانتظار قبول الاستقبال <a href="job_order.html?id='+encodeURIComponent(r.proposed_inspection_id)+'">فتح الكرت</a></div>'
+          :'<div class="dp-link-strip">غير مرتبطة بكرت بعد — اختر كرت العمل بالأسفل</div>');
+      var fields=r.linked_inspection_id?''
+        : '<div class="dp-fields">'
           +'<label>بحث كرت برقم الكرت أو اللوحة أو العميل<input id="dpJobSearch'+r.id+'" type="search" placeholder="مثال: رقم الكرت أو اللوحة"></label>'
           +'<label>كرت العمل المفتوح<select id="dpJob'+r.id+'"><option value="">دون ربط بكرت</option>'
           +(r.proposed_inspection_id&&!openCards.some(function(c){return c.id===r.proposed_inspection_id})?'<option value="'+r.proposed_inspection_id+'" selected>#'+r.proposed_inspection_id+' — '+esc(r.proposed_customer_name||'')+' · '+esc(formatPlateDisplay(r.proposed_plate_number))+'</option>':'')
           +openCards.map(function(c){return '<option value="'+c.id+'"'+(c.id===r.proposed_inspection_id?' selected':'')+'>'+esc(cardLabel(c))+'</option>'}).join('')+'</select></label>'
-          +'<label>اسم القطعة في الكرت<input id="dpDesc'+r.id+'" value="'+esc((r.title||'قطع غيار من المندوب')+(r.supplier_name?' — '+r.supplier_name:''))+'"></label>'
-          +'<div class="dp-linked">المبلغ شامل الضريبة: <b dir="ltr">'+money(incl)+'</b> ريال<br>المبلغ قبل الضريبة (يُضاف للكرت): <b dir="ltr">'+sale+'</b> ريال<br>قيمة الضريبة: <b dir="ltr">'+vatPart+'</b> ريال</div>'
-          +'<button type="button" class="dp-btn" data-dp-register="'+r.id+'">'+(r.proposed_inspection_id?'قبول اعتماد التسجيل في الكرت':'تسجيل في كرت عمل')+'</button>'
-          +'<button type="button" class="dp-btn secondary" data-dp-change="'+r.id+'">تعديل ربط القطعة</button></div>'
-          +(r.status==='reception_rejected'?'<div class="dp-linked">رفضها الاستقبال: '+esc(r.reception_reject_reason||'')+' — بانتظار رد المندوب وإعادة الإرسال.</div>':(r.status==='approved'||r.cash_entry_id?'':'<div class="dp-register"><label>سبب الرفض للمندوب<textarea id="dpRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب" style="width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text)"></textarea></label><button type="button" class="dp-btn secondary" data-dp-reject="'+r.id+'">رفض الفاتورة</button></div>'))
-          +'<p class="dp-note">فاتورة المندوب شاملة الضريبة، ويُضاف للكرت مبلغها قبل الضريبة فقط (الشامل ÷ 1.15) حتى لا تُدبل الضريبة عند التقفيل، وتصنيف البند قطع وكالة.</p>';
-      return '<article class="dp-card" id="delegate-receipt-'+r.id+'">'
-        +(img?'<img src="'+esc(img)+'" alt="صورة فاتورة المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')
-        +'<div><div class="dp-meta"><b>فاتورة مندوب #'+r.id+' — '+esc(r.receipt_type||'قطع غيار')+'</b> <span class="dp-badge">'+esc(statusAr(r.status))+'</span><br>'
-        +esc(r.title||'')+'<br>المحل أو المورد: '+esc(r.supplier_name||'—')+' · المبلغ: <b dir="ltr">'+money(r.amount)+'</b> ريال<br>'
-        +'المندوب: '+esc(r.created_by||'—')+' · وقت الوصول: <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
-        +(r.purchase_date?' · تاريخ الفاتورة: <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')
-        +(r.delegate_note?'<br>ملاحظة المندوب: '+esc(r.delegate_note):'')
-        +(r.review_note?'<br>ملاحظة المدير: '+esc(r.review_note):'')
-        +'</div><div class="dp-actions">'
+          +'<label class="wide">اسم القطعة في الكرت<input id="dpDesc'+r.id+'" value="'+esc((r.title||'قطع غيار من المندوب')+(r.supplier_name?' — '+r.supplier_name:''))+'"></label></div>';
+      var actions='<div class="dp-primary-actions">'
+        +(r.linked_inspection_id?'':'<button type="button" class="dp-btn main" data-dp-register="'+r.id+'">'+(r.proposed_inspection_id?'قبول اعتماد التسجيل في الكرت':'تسجيل في كرت عمل')+'</button>'
+          +'<button type="button" class="dp-btn secondary" data-dp-change="'+r.id+'">تعديل ربط القطعة</button>')
         +(img?'<button type="button" class="dp-btn secondary" data-dp-zoom="'+esc(img)+'">تكبير الصورة</button>':'')
-        +'<button type="button" class="dp-btn secondary" data-dp-print="'+r.id+'">طباعة A4</button></div>'
+        +'<button type="button" class="dp-btn secondary" data-dp-print="'+r.id+'">طباعة A4</button></div>';
+      var reject=r.linked_inspection_id?''
+        : (r.status==='reception_rejected'?'<div class="dp-link-strip">رفضها الاستقبال: '+esc(r.reception_reject_reason||'')+' — بانتظار رد المندوب وإعادة الإرسال.</div>'
+          :(r.status==='approved'||r.cash_entry_id?'':'<details class="dp-reject-details"><summary>رفض الفاتورة</summary>'
+            +'<textarea id="dpRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب"></textarea>'
+            +'<button type="button" class="dp-btn secondary" data-dp-reject="'+r.id+'">رفض الفاتورة وإرسال السبب للمندوب</button></details>'));
+      var register=linkStrip+moneyGrid+fields+actions+(r.linked_inspection_id?'<details class="dp-reject-details"><summary>تعديل ربط القطعة إلى كرت آخر</summary>'+changeLinkHtml(r)+'</details>':'')+reject
+        +'<details class="dp-tax-details"><summary>ملاحظة الضريبة وتصنيف البند</summary><p class="dp-note">فاتورة المندوب شاملة الضريبة، ويُضاف للكرت مبلغها قبل الضريبة فقط (الشامل ÷ 1.15) حتى لا تُدبل الضريبة عند التقفيل، وتصنيف البند قطع وكالة.</p></details>';
+      return '<article class="dp-card" id="delegate-receipt-'+r.id+'">'
+        +'<div class="dp-thumb">'+(img?'<img src="'+esc(img)+'" alt="صورة فاتورة المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')+'</div>'
+        +'<div class="dp-body">'
+        +'<div class="dp-card-head"><span class="dp-title">فاتورة مندوب #'+r.id+' — '+esc(r.receipt_type||'قطع غيار')+'</span><span class="dp-badge">'+esc(statusAr(r.status))+'</span></div>'
+        +'<div class="dp-summary"><span class="dp-amount-main" dir="ltr">'+money(r.amount)+'</span> ريال · '+esc(r.supplier_name||'—')+' · المندوب '+esc(r.created_by||'—')+' · <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
+        +(r.purchase_date?' · تاريخ الفاتورة <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')+'</div>'
+        +((r.title||r.delegate_note||r.review_note)?'<div class="dp-note-line">'+esc(r.title||'')+(r.delegate_note?' · ملاحظة المندوب: '+esc(r.delegate_note):'')+(r.review_note?' · ملاحظة المدير: '+esc(r.review_note):'')+'</div>':'')
         +register+'</div></article>';
     }).join('');
     box.querySelectorAll('[data-dp-zoom]').forEach(function(el){el.onclick=function(){
@@ -196,28 +237,34 @@
     if(!list.length){box.innerHTML='<p class="dp-note">لا مصاريف أخرى مطابقة للتصفية الحالية.</p>';return}
     box.innerHTML=list.map(function(r){
       var img=r.file_path?'/'+String(r.file_path).replace(/^\//,''):'';
-      var registered=r.cash_entry_id
-        ? '<div class="dp-linked">مسجل في الكرت اليومي والمصاريف بواسطة '+esc(r.daily_registered_by||r.reviewed_by||'المدير')
-          +(r.daily_entry_date?' بتاريخ <span dir="ltr">'+esc(String(r.daily_entry_date).replaceAll('-','/'))+'</span>':'')
-          +' — بند '+esc(r.receipt_type||'أخرى')+' — دفع '+esc(methodAr(r.payment_method))
-          +' — قيد صندوق #'+esc(r.cash_entry_id)+'. لا يُسجل مرتين.</div>'
+      var moneyGrid='<div class="dp-money-grid">'
+        +'<div class="dp-money"><small>شامل الضريبة</small><b dir="ltr">'+money(r.amount)+'</b> ريال</div>'
+        +'<div class="dp-money"><small>البند</small><b>'+esc(r.receipt_type||'أخرى')+'</b></div>'
+        +'<div class="dp-money"><small>طريقة الدفع</small><b>'+esc(methodAr(r.payment_method))+'</b></div></div>';
+      var stateStrip=r.cash_entry_id
+        ? '<div class="dp-link-strip">مسجل في الكرت اليومي بواسطة '+esc(r.daily_registered_by||r.reviewed_by||'المدير')
+          +(r.daily_entry_date?' · <span dir="ltr">'+esc(String(r.daily_entry_date).replaceAll('-','/'))+'</span>':'')
+          +' · قيد صندوق #'+esc(r.cash_entry_id)+' · لا يُسجل مرتين</div>'
         : (r.status==='reception_rejected'||r.status==='rejected'
-          ? '<div class="dp-linked">مرفوض: '+esc(r.reception_reject_reason||r.review_note||'')+' — بانتظار رد المندوب وتصحيحه وإعادة الإرسال.</div>'
-          : '<div class="dp-register"><div class="dp-linked">المبلغ شامل الضريبة: <b dir="ltr">'+money(r.amount)+'</b> ريال<br>البند: '+esc(r.receipt_type||'أخرى')+' · طريقة الدفع: '+esc(methodAr(r.payment_method))+'<br>عند التسجيل يُنقص من الصندوق حسب البند وطريقة الدفع ويظهر في الكرت اليومي.</div>'
-            +'<button type="button" class="dp-btn" data-do-register="'+r.id+'">تسجيل في الكرت اليومي والمصاريف</button>'
-            +'<label>سبب الرفض للمندوب<textarea id="doRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب" style="width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text)"></textarea></label>'
-            +'<button type="button" class="dp-btn secondary" data-do-reject="'+r.id+'">رفض المصروف</button></div>');
-      return '<article class="dp-card" id="delegate-expense-'+r.id+'">'
-        +(img?'<img src="'+esc(img)+'" alt="صورة مصروف المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')
-        +'<div><div class="dp-meta"><b>مصروف مندوب #'+r.id+' — '+esc(r.receipt_type||'أخرى')+'</b> <span class="dp-badge">'+esc(r.cash_entry_id?'مسجل في الكرت اليومي':statusAr(r.status))+'</span><br>'
-        +esc(r.title||'')+'<br>المحل أو المورد: '+esc(r.supplier_name||'—')+' · المبلغ شامل: <b dir="ltr">'+money(r.amount)+'</b> ريال · دفع '+esc(methodAr(r.payment_method))+'<br>'
-        +'المندوب: '+esc(r.created_by||'—')+' · وقت الوصول: <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
-        +(r.purchase_date?' · تاريخ الفاتورة: <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')
-        +(r.delegate_note?'<br>ملاحظة المندوب: '+esc(r.delegate_note):'')
-        +(r.delegate_reply?'<br>رد المندوب: '+esc(r.delegate_reply):'')
-        +'</div><div class="dp-actions">'
+          ? '<div class="dp-link-strip">مرفوض: '+esc(r.reception_reject_reason||r.review_note||'')+' — بانتظار رد المندوب وإعادة الإرسال</div>'
+          : '<div class="dp-link-strip">بانتظار التسجيل في الكرت اليومي والمصاريف</div>');
+      var actions='<div class="dp-primary-actions">'
+        +(!r.cash_entry_id&&r.status!=='reception_rejected'&&r.status!=='rejected'?'<button type="button" class="dp-btn main" data-do-register="'+r.id+'">تسجيل في الكرت اليومي والمصاريف</button>':'')
         +(img?'<button type="button" class="dp-btn secondary" data-dp-zoom="'+esc(img)+'">تكبير الصورة</button>':'')
-        +'<button type="button" class="dp-btn secondary" data-do-print="'+r.id+'">طباعة A4</button></div>'
+        +'<button type="button" class="dp-btn secondary" data-do-print="'+r.id+'">طباعة A4</button></div>';
+      var reject=(!r.cash_entry_id&&r.status!=='reception_rejected'&&r.status!=='rejected')
+        ? '<details class="dp-reject-details"><summary>رفض الفاتورة</summary>'
+          +'<textarea id="doRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب"></textarea>'
+          +'<button type="button" class="dp-btn secondary" data-do-reject="'+r.id+'">رفض المصروف وإرسال السبب للمندوب</button></details>' : '';
+      var registered=stateStrip+moneyGrid+actions+reject
+        +'<details class="dp-tax-details"><summary>أثر التسجيل على الصندوق</summary><p class="dp-note">عند التسجيل يُنقص من الصندوق حسب البند وطريقة الدفع ويظهر في الكرت اليومي مرة واحدة فقط.</p></details>';
+      return '<article class="dp-card" id="delegate-expense-'+r.id+'">'
+        +'<div class="dp-thumb">'+(img?'<img src="'+esc(img)+'" alt="صورة مصروف المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')+'</div>'
+        +'<div class="dp-body">'
+        +'<div class="dp-card-head"><span class="dp-title">مصروف مندوب #'+r.id+' — '+esc(r.receipt_type||'أخرى')+'</span><span class="dp-badge">'+esc(r.cash_entry_id?'مسجل في الكرت اليومي':statusAr(r.status))+'</span></div>'
+        +'<div class="dp-summary"><span class="dp-amount-main" dir="ltr">'+money(r.amount)+'</span> ريال · '+esc(r.supplier_name||'—')+' · دفع '+esc(methodAr(r.payment_method))+' · المندوب '+esc(r.created_by||'—')+' · <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
+        +(r.purchase_date?' · تاريخ الفاتورة <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')+'</div>'
+        +((r.title||r.delegate_note||r.delegate_reply)?'<div class="dp-note-line">'+esc(r.title||'')+(r.delegate_note?' · ملاحظة المندوب: '+esc(r.delegate_note):'')+(r.delegate_reply?' · رد المندوب: '+esc(r.delegate_reply):'')+'</div>':'')
         +registered+'</div></article>';
     }).join('');
     box.querySelectorAll('[data-dp-zoom]').forEach(function(el){el.onclick=function(){document.getElementById('dpModalImg').src=el.getAttribute('data-dp-zoom');document.getElementById('dpModal').style.display='flex';}});

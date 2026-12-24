@@ -11,9 +11,9 @@ check('page-exists-section',page.includes('delegatePartsSection')&&page.includes
 check('page-filters-search',page.includes('dpSearch')&&page.includes('dpFrom')&&page.includes('dpTo')&&page.includes('dpStatus'));
 check('page-zoom-print',page.includes('تكبير الصورة')&&page.includes('طباعة A4')&&page.includes('@page{size:A4'));
 check('page-accept-reject-relink',page.includes('قبول اعتماد التسجيل في الكرت')&&page.includes('رفض الفاتورة')&&page.includes('سبب الرفض للمندوب')&&page.includes('تعديل ربط القطعة'));
-check('page-register-vat',page.includes('تسجيل في كرت عمل')&&page.includes('المبلغ قبل الضريبة (يُضاف للكرت)')&&page.includes('قطع وكالة'));
+check('page-register-vat',page.includes('تسجيل في كرت عمل')&&page.includes('قبل الضريبة (يُضاف للكرت)')&&page.includes('قطع وكالة'));
 check('page-back-reception',page.includes('href="reception.html"'));
 check('page-auth-guard',page.includes("localStorage.getItem('token')")&&page.includes('login.html'));
 check('bell-opens-page',bell.includes("delegate_parts.html#delegate-receipt-")&&!bell.includes("reception.html#delegate-receipt-"));
-check('sw-core-and-cache',sw.includes('/delegate_parts.html')&&sw.includes('v8.16-delegate-settings-20261224'));
+check('sw-core-and-cache',sw.includes('/delegate_parts.html')&&sw.includes('v8.17-delegate-card-ux-20261224'));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

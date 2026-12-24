@@ -5,7 +5,7 @@ const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
 check('delegate-page-section',rec.includes('فواتير قطع الغيار المصورة من المندوب')&&rec.includes('delegatePartsSection'));check('reception-tile-only',read('reception.html').includes('href="delegate_parts.html"')&&!read('reception.html').includes('delegatePartsSection'));
 check('reception-filters',rec.includes('dpFrom')&&rec.includes('dpTo')&&rec.includes('dpStatus')&&rec.includes('dpSearch'));
 check('reception-time-image-print',rec.includes('dpDateTime')&&rec.includes('تكبير الصورة')&&rec.includes('طباعة A4')&&rec.includes('@page{size:A4'));
-check('reception-register-ui',rec.includes('تسجيل في كرت عمل')&&rec.includes('dpJobSearch')&&rec.includes('المبلغ قبل الضريبة (يُضاف للكرت)'));
+check('reception-register-ui',rec.includes('تسجيل في كرت عمل')&&rec.includes('dpJobSearch')&&rec.includes('قبل الضريبة (يُضاف للكرت)'));
 check('register-endpoint',server.includes("/api/receipts/:id/register-to-job"));
 check('link-columns',server.includes('linked_inspection_id')&&server.includes('linked_item_id')&&server.includes('linked_by')&&server.includes('linked_at'));
 check('duplicate-guard',/linked_inspection_id/.test(server)&&server.includes('مسجلة مسبقًا في كرت عمل'));
@@ -13,7 +13,7 @@ check('agency-item',server.includes("category: 'قطع وكالة'")&&server.inc
 check('no-cash-duplication',server.includes('لا ينشئ مصروف صندوق')||server.includes('اعتماد المدير وحده'));
 check('reception-admin-only-register',server.includes("role !== 'admin' && role !== 'reception'"));
 check('locked-card-guard',server.includes('isInvoiceLocked(card)'));
-check('cache-bumped',/v8\.16-delegate-settings-20261224/.test(sw));
+check('cache-bumped',/v8\.17-delegate-card-ux-20261224/.test(sw));
 check('reception-reject-ui',rec.includes('رفض الفاتورة')&&rec.includes('سبب الرفض للمندوب'));
 check('reception-reject-endpoint',server.includes("/api/receipts/:id/reception-reject")&&server.includes('reception_rejected'));
 check('reception-reject-reason-required',server.includes('سبب رفض الاستقبال مطلوب'));
