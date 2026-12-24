@@ -1922,20 +1922,31 @@ async function importSalariesFromExcel(input) {
                   <div style="font-size:13px;color:#dc2626;">${e.absences.map(a => 'غياب ' + a.date).join(' | ')}</div>
                 </div>`;
             }).join('') +
-            '<button type="button" class="btn btn-primary" onclick="confirmSalaryImport()">تأكيد حفظ الاستيراد</button>';
+            '<button type="button" class="btn btn-primary" onclick="confirmSalaryImport(this)">تأكيد حفظ الاستيراد</button>';
     } catch (e) {
         resultDiv.innerHTML = 'تعذرت قراءة الملف: ' + e.message;
     } finally { input.value = ''; }
 }
-async function confirmSalaryImport() {
-    const res = await fetch('/api/employees/import-salaries-detailed', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
-        body: JSON.stringify({ employees: window._salaryImportPreview || [] })
-    });
-    const d = await res.json();
-    alert(d.success ? (d.message + ' | سحبيات ' + d.withdrawals + ' | غيابات ' + d.absences +
-        (d.unmatched.length ? ' | غير مطابق: ' + d.unmatched.join('، ') : '')) : d.message);
-    if (d.success && typeof loadData === 'function') loadData();
+async function confirmSalaryImport(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ حفظ الاستيراد...'; }
+    try {
+        const res = await fetch('/api/employees/import-salaries-detailed', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+            body: JSON.stringify({ employees: window._salaryImportPreview || [] })
+        });
+        const text = await res.text();
+        let d = {};
+        try { d = JSON.parse(text); } catch (e) { d = { success: false, message: text.slice(0, 200) }; }
+        if (!res.ok || !d.success) throw new Error(d.message || ('فشل الحفظ (' + res.status + ')'));
+        alert(d.message + ' | سحبيات ' + d.withdrawals + ' | غيابات ' + d.absences +
+            ((d.unmatched || []).length ? ' | غير مطابق: ' + d.unmatched.join('، ') : ''));
+        if (typeof loadData === 'function') loadData();
+        closeModal('importSalariesModal');
+    } catch (e) {
+        // لا فشل صامت: تبقى النافذة مفتوحة والسبب ظاهرًا لإعادة المحاولة.
+        alert('لم يُحفظ الاستيراد: ' + e.message);
+        if (btn) { btn.disabled = false; btn.textContent = 'تأكيد حفظ الاستيراد'; }
+    }
 }
 function printEmployeeSalarySummary(index) {
     const e = (window._salaryImportPreview || [])[index];

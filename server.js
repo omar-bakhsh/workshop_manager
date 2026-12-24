@@ -1854,14 +1854,7 @@ async function handleSmartEmployeeImport(filePath) {
             const normKey = getNormalizedEmployeeKey(rawName);
             let matchedEmp = existingNamesMap.get(normKey) || existingNamesMap.get(cleanName);
 
-            if (!matchedEmp) {
-                for (const [eName, eObj] of existingNamesMap.entries()) {
-                    if (eName === normKey || (normKey && (eName.includes(normKey) || normKey.includes(eName))) || eName.includes(cleanName) || cleanName.includes(eName)) {
-                        matchedEmp = eObj;
-                        break;
-                    }
-                }
-            }
+            // لا مطابقة جزئية بالاحتواء: اسم يبدأ بآخر كان يكتب فوق حسابه.
 
             if (matchedEmp) {
                 if (!(await syncDated(matchedEmp.id, dated, base_salary, target_amount, deposit_amount, absence_deduction))) {
@@ -6996,9 +6989,7 @@ app.post('/api/employees/import-salaries-detailed/preview', async (req, res) => 
         const previews = [];
         for (const entry of employees) {
             const period = salaryPeriodFromEntry(entry);
-            const emp = await dbGet(`SELECT id, name, base_salary FROM employees
-                WHERE LOWER(name) = LOWER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1`,
-                [entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
+            const emp = await findSalaryImportEmployee(entry.name);
             const excel = (entry.withdrawals || [])
                 .filter(w => String(w.date || '').startsWith(period) && Number(w.amount) > 0)
                 .map(w => ({ date: w.date, amount: Math.round(Number(w.amount)) }));
@@ -7032,16 +7023,18 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
     try {
         const employees = Array.isArray(req.body.employees) ? req.body.employees : [];
         let matched = 0, withdrawals = 0, absences = 0, unmatched = [];
+        const notifyIds = [];
+        // الحفظ كله معاملة واحدة: فشل أي موظف يرجع بالكل ولا يترك
+        // نصف المسير محفوظًا ونصفه قديمًا بصمت.
+        await withTransaction(async () => {
         for (const entry of employees) {
-            const emp = await dbGet(`SELECT id, name FROM employees
-                WHERE LOWER(name) = LOWER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1`,
-                [entry.name, '%' + String(entry.name).trim().split(' ')[0] + '%']);
+            const emp = await findSalaryImportEmployee(entry.name);
             if (!emp) { unmatched.push(entry.name); continue; }
             matched++;
-            await notifyEmployee(emp.id, 'تم تحديث راتبك وسحبياتك', 'تم استيراد مسير الرواتب وتحديث سحبياتك وغياباتك وحافزك. افتح صفحة المالية لمراجعة التفاصيل.');
+            notifyIds.push(emp.id);
             const period = salaryPeriodFromEntry(entry);
             await dbRun(`UPDATE employees SET base_salary = COALESCE(?, base_salary), deposit_amount = ?, target_amount = ?, absence_deduction_amount = ?, salary_period = ? WHERE id = ?`,
-                [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, entry.absence_deduction || 0, period, emp.id]).catch(() => {});
+                [entry.base_salary || null, entry.institution_deposit || 0, entry.target_incentive || 0, entry.absence_deduction || 0, period, emp.id]);
             // إعادة استيراد نفس الشهر تستبدل بنود الاستيراد لذلك الشهر فقط:
             // تُحذف سحوبات/غيابات الاستيراد القديمة داخل الفترة ثم تُدخل
             // بنود الملف الحالية، وتبقى السحوبات اليدوية المعتمدة كما هي.
@@ -7082,6 +7075,9 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
                      period, 'استيراد مسير رواتب: ' + notes.join(' | '), cashActor(req)]).catch(() => {});
             }
         }
+        });
+        for (const id of notifyIds)
+            await notifyEmployee(id, 'تم تحديث راتبك وسحبياتك', 'تم استيراد مسير الرواتب وتحديث سحبياتك وغياباتك وحافزك. افتح صفحة المالية لمراجعة التفاصيل.');
         res.json({ success: true, matched, withdrawals, absences, unmatched,
             message: 'استوردت سحبيات وغيابات ' + matched + ' موظف' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
@@ -8393,6 +8389,21 @@ function salaryPeriodFromEntry(entry) {
         if (period) counts[period] = (counts[period] || 0) + 1;
     }
     return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || cashToday().slice(0, 7);
+}
+async function findSalaryImportEmployee(name) {
+    // مطابقة بالاسم الكامل أو مفتاحه المعياري فقط. المطابقة السابقة
+    // بأول كلمة (LIKE 'Abdul%') كانت تنسب عمود "Abdul Taib" إلى
+    // abdulelah فيكتب فوق سحوباته بعد حفظها (500 بدل 1060).
+    const rows = await dbAll(`SELECT e.id, e.name, e.base_salary, e.is_active,
+        EXISTS (SELECT 1 FROM users u WHERE u.employee_id = e.id) AS has_user
+        FROM employees e ORDER BY e.is_active DESC, has_user DESC, e.id`);
+    const clean = cleanArabicText(name);
+    const exact = rows.filter(e => cleanArabicText(e.name) === clean);
+    if (exact.length) return exact[0];
+    const key = getNormalizedEmployeeKey(name);
+    if (!key) return null;
+    const normalized = rows.filter(e => getNormalizedEmployeeKey(e.name) === key);
+    return normalized[0] || null;
 }
 async function currentSalaryPeriod(employeeId, storedPeriod) {
     const stored = validSalaryPeriod(storedPeriod);
