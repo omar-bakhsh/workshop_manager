@@ -9139,7 +9139,12 @@ async function ensureReceiptUploads() {
                        'review_note TEXT NULL', 'delegate_reply TEXT NULL',
                        'original_file_path VARCHAR(255) NULL', 'supplier_name VARCHAR(191) NULL',
                        'purchase_date VARCHAR(20) NULL', 'delegate_note TEXT NULL',
-                       'payment_method VARCHAR(30) NULL']) {
+                       'payment_method VARCHAR(30) NULL',
+                       'linked_inspection_id INTEGER NULL', 'linked_item_id INTEGER NULL',
+                       'linked_by VARCHAR(100) NULL', 'linked_at VARCHAR(40) NULL',
+                       'linked_sale_price DECIMAL(12,2) NULL',
+                       'reception_reject_reason TEXT NULL', 'reception_rejected_by VARCHAR(100) NULL',
+                       'reception_rejected_at VARCHAR(40) NULL']) {
         await dbRun(`ALTER TABLE receipt_uploads ADD COLUMN ${col}`).catch(() => {});
     }
     await dbRun(`CREATE TABLE IF NOT EXISTS receipt_history (
@@ -9179,15 +9184,120 @@ app.get('/api/receipts', async (req, res) => {
         const role = normalizeRole(req.authUser && req.authUser.role);
         let rows;
         if (role === 'technician') {
-            rows = await dbAll(`SELECT * FROM receipt_uploads
-                WHERE employee_id = ? OR created_by = ? ORDER BY id DESC LIMIT 200`,
+            rows = await dbAll(`SELECT r.*, i.customer_name AS linked_customer_name,
+                    i.plate_number AS linked_plate_number, i.car_type AS linked_car_type,
+                    i.car_model AS linked_car_model
+                FROM receipt_uploads r LEFT JOIN inspections i ON i.id = r.linked_inspection_id
+                WHERE r.employee_id = ? OR r.created_by = ? ORDER BY r.id DESC LIMIT 200`,
                 [(req.authUser && req.authUser.employee_id) || -1, cashActor(req)]);
         } else {
-            rows = await dbAll(`SELECT * FROM receipt_uploads ORDER BY id DESC LIMIT 200`);
+            rows = await dbAll(`SELECT r.*, i.customer_name AS linked_customer_name,
+                    i.plate_number AS linked_plate_number, i.car_type AS linked_car_type,
+                    i.car_model AS linked_car_model
+                FROM receipt_uploads r LEFT JOIN inspections i ON i.id = r.linked_inspection_id
+                ORDER BY r.id DESC LIMIT 200`);
         }
         const hist = await dbAll(`SELECT * FROM receipt_history ORDER BY id ASC LIMIT 1000`).catch(() => []);
         rows.forEach(r => { r.history = hist.filter(h => h.receipt_id === r.id); });
         res.json({ receipts: rows });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+// تسجيل فاتورة قطع مصورة من المندوب في كرت عمل: بند قطع خارجية فقط،
+// ولا ينشئ مصروف صندوق؛ اعتماد المدير وحده يسجل مصروف المشتريات مرة واحدة.
+app.post('/api/receipts/:id/register-to-job', async (req, res) => {
+    try {
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        if (role !== 'admin' && role !== 'reception') {
+            return res.status(403).json({ success: false, message: 'صلاحية غير كافية: التسجيل في كرت العمل للاستقبال والمدير فقط' });
+        }
+        await ensureReceiptUploads();
+        const inspectionId = Number(req.body && req.body.inspection_id);
+        if (!inspectionId) return res.status(400).json({ success: false, message: 'اختر كرت العمل أولًا' });
+        const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+        const result = await withTransaction(async () => {
+            const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?${isMySQL ? ' FOR UPDATE' : ''}`, [req.params.id]);
+            if (!row) { const e = new Error('فاتورة المندوب غير موجودة'); e.status = 404; throw e; }
+            if (row.linked_inspection_id) {
+                const e = new Error(`هذه الفاتورة مسجلة مسبقًا في كرت عمل #${row.linked_inspection_id} بواسطة ${row.linked_by || 'الاستقبال'}، ولا تُسجل مرتين`);
+                e.status = 409; e.code = 'RECEIPT_ALREADY_LINKED'; throw e;
+            }
+            if (row.status === 'rejected' || row.status === 'reception_rejected') { const e = new Error('الفاتورة مرفوضة، لا تُسجل في كرت عمل قبل رد المندوب وتصحيحها'); e.status = 409; throw e; }
+            if (!/قطع|مورد/.test(String(row.receipt_type || '') + ' ' + String(row.title || ''))) {
+                const e = new Error('هذه ليست فاتورة قطع غيار، فلا تُسجل كبند قطع في كرت العمل'); e.status = 400; throw e;
+            }
+            const card = await dbGet(`SELECT * FROM inspections WHERE id = ?${isMySQL ? ' FOR UPDATE' : ''}`, [inspectionId]);
+            if (!card) { const e = new Error('كرت العمل غير موجود'); e.status = 404; throw e; }
+            if (isInvoiceLocked(card)) { const e = new Error('كرت العمل مقفل كفاتورة، اختر كرتًا مفتوحًا'); e.status = 409; throw e; }
+            const purchaseAmount = r2(row.amount);
+            // مبلغ الشراء شامل الضريبة غالبًا وبنود الكرت قبلها؛ الافتراضي يقسم على 1.15
+            // حتى يساوي إجمالي العميل مبلغ الفاتورة، والاستقبال يستطيع رفع سعر البيع.
+            let salePrice = r2(req.body && req.body.sale_price);
+            if (!(salePrice > 0)) salePrice = purchaseAmount > 0 ? r2(purchaseAmount / 1.15) : 0;
+            if (!(salePrice > 0)) { const e = new Error('اكتب سعر بيع القطعة للعميل قبل الضريبة'); e.status = 400; throw e; }
+            const description = String((req.body && req.body.description) || '').trim()
+                || [row.title || 'قطع غيار من المندوب', row.supplier_name ? '— ' + row.supplier_name : '', `(فاتورة مندوب #${row.id})`].join(' ').trim();
+            const item = { category: 'قطع خارجية', service_description: description, quantity: 1,
+                price: salePrice, item_type: 'external' };
+            const ins = await dbRun(`INSERT INTO inspection_items
+                (inspection_id, category, service_description, quantity, price, total, item_type, work_type, technician_id, line_discount, part_id, vat_category, vat_exemption_reason)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [inspectionId, item.category, item.service_description, 1, salePrice, salePrice,
+                 item.item_type, null, null, 0, null, cleanVatCategory(null), null]);
+            const vatAdd = r2(salePrice * 0.15);
+            const newFinal = r2((Number(card.final_amount) || 0) + salePrice + vatAdd);
+            await dbRun(`UPDATE inspections SET total_amount = ?, vat_amount = ?, final_amount = ?, remaining_amount = ? WHERE id = ?`,
+                [r2((Number(card.total_amount) || 0) + salePrice),
+                 r2((Number(card.vat_amount) || 0) + vatAdd), newFinal,
+                 r2(Math.max(0, newFinal - (Number(card.paid_amount) || 0))), inspectionId]);
+            const linkedAt = new Date().toISOString();
+            await dbRun(`UPDATE receipt_uploads SET linked_inspection_id = ?, linked_item_id = ?,
+                linked_by = ?, linked_at = ?, linked_sale_price = ? WHERE id = ?`,
+                [inspectionId, ins.lastID, cashActor(req), linkedAt, salePrice, row.id]);
+            await receiptHistory(row.id, cashActor(req), 'linked_to_job',
+                `كرت عمل #${inspectionId} — بند قطع خارجية بسعر ${salePrice} قبل الضريبة`);
+            return { receipt_id: row.id, inspection_id: inspectionId, item_id: ins.lastID,
+                sale_price: salePrice, vat: vatAdd, final_amount: newFinal, linked_at: linkedAt };
+        });
+        res.json({ success: true, ...result,
+            message: `سُجلت الفاتورة في كرت عمل #${result.inspection_id} كبند قطع خارجية، دون مصروف صندوق جديد` });
+    } catch (e) { res.status(e.status || 500).json({ success: false, code: e.code || null, message: e.message }); }
+});
+
+// رفض الاستقبال لفاتورة قطع المندوب: حالة مستقلة عن رفض المدير، بسبب
+// إلزامي يصل للمندوب، ولا يلغي اعتماد مصروف صندوق تم بموافقة المدير.
+app.post('/api/receipts/:id/reception-reject', async (req, res) => {
+    try {
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        if (role !== 'admin' && role !== 'reception') {
+            return res.status(403).json({ success: false, message: 'صلاحية غير كافية: رفض الفاتورة للاستقبال والمدير فقط' });
+        }
+        const reason = String((req.body && req.body.reason) || '').trim();
+        if (!reason) return res.status(400).json({ success: false, message: 'سبب رفض الاستقبال مطلوب حتى يعرف المندوب ما يصححه' });
+        await ensureReceiptUploads();
+        const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'فاتورة المندوب غير موجودة' });
+        if (row.status === 'approved' || row.cash_entry_id) {
+            return res.status(409).json({ success: false, message: 'الفاتورة معتمدة من المدير وسُجل مصروفها، فلا يستطيع الاستقبال إلغاء اعتماد مصروف تم؛ راجع المدير لعكس القيد بمسار واضح' });
+        }
+        if (row.linked_inspection_id) {
+            return res.status(409).json({ success: false, message: `الفاتورة مسجلة في كرت عمل #${row.linked_inspection_id}، فلا تُرفض من الاستقبال قبل مراجعة المدير للبند المسجل` });
+        }
+        if (row.status === 'reception_rejected') {
+            return res.status(409).json({ success: false, message: 'الفاتورة مرفوضة من الاستقبال مسبقًا وبانتظار رد المندوب' });
+        }
+        const at = new Date().toISOString();
+        await dbRun(`UPDATE receipt_uploads SET status = 'reception_rejected',
+            reception_reject_reason = ?, reception_rejected_by = ?, reception_rejected_at = ? WHERE id = ?`,
+            [reason, cashActor(req), at, row.id]);
+        await receiptHistory(row.id, cashActor(req), 'reception_rejected', reason);
+        if (row.employee_id) {
+            await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                VALUES ('employee', ?, 'رفض الاستقبال فاتورتك', ?, 'warning')`,
+                [row.employee_id, `فاتورة ${row.receipt_type || 'قطع'} #${row.id}${row.title ? ': ' + row.title : ''} — السبب: ${reason}. رد وصحح ثم أعد الإرسال من صفحة المندوب`]).catch(() => {});
+        }
+        res.json({ success: true, id: row.id, status: 'reception_rejected',
+            message: 'رُفضت الفاتورة من الاستقبال ووصل السبب للمندوب' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.put('/api/receipts/:id/review', async (req, res) => {
@@ -9264,7 +9374,8 @@ app.post('/api/receipts/:id/reply', uploadDocument.single('file'), async (req, r
         await dbRun(`UPDATE receipt_uploads SET status = 'pending', delegate_reply = ?, file_path = ?,
             original_file_path = COALESCE(original_file_path, ?),
             title = ?, amount = ?, supplier_name = ?, purchase_date = ?,
-            delegate_note = ?, payment_method = ? WHERE id = ?`,
+            delegate_note = ?, payment_method = ?, reception_reject_reason = NULL,
+            reception_rejected_by = NULL, reception_rejected_at = NULL WHERE id = ?`,
             [note || row.delegate_reply, newPath, row.file_path,
              (req.body && req.body.title) || row.title,
              req.body && req.body.amount ? Number(req.body.amount) : row.amount,

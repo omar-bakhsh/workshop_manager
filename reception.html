@@ -34,6 +34,25 @@
   .wa-row button { padding:0 18px; min-height:48px; border:0; border-radius:10px; background:var(--primary); color:#fff; font-size:15px; font-weight:700; cursor:pointer; white-space:nowrap; }
   .wa-row button:disabled { background:#b9c6cc; cursor:not-allowed; }
   .wa-error { color:#b3261e; font-size:13px; min-height:18px; }
+
+  .dp-section{background:var(--c-surface);border:1px solid var(--c-border);border-radius:16px;padding:18px;margin-bottom:20px}
+  .dp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .dp-head h2{margin:0;font-size:20px}.dp-note{color:var(--muted);font-size:13px;line-height:1.8}
+  .dp-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+  .dp-filters label,.dp-register label{font-size:13px;font-weight:700;display:grid;gap:6px}
+  .dp-filters input,.dp-filters select,.dp-register input,.dp-register select{width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text);font-size:15px}
+  .dp-btn{min-height:44px;border:0;border-radius:10px;padding:10px 16px;background:var(--primary);color:#fff;font-weight:800;cursor:pointer}
+  .dp-btn.secondary{background:var(--c-raised);color:var(--text);border:1px solid var(--c-border-strong)}
+  .dp-list{display:grid;gap:12px}.dp-card{border:1px solid var(--c-border);border-radius:14px;padding:14px;display:grid;grid-template-columns:150px 1fr;gap:14px;background:var(--c-bg)}
+  .dp-card img{width:150px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--c-border);cursor:zoom-in;background:#fff}
+  .dp-meta{line-height:1.9;font-size:14px}.dp-badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:var(--c-raised)}
+  .dp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .dp-register{margin-top:12px;border-top:1px dashed var(--c-border-strong);padding-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end}
+  .dp-linked{margin-top:10px;background:var(--c-raised);border-radius:10px;padding:10px;font-weight:700}
+  .dp-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:10000;align-items:center;justify-content:center;padding:18px}
+  .dp-modal img{max-width:100%;max-height:92vh;border-radius:12px;background:#fff}
+  .dp-modal button{position:absolute;top:16px;inset-inline-end:16px;width:48px;height:48px;border-radius:50%;border:0;font-size:22px;cursor:pointer}
+  @media(max-width:640px){.dp-card{grid-template-columns:1fr}.dp-card img{width:100%;height:210px}main{padding:14px}}
 </style>
 
 <style>
@@ -72,6 +91,30 @@
   </div>
   <div id="results"></div>
 
+
+  <section class="dp-section" id="delegatePartsSection" aria-label="فواتير قطع الغيار المصورة من المندوب">
+    <div class="dp-head">
+      <h2>فواتير قطع الغيار المصورة من المندوب</h2>
+      <div class="dp-actions" style="margin:0">
+        <button type="button" class="dp-btn secondary" id="dpRefresh">تحديث</button>
+        <button type="button" class="dp-btn secondary" id="dpPrintList">طباعة القائمة A4</button>
+      </div>
+    </div>
+    <p class="dp-note">استطلع فاتورة المندوب مع وقت وصولها، وكبّر صورتها أو اطبعها، ثم سجلها مرة واحدة في كرت العمل كبند «قطع خارجية». اعتماد المدير وحده يسجل مصروف الشراء في الصندوق؛ التسجيل في الكرت لا ينشئ مصروف صندوق جديد حتى لا يتكرر المبلغ.</p>
+    <div class="dp-filters">
+      <label>بحث<input id="dpSearch" type="search" placeholder="محل أو مندوب أو عنوان أو رقم فاتورة"></label>
+      <label>من تاريخ<input id="dpFrom" type="date"></label>
+      <label>إلى تاريخ<input id="dpTo" type="date"></label>
+      <label>الحالة<select id="dpStatus">
+        <option value="all">الكل</option><option value="unlinked">غير مسجلة في كرت</option>
+        <option value="linked">مسجلة في كرت</option><option value="pending">بانتظار اعتماد المدير</option>
+        <option value="approved">معتمدة</option><option value="rejected">مرفوضة من المدير</option><option value="reception_rejected">مرفوضة من الاستقبال</option>
+      </select></label>
+    </div>
+    <div id="dpMsg" class="dp-note" role="status"></div>
+    <div class="dp-list" id="dpList"><p class="dp-note">جاري تحميل فواتير المندوب...</p></div>
+  </section>
+  <div class="dp-modal" id="dpModal"><button type="button" id="dpModalClose" aria-label="إغلاق">×</button><img id="dpModalImg" alt="صورة فاتورة المندوب مكبرة"></div>
   <!-- أزرار كبيرة على مبدأ حاتم دون ازدحامه؛ الإغلاق داخل كرت العمل نفسه -->
   <nav class="grid" id="tiles">
     <a class="tile" href="job_orders_list.html" data-key="F3">
@@ -253,6 +296,7 @@
 (async function(){try{const t=localStorage.getItem('auth_token')||localStorage.getItem('token')||'';const r=await fetch('/api/settings',{headers:t?{Authorization:'Bearer '+t}:{}});const s=await r.json();if(String(s.appointments_enabled||'')==='true'){const el=document.getElementById('appointmentsTile');if(el)el.style.display='';}}catch(e){}})();
 </script>
 
+<div id="delegatePrintArea" style="display:none"></div>
 <div id="summaryCalcModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;padding:16px">
  <div style="background:var(--c-surface);border-radius:16px;max-width:520px;width:100%;padding:22px;max-height:92vh;overflow:auto">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:20px">حاسبة ملخص العميل</h2><button type="button" onclick="closeSummaryCalc()" style="border:0;background:var(--c-raised);border-radius:8px;width:44px;height:44px;font-size:18px;cursor:pointer">×</button></div>
@@ -268,11 +312,12 @@
 </div>
 <div id="summaryPrintArea" style="display:none"></div>
 <style>
-@media print{body>*{display:none!important}#summaryPrintArea{display:block!important;color:#000;background:var(--c-surface);font-family:Tahoma,Arial,sans-serif;padding:24px}
+@media print{body>*{display:none!important}#summaryPrintArea,#delegatePrintArea{display:block!important;color:#000;background:var(--c-surface);font-family:Tahoma,Arial,sans-serif;padding:24px}
 #summaryPrintArea h1{font-size:24px;text-align:center;margin:0 0 6px}#summaryPrintArea .date{text-align:center;color:#444;margin-bottom:22px}
 #summaryPrintArea table{width:100%;border-collapse:collapse;font-size:18px}#summaryPrintArea td{border:1px solid #000;padding:12px}
 #summaryPrintArea .lbl{background:#e5e5e5;font-weight:700}#summaryPrintArea .grand td{background:#d4d4d4;font-weight:900;font-size:21px}
-#summaryPrintArea .remain td{background:#000;color:#fff;font-weight:900;font-size:23px}}
+#summaryPrintArea .remain td{background:#000;color:#fff;font-weight:900;font-size:23px}
+#delegatePrintArea{color:#000;background:#fff;font-family:Tahoma,Arial,sans-serif;padding:10px}#delegatePrintArea h1{font-size:22px;text-align:center}#delegatePrintArea table{width:100%;border-collapse:collapse;font-size:13px}#delegatePrintArea th,#delegatePrintArea td{border:1px solid #000;padding:7px;text-align:right;vertical-align:top}#delegatePrintArea th{background:#ddd}#delegatePrintArea img{max-width:100%;max-height:620px;object-fit:contain;filter:grayscale(1)}#delegatePrintArea .dp-print-card{page-break-inside:avoid;border:1px solid #000;padding:12px;margin-bottom:14px}}
 @page{size:A4;margin:14mm}
 </style>
 <script>
@@ -313,6 +358,130 @@ function printSummaryCalc(){
   '<tr class="remain"><td>المتبقي على العميل</td><td>'+scFmt(r.remain)+' ريال</td></tr></table>';
  window.print();
 }
+</script>
+
+<script>
+(function(){
+  var token=localStorage.getItem('token')||''; if(!token)return;
+  var rows=[], openCards=[];
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function money(v){return (Number(v)||0).toFixed(2)}
+  function dpDateTime(v){ if(!v)return '—'; var d=new Date(String(v).replace(' ','T')); if(isNaN(d))return String(v);
+    function p(n){return String(n).padStart(2,'0')} return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function statusAr(s){return {pending:'بانتظار اعتماد المدير',approved:'معتمدة من المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير'}
+  function isParts(r){return /قطع|مورد/.test(String(r.receipt_type||'')+' '+String(r.title||''))}
+  function api(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+token},opts.headers||{});
+    return fetch(path,opts).then(async function(r){var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.message||'تعذر تنفيذ العملية');return d})}
+  function cardLabel(c){return '#'+c.id+' — '+(c.customer_name||'عميل')+' · '+(c.car_type||'')+' '+(c.car_model||'')+' · '+formatPlateDisplay(c.plate_number)}
+  function filtered(){
+    var q=document.getElementById('dpSearch').value.trim(),from=document.getElementById('dpFrom').value,
+        to=document.getElementById('dpTo').value,st=document.getElementById('dpStatus').value;
+    return rows.filter(function(r){
+      var day=String(r.created_at||r.purchase_date||'').slice(0,10);
+      if(from&&day<from)return false; if(to&&day>to)return false;
+      if(st==='linked'&&!r.linked_inspection_id)return false;
+      if(st==='unlinked'&&r.linked_inspection_id)return false;
+      if(['pending','approved','rejected','reception_rejected'].includes(st)&&r.status!==st)return false;
+      if(q&&!(String(r.id)+' '+(r.title||'')+' '+(r.supplier_name||'')+' '+(r.created_by||'')+' '+(r.receipt_type||'')).includes(q))return false;
+      return true;
+    });
+  }
+  function render(){
+    var list=filtered(),box=document.getElementById('dpList');
+    if(!list.length){box.innerHTML='<p class="dp-note">لا فواتير قطع مطابقة للتصفية الحالية.</p>';return}
+    box.innerHTML=list.map(function(r){
+      var img=r.file_path?'/'+String(r.file_path).replace(/^\//,''):'';
+      var sale=r.amount? (Number(r.amount)/1.15).toFixed(2):'';
+      var register=r.linked_inspection_id
+        ? '<div class="dp-linked">مسجلة في كرت عمل #'+esc(r.linked_inspection_id)+' — '+esc(r.linked_customer_name||'')+' · '+esc(formatPlateDisplay(r.linked_plate_number))+'<br>سجلها '+esc(r.linked_by||'')+' في <span dir="ltr">'+esc(dpDateTime(r.linked_at))+'</span> بسعر بيع '+money(r.linked_sale_price)+' ريال قبل الضريبة. <a href="job_order.html?id='+encodeURIComponent(r.linked_inspection_id)+'">فتح الكرت</a></div>'
+        : '<div class="dp-register">'
+          +'<label>بحث كرت برقم الكرت أو اللوحة أو العميل<input id="dpJobSearch'+r.id+'" type="search" placeholder="مثال: رقم الكرت أو اللوحة"></label>'
+          +'<label>كرت العمل المفتوح<select id="dpJob'+r.id+'"><option value="">اختر كرتًا مفتوحًا</option>'
+          +openCards.map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('')+'</select></label>'
+          +'<label>اسم القطعة في الكرت<input id="dpDesc'+r.id+'" value="'+esc((r.title||'قطع غيار من المندوب')+(r.supplier_name?' — '+r.supplier_name:''))+'"></label>'
+          +'<label>سعر البيع للعميل قبل الضريبة<input id="dpSale'+r.id+'" type="number" min="0" step="0.01" value="'+sale+'"></label>'
+          +'<button type="button" class="dp-btn" data-dp-register="'+r.id+'">تسجيل في كرت عمل</button></div>'
+          +(r.status==='reception_rejected'?'<div class="dp-linked">رفضها الاستقبال: '+esc(r.reception_reject_reason||'')+' — بانتظار رد المندوب وإعادة الإرسال.</div>':(r.status==='approved'||r.cash_entry_id?'':'<div class="dp-register"><label>سبب الرفض للمندوب<textarea id="dpRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب" style="width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text)"></textarea></label><button type="button" class="dp-btn secondary" data-dp-reject="'+r.id+'">رفض الفاتورة</button></div>'))
+          +'<p class="dp-note">السعر الافتراضي هو مبلغ الشراء مقسومًا على 1.15 لأن مبلغ الفاتورة شامل الضريبة غالبًا وبنود الكرت قبلها؛ عدّله إن أردت هامش بيع.</p>';
+      return '<article class="dp-card">'
+        +(img?'<img src="'+esc(img)+'" alt="صورة فاتورة المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')
+        +'<div><div class="dp-meta"><b>فاتورة مندوب #'+r.id+' — '+esc(r.receipt_type||'قطع غيار')+'</b> <span class="dp-badge">'+esc(statusAr(r.status))+'</span><br>'
+        +esc(r.title||'')+'<br>المحل أو المورد: '+esc(r.supplier_name||'—')+' · المبلغ: <b dir="ltr">'+money(r.amount)+'</b> ريال<br>'
+        +'المندوب: '+esc(r.created_by||'—')+' · وقت الوصول: <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
+        +(r.purchase_date?' · تاريخ الفاتورة: <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')
+        +(r.delegate_note?'<br>ملاحظة المندوب: '+esc(r.delegate_note):'')
+        +(r.review_note?'<br>ملاحظة المدير: '+esc(r.review_note):'')
+        +'</div><div class="dp-actions">'
+        +(img?'<button type="button" class="dp-btn secondary" data-dp-zoom="'+esc(img)+'">تكبير الصورة</button>':'')
+        +'<button type="button" class="dp-btn secondary" data-dp-print="'+r.id+'">طباعة A4</button></div>'
+        +register+'</div></article>';
+    }).join('');
+    box.querySelectorAll('[data-dp-zoom]').forEach(function(el){el.onclick=function(){
+      document.getElementById('dpModalImg').src=el.getAttribute('data-dp-zoom');
+      document.getElementById('dpModal').style.display='flex';}});
+    box.querySelectorAll('[data-dp-print]').forEach(function(el){el.onclick=function(){printOne(Number(el.getAttribute('data-dp-print')))}});
+    box.querySelectorAll('[data-dp-reject]').forEach(function(el){el.onclick=function(){rejectOne(Number(el.getAttribute('data-dp-reject')),el)}});
+    box.querySelectorAll('[data-dp-register]').forEach(function(el){el.onclick=function(){registerOne(Number(el.getAttribute('data-dp-register')),el)}});
+    list.forEach(function(r){var inp=document.getElementById('dpJobSearch'+r.id);if(!inp)return;
+      var t;inp.oninput=function(){clearTimeout(t);t=setTimeout(async function(){
+        var q=inp.value.trim(); if(q.length<1)return;
+        try{var d=await api('/api/inspections?search='+encodeURIComponent(q));
+          var found=(Array.isArray(d)?d:(d.inspections||[])).filter(function(c){return c.status!=='invoiced'&&!c.locked_at});
+          var sel=document.getElementById('dpJob'+r.id);
+          sel.innerHTML='<option value="">اختر كرتًا مفتوحًا</option>'+found.map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('');
+          if(found.length===1)sel.value=found[0].id;
+        }catch(e){msg(e.message)}
+      },300)}});
+  }
+  function msg(t){document.getElementById('dpMsg').textContent=t||''}
+  async function registerOne(id,btn){
+    var job=document.getElementById('dpJob'+id).value;
+    if(!job){msg('اختر كرت العمل المفتوح أولًا');return}
+    if(!confirm('تسجيل فاتورة المندوب #'+id+' في كرت عمل #'+job+' كبند قطع خارجية؟ لن تُسجل مرتين ولن ينشأ مصروف صندوق جديد.'))return;
+    btn.disabled=true;
+    try{var d=await api('/api/receipts/'+id+'/register-to-job',{method:'POST',body:JSON.stringify({
+      inspection_id:Number(job),description:document.getElementById('dpDesc'+id).value,
+      sale_price:Number(document.getElementById('dpSale'+id).value)})});
+      msg(d.message); await load();
+    }catch(e){msg(e.message);btn.disabled=false}
+  }
+  async function rejectOne(id,btn){
+    var reason=document.getElementById('dpRejectReason'+id).value.trim();
+    if(!reason){msg('اكتب سبب الرفض للمندوب أولًا، الرفض لا يتم دون سبب');return}
+    if(!confirm('رفض فاتورة المندوب #'+id+' وإرسال السبب إليه ليرد ويصحح؟'))return;
+    btn.disabled=true;
+    try{var d=await api('/api/receipts/'+id+'/reception-reject',{method:'POST',body:JSON.stringify({reason:reason})});
+      msg(d.message); await load();
+    }catch(e){msg(e.message);btn.disabled=false}
+  }
+  function printHtml(list,title){
+    document.getElementById('delegatePrintArea').innerHTML='<h1>'+esc(title)+'</h1><p style="text-align:center">تاريخ الطباعة: <span dir="ltr">'+esc(dpDateTime(new Date()))+'</span></p>'
+      +list.map(function(r){var img=r.file_path?'/'+String(r.file_path).replace(/^\//,''):'';
+        return '<div class="dp-print-card"><table><tr><th>فاتورة المندوب</th><td>#'+r.id+' — '+esc(r.receipt_type||'')+'</td><th>وقت الوصول</th><td dir="ltr">'+esc(dpDateTime(r.created_at))+'</td></tr>'
+        +'<tr><th>العنوان</th><td>'+esc(r.title||'')+'</td><th>المحل أو المورد</th><td>'+esc(r.supplier_name||'—')+'</td></tr>'
+        +'<tr><th>المبلغ</th><td dir="ltr">'+money(r.amount)+' ريال</td><th>الحالة</th><td>'+esc(statusAr(r.status))+'</td></tr>'
+        +'<tr><th>المندوب</th><td>'+esc(r.created_by||'—')+'</td><th>كرت العمل</th><td>'+(r.linked_inspection_id?'#'+r.linked_inspection_id+' — '+esc(r.linked_customer_name||''):'غير مسجلة بعد')+'</td></tr></table>'
+        +(img?'<div style="text-align:center;margin-top:10px"><img src="'+esc(img)+'" alt="صورة الفاتورة"></div>':'')+'</div>'}).join('');
+    window.print();
+  }
+  function printOne(id){var r=rows.find(function(x){return x.id===id});if(r)printHtml([r],'فاتورة قطع غيار مصورة من المندوب')}
+  async function load(){
+    msg('جاري التحديث...');
+    try{
+      var d=await api('/api/receipts'); rows=(d.receipts||[]).filter(isParts);
+      var cards=await api('/api/inspections?status=job_order&limit=100').catch(function(){return[]});
+      openCards=(Array.isArray(cards)?cards:(cards.inspections||[])).filter(function(c){return !c.locked_at});
+      msg(rows.length?('عدد فواتير القطع المصورة: '+rows.length):'لا فواتير قطع مصورة من المندوب بعد.');
+      render();
+    }catch(e){msg(e.message);document.getElementById('dpList').innerHTML='<p class="dp-note">تعذر تحميل فواتير المندوب.</p>'}
+  }
+  ['dpSearch','dpFrom','dpTo','dpStatus'].forEach(function(id){document.getElementById(id).addEventListener('input',render);document.getElementById(id).addEventListener('change',render)});
+  document.getElementById('dpRefresh').onclick=load;
+  document.getElementById('dpPrintList').onclick=function(){printHtml(filtered(),'فواتير قطع الغيار المصورة من المندوب')};
+  document.getElementById('dpModalClose').onclick=function(){document.getElementById('dpModal').style.display='none'};
+  document.getElementById('dpModal').onclick=function(e){if(e.target===this)this.style.display='none'};
+  load();
+})();
 </script>
 <script src="public/js/notif-bell.js?v=20261220bell3"></script>
 </body>
