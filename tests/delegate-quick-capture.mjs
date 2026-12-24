@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+const inv=fs.readFileSync('inventory.html','utf8');
+const sw=fs.readFileSync('sw.js','utf8');
+let pass=0,fail=0;const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
+check('quick-btn',inv.includes('id="quickCaptureBtn"')&&inv.includes('تصوير سريع'));
+check('quick-fixed-above-tabs',inv.includes('.quick-capture{position:fixed')&&inv.includes('calc(84px + env(safe-area-inset-bottom))'));
+check('quick-close',inv.includes('id="quickCaptureClose"')&&inv.includes('delegateQuickCaptureHidden'));
+check('quick-restore',inv.includes('id="quickCaptureRestore"'));
+check('quick-no-cover-padding',inv.includes('padding-bottom:calc(150px'));
+check('quick-delegate-only',inv.includes('initQuickCapture')&&inv.includes('can_manage_parts')&&inv.includes("role!=='technician'"));
+check('quick-last-choices',inv.includes('delegateQuickLast')&&inv.includes('saveQuickLast')&&inv.includes('applyQuickLast'));
+check('quick-saves-type-supplier-method',inv.includes('purchaseItemId')&&inv.includes('supplier')&&inv.includes('purchaseMethod'));
+check('quick-opens-camera',inv.includes('quickCaptureBtn')&&inv.includes('InvoiceCamera.open'));
+check('quick-focus-amount',inv.includes("$('purchaseAmount').focus()"));
+check('cache-bump',sw.includes('v8.19'));
+console.log(`\n${pass}/${pass+fail}`);process.exit(fail?1:0);

@@ -16,5 +16,5 @@ check('category-method-account',server.includes('category: expenseCategory')&&se
 check('notifications-admin-reception',server.includes('مصروف مندوب آخر بانتظار التسجيل')&&server.includes("#delegate-expense-"));
 check('bell-route',bell.includes('delegate-expense-')&&bell.includes('delegate_parts.html#delegate-expense-'));
 check('reject-reply-preserved',server.includes('reception-reject')&&dp.includes('سبب الرفض للمندوب'));
-check('cache-bumped',/v8\.18-delegate-sent-delete-20261224/.test(sw));
+check('cache-bumped',/v8\.19-delegate-quick-capture-20261224/.test(sw));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

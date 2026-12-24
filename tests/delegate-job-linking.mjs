@@ -27,5 +27,5 @@ check('reception-notification',server.includes("VALUES ('reception', 0, 'مرا�
 check('reception-bell-route',read('public/js/notif-bell.js').includes('delegate-receipt-'));
 check('reception-accept-label',rec.includes('قبول اعتماد التسجيل في الكرت'));
 check('pending-before-accept',rec.includes('بانتظار قبول الاستقبال')&&inv.includes('بانتظار قبول الاستقبال'));
-check('cache-bumped',/v8\.18-delegate-sent-delete-20261224/.test(sw));
+check('cache-bumped',/v8\.19-delegate-quick-capture-20261224/.test(sw));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

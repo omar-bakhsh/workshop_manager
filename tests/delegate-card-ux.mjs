@@ -32,7 +32,7 @@ check('other-reject-folded',(page.match(/dp-reject-details/g)||[]).length>=2);
 check('no-horizontal-overflow',page.includes('overflow-x:hidden')||page.includes('minmax(0,1fr)'));
 check('mobile-money-grid',page.includes('@media(max-width:640px)')&&page.includes('.dp-money-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}'));
 check('touch-44',page.includes('min-height:44px'));
-check('cache-bump',sw.includes('v8.18'));
+check('cache-bump',sw.includes('v8.19'));
 
 console.log(`\n${pass}/${pass+fail}`);
 process.exit(fail?1:0);

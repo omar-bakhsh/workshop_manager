@@ -11,7 +11,15 @@
 <style>
 :root{--primary:var(--c-accent);--bg:var(--c-bg);--card:var(--c-surface);--text:var(--c-text);--muted:var(--c-muted);--warn:var(--c-warning-2);--danger:var(--c-danger)}
 *{box-sizing:border-box;font-family: var(--theme-font)}
-html,body{overflow-x:clip}body{margin:0;background:var(--bg);color:var(--text);padding-bottom:84px}
+html,body{overflow-x:clip}body{margin:0;background:var(--bg);color:var(--text);padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.quick-capture{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline-end:14px;z-index:40;display:none;align-items:center;gap:6px}
+.quick-capture.show{display:flex}
+.quick-capture-main{display:flex;align-items:center;gap:8px;min-height:56px;padding:12px 20px;border-radius:999px;background:var(--primary);color:#fff;font-size:16px;font-weight:900;box-shadow:0 8px 24px rgba(15,23,42,.28);width:auto}
+.quick-capture-main svg{width:24px;height:24px}
+.quick-capture-close{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:var(--c-surface);color:var(--muted);border:1px solid var(--c-border-strong);font-size:16px;width:36px}
+.quick-capture-restore{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline-end:14px;z-index:40;display:none;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--c-surface);color:var(--primary);border:1px solid var(--c-border-strong);font-size:13px;width:auto}
+.quick-capture-restore.show{display:block}
+@media(min-width:800px){.quick-capture,.quick-capture-restore{bottom:24px}}
 header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--c-border)}
 header h1{font-size:19px;margin:0}header a{color:var(--primary);text-decoration:none;font-weight:700}
 main{max-width:1180px;margin:0 auto;padding:14px;display:grid;gap:16px}
@@ -200,6 +208,11 @@ button.danger{background:#b42318;color:#fff}
 <section><h2>صوري المرسلة وحالتها</h2><div id="serverReceipts"><p class="hint">جاري التحميل...</p></div></section>
 </div>
 
+<div class="quick-capture" id="quickCapture">
+<button type="button" class="quick-capture-main" id="quickCaptureBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>تصوير سريع</button>
+<button type="button" class="quick-capture-close" id="quickCaptureClose" aria-label="إخفاء زر التصوير السريع">×</button>
+</div>
+<button type="button" class="quick-capture-restore" id="quickCaptureRestore">إظهار زر التصوير السريع</button>
 </main>
 <script>
 const headers={'Authorization':'Bearer '+localStorage.getItem('token'),'Content-Type':'application/json'};
@@ -258,7 +271,7 @@ function renderPurchaseTypes(){
  const list=expenseItems.filter(i=>i.is_active&&i.tab===purchaseMode);
  if(!list.some(i=>i.id===purchaseItemId)){const first=list[0];purchaseItemId=first?first.id:null;purchaseType=first?first.name:''}
  $('purchaseTypes').innerHTML=list.map(i=>`<button type="button" data-item-id="${i.id}" data-type="${esc(i.name)}" class="${i.id===purchaseItemId?'active':''}">${esc(i.name)}</button>`).join('')||'<p class="hint">لا بنود مفعّلة في هذا التبويب، أضف بندًا من إعدادات المندوب</p>';
- document.querySelectorAll('#purchaseTypes button').forEach(b=>b.onclick=()=>{purchaseItemId=Number(b.dataset.itemId);purchaseType=b.dataset.type;document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x===b))});
+ document.querySelectorAll('#purchaseTypes button').forEach(b=>b.onclick=()=>{purchaseItemId=Number(b.dataset.itemId);purchaseType=b.dataset.type;document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x===b));saveQuickLast()});
 }
 async function loadExpenseItems(){
  const d=await api('GET','/api/delegate-expense-items?include_inactive=1');
@@ -283,7 +296,55 @@ $('purchasePhoto').addEventListener('change',()=>{const f=$('purchasePhoto').fil
  if(f.type.startsWith('image/'))InvoiceCamera.editFile(f,{onDone:setPurchaseFile,onFallback:()=>$('purchasePhoto').click()});
  else setPurchaseFile(f)});
 let purchaseJobTimer;$('purchaseJobSearch').addEventListener('input',()=>{clearTimeout(purchaseJobTimer);purchaseJobTimer=setTimeout(async()=>{const q=$('purchaseJobSearch').value.trim();if(q.length<1)return;try{const d=await api('GET','/api/receipts/job-search?search='+encodeURIComponent(q));const jobs=d.jobs||[];$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>'+jobs.map(c=>'<option value="'+c.id+'">#'+c.id+' — '+esc(c.customer_name||'عميل')+' · '+esc(c.car_type||'')+' '+esc(c.car_model||'')+' · '+esc(c.plate_number||'')+'</option>').join('');if(jobs.length===1)$('purchaseJobId').value=jobs[0].id;}catch(e){showMsg(e.message,'error')}},300)});
-$('purchaseSupplierSelect').addEventListener('change',()=>{if($('purchaseSupplierSelect').value)$('purchaseSupplier').value=$('purchaseSupplierSelect').value});
+$('purchaseSupplierSelect').addEventListener('change',()=>{if($('purchaseSupplierSelect').value)$('purchaseSupplier').value=$('purchaseSupplierSelect').value;saveQuickLast()});
+$('purchaseSupplier').addEventListener('change',saveQuickLast);
+$('purchaseMethod').addEventListener('change',saveQuickLast);
+
+// تصوير سريع ثابت للمندوب فقط: آخر تصنيف ومورد وطريقة دفع، بأقل نقرات
+function quickUser(){try{return JSON.parse(localStorage.getItem('user')||'{}')}catch(e){return{}}}
+function quickLastKey(){const u=quickUser();return 'delegateQuickLast:'+(u.employee_id||u.id||u.username||'delegate')}
+function saveQuickLast(){try{localStorage.setItem(quickLastKey(),JSON.stringify({
+ mode:purchaseMode,itemId:purchaseItemId,type:purchaseType,
+ supplier:$('purchaseSupplier').value.trim(),method:$('purchaseMethod').value}))}catch(e){}}
+function readQuickLast(){try{return JSON.parse(localStorage.getItem(quickLastKey())||'null')}catch(e){return null}}
+function applyQuickLast(){
+ const last=readQuickLast();if(!last)return;
+ if(last.mode==='parts'||last.mode==='other'){
+   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===last.mode));
+   document.querySelectorAll('.tabpane').forEach(x=>x.classList.toggle('active',x.id==='tab-'+last.mode));
+   setPurchaseMode(last.mode);
+ }
+ const item=expenseItems.find(i=>i.is_active&&i.id===last.itemId&&i.tab===purchaseMode)
+   ||expenseItems.find(i=>i.is_active&&i.name===last.type&&i.tab===purchaseMode);
+ if(item){purchaseItemId=item.id;purchaseType=item.name;renderPurchaseTypes()}
+ if(last.supplier){$('purchaseSupplier').value=last.supplier;$('purchaseSupplierSelect').value=last.supplier}
+ if(['card','cash','transfer'].includes(last.method))$('purchaseMethod').value=last.method;
+}
+async function initQuickCapture(){
+ const u=quickUser();
+ if(u.role!=='technician'||!(u.employee_id||u.id))return;
+ try{
+  const d=await api('GET','/api/employee-stats/'+(u.employee_id||u.id));
+  const perms=d.permissions||{};
+  const sectionName=(d.info&&d.info.section_name)||d.section_name||'';
+  const isDelegate=perms.can_manage_parts||/قطع|مندوب/.test(sectionName);
+  if(!isDelegate)return;
+ }catch(e){return}
+ const hidden=localStorage.getItem('delegateQuickCaptureHidden')==='1';
+ $('quickCapture').classList.toggle('show',!hidden);
+ $('quickCaptureRestore').classList.toggle('show',hidden);
+ applyQuickLast();
+}
+$('quickCaptureClose').onclick=()=>{localStorage.setItem('delegateQuickCaptureHidden','1');
+ $('quickCapture').classList.remove('show');$('quickCaptureRestore').classList.add('show')};
+$('quickCaptureRestore').onclick=()=>{localStorage.removeItem('delegateQuickCaptureHidden');
+ $('quickCaptureRestore').classList.remove('show');$('quickCapture').classList.add('show')};
+$('quickCaptureBtn').onclick=()=>{
+ applyQuickLast();
+ $('purchaseSection').scrollIntoView({behavior:'smooth',block:'start'});
+ InvoiceCamera.open({onDone:f=>{setPurchaseFile(f);setTimeout(()=>$('purchaseAmount').focus(),150)},
+   onFallback:()=>$('purchasePhoto').click()});
+};
 $('addPurchaseSupplierBtn').onclick=async()=>{try{const d=await savePurchaseSupplier($('purchaseSupplier').value);if(!d)return showMsg('اكتب اسم المورد الجديد أولًا','error');showMsg(d.already_exists?'المورد موجود أصلًا واخترته لك':'حُفظ المورد وسيظهر في الفواتير القادمة');loadSuppliers()}catch(e){showMsg(e.message,'error')}};
 $('sendPurchaseBtn').onclick=async()=>{const file=processedPurchaseFile||$('purchasePhoto').files[0];const amount=Number($('purchaseAmount').value);
  if(!purchaseItemId)return showMsg('اختر بند المصاريف أولًا، أو أضف بندًا من إعدادات المندوب','error');
@@ -300,7 +361,7 @@ $('sendPurchaseBtn').onclick=async()=>{const file=processedPurchaseFile||$('purc
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'تعذر الإرسال');
   showMsg(purchaseMode==='other'?'وصل المصروف للأدمن والاستقبال وهو بانتظار تسجيله في الكرت اليومي والمصاريف':d.proposed_inspection_id?('وصلت الفاتورة مرتبطة بكرت #'+d.proposed_inspection_id+' لوحة '+(d.proposed_plate_number||'')+' وهي بانتظار اعتماد المدير وقبول الاستقبال'):'وصلت فاتورة القطع للأدمن والاستقبال دون ربط بكرت وهي بانتظار الاعتماد');
   $('purchasePhoto').value='';processedPurchaseFile=null;$('purchasePreview').style.display='none';$('purchasePhotoName').textContent='';$('purchaseAmount').value='';loadPurchaseSuppliers($('purchaseSupplier').value);$('purchaseNote').value='';$('purchaseJobSearch').value='';$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>';
-  loadServerReceipts();
+  saveQuickLast();loadServerReceipts();
  }catch(e){showMsg('لم تصل الأدمن بعد — تحقق من الاتصال واضغط إرسال مرة أخرى، لا تغلق الصفحة حتى تصل','error')}
  finally{$('sendPurchaseBtn').disabled=false;$('sendPurchaseBtn').textContent=purchaseMode==='other'?'إرسال المصروف للأدمن والاستقبال':'إرسال فاتورة القطع'}};
 const receiptStatus=s=>({pending:'بانتظار اعتماد المدير',approved:'معتمد مصروف المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير');
@@ -351,7 +412,7 @@ window.replyReceipt=async id=>{try{const fd=new FormData();fd.append('note',$('r
  showMsg('أُرسل ردك وعادت الفاتورة بانتظار قبول الاستقبال واعتماد المدير');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 if(location.hash==='#requests')document.querySelector('[data-tab="requests"]').click();
 (async()=>{loadFinance();loadServerReceipts();
- const results=await Promise.allSettled([loadExpenseItems(),loadSuppliers()]);
+ const results=await Promise.allSettled([loadExpenseItems(),loadSuppliers()]);initQuickCapture();
  const failed=results.find(r=>r.status==='rejected');
  if(failed)showMsg(navigator.onLine===false?'أوفلاين: تعذر تحديث البيانات، وستظهر عند عودة الاتصال':(failed.reason&&failed.reason.message)||'تعذر تحميل البيانات','error')
 })();

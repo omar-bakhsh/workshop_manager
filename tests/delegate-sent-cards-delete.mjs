@@ -44,6 +44,6 @@ check('delegate-tile-full-row',emp.includes('quick-action-tile delegate-main')&&
 check('delegate-tile-subtitle',emp.includes('تصوير فواتير القطع والمصاريف'));
 check('delegate-tile-no-stock-text',!emp.includes('مخزون ومحاليل وموردون وإيصالات'));
 check('delegate-tile-parts-only',emp.includes('if (canManageParts)')&&emp.includes('can_manage_parts'));
-check('cache-bump',sw.includes('v8.18'));
+check('cache-bump',sw.includes('v8.19'));
 console.log(`\n${pass}/${pass+fail}`);
 process.exit(fail?1:0);
