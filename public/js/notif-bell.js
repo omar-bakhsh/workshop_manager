@@ -52,6 +52,8 @@
     var t = String(n.title || '') + ' ' + String(n.message || '');
     var admin = n.recipient_type === 'admin';
     var delegateReceipt = t.match(/#delegate-receipt-(\d+)/);
+    var delegateExpense = t.match(/#delegate-expense-(\d+)/);
+    if (/مصروف مندوب آخر/.test(t) && delegateExpense) return 'delegate_parts.html#delegate-expense-' + delegateExpense[1];
     if (/مراجعة فاتورة مسجلة باسم كرت من المندوب/.test(t) && delegateReceipt) return 'delegate_parts.html#delegate-receipt-' + delegateReceipt[1];
     if (/صورة مندوب|فاتورة مورد|عرض سعر/.test(t)) return 'inventory.html#requests';
     if (/اقتراح/.test(t)) return 'suggestions.html';

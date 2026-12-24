@@ -105,7 +105,7 @@
       <span class="hint">فواتير حسب التاريخ ومعاينتها وطباعتها</span>
     </a>
     <a class="tile" href="delegate_parts.html">
-      <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="title">فواتير قطع الغيار المصورة من المندوب</span>
+      <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="title">فواتير ومصاريف المندوب المصورة</span>
       <span class="hint">مراجعة وقبول ورفض وتسجيل في كرت العمل</span>
       <span class="hint" id="dpPendingBadge" style="display:none;font-weight:800;color:#b3261e"></span>
     </a>
@@ -326,7 +326,7 @@ function printSummaryCalc(){
 <script>
 (async function(){try{var t=localStorage.getItem('token')||'';if(!t)return;
  var r=await fetch('/api/receipts',{headers:{Authorization:'Bearer '+t}});var d=await r.json();
- var n=(d.receipts||[]).filter(function(x){return /قطع|مورد/.test(String(x.receipt_type||'')+' '+String(x.title||''))&&x.proposed_inspection_id&&!x.linked_inspection_id}).length;
+ var n=(d.receipts||[]).filter(function(x){var parts=/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(x.receipt_type||''));return parts?(x.proposed_inspection_id&&!x.linked_inspection_id):((x.status||'pending')==='pending'&&!x.cash_entry_id)}).length;
  if(n){var b=document.getElementById('dpPendingBadge');b.textContent=n+' بانتظار القبول';b.style.display='block';}
 }catch(e){}})();
 </script>

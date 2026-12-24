@@ -4,7 +4,7 @@ const read=p=>fs.existsSync(path.join(repo,p))?fs.readFileSync(path.join(repo,p)
 const rec=read('reception.html'),page=read('delegate_parts.html'),bell=read('public/js/notif-bell.js'),sw=read('sw.js');
 let pass=0,fail=0;const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
 check('reception-no-section',!rec.includes('delegatePartsSection')&&!rec.includes('id="dpList"'));
-check('reception-tile',rec.includes('href="delegate_parts.html"')&&rec.includes('فواتير قطع الغيار المصورة من المندوب'));
+check('reception-tile',rec.includes('href="delegate_parts.html"')&&rec.includes('فواتير ومصاريف المندوب المصورة'));
 check('reception-tile-svg-badge',rec.includes('id="dpPendingBadge"')&&/<svg[^>]*>/.test(rec.slice(rec.indexOf('delegate_parts.html')-400,rec.indexOf('delegate_parts.html')+600)));
 check('reception-other-tiles-kept',['job_orders_list.html','inspector.html','cash_box.html','daily_card.html','invoices.html','tabby.html','inventory.html'].every(x=>rec.includes(x)));
 check('page-exists-section',page.includes('delegatePartsSection')&&page.includes('فواتير قطع الغيار المصورة من المندوب'));
@@ -15,5 +15,5 @@ check('page-register-vat',page.includes('تسجيل في كرت عمل')&&page.i
 check('page-back-reception',page.includes('href="reception.html"'));
 check('page-auth-guard',page.includes("localStorage.getItem('token')")&&page.includes('login.html'));
 check('bell-opens-page',bell.includes("delegate_parts.html#delegate-receipt-")&&!bell.includes("reception.html#delegate-receipt-"));
-check('sw-core-and-cache',sw.includes('/delegate_parts.html')&&sw.includes('v8.12-delegate-parts-page'));
+check('sw-core-and-cache',sw.includes('/delegate_parts.html')&&sw.includes('v8.15-delegate-other-expenses-20261224'));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

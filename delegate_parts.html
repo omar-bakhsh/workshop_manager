@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>فواتير قطع الغيار المصورة من المندوب</title>
+<title>فواتير ومصاريف المندوب المصورة</title>
 <script src="public/js/app-config.js?v=20261223design2"></script>
 <style>
   :root { --primary:var(--c-accent); --bg:var(--c-bg); --card:#fff; --text:var(--c-text); --muted:var(--c-muted); }
@@ -31,7 +31,7 @@
   .dp-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:10000;align-items:center;justify-content:center;padding:18px}
   .dp-modal img{max-width:100%;max-height:92vh;border-radius:12px;background:#fff}
   .dp-modal button{position:absolute;top:16px;inset-inline-end:16px;width:48px;height:48px;border-radius:50%;border:0;font-size:22px;cursor:pointer}
-  @media(max-width:640px){.dp-card{grid-template-columns:1fr}.dp-card img{width:100%;height:210px}main{padding:14px}}
+  .dp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.dp-tabs button{min-height:52px;border:1px solid var(--c-border-strong);border-radius:12px;background:var(--c-surface);color:var(--text);font-weight:800;cursor:pointer}.dp-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary)}@media(max-width:640px){.dp-card{grid-template-columns:1fr}.dp-card img{width:100%;height:210px}main{padding:14px}}
 
   @media(max-width:640px){main{padding:14px}}
 </style>
@@ -42,10 +42,26 @@
 </head>
 <body>
 <header>
-  <h1>فواتير قطع الغيار المصورة من المندوب</h1>
+  <h1>فواتير ومصاريف المندوب المصورة</h1>
   <a href="reception.html">رجوع للاستقبال</a>
 </header>
 <main>
+  <nav class="dp-tabs" aria-label="تبويبات فواتير ومصاريف المندوب">
+    <button type="button" class="active" data-review-tab="parts">فواتير قطع الغيار</button>
+    <button type="button" data-review-tab="other">مصاريف المندوب الأخرى</button>
+  </nav>
+  <section class="dp-section" id="delegateOtherSection" aria-label="مصاريف المندوب الأخرى" style="display:none">
+    <div class="dp-head"><h2>مصاريف المندوب الأخرى</h2>
+      <div class="dp-actions" style="margin:0"><button type="button" class="dp-btn secondary" id="doRefresh">تحديث</button>
+      <button type="button" class="dp-btn secondary" id="doPrintList">طباعة القائمة A4</button></div></div>
+    <p class="dp-note">مستلزمات وغداء وبنزين وأخرى مصورة من المندوب. عاين الصورة ثم سجل المصروف في الكرت اليومي والمصاريف، فيُنقص من الصندوق حسب البند وطريقة الدفع مرة واحدة فقط. الرفض لا يتم دون سبب يصل للمندوب.</p>
+    <div class="dp-filters">
+      <label>بحث<input id="doSearch" type="search" placeholder="محل أو مندوب أو بند أو رقم مصروف"></label>
+      <label>الحالة<select id="doStatus"><option value="all">الكل</option><option value="pending">بانتظار التسجيل</option><option value="approved">مسجلة في الكرت اليومي</option><option value="rejected">مرفوضة من المدير</option><option value="reception_rejected">مرفوضة من الاستقبال</option></select></label>
+    </div>
+    <div id="doMsg" class="dp-note" role="status"></div>
+    <div class="dp-list" id="doList"><p class="dp-note">جاري تحميل مصاريف المندوب الأخرى...</p></div>
+  </section>
   <section class="dp-section" id="delegatePartsSection" aria-label="فواتير قطع الغيار المصورة من المندوب">
     <div class="dp-head">
       <h2>فواتير قطع الغيار المصورة من المندوب</h2>
@@ -84,13 +100,14 @@
 <script>
 (function(){
   var token=localStorage.getItem('token')||''; if(!token)return;
-  var rows=[], openCards=[];
+  var rows=[], otherRows=[], openCards=[];
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function money(v){return (Number(v)||0).toFixed(2)}
   function dpDateTime(v){ if(!v)return '—'; var d=new Date(String(v).replace(' ','T')); if(isNaN(d))return String(v);
     function p(n){return String(n).padStart(2,'0')} return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
   function statusAr(s){return {pending:'بانتظار اعتماد المدير',approved:'معتمدة من المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير'}
-  function isParts(r){return /قطع|مورد/.test(String(r.receipt_type||'')+' '+String(r.title||''))}
+  function isParts(r){return /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||''))}
+  function methodAr(m){return {card:'شبكة',cash:'كاش',transfer:'تحويل'}[m]||m||'شبكة'}
   function api(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+token},opts.headers||{});
     return fetch(path,opts).then(async function(r){var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.message||'تعذر تنفيذ العملية');return d})}
   function cardLabel(c){return '#'+c.id+' — '+(c.customer_name||'عميل')+' · '+(c.car_type||'')+' '+(c.car_model||'')+' · '+formatPlateDisplay(c.plate_number)}
@@ -166,6 +183,70 @@
         }catch(e){msg(e.message)}
       },300)};});});
   }
+
+  function otherFiltered(){
+    var q=document.getElementById('doSearch').value.trim(),st=document.getElementById('doStatus').value;
+    return otherRows.filter(function(r){
+      if(st!=='all'&&r.status!==st)return false;
+      if(q&&!(String(r.id)+' '+(r.title||'')+' '+(r.supplier_name||'')+' '+(r.created_by||'')+' '+(r.receipt_type||'')).includes(q))return false;
+      return true;});
+  }
+  function renderOther(){
+    var list=otherFiltered(),box=document.getElementById('doList');
+    if(!list.length){box.innerHTML='<p class="dp-note">لا مصاريف أخرى مطابقة للتصفية الحالية.</p>';return}
+    box.innerHTML=list.map(function(r){
+      var img=r.file_path?'/'+String(r.file_path).replace(/^\//,''):'';
+      var registered=r.cash_entry_id
+        ? '<div class="dp-linked">مسجل في الكرت اليومي والمصاريف بواسطة '+esc(r.daily_registered_by||r.reviewed_by||'المدير')
+          +(r.daily_entry_date?' بتاريخ <span dir="ltr">'+esc(String(r.daily_entry_date).replaceAll('-','/'))+'</span>':'')
+          +' — بند '+esc(r.receipt_type||'أخرى')+' — دفع '+esc(methodAr(r.payment_method))
+          +' — قيد صندوق #'+esc(r.cash_entry_id)+'. لا يُسجل مرتين.</div>'
+        : (r.status==='reception_rejected'||r.status==='rejected'
+          ? '<div class="dp-linked">مرفوض: '+esc(r.reception_reject_reason||r.review_note||'')+' — بانتظار رد المندوب وتصحيحه وإعادة الإرسال.</div>'
+          : '<div class="dp-register"><div class="dp-linked">المبلغ شامل الضريبة: <b dir="ltr">'+money(r.amount)+'</b> ريال<br>البند: '+esc(r.receipt_type||'أخرى')+' · طريقة الدفع: '+esc(methodAr(r.payment_method))+'<br>عند التسجيل يُنقص من الصندوق حسب البند وطريقة الدفع ويظهر في الكرت اليومي.</div>'
+            +'<button type="button" class="dp-btn" data-do-register="'+r.id+'">تسجيل في الكرت اليومي والمصاريف</button>'
+            +'<label>سبب الرفض للمندوب<textarea id="doRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب" style="width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text)"></textarea></label>'
+            +'<button type="button" class="dp-btn secondary" data-do-reject="'+r.id+'">رفض المصروف</button></div>');
+      return '<article class="dp-card" id="delegate-expense-'+r.id+'">'
+        +(img?'<img src="'+esc(img)+'" alt="صورة مصروف المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')
+        +'<div><div class="dp-meta"><b>مصروف مندوب #'+r.id+' — '+esc(r.receipt_type||'أخرى')+'</b> <span class="dp-badge">'+esc(r.cash_entry_id?'مسجل في الكرت اليومي':statusAr(r.status))+'</span><br>'
+        +esc(r.title||'')+'<br>المحل أو المورد: '+esc(r.supplier_name||'—')+' · المبلغ شامل: <b dir="ltr">'+money(r.amount)+'</b> ريال · دفع '+esc(methodAr(r.payment_method))+'<br>'
+        +'المندوب: '+esc(r.created_by||'—')+' · وقت الوصول: <span dir="ltr">'+esc(dpDateTime(r.created_at))+'</span>'
+        +(r.purchase_date?' · تاريخ الفاتورة: <span dir="ltr">'+esc(String(r.purchase_date).replaceAll('-','/'))+'</span>':'')
+        +(r.delegate_note?'<br>ملاحظة المندوب: '+esc(r.delegate_note):'')
+        +(r.delegate_reply?'<br>رد المندوب: '+esc(r.delegate_reply):'')
+        +'</div><div class="dp-actions">'
+        +(img?'<button type="button" class="dp-btn secondary" data-dp-zoom="'+esc(img)+'">تكبير الصورة</button>':'')
+        +'<button type="button" class="dp-btn secondary" data-do-print="'+r.id+'">طباعة A4</button></div>'
+        +registered+'</div></article>';
+    }).join('');
+    box.querySelectorAll('[data-dp-zoom]').forEach(function(el){el.onclick=function(){document.getElementById('dpModalImg').src=el.getAttribute('data-dp-zoom');document.getElementById('dpModal').style.display='flex';}});
+    box.querySelectorAll('[data-do-print]').forEach(function(el){el.onclick=function(){var r=otherRows.find(function(x){return x.id===Number(el.getAttribute('data-do-print'))});if(r)printHtml([r],'مصروف مندوب آخر مصور')}});
+    box.querySelectorAll('[data-do-register]').forEach(function(el){el.onclick=function(){registerOther(Number(el.getAttribute('data-do-register')),el)}});
+    box.querySelectorAll('[data-do-reject]').forEach(function(el){el.onclick=function(){rejectOther(Number(el.getAttribute('data-do-reject')),el)}});
+  }
+  async function registerOther(id,btn){
+    var r=otherRows.find(function(x){return x.id===id})||{};
+    if(!confirm('تسجيل مصروف المندوب #'+id+' في الكرت اليومي والمصاريف؟\nالبند: '+(r.receipt_type||'أخرى')+'\nالمبلغ شامل الضريبة: '+money(r.amount)+' ريال\nطريقة الدفع: '+methodAr(r.payment_method)+'\nسيُنقص من الصندوق مرة واحدة فقط.'))return;
+    btn.disabled=true;
+    try{var d=await api('/api/receipts/'+id+'/register-other-expense',{method:'POST',body:JSON.stringify({})});
+      document.getElementById('doMsg').textContent=d.message; await load();
+    }catch(e){document.getElementById('doMsg').textContent=e.message;btn.disabled=false}
+  }
+  async function rejectOther(id,btn){
+    var reason=document.getElementById('doRejectReason'+id).value.trim();
+    if(!reason){document.getElementById('doMsg').textContent='اكتب سبب الرفض للمندوب أولًا، الرفض لا يتم دون سبب';return}
+    if(!confirm('رفض مصروف المندوب #'+id+' وإرسال السبب إليه ليرد ويصحح؟'))return;
+    btn.disabled=true;
+    try{var d=await api('/api/receipts/'+id+'/reception-reject',{method:'POST',body:JSON.stringify({reason:reason})});
+      document.getElementById('doMsg').textContent=d.message; await load();
+    }catch(e){document.getElementById('doMsg').textContent=e.message;btn.disabled=false}
+  }
+  function switchReviewTab(tab){
+    document.querySelectorAll('[data-review-tab]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-review-tab')===tab)});
+    document.getElementById('delegatePartsSection').style.display=tab==='parts'?'':'none';
+    document.getElementById('delegateOtherSection').style.display=tab==='other'?'':'none';
+  }
   function msg(t){document.getElementById('dpMsg').textContent=t||''}
   async function registerOne(id,btn){
     var job=document.getElementById('dpJob'+id).value;
@@ -214,18 +295,25 @@
   async function load(){
     msg('جاري التحديث...');
     try{
-      var d=await api('/api/receipts'); rows=(d.receipts||[]).filter(isParts);
+      var d=await api('/api/receipts'); rows=(d.receipts||[]).filter(isParts); otherRows=(d.receipts||[]).filter(function(r){return !isParts(r)});
       var cards=await api('/api/inspections?status=job_order&limit=100').catch(function(){return[]});
       openCards=(Array.isArray(cards)?cards:(cards.inspections||[])).filter(function(c){return !c.locked_at});
       msg(rows.length?('عدد فواتير القطع المصورة: '+rows.length):'لا فواتير قطع مصورة من المندوب بعد.');
-      render();
-      var targetId=(location.hash.match(/delegate-receipt-(\d+)/)||[])[1];
-      if(targetId){var target=document.getElementById('delegate-receipt-'+targetId);
+      document.getElementById('doMsg').textContent=otherRows.length?('عدد مصاريف المندوب الأخرى: '+otherRows.length):'لا مصاريف أخرى مصورة من المندوب بعد.';
+      render(); renderOther();
+      var expenseId=(location.hash.match(/delegate-expense-(\d+)/)||[])[1];
+      if(expenseId)switchReviewTab('other');
+      var targetId=(location.hash.match(/delegate-(?:receipt|expense)-(\d+)/)||[])[1];
+      if(targetId){var target=document.getElementById((expenseId?'delegate-expense-':'delegate-receipt-')+targetId);
         if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.style.outline='3px solid var(--c-accent)';
           var img=target.querySelector('img[data-dp-zoom]');if(img)img.click();}}
     }catch(e){msg(e.message);document.getElementById('dpList').innerHTML='<p class="dp-note">تعذر تحميل فواتير المندوب.</p>'}
   }
   ['dpSearch','dpFrom','dpTo','dpStatus'].forEach(function(id){document.getElementById(id).addEventListener('input',render);document.getElementById(id).addEventListener('change',render)});
+  document.querySelectorAll('[data-review-tab]').forEach(function(b){b.onclick=function(){switchReviewTab(b.getAttribute('data-review-tab'))}});
+  ['doSearch','doStatus'].forEach(function(id){document.getElementById(id).addEventListener('input',renderOther);document.getElementById(id).addEventListener('change',renderOther)});
+  document.getElementById('doRefresh').onclick=load;
+  document.getElementById('doPrintList').onclick=function(){printHtml(otherFiltered(),'مصاريف المندوب الأخرى المصورة')};
   document.getElementById('dpRefresh').onclick=load;
   document.getElementById('dpPrintList').onclick=function(){printHtml(filtered(),'فواتير قطع الغيار المصورة من المندوب')};
   document.getElementById('dpModalClose').onclick=function(){document.getElementById('dpModal').style.display='none'};

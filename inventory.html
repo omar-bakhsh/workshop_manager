@@ -26,7 +26,7 @@ button,.filebtn{font-size:16px;padding:13px 18px;border:0;border-radius:10px;bac
 button.secondary,.filebtn.secondary{background:var(--c-raised);color:var(--text)}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{border-bottom:1px solid var(--c-border);padding:8px;text-align:right}
 .tablewrap{overflow-x:auto}.low{color:var(--warn);font-weight:800}.out{color:var(--danger);font-weight:800}
-.tabs{position:fixed;bottom:0;right:0;left:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--c-surface);border-top:1px solid #dbe3e8}
+.tabs{position:fixed;bottom:0;right:0;left:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--c-surface);border-top:1px solid #dbe3e8}
 .tabs button{background:var(--c-surface);color:var(--muted);border-radius:0;padding:10px 2px;font-size:13px}.tabs button.active{color:var(--primary);box-shadow:inset 0 3px 0 var(--primary)}
 .tabpane{display:none}.tabpane.active{display:grid;gap:16px}
 #msg{min-height:22px;color:var(--primary);font-weight:800}
@@ -110,16 +110,16 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <body>
 <header><h1>مندوب قطع الغيار</h1><a href="reception.html">الاستقبال</a></header>
 <nav class="tabs" id="tabs">
-<button data-tab="home" class="active">المشتريات</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">طلباتي</button>
+<button data-tab="parts" class="active">قطع الغيار</button><button data-tab="other">المصاريف الأخرى</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">طلباتي</button>
 </nav>
 <main>
 <div id="msg"></div>
 
-<div class="tabpane active" id="tab-home">
-<section id="purchaseSection"><h2>تسجيل فاتورة مشتريات</h2>
-<p class="hint">اختر التصنيف، صوّر الفاتورة، اكتب المبلغ والمورد، ثم أرسلها للأدمن. بعد اعتماد المدير تُسجل مصروفًا تلقائيًا.</p>
+<div class="tabpane active" id="tab-parts">
+<section id="purchaseSection" data-mode="parts"><h2 id="purchaseTitle">تصوير فواتير قطع الغيار</h2>
+<p class="hint" id="purchaseHint">صوّر فاتورة القطع، اكتب المبلغ والمورد، واربطها بكرت إن عرفته. الاستقبال يعتمد تسجيلها في الكرت، والمدير يعتمد مصروف الشراء.</p>
 <div class="purchase-step">1) اختر تصنيف الفاتورة أولًا</div>
-<div class="purchase-types" id="purchaseTypes">
+<div class="purchase-types" id="purchaseTypes" data-mode="parts">
 <button type="button" class="active" data-type="قطع سيارات">قطع سيارات</button>
 <button type="button" data-type="مستلزمات">مستلزمات</button>
 <button type="button" data-type="غداء">غداء</button>
@@ -142,18 +142,20 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <label>دفعت كيف؟<select id="purchaseMethod"><option value="card" selected>شبكة</option><option value="cash">كاش</option><option value="transfer">تحويل</option></select></label>
 <label>ملاحظة (اختياري)<textarea id="purchaseNote" rows="2" placeholder="مثال: قطع لسيارة العميل أو غداء الفريق"></textarea></label>
 </div>
-<div class="purchase-step">4) اربطها بكرت العمل إن عرفته (اختياري)</div>
+<div id="purchaseJobBlock"><div class="purchase-step">4) اربطها بكرت العمل إن عرفته (اختياري)</div>
 <div class="row"><label>بحث برقم الكرت أو اللوحة أو العميل<input id="purchaseJobSearch" type="search" placeholder="مثال: رقم الكرت أو اللوحة"></label>
 <label>كرت العمل<select id="purchaseJobId"><option value="">دون ربط بكرت</option></select></label></div>
-<p class="hint">إن اخترت كرتًا تصل الفاتورة للاستقبال والأدمن بحالة «مرتبطة بكرت» مع لوحة السيارة، ويقبل الاستقبال اعتماد تسجيلها. وإن لم تعرفه أرسل دون ربط.</p>
+<p class="hint">إن اخترت كرتًا تصل الفاتورة للاستقبال والأدمن بحالة «مرتبطة بكرت» مع لوحة السيارة، ويقبل الاستقبال اعتماد تسجيلها. وإن لم تعرفه أرسل دون ربط.</p></div>
 <div class="purchase-step">5) أرسلها</div>
-<button type="button" id="sendPurchaseBtn">إرسال للأدمن</button>
-<p class="hint">ستظهر الفاتورة للأدمن للاعتماد، وتظهر حالتها هنا: بانتظار الاعتماد أو معتمدة أو مرفوضة مع السبب.</p>
+<button type="button" id="sendPurchaseBtn">إرسال فاتورة القطع</button>
+<p class="hint" id="purchaseSendHint">ستظهر الفاتورة للاستقبال والأدمن، وتظهر حالتها هنا: بانتظار القبول أو الاعتماد أو مرفوضة مع السبب.</p>
 <h2 style="margin-top:18px">آخر فواتيري وحالتها</h2><div id="myPurchaseList"><p class="hint">جاري التحميل...</p></div>
 </section>
 <section><h2>معلوماتي المالية</h2><div id="myFinance" class="hint">جاري التحميل...</div>
 <div class="finance-actions"><a href="payroll.html"><button type="button" class="secondary">رواتبي وسحبياتي</button></a><a href="employee.html"><button type="button" class="secondary">صفحتي كموظف</button></a></div></section>
 </div>
+
+<div class="tabpane" id="tab-other" data-mode="other"></div>
 
 <div class="tabpane" id="tab-fluids">
 <section><h2>المحاليل الدائمة: رصيد وربح وجرد</h2>
@@ -190,7 +192,20 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 let parts=[];
 function showMsg(text,type){const m=$('msg');m.textContent=text||'';m.className=text?(type||'success'):''}document.querySelectorAll('input[type=number]').forEach(i=>i.setAttribute('inputmode','decimal'));
 async function api(method,path,body){const r=await fetch(path,{method,headers,body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||('خطأ '+r.status));return d}
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));$('tab-'+b.dataset.tab).classList.add('active');window.scrollTo({top:0,behavior:'instant'})});
+let purchaseMode='parts';
+function setPurchaseMode(mode){purchaseMode=mode;const sec=$('purchaseSection');sec.dataset.mode=mode;$('purchaseTypes').dataset.mode=mode;
+ const pane=$(mode==='other'?'tab-other':'tab-parts');pane.prepend(sec);
+ document.querySelectorAll('#purchaseTypes button').forEach(b=>{const partsBtn=b.dataset.type==='قطع سيارات';b.style.display=(mode==='parts')===(partsBtn)?'':'none'});
+ purchaseType=mode==='parts'?'قطع سيارات':'مستلزمات';
+ document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x.dataset.type===purchaseType));
+ $('purchaseJobBlock').style.display=mode==='other'?'none':'';
+ if(mode==='other'){$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>';$('purchaseJobSearch').value=''}
+ $('purchaseTitle').textContent=mode==='other'?'تصوير المصاريف الأخرى':'تصوير فواتير قطع الغيار';
+ $('purchaseHint').textContent=mode==='other'?'اختر التصنيف، صوّر الفاتورة، اكتب المبلغ والمحل، ثم أرسلها. تصل للأدمن والاستقبال لتسجيلها في الكرت اليومي والمصاريف وخصمها من الصندوق حسب البند.':'صوّر فاتورة القطع، اكتب المبلغ والمورد، واربطها بكرت إن عرفته. الاستقبال يعتمد تسجيلها في الكرت، والمدير يعتمد مصروف الشراء.';
+ $('sendPurchaseBtn').textContent=mode==='other'?'إرسال المصروف للأدمن والاستقبال':'إرسال فاتورة القطع';
+ $('purchaseSendHint').textContent=mode==='other'?'لا يُخصم المصروف من الصندوق قبل تسجيل الاستقبال أو الأدمن له في الكرت اليومي، وتظهر حالته هنا.':'ستظهر الفاتورة للاستقبال والأدمن، وتظهر حالتها هنا: بانتظار القبول أو الاعتماد أو مرفوضة مع السبب.';
+ if(window.__receiptRows)renderMyPurchases(window.__receiptRows)}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));$('tab-'+b.dataset.tab).classList.add('active');if(b.dataset.tab==='parts'||b.dataset.tab==='other')setPurchaseMode(b.dataset.tab);window.scrollTo({top:0,behavior:'instant'})});
 async function loadParts(){
  const d=await api('GET','/api/parts');
  parts=Array.isArray(d)?d:(d.parts||d.data||[]);
@@ -251,19 +266,21 @@ $('sendPurchaseBtn').onclick=async()=>{const file=processedPurchaseFile||$('purc
  fd.append('title',purchaseType+($('purchaseSupplier').value?' — '+$('purchaseSupplier').value:''));
  fd.append('amount',amount);fd.append('supplier_name',$('purchaseSupplier').value.trim());
  fd.append('purchase_date',$('purchaseDate').value);fd.append('delegate_note',$('purchaseNote').value.trim());
- fd.append('payment_method',$('purchaseMethod').value);fd.append('proposed_inspection_id',$('purchaseJobId').value);
+ fd.append('payment_method',$('purchaseMethod').value);fd.append('proposed_inspection_id',purchaseMode==='other'?'':$('purchaseJobId').value);
  $('sendPurchaseBtn').disabled=true;$('sendPurchaseBtn').textContent='جاري الإرسال...';
  try{const r=await fetch('/api/receipts/upload',{method:'POST',headers:{'Authorization':'Bearer '+localStorage.getItem('token')},body:fd});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'تعذر الإرسال');
-  showMsg(d.proposed_inspection_id?('وصلت الفاتورة مرتبطة بكرت #'+d.proposed_inspection_id+' لوحة '+(d.proposed_plate_number||'')+' وهي بانتظار اعتماد المدير وقبول الاستقبال'):'وصلت الفاتورة للأدمن دون ربط بكرت وهي بانتظار اعتماد المدير');
+  showMsg(purchaseMode==='other'?'وصل المصروف للأدمن والاستقبال وهو بانتظار تسجيله في الكرت اليومي والمصاريف':d.proposed_inspection_id?('وصلت الفاتورة مرتبطة بكرت #'+d.proposed_inspection_id+' لوحة '+(d.proposed_plate_number||'')+' وهي بانتظار اعتماد المدير وقبول الاستقبال'):'وصلت فاتورة القطع للأدمن والاستقبال دون ربط بكرت وهي بانتظار الاعتماد');
   $('purchasePhoto').value='';processedPurchaseFile=null;$('purchasePreview').style.display='none';$('purchasePhotoName').textContent='';$('purchaseAmount').value='';loadPurchaseSuppliers($('purchaseSupplier').value);$('purchaseNote').value='';$('purchaseJobSearch').value='';$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>';
   loadServerReceipts();
  }catch(e){showMsg('لم تصل الأدمن بعد — تحقق من الاتصال واضغط إرسال مرة أخرى، لا تغلق الصفحة حتى تصل','error')}
- finally{$('sendPurchaseBtn').disabled=false;$('sendPurchaseBtn').textContent='إرسال للأدمن'}};
+ finally{$('sendPurchaseBtn').disabled=false;$('sendPurchaseBtn').textContent=purchaseMode==='other'?'إرسال المصروف للأدمن والاستقبال':'إرسال فاتورة القطع'}};
 const receiptStatus=s=>({pending:'بانتظار اعتماد المدير',approved:'معتمدة من المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير');
-async function loadServerReceipts(){try{const d=await api('GET','/api/receipts');const rows=d.receipts||[];
- const card=r=>`<div class="card"><b>${esc(r.receipt_type||'صورة')}: ${esc(r.title||'')}</b> | ${money(r.amount)} ريال | بواسطة ${esc(r.created_by||'')} <span class="badge ${r.status==='approved'?'badge-success':(r.status==='rejected'||r.status==='reception_rejected')?'badge-danger':'badge-warning'}">${receiptStatus(r.status)}</span>${r.file_path?`<div style="margin-top:8px"><a href="/${esc(r.file_path)}" target="_blank" rel="noopener"><img src="/${esc(r.file_path)}" alt="صورة مرسلة" style="max-width:100%;max-height:320px;border-radius:10px"></a></div>`:''}${r.supplier_name?`<div class="hint">المورد أو المحل: ${esc(r.supplier_name)}${r.purchase_date?' | التاريخ: <span dir="ltr">'+esc(r.purchase_date)+'</span>':''}</div>`:''}${(r.linked_inspection_id||r.proposed_inspection_id)?`<div class="hint"><b>مرتبطة بكرت #${r.linked_inspection_id||r.proposed_inspection_id}</b> — لوحة ${esc(r.linked_plate_number||r.proposed_plate_number||'')} · ${esc(r.linked_customer_name||r.proposed_customer_name||'')}${r.linked_inspection_id?' · سُجلت في الكرت':' · بانتظار قبول الاستقبال'}${r.proposed_at?' · وقت الربط: <span dir="ltr">'+esc(String(r.proposed_at).replace('T',' ').slice(0,16))+'</span>':''}</div>`:''}${r.delegate_note?`<div class="hint">ملاحظة المندوب: ${esc(r.delegate_note)}</div>`:''}${r.review_note?`<div class="hint">ملاحظة المدير: ${esc(r.review_note)}</div>`:''}${r.reception_reject_reason?`<div class="hint">سبب رفض الاستقبال (${esc(r.reception_rejected_by||'')}): ${esc(r.reception_reject_reason)}</div>`:''}${r.delegate_reply?`<div class="hint">رد المندوب: ${esc(r.delegate_reply)}</div>`:''}${r.original_file_path&&r.original_file_path!==r.file_path?`<div class="hint"><a href="/${esc(r.original_file_path)}" target="_blank" rel="noopener">الصورة الأصلية قبل التعديل</a></div>`:''}${r.ocr_text?`<div class="hint">${esc(String(r.ocr_text).slice(0,300))}</div>`:''}${(r.history&&r.history.length)?`<details><summary>سجل المراجعة</summary>${r.history.map(h=>`<div class="hint">${esc(h.created_at||'')} — ${esc(h.actor||'')} — ${esc({uploaded:'رفع',edited:'تعديل',approved:'اعتماد المدير',rejected:'رفض المدير',reception_rejected:'رفض الاستقبال',linked_to_job:'تسجيل في كرت عمل',job_link_changed:'تعديل ربط القطعة',delegate_expense_warning_acknowledged:'تقفل قبل اعتماد مصروف المندوب',replied:'رد وإعادة إرسال'}[h.action]||h.action)}${h.note?': '+esc(h.note):''}</div>`).join('')}</details>`:''}</div>`;
- $('myPurchaseList').innerHTML=rows.slice(0,5).map(r=>card(r)).join('')||'<p class="hint">لا فواتير مرسلة بعد</p>';
+function renderMyPurchases(rows){const mine=(rows||[]).filter(r=>purchaseMode==='parts'?/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||'')):/مستلزمات|غداء|بنزين|أخرى/.test(String(r.receipt_type||'')));
+ $('myPurchaseList').innerHTML=mine.slice(0,5).map(r=>window.__receiptCard(r)).join('')||'<p class="hint">لا فواتير مرسلة في هذا التبويب بعد</p>'}
+async function loadServerReceipts(){try{const d=await api('GET','/api/receipts');const rows=d.receipts||[];window.__receiptRows=rows;
+ const card=window.__receiptCard=r=>`<div class="card"><b>${esc(r.receipt_type||'صورة')}: ${esc(r.title||'')}</b> | ${money(r.amount)} ريال | بواسطة ${esc(r.created_by||'')} <span class="badge ${r.status==='approved'?'badge-success':(r.status==='rejected'||r.status==='reception_rejected')?'badge-danger':'badge-warning'}">${receiptStatus(r.status)}</span>${r.file_path?`<div style="margin-top:8px"><a href="/${esc(r.file_path)}" target="_blank" rel="noopener"><img src="/${esc(r.file_path)}" alt="صورة مرسلة" style="max-width:100%;max-height:320px;border-radius:10px"></a></div>`:''}${r.supplier_name?`<div class="hint">المورد أو المحل: ${esc(r.supplier_name)}${r.purchase_date?' | التاريخ: <span dir="ltr">'+esc(r.purchase_date)+'</span>':''}</div>`:''}${(r.linked_inspection_id||r.proposed_inspection_id)?`<div class="hint"><b>مرتبطة بكرت #${r.linked_inspection_id||r.proposed_inspection_id}</b> — لوحة ${esc(r.linked_plate_number||r.proposed_plate_number||'')} · ${esc(r.linked_customer_name||r.proposed_customer_name||'')}${r.linked_inspection_id?' · سُجلت في الكرت':' · بانتظار قبول الاستقبال'}${r.proposed_at?' · وقت الربط: <span dir="ltr">'+esc(String(r.proposed_at).replace('T',' ').slice(0,16))+'</span>':''}</div>`:''}${r.daily_registered_by?`<div class="hint"><b>سُجل في الكرت اليومي والمصاريف</b> بواسطة ${esc(r.daily_registered_by)}${r.daily_entry_date?' بتاريخ <span dir="ltr">'+esc(String(r.daily_entry_date).replaceAll('-','/'))+'</span>':''} — بند ${esc(r.receipt_type||'')} — دفع ${esc({card:'شبكة',cash:'كاش',transfer:'تحويل'}[r.payment_method]||r.payment_method||'شبكة')}</div>`:''}${r.delegate_note?`<div class="hint">ملاحظة المندوب: ${esc(r.delegate_note)}</div>`:''}${r.review_note?`<div class="hint">ملاحظة المدير: ${esc(r.review_note)}</div>`:''}${r.reception_reject_reason?`<div class="hint">سبب رفض الاستقبال (${esc(r.reception_rejected_by||'')}): ${esc(r.reception_reject_reason)}</div>`:''}${r.delegate_reply?`<div class="hint">رد المندوب: ${esc(r.delegate_reply)}</div>`:''}${r.original_file_path&&r.original_file_path!==r.file_path?`<div class="hint"><a href="/${esc(r.original_file_path)}" target="_blank" rel="noopener">الصورة الأصلية قبل التعديل</a></div>`:''}${r.ocr_text?`<div class="hint">${esc(String(r.ocr_text).slice(0,300))}</div>`:''}${(r.history&&r.history.length)?`<details><summary>سجل المراجعة</summary>${r.history.map(h=>`<div class="hint">${esc(h.created_at||'')} — ${esc(h.actor||'')} — ${esc({uploaded:'رفع',edited:'تعديل',approved:'اعتماد المدير',rejected:'رفض المدير',reception_rejected:'رفض الاستقبال',linked_to_job:'تسجيل في كرت عمل',job_link_changed:'تعديل ربط القطعة',delegate_expense_warning_acknowledged:'تقفل قبل اعتماد مصروف المندوب',daily_expense_registered:'تسجيل في الكرت اليومي والمصاريف',replied:'رد وإعادة إرسال'}[h.action]||h.action)}${h.note?': '+esc(h.note):''}</div>`).join('')}</details>`:''}</div>`;
+ renderMyPurchases(rows);
  $('serverReceipts').innerHTML=rows.map(r=>card(r)+((r.status==='rejected'||r.status==='reception_rejected')?`<div class="row"><label>ردك على الرفض<textarea id="replyNote${r.id}" rows="2" placeholder="اشرح التصحيح"></textarea></label><label>صورة معدلة (اختياري)<input id="replyFile${r.id}" type="file" accept="image/*,.pdf"></label><label>العنوان<input id="replyTitle${r.id}" value="${esc(r.title||'')}"></label><label>المبلغ<input id="replyAmount${r.id}" type="number" step="0.01" value="${r.amount||''}"></label><button type="button" onclick="replyReceipt(${r.id})">رد وإعادة إرسال للاستقبال والأدمن</button></div>`:'')).join('')||'<p class="hint">لا صور مرسلة بعد</p>';
  let user={};try{user=JSON.parse(localStorage.getItem('user')||'{}')}catch(e){}
  if(user.role==='admin'){$('adminReceiptsSection').style.display='';

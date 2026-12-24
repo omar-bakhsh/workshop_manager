@@ -9173,7 +9173,9 @@ async function ensureReceiptUploads() {
                        'reception_reject_reason TEXT NULL', 'reception_rejected_by VARCHAR(100) NULL',
                        'reception_rejected_at VARCHAR(40) NULL',
                        'proposed_inspection_id INTEGER NULL', 'proposed_by VARCHAR(100) NULL',
-                       'proposed_at VARCHAR(40) NULL']) {
+                       'proposed_at VARCHAR(40) NULL',
+                       'daily_registered_by VARCHAR(100) NULL', 'daily_registered_at VARCHAR(40) NULL',
+                       'daily_entry_date VARCHAR(20) NULL']) {
         await dbRun(`ALTER TABLE receipt_uploads ADD COLUMN ${col}`).catch(() => {});
     }
     await dbRun(`CREATE TABLE IF NOT EXISTS receipt_history (
@@ -9225,7 +9227,9 @@ app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res)
     try {
         if (!req.file) return res.status(400).json({ success: false, message: 'اختر صورة الإيصال' });
         await ensureReceiptUploads();
-        const proposedJobId = Number(req.body.proposed_inspection_id) || null;
+        const receiptType = String(req.body.receipt_type || '').trim();
+        const isPartsReceipt = /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(receiptType);
+        const proposedJobId = isPartsReceipt ? (Number(req.body.proposed_inspection_id) || null) : null;
         const proposedCard = await validateProposedJob(proposedJobId);
         const proposedAt = proposedCard ? new Date().toISOString() : null;
         const filePath = 'uploads/documents/' + req.file.filename;
@@ -9238,10 +9242,19 @@ app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res)
              req.body.ocr_text || null, actor,
              (req.authUser && req.authUser.employee_id) || null,
              req.body.supplier_name || null, req.body.purchase_date || null,
-             req.body.delegate_note || req.body.note || null, req.body.payment_method || 'cash', proposedJobId, proposedCard ? actor : null, proposedAt]);
-        await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
-            VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
-            [`${req.body.receipt_type || 'صورة'} من ${actor}${req.body.title ? ': ' + req.body.title : ''}${proposedCard ? ` — مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''} ${proposedCard.customer_name || ''}` : ''} — راجعها في تبويب الطلبات بصفحة المستودع`]).catch(() => {});
+             req.body.delegate_note || req.body.note || null, ['cash','card','transfer'].includes(req.body.payment_method) ? req.body.payment_method : 'card', proposedJobId, proposedCard ? actor : null, proposedAt]);
+        if (!isPartsReceipt) {
+            const methodAr = { card: 'شبكة', cash: 'كاش', transfer: 'تحويل' }[req.body.payment_method] || 'شبكة';
+            for (const recipient of ['admin', 'reception']) {
+                await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                    VALUES (?, 0, 'مصروف مندوب آخر بانتظار التسجيل', ?, 'warning')`,
+                    [recipient, `مصروف ${receiptType || 'أخرى'} #${r.lastID} من ${actor} بمبلغ ${Number(req.body.amount || 0).toFixed(2)} ريال شامل الضريبة، دفع ${methodAr}${req.body.supplier_name ? ' — ' + req.body.supplier_name : ''}. عاين الصورة وسجله في الكرت اليومي والمصاريف أو ارفض بسبب. #delegate-expense-${r.lastID}`]).catch(() => {});
+            }
+        } else {
+            await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
+                [`${receiptType || 'صورة'} من ${actor}${req.body.title ? ': ' + req.body.title : ''}${proposedCard ? ` — مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''} ${proposedCard.customer_name || ''}` : ''} — راجعها في صفحة فواتير قطع الغيار المصورة من المندوب`]).catch(() => {});
+        }
         if (proposedCard) {
             const incl = Number(req.body.amount) || 0;
             const exVat = incl ? Math.round((incl / 1.15) * 100) / 100 : 0;
@@ -9250,7 +9263,7 @@ app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res)
                 [`فاتورة مندوب #${r.lastID} من ${actor} مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''} ${proposedCard.customer_name || ''} — شامل الضريبة ${incl.toFixed(2)}، قبل الضريبة ${exVat.toFixed(2)}. عاين الصورة واقبل اعتماد التسجيل في الكرت أو ارفض بسبب. #delegate-receipt-${r.lastID}`]).catch(() => {});
         }
         await receiptHistory(r.lastID, actor, 'uploaded', (req.body.receipt_type || '') + (proposedCard ? ` — مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''}` : ' — دون ربط بكرت'));
-        res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath, status: 'pending', proposed_inspection_id: proposedJobId, proposed_plate_number: proposedCard ? proposedCard.plate_number : null });
+        res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath, status: 'pending', is_parts: isPartsReceipt, proposed_inspection_id: proposedJobId, proposed_plate_number: proposedCard ? proposedCard.plate_number : null });
     } catch (e) { res.status(e.status || 500).json({ success: false, message: e.message }); }
 });
 app.get('/api/receipts', async (req, res) => {
@@ -9426,6 +9439,65 @@ app.post('/api/receipts/:id/change-job-link', async (req, res) => {
     } catch (e) { res.status(e.status || 500).json({ success: false, code: e.code || null, message: e.message }); }
 });
 
+// تسجيل مصروف مندوب آخر (مستلزمات/غداء/بنزين/أخرى) في الكرت اليومي:
+// قيد صندوق واحد حسب البند وطريقة الدفع، ويظهر تلقائيًا في الكرت اليومي
+// لأنه يقرأ قيود الصندوق. هذا هو الاعتماد نفسه، فلا ينشئ اعتماد الأدمن
+// اللاحق قيدًا ثانيًا لوجود cash_entry_id.
+app.post('/api/receipts/:id/register-other-expense', async (req, res) => {
+    try {
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        if (role !== 'admin' && role !== 'reception') {
+            return res.status(403).json({ success: false, message: 'صلاحية غير كافية: تسجيل مصاريف المندوب الأخرى للاستقبال والمدير فقط' });
+        }
+        await ensureReceiptUploads(); await ensureCashBoxInitialized();
+        const result = await withTransaction(async () => {
+            const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?${isMySQL ? ' FOR UPDATE' : ''}`, [req.params.id]);
+            if (!row) { const e = new Error('مصروف المندوب غير موجود'); e.status = 404; throw e; }
+            if (/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(row.receipt_type || ''))) {
+                const e = new Error('هذه فاتورة قطع غيار، وتُسجل من تبويب قطع الغيار في كرت العمل لا كمصروف آخر'); e.status = 400; throw e;
+            }
+            if (row.cash_entry_id) {
+                const e = new Error(`هذا المصروف مسجل مسبقًا في الكرت اليومي والمصاريف بواسطة ${row.daily_registered_by || row.reviewed_by || 'المدير'}، ولا يُسجل مرتين`);
+                e.status = 409; e.code = 'EXPENSE_ALREADY_REGISTERED'; throw e;
+            }
+            if (row.status === 'rejected' || row.status === 'reception_rejected') {
+                const e = new Error('المصروف مرفوض، لا يُسجل قبل رد المندوب وتصحيحه'); e.status = 409; throw e;
+            }
+            const amount = cashRound(row.amount);
+            if (!(amount > 0)) { const e = new Error('مبلغ المصروف الشامل مطلوب قبل تسجيله'); e.status = 400; throw e; }
+            const method = ['cash', 'card', 'transfer'].includes(row.payment_method) ? row.payment_method : 'card';
+            const expenseCategory = String(row.receipt_type || 'أخرى').trim() || 'أخرى';
+            const wantedDate = /^\d{4}-\d{2}-\d{2}$/.test(row.purchase_date || '') ? row.purchase_date : cashToday();
+            const entryDate = (await closedDayRow(wantedDate)) ? cashToday() : wantedDate;
+            const actor = cashActor(req), at = new Date().toISOString();
+            const cashEntryId = await insertCashEntry({
+                entry_type: 'expense', payment_method: method, signed_amount: -amount,
+                account: CASH_METHOD_ACCOUNT[method] || 'card_pending',
+                category: expenseCategory,
+                description: 'مصروف مندوب: ' + (row.title || expenseCategory) + (row.supplier_name ? ' — ' + row.supplier_name : ''),
+                created_by: row.created_by || actor, approved_by: actor,
+                entry_date: entryDate, reference_type: 'receipt_upload', reference_id: row.id,
+                note: [row.delegate_note, entryDate !== wantedDate ? 'تاريخ الفاتورة ' + wantedDate : ''].filter(Boolean).join(' | ') || null
+            });
+            await dbRun(`UPDATE receipt_uploads SET status = 'approved', cash_entry_id = ?,
+                reviewed_by = ?, reviewed_at = ?, daily_registered_by = ?, daily_registered_at = ?,
+                daily_entry_date = ? WHERE id = ?`,
+                [cashEntryId, actor, at, actor, at, entryDate, row.id]);
+            await receiptHistory(row.id, actor, 'daily_expense_registered',
+                `سُجل في الكرت اليومي والمصاريف بتاريخ ${entryDate} — بند ${expenseCategory} — دفع ${method} — مبلغ شامل ${amount} — قيد صندوق #${cashEntryId}`);
+            if (row.employee_id) {
+                await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                    VALUES ('employee', ?, 'سُجل مصروفك في الكرت اليومي', ?, 'info')`,
+                    [row.employee_id, `مصروف ${expenseCategory} #${row.id} بمبلغ ${amount.toFixed(2)} ريال سجله ${actor} في الكرت اليومي والمصاريف`]).catch(() => {});
+            }
+            return { receipt_id: row.id, cash_entry_id: cashEntryId, entry_date: entryDate,
+                category: expenseCategory, payment_method: method, amount, registered_by: actor, registered_at: at };
+        });
+        res.json({ success: true, ...result,
+            message: `سُجل المصروف في الكرت اليومي والمصاريف ونُقص من الصندوق حسب بند ${result.category} وطريقة الدفع، مرة واحدة فقط` });
+    } catch (e) { res.status(e.status || 500).json({ success: false, code: e.code || null, message: e.message }); }
+});
+
 // رفض الاستقبال لفاتورة قطع المندوب: حالة مستقلة عن رفض المدير، بسبب
 // إلزامي يصل للمندوب، ولا يلغي اعتماد مصروف صندوق تم بموافقة المدير.
 app.post('/api/receipts/:id/reception-reject', async (req, res) => {
@@ -9488,8 +9560,13 @@ app.put('/api/receipts/:id/review', async (req, res) => {
                 note: [row.delegate_note, entryDate !== wantedDate ? 'تاريخ الفاتورة ' + wantedDate : ''].filter(Boolean).join(' | ') || null
             });
         }
-        await dbRun(`UPDATE receipt_uploads SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ?, cash_entry_id = ? WHERE id = ?`,
-            [status, cashActor(req), new Date().toISOString(), note || row.review_note || null, cashEntryId, req.params.id]);
+        const reviewedAt = new Date().toISOString();
+        await dbRun(`UPDATE receipt_uploads SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ?, cash_entry_id = ?,
+            daily_registered_by = COALESCE(daily_registered_by, ?), daily_registered_at = COALESCE(daily_registered_at, ?)
+            WHERE id = ?`,
+            [status, cashActor(req), reviewedAt, note || row.review_note || null, cashEntryId,
+             status === 'approved' && cashEntryId ? cashActor(req) : null,
+             status === 'approved' && cashEntryId ? reviewedAt : null, req.params.id]);
         await receiptHistory(req.params.id, cashActor(req), status, note || null);
         if (row.employee_id) {
             await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
@@ -9546,9 +9623,18 @@ app.post('/api/receipts/:id/reply', uploadDocument.single('file'), async (req, r
              (req.body && req.body.delegate_note) || row.delegate_note,
              (req.body && req.body.payment_method) || row.payment_method, req.params.id]);
         await receiptHistory(req.params.id, cashActor(req), 'replied', note || 'صورة معدلة');
-        await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
-            VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
-            [`رد ${cashActor(req)} على الرفض وأعاد الإرسال${note ? ': ' + note : ''} — راجعها في تبويب الطلبات بصفحة المستودع`]).catch(() => {});
+        const replyIsParts = /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(row.receipt_type || ''));
+        if (replyIsParts) {
+            await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
+                [`رد ${cashActor(req)} على الرفض وأعاد الإرسال${note ? ': ' + note : ''} — راجعها في صفحة فواتير قطع الغيار المصورة من المندوب`]).catch(() => {});
+        } else {
+            for (const recipient of ['admin', 'reception']) {
+                await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                    VALUES (?, 0, 'مصروف مندوب آخر بانتظار التسجيل', ?, 'warning')`,
+                    [recipient, `رد ${cashActor(req)} على رفض مصروف ${row.receipt_type || 'أخرى'} #${row.id} وأعاد الإرسال${note ? ': ' + note : ''}. عاين الصورة وسجله في الكرت اليومي والمصاريف أو ارفض بسبب. #delegate-expense-${row.id}`]).catch(() => {});
+            }
+        }
         res.json({ success: true, id: Number(req.params.id), status: 'pending' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
