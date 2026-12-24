@@ -2445,6 +2445,7 @@ export const AtenzaApi = {
             try {
                 const res = await fetch('/api/employees/import-excel', {
                     method: 'POST',
+                    headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
                     body: formData
                 });
                 const data = await res.json();
@@ -2479,6 +2480,7 @@ export const AtenzaApi = {
             try {
                 const res = await fetch('/api/employees/import-salaries', {
                     method: 'POST',
+                    headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
                     body: formData
                 });
                 const data = await res.json();

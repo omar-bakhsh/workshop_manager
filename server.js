@@ -1577,7 +1577,7 @@ function cleanArabicText(str) {
 }
 
 async function handleSmartEmployeeImport(filePath) {
-    const wb = xlsx.readFile(filePath);
+    const wb = xlsx.readFile(filePath, { cellStyles: true });
     let tableSheet = null;
     let matrixSheet = null;
 
@@ -1600,7 +1600,7 @@ async function handleSmartEmployeeImport(filePath) {
         const col1Texts = data.map(r => cleanArabicText(r && (r[0] || r[1] || r[2])));
         const hasSalaryKeywords = col1Texts.some(t => /سحوبات|راتب|ايداع|صافي|متبقي|تارقت|تارجت/i.test(t));
         if (hasSalaryKeywords) {
-            matrixSheet = { name: sheetName, data };
+            matrixSheet = { name: sheetName, data, ws };
         }
     }
 
@@ -1747,18 +1747,20 @@ async function handleSmartEmployeeImport(filePath) {
     } else if (matrixSheet) {
         // --- النمط 2: مصفوفة كشف الرواتب (مثل Salaries-9.xlsx أو Salaries.xlsx) ---
         const data = matrixSheet.data;
-        let nameRowIdx = 0;
-        let nameCount = 0;
-        for (let r = 0; r < Math.min(5, data.length); r++) {
-            const names = (data[r] || []).filter(c => c && String(c).trim().length > 1 && !/تاريخ|date/i.test(cleanArabicText(c)));
-            if (names.length > nameCount) {
-                nameCount = names.length;
-                nameRowIdx = r;
+        // صف الأسماء هو صف «التاريخ» نفسه؛ عدّ الخلايا النصية وحده كان
+        // يختار صف سحوبة مؤرخًا (رقم تسلسلي + مبلغ) فينشئ موظفين وهميين
+        // ولا يطابق الموظف الحقيقي، فلا يتغير حسابه بعد الاستيراد.
+        let nameRowIdx = data.findIndex(row => (row || []).some(c => cleanArabicText(c) === 'التاريخ'));
+        if (nameRowIdx < 0) {
+            let nameCount = 0; nameRowIdx = 0;
+            for (let r = 0; r < Math.min(5, data.length); r++) {
+                const names = (data[r] || []).filter(c => typeof c === 'string' && c.trim().length > 1 && !/تاريخ|date/i.test(cleanArabicText(c)));
+                if (names.length > nameCount) { nameCount = names.length; nameRowIdx = r; }
             }
         }
 
         const nameRow = data[nameRowIdx] || [];
-        let ind = { b: -1, t: -1, d: -1, w: -1, r: -1, nr: -1 };
+        let ind = { b: -1, t: -1, d: -1, w: -1, r: -1, nr: -1, a: -1 };
         data.forEach((row, rowIdx) => {
             const rowText = cleanArabicText((row && (row[0] || row[1] || row[2])) || '');
             const has = (txt) => rowText.includes(txt);
@@ -1767,12 +1769,72 @@ async function handleSmartEmployeeImport(filePath) {
             if (has('الراتب الاساسي') || has('الراتب الاستحقاق') || (has('راتب') && has('اساسي'))) ind.b = rowIdx;
             if (has('ايداع موسسه') || has('ايداع كاش') || has('ايداع')) ind.d = rowIdx;
             if (has('المتبقي الصافي') || has('الصافي') || has('صافي المتبقي')) ind.nr = rowIdx;
+            if (has('خصم غياب')) ind.a = rowIdx;
             if (has('مكافاه التارقت') || has('بونص التارقت') || (has('التارقت') && rowIdx > 20) || (has('التارجت') && rowIdx > 20)) ind.t = rowIdx;
         });
 
+
+        // بنود مؤرخة من المصفوفة نفسها: مسار الإعدادات/الموظفين كان
+        // يحدّث الملخص المخزن فقط ولا يزامن جدول السحوبات، فبقيت
+        // بنود قديمة (325) ظاهرة رغم إعادة الاستيراد. إكسل الشهر
+        // هو المصدر المعتمد هنا كما في مسار المعاينة التفصيلي.
+        const ws = matrixSheet.ws;
+        const cellAt = (r,c) => ws ? ws[xlsx.utils.encode_cell({r,c})] : null;
+        const isRedCell = c => { const rgb=c&&c.s&&c.s.font&&c.s.font.color&&c.s.font.color.rgb;
+            return rgb && /FF0000|C00000|E53935/i.test(String(rgb)); };
+        const excelDate = v => {
+            if (typeof v === 'number' && v > 20000) {
+                const d = xlsx.SSF.parse_date_code(v);
+                if (d) return d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0');
+            }
+            const m = String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? m[0] : null;
+        };
+        const dateCols = [];
+        (data[nameRowIdx]||[]).forEach((v,c)=>{ if (cleanArabicText(v)==='التاريخ') dateCols.push(c); });
+        const datedEntries = col => {
+            const dateCol = [...dateCols].reverse().find(d=>d<col) ?? 0;
+            const withdrawals=[], absences=[], periods={};
+            for (let r=nameRowIdx+1;r<data.length;r++) {
+                const date = excelDate(data[r] && data[r][dateCol]);
+                if (!date) continue;
+                const raw = data[r] ? data[r][col] : undefined;
+                const value = Number(raw);
+                const red = isRedCell(cellAt(r,col));
+                if (red && (raw===undefined||raw===''||isNaN(value))) { absences.push({date,amount:0}); periods[date.slice(0,7)]=(periods[date.slice(0,7)]||0)+1; continue; }
+                if (isNaN(value) || value<=0) continue;
+                periods[date.slice(0,7)]=(periods[date.slice(0,7)]||0)+1;
+                if (red) absences.push({date,amount:value}); else withdrawals.push({date,amount:value});
+            }
+            const period = Object.entries(periods).sort((a,b)=>b[1]-a[1])[0]?.[0] || null;
+            return { period,
+                withdrawals: period?withdrawals.filter(w=>w.date.startsWith(period)):withdrawals,
+                absences: period?absences.filter(a=>a.date.startsWith(period)):absences };
+        };
+        const syncDated = async (empId, dated, base_salary, target_amount, deposit_amount, absence_deduction) => {
+            if (!empId || !dated.period) return false;
+            await dbRun(`UPDATE employees SET base_salary = CASE WHEN ? > 0 THEN ? ELSE base_salary END,
+                target_amount = ?, deposit_amount = ?, absence_deduction_amount = ?, salary_period = ?,
+                is_active = 1, last_sync_at = CURRENT_TIMESTAMP WHERE id = ?`,
+                [base_salary, base_salary, target_amount, deposit_amount, absence_deduction, dated.period, empId]);
+            await dbRun(`DELETE FROM withdrawals WHERE employee_id = ? AND substr(date, 1, 7) = ?
+                AND reason LIKE 'استيراد مسير رواتب%'`, [empId, dated.period]);
+            await dbRun(`DELETE FROM absences WHERE employee_id = ? AND substr(date, 1, 7) = ?
+                AND reason LIKE 'غياب مستورد من مسير الرواتب%'`, [empId, dated.period]).catch(()=>{});
+            for (const w of dated.withdrawals)
+                await dbRun(`INSERT INTO withdrawals (employee_id, amount, reason, status, date, payment_method)
+                    VALUES (?, ?, ?, 'approved', ?, 'cash')`,
+                    [empId, Math.round(w.amount), 'استيراد مسير رواتب ' + dated.period, w.date]);
+            for (const a of dated.absences)
+                await dbRun(`INSERT INTO absences (employee_id, date, reason) VALUES (?, ?, ?)`,
+                    [empId, a.date, 'غياب مستورد من مسير الرواتب ' + dated.period + ' (خلية حمراء)' + (a.amount ? ' خصم ' + a.amount : '')]).catch(()=>{});
+            await syncSalaryTotals(empId, dated.period);
+            return true;
+        };
+
         for (let col = 0; col < nameRow.length; col++) {
             const rawName = String(nameRow[col] || '').trim();
-            if (!rawName || rawName.length < 2 || /تاريخ|date/i.test(cleanArabicText(rawName))) continue;
+            if (!rawName || rawName.length < 2 || /^\d+(\.\d+)?$/.test(rawName) || /تاريخ|date/i.test(cleanArabicText(rawName))) continue;
 
             const getNum = (rIdx) => {
                 if (rIdx === -1 || !data[rIdx]) return 0;
@@ -1785,6 +1847,8 @@ async function handleSmartEmployeeImport(filePath) {
             const deposit_amount = getNum(ind.d);
             const total_withdrawals = getNum(ind.w);
             const net_remaining = getNum(ind.nr) || getNum(ind.r);
+            const absence_deduction = getNum(ind.a);
+            const dated = datedEntries(col);
 
             const cleanName = cleanArabicText(rawName);
             const normKey = getNormalizedEmployeeKey(rawName);
@@ -1800,18 +1864,20 @@ async function handleSmartEmployeeImport(filePath) {
             }
 
             if (matchedEmp) {
-                await dbRun(
-                    `UPDATE employees SET
-                        base_salary = CASE WHEN ? > 0 THEN ? ELSE base_salary END,
-                        target_amount = ?,
-                        deposit_amount = ?,
-                        total_withdrawals = ?,
-                        net_remaining = ?,
-                        is_active = 1,
-                        last_sync_at = CURRENT_TIMESTAMP
-                     WHERE id = ?`,
-                    [base_salary, base_salary, target_amount, deposit_amount, total_withdrawals, net_remaining, matchedEmp.id]
-                );
+                if (!(await syncDated(matchedEmp.id, dated, base_salary, target_amount, deposit_amount, absence_deduction))) {
+                    await dbRun(
+                        `UPDATE employees SET
+                            base_salary = CASE WHEN ? > 0 THEN ? ELSE base_salary END,
+                            target_amount = ?,
+                            deposit_amount = ?,
+                            total_withdrawals = ?,
+                            net_remaining = ?,
+                            is_active = 1,
+                            last_sync_at = CURRENT_TIMESTAMP
+                         WHERE id = ?`,
+                        [base_salary, base_salary, target_amount, deposit_amount, total_withdrawals, net_remaining, matchedEmp.id]
+                    );
+                }
                 updatedCount++;
             } else {
                 let baseUsername = rawName.split(/[\s-_]+/)[0].toLowerCase().replace(/[^a-z0-9]/gi, '');
@@ -1839,6 +1905,7 @@ async function handleSmartEmployeeImport(filePath) {
                     const newEmp = { id: empId, name: rawName };
                     existingNamesMap.set(cleanName, newEmp);
                     if (normKey) existingNamesMap.set(normKey, newEmp);
+                    await syncDated(empId, dated, base_salary, target_amount, deposit_amount, absence_deduction);
                     addedCount++;
                 }
             }

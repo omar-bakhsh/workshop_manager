@@ -1961,6 +1961,7 @@
             try {
                 const res = await fetch('/api/employees/import-excel', {
                     method: 'POST',
+                    headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
                     body: formData
                 });
                 const result = await res.json();
