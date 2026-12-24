@@ -51,6 +51,7 @@
   var destFor = function (n) {
     var t = String(n.title || '') + ' ' + String(n.message || '');
     var admin = n.recipient_type === 'admin';
+    if (/صورة مندوب|فاتورة مورد|عرض سعر/.test(t)) return 'inventory.html#requests';
     if (/اقتراح/.test(t)) return 'suggestions.html';
     if (/أداة|استعارة|استعار/.test(t)) return 'tool_loans.html';
     if (/معلومات|هوية|هويات|تأمين/.test(t)) return admin ? 'employee_info.html' : 'my_info.html';

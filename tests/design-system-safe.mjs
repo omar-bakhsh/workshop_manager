@@ -32,7 +32,7 @@ check('fontawesome-reduced', faCount < 40, 'fa-solid=' + faCount + ' baseline=68
 const cairo = html.filter(([, s]) => /family=Cairo|font-family:\s*'Cairo'/.test(s)).map(([f]) => f);
 check('font-unified-no-cairo', cairo.length === 0, cairo.join(','));
 check('no-emoji-ui', !html.some(([, s]) => /[\u{1F300}-\u{1FAFF}]/u.test(s)));
-check('sw-cache-bumped', /workshop-manager-v8.4-design2-20261223/.test(read('sw.js')));
+check('sw-cache-bumped', /workshop-manager-v8.5-delegate-20261224/.test(read('sw.js')));
 check('plate-date-untouched-markers', /plateClearBtn/.test(read('inspector.html')) && /formatDateYMD/.test(read('public/js/app-config.js')));
 console.log(`\n${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

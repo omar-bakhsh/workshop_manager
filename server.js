@@ -228,6 +228,8 @@ function isAdminOnlyRoute(req) {
     if (/^\/payroll-runs\/[^/]+\/lock$/.test(p)) return true;
     // المرحلة 6: اعتماد صرف بلا كرت وتسوية الجرد للمدير فقط
     if (/^\/stock-movements\/\d+\/(approve|reject)$/.test(p)) return true;
+    if (/^\/receipts\/\d+\/review$/.test(p)) return true; // اعتماد صور المندوب للمدير فقط
+    if (req.method === 'PUT' && /^\/receipts\/\d+$/.test(p)) return true; // تعديل بيانات الصورة للمدير فقط
     // صندوق اقتراحات الموظفين: رد المدير وحذفه للمدير فقط
     if (/^\/suggestions\/\d+\/reply$/.test(p) && req.method === 'PUT') return true;
     if (/^\/suggestions\/\d+$/.test(p) && req.method === 'DELETE') return true;
@@ -266,6 +268,15 @@ function authorizeRole(req) {
     // technician: نفسه فقط
     const selfId = user.employee_id != null ? String(user.employee_id) : null;
     if (!selfId) return false;
+    // مندوب القطع: قسمه مفعّل can_manage_parts (أو اسمه قطع/مندوب) فيصل
+    // لبيانات المستودع والموردين والبيع المباشر وإيصالاته فقط؛ اعتماد
+    // الحركات يبقى admin-only أعلاه، ولا يصل لبيانات موظفين آخرين.
+    if (user.cmp) {
+        const PARTS_DELEGATE_PREFIXES = ['/parts', '/stock-movements', '/suppliers', '/supplier-quotes', '/pos', '/receipts'];
+        if (PARTS_DELEGATE_PREFIXES.some(prefix => p === prefix || p.startsWith(prefix + '/'))) return true;
+        if (req.method === 'POST' && p === '/cash-box') return true; // تسجيل إيصال مصروف من صفحته
+        if (req.method === 'GET' && p === '/reports/parts-margin') return true;
+    }
     const selfPath = (re) => { const m = p.match(re); return !!m && String(m[1]) === selfId; };
     const bodySelf = () => req.body && String(req.body.employee_id) === selfId;
     if (req.method === 'GET' && selfPath(/^\/employee-stats\/(\d+)$/)) return true;
@@ -325,6 +336,7 @@ function signAuthToken(user) {
         role: normalizeRole(user.role, user.section_name),
         employee_id: user.employee_id || null,
         mcp: user.must_change_password ? 1 : 0,
+        cmp: (user.can_manage_parts == 1 || /قطع|مندوب/.test(user.section_name || '')) ? 1 : 0,
         exp: Date.now() + AUTH_TOKEN_TTL_MS
     };
     const body = base64UrlEncode(JSON.stringify(payload));
@@ -940,6 +952,7 @@ app.post('/api/login', async (req, res) => {
             SELECT u.*, e.name AS employee_name, e.id AS employee_id, e.section_id, s.name AS section_name,
                    COALESCE(s.can_inspect, 0) AS can_inspect,
                    COALESCE(s.can_job_orders, 0) AS can_job_orders,
+                   COALESCE(s.can_manage_parts, 0) AS can_manage_parts,
                    COALESCE(s.can_view_income, 1) AS can_view_income,
                    COALESCE(s.can_withdraw, 1) AS can_withdraw,
                    NULL AS section_permissions
@@ -9079,31 +9092,126 @@ async function ensureSupplierTables() {
         price DECIMAL(12,2) NOT NULL, valid_until DATE NULL, notes TEXT NULL,
         created_by VARCHAR(100) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
 }
+async function ensureReceiptUploads() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS receipt_uploads (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, file_path VARCHAR(255) NOT NULL,
+        receipt_type VARCHAR(100) NULL, title VARCHAR(191) NULL, amount DECIMAL(12,2) NULL,
+        cash_entry_id INTEGER NULL, ocr_text TEXT NULL, created_by VARCHAR(100) NULL,
+        status VARCHAR(20) DEFAULT 'pending', employee_id INTEGER NULL,
+        reviewed_by VARCHAR(100) NULL, reviewed_at VARCHAR(40) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+    for (const col of ["status VARCHAR(20) DEFAULT 'pending'", 'employee_id INTEGER NULL',
+                       'reviewed_by VARCHAR(100) NULL', 'reviewed_at VARCHAR(40) NULL',
+                       'review_note TEXT NULL', 'delegate_reply TEXT NULL',
+                       'original_file_path VARCHAR(255) NULL']) {
+        await dbRun(`ALTER TABLE receipt_uploads ADD COLUMN ${col}`).catch(() => {});
+    }
+    await dbRun(`CREATE TABLE IF NOT EXISTS receipt_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, receipt_id INTEGER NOT NULL,
+        actor VARCHAR(100) NULL, action VARCHAR(40) NOT NULL, note TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+}
+async function receiptHistory(receiptId, actor, action, note) {
+    await dbRun(`INSERT INTO receipt_history (receipt_id, actor, action, note) VALUES (?, ?, ?, ?)`,
+        [receiptId, actor || null, action, note || null]).catch(() => {});
+}
 app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ success: false, message: 'اختر صورة الإيصال' });
-        await dbRun(`CREATE TABLE IF NOT EXISTS receipt_uploads (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, file_path VARCHAR(255) NOT NULL,
-            receipt_type VARCHAR(100) NULL, title VARCHAR(191) NULL, amount DECIMAL(12,2) NULL,
-            cash_entry_id INTEGER NULL, ocr_text TEXT NULL, created_by VARCHAR(100) NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+        await ensureReceiptUploads();
         const filePath = 'uploads/documents/' + req.file.filename;
-        const r = await dbRun(`INSERT INTO receipt_uploads (file_path, receipt_type, title, amount, cash_entry_id, ocr_text, created_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        const actor = cashActor(req);
+        const r = await dbRun(`INSERT INTO receipt_uploads (file_path, receipt_type, title, amount, cash_entry_id, ocr_text, created_by, status, employee_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
             [filePath, req.body.receipt_type || null, req.body.title || null,
              Number(req.body.amount) || null, req.body.cash_entry_id || null,
-             req.body.ocr_text || null, cashActor(req)]);
-        res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath });
+             req.body.ocr_text || null, actor,
+             (req.authUser && req.authUser.employee_id) || null]);
+        await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+            VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
+            [`${req.body.receipt_type || 'صورة'} من ${actor}${req.body.title ? ': ' + req.body.title : ''} — راجعها في تبويب الطلبات بصفحة المستودع`]).catch(() => {});
+        await receiptHistory(r.lastID, actor, 'uploaded', req.body.receipt_type || null);
+        res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath, status: 'pending' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.get('/api/receipts', async (req, res) => {
     try {
-        await dbRun(`CREATE TABLE IF NOT EXISTS receipt_uploads (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, file_path VARCHAR(255) NOT NULL,
-            receipt_type VARCHAR(100) NULL, title VARCHAR(191) NULL, amount DECIMAL(12,2) NULL,
-            cash_entry_id INTEGER NULL, ocr_text TEXT NULL, created_by VARCHAR(100) NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
-        res.json({ receipts: await dbAll(`SELECT * FROM receipt_uploads ORDER BY id DESC LIMIT 200`) });
+        await ensureReceiptUploads();
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        let rows;
+        if (role === 'technician') {
+            rows = await dbAll(`SELECT * FROM receipt_uploads
+                WHERE employee_id = ? OR created_by = ? ORDER BY id DESC LIMIT 200`,
+                [(req.authUser && req.authUser.employee_id) || -1, cashActor(req)]);
+        } else {
+            rows = await dbAll(`SELECT * FROM receipt_uploads ORDER BY id DESC LIMIT 200`);
+        }
+        const hist = await dbAll(`SELECT * FROM receipt_history ORDER BY id ASC LIMIT 1000`).catch(() => []);
+        rows.forEach(r => { r.history = hist.filter(h => h.receipt_id === r.id); });
+        res.json({ receipts: rows });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/receipts/:id/review', async (req, res) => {
+    try {
+        await ensureReceiptUploads();
+        const status = req.body && req.body.status === 'approved' ? 'approved'
+            : req.body && req.body.status === 'rejected' ? 'rejected' : null;
+        if (!status) return res.status(400).json({ success: false, message: 'الحالة يجب أن تكون اعتمادًا أو رفضًا' });
+        const note = String((req.body && req.body.note) || '').trim();
+        if (status === 'rejected' && !note) return res.status(400).json({ success: false, message: 'سبب الرفض مطلوب حتى يعرف المندوب ما يصححه' });
+        const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'الصورة غير موجودة' });
+        await dbRun(`UPDATE receipt_uploads SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?`,
+            [status, cashActor(req), new Date().toISOString(), note || row.review_note || null, req.params.id]);
+        await receiptHistory(req.params.id, cashActor(req), status, note || null);
+        if (row.employee_id) {
+            await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                VALUES ('employee', ?, ?, ?, 'info')`,
+                [row.employee_id, status === 'approved' ? 'اعتُمدت صورتك' : 'رُفضت صورتك',
+                 `${row.receipt_type || 'الصورة'}${row.title ? ': ' + row.title : ''} — ${status === 'approved' ? 'اعتمدها المدير' : 'رفضها المدير'}${note ? ': ' + note : ''}`]).catch(() => {});
+        }
+        res.json({ success: true, id: Number(req.params.id), status });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/receipts/:id', async (req, res) => {
+    try {
+        await ensureReceiptUploads();
+        const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'الصورة غير موجودة' });
+        const b = req.body || {};
+        await dbRun(`UPDATE receipt_uploads SET receipt_type = ?, title = ?, amount = ?, review_note = ? WHERE id = ?`,
+            [b.receipt_type != null ? b.receipt_type : row.receipt_type,
+             b.title != null ? b.title : row.title,
+             b.amount != null && b.amount !== '' ? Number(b.amount) : row.amount,
+             b.note != null ? String(b.note) : row.review_note, req.params.id]);
+        await receiptHistory(req.params.id, cashActor(req), 'edited', b.note || null);
+        res.json({ success: true, id: Number(req.params.id) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/receipts/:id/reply', uploadDocument.single('file'), async (req, res) => {
+    try {
+        await ensureReceiptUploads();
+        const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'الصورة غير موجودة' });
+        const role = normalizeRole(req.authUser && req.authUser.role);
+        const own = row.employee_id != null && String(row.employee_id) === String(req.authUser && req.authUser.employee_id);
+        if (role === 'technician' && !own && row.created_by !== cashActor(req)) {
+            return res.status(403).json({ success: false, message: 'صلاحية غير كافية: دورك لا يسمح بهذه العملية' });
+        }
+        const note = String((req.body && req.body.note) || '').trim();
+        if (!note && !req.file) return res.status(400).json({ success: false, message: 'اكتب ردك أو ارفع صورة معدلة' });
+        const newPath = req.file ? 'uploads/documents/' + req.file.filename : row.file_path;
+        await dbRun(`UPDATE receipt_uploads SET status = 'pending', delegate_reply = ?, file_path = ?,
+            original_file_path = COALESCE(original_file_path, ?),
+            title = ?, amount = ? WHERE id = ?`,
+            [note || row.delegate_reply, newPath, row.file_path,
+             (req.body && req.body.title) || row.title,
+             req.body && req.body.amount ? Number(req.body.amount) : row.amount, req.params.id]);
+        await receiptHistory(req.params.id, cashActor(req), 'replied', note || 'صورة معدلة');
+        await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+            VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
+            [`رد ${cashActor(req)} على الرفض وأعاد الإرسال${note ? ': ' + note : ''} — راجعها في تبويب الطلبات بصفحة المستودع`]).catch(() => {});
+        res.json({ success: true, id: Number(req.params.id), status: 'pending' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.get('/api/suppliers', async (req, res) => {
