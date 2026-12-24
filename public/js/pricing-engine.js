@@ -36,6 +36,13 @@
         if (isNaN(n) || !isFinite(n)) return 0.00;
         return Math.round((n + Number.EPSILON) * 100) / 100;
     }
+    // أسعار الوحدة وبنودها تقبل 3 خانات عشرية (999.478) دون تقريب صامت؛
+    // التقريب لخانتين للإجمالي النهائي المستحق فقط.
+    function round3(num) {
+        const n = parseFloat(num);
+        if (isNaN(n) || !isFinite(n)) return 0;
+        return Math.round((n + Number.EPSILON) * 1000) / 1000;
+    }
 
     /**
      * الحساب المركزي لكامل الفاتورة أو التسعيرة
@@ -54,7 +61,7 @@
             items.forEach((item, idx) => {
                 const qty = parseFloat(item.quantity || item.qty) || 1;
                 const price = parseFloat(item.price) || 0;
-                const rowTotal = round2(parseFloat(item.total) || (qty * price));
+                const rowTotal = round3(parseFloat(item.total) || (qty * price));
                 const cat = item.category || 'عام';
                 const isExempt = isDiscountExemptCategory(cat);
 
@@ -70,16 +77,16 @@
                     service: item.service_description || item.service || item.description || '',
                     category: cat,
                     quantity: qty,
-                    price: round2(price),
+                    price: round3(price),
                     total: rowTotal,
                     is_exempt: isExempt
                 });
             });
         }
 
-        rawSubtotal = round2(rawSubtotal);
-        eligibleSubtotal = round2(eligibleSubtotal);
-        exemptSubtotal = round2(exemptSubtotal);
+        rawSubtotal = round3(rawSubtotal);
+        eligibleSubtotal = round3(eligibleSubtotal);
+        exemptSubtotal = round3(exemptSubtotal);
 
         // احتساب الخصم بناءً على البنود الخاضعة للخصم فقط
         let discountAmount = 0;
@@ -96,8 +103,8 @@
         }
 
         // الإجمالي بعد الخصم (المبلغ الخاضع للضريبة)
-        const netTaxable = round2(Math.max(0, (eligibleSubtotal - discountAmount) + exemptSubtotal));
-        const vatAmount = round2(netTaxable * vatRate);
+        const netTaxable = round3(Math.max(0, (eligibleSubtotal - discountAmount) + exemptSubtotal));
+        const vatAmount = round3(netTaxable * vatRate);
         const grandTotal = round2(netTaxable + vatAmount);
         const paid = round2(parseFloat(paidAmount) || 0);
         const remaining = round2(Math.max(0, grandTotal - paid));
@@ -107,10 +114,10 @@
         processedItems.forEach(item => {
             const itemEffectiveTotal = item.is_exempt 
                 ? item.total 
-                : round2(item.total * (1 - (eligibleSubtotal > 0 ? (discountAmount / eligibleSubtotal) : 0)));
+                : round3(item.total * (1 - (eligibleSubtotal > 0 ? (discountAmount / eligibleSubtotal) : 0)));
             item.effective_total = itemEffectiveTotal;
-            item.vat_amount = round2(itemEffectiveTotal * vatRate);
-            item.total_with_vat = round2(itemEffectiveTotal + item.vat_amount);
+            item.vat_amount = round3(itemEffectiveTotal * vatRate);
+            item.total_with_vat = round3(itemEffectiveTotal + item.vat_amount);
         });
 
         return {
@@ -212,6 +219,7 @@
     return {
         isDiscountExemptCategory: isDiscountExemptCategory,
         round2: round2,
+        round3: round3,
         calculateDocumentTotals: calculateDocumentTotals,
         normalizeServiceText: normalizeServiceText,
         evaluateIncludedLaborRules: evaluateIncludedLaborRules

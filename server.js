@@ -4774,7 +4774,7 @@ async function closeInvoiceHandler(req, res) {
         let subtotal = 0;
         for (const item of items) {
             const gross = Number(item.total) || (Number(item.quantity) || 1) * (Number(item.price) || 0);
-            item._net = round2(Math.max(0, gross - (parseFloat(item.line_discount) || 0)));
+            item._net = round3(Math.max(0, gross - (parseFloat(item.line_discount) || 0)));
             item._vat_category = cleanVatCategory(
                 (body.item_vat_categories && body.item_vat_categories[item.id]) || item.vat_category);
             item._vat_exemption_reason = (body.item_vat_exemption_reasons
@@ -4782,7 +4782,7 @@ async function closeInvoiceHandler(req, res) {
             if (item._vat_category === 'exempt' && !String(item._vat_exemption_reason || '').trim()) {
                 return res.status(400).json({ success: false, message: `بند «${item.service_description}» معفى: سبب الإعفاء إلزامي` });
             }
-            subtotal = round2(subtotal + item._net);
+            subtotal = round3(subtotal + item._net);
         }
         const pointsRedeemed = Math.max(0, Math.floor(Number(body.points_redeemed) || 0));
         if (pointsRedeemed > 0) {
@@ -4796,15 +4796,15 @@ async function closeInvoiceHandler(req, res) {
         }
         const generalDiscount = round2(Math.min(subtotal,
             Math.max(0, parseFloat(insp.discount_amount) || 0) + pointsRedeemed));
-        const taxable = round2(subtotal - generalDiscount);
+        const taxable = round3(subtotal - generalDiscount);
         const discountRatio = subtotal > 0 ? generalDiscount / subtotal : 0;
         const vatAmounts = { standard: 0, zero: 0, exempt: 0 };
         for (const item of items) {
-            item._net_after_discount = round2(item._net * (1 - discountRatio));
-            item._vat_amount = round2(item._net_after_discount * vatRateFor(item._vat_category));
-            vatAmounts[item._vat_category] = round2(vatAmounts[item._vat_category] + item._net_after_discount);
+            item._net_after_discount = round3(item._net * (1 - discountRatio));
+            item._vat_amount = round3(item._net_after_discount * vatRateFor(item._vat_category));
+            vatAmounts[item._vat_category] = round3(vatAmounts[item._vat_category] + item._net_after_discount);
         }
-        const vat = round2(items.reduce((sum, i) => sum + i._vat_amount, 0));
+        const vat = round3(items.reduce((sum, i) => sum + i._vat_amount, 0));
         const finalAmount = round2(taxable + vat);
 
         const applied = Math.min(received, finalAmount);

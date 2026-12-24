@@ -22,7 +22,7 @@
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
     <script src="public/js/zatca-qr.js?v=3.0"></script>
-    <script src="public/js/invoice-sheet.js?v=20261220plate1"></script>
+    <script src="public/js/invoice-sheet.js?v=20261224price3"></script>
 
     <style>
         :root {
@@ -656,8 +656,8 @@
         .col-sn { width: 30px; text-align: center; font-weight: 800; }
         .col-cat { width: 95px; }
         .col-qty { width: 45px; text-align: center; }
-        .col-price { width: 75px; text-align: center; }
-        .col-total { width: 80px; text-align: center; font-weight: 800; }
+        .col-price { width: 112px; min-width: 112px; text-align: center; }
+        .col-total { width: 112px; min-width: 112px; text-align: center; font-weight: 800; direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 
         input.table-input,
         select.table-input {
@@ -671,6 +671,9 @@
             outline: none;
         }
 
+        input.price-input { direction: ltr; unicode-bidi: isolate; text-align: center; font-variant-numeric: tabular-nums; padding-inline: 2px; }
+        input.price-input::-webkit-outer-spin-button, input.price-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input.price-input { -moz-appearance: textfield; appearance: textfield; }
         input.table-input:focus,
         select.table-input:focus {
             background: var(--c-success-soft);
@@ -1196,6 +1199,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
 }
 </style>
 <link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<script>function fmtPrice3(n){return (Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:3});}</script>
 </head>
 
 <body class="quotation-mode">
@@ -2711,9 +2715,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     <div class="autocomplete-items" style="display:none"></div>
                 </td>
                 <td><input type="number" min="0" class="table-input qty-input" value="1" oninput="calculateRow(this)"></td>
-                <td><input type="number" min="0" step="0.001" class="table-input price-input" value="0" oninput="calculateRow(this)"></td>
+                <td><input type="number" min="0" step="0.001" inputmode="decimal" dir="ltr" class="table-input price-input" value="0" oninput="calculateRow(this)"></td>
                 <td class="tech-cell"><select class="tech-select"><option value="">اختر الفني</option></select></td>
-                <td class="col-total row-total">0.00</td>
+                <td class="col-total row-total" dir="ltr">0.00</td>
             `;
             tbody.appendChild(tr);
             if (closeTechniciansCache.length) { refreshRowTechnicians(tr); applyBulkToRow(tr); }
@@ -2837,19 +2841,19 @@ body.quotation-mode .job-only-bulk{display:none!important}
             }
 
             const subtotalAfterDiscount = Math.max(0, (eligibleSubtotal - discountAmount) + exemptSubtotal);
-            const vat = +(subtotalAfterDiscount * 0.15).toFixed(2);
+            const vat = Math.round(subtotalAfterDiscount * 0.15 * 1000) / 1000;
             const final = +(subtotalAfterDiscount + vat).toFixed(2);
             const paid = parseFloat(document.getElementById('paidAmount')?.value) || 0;
             const remaining = +(final - paid).toFixed(2);
 
             const rawSubTotalEl = document.getElementById('rawSubTotal');
-            if (rawSubTotalEl) rawSubTotalEl.textContent = rawSubtotal.toFixed(2);
+            if (rawSubTotalEl) rawSubTotalEl.textContent = fmtPrice3(rawSubtotal);
 
             const subTotalEl = document.getElementById('subTotal');
-            if (subTotalEl) subTotalEl.textContent = subtotalAfterDiscount.toFixed(2);
+            if (subTotalEl) subTotalEl.textContent = fmtPrice3(subtotalAfterDiscount);
 
             const vatTotalEl = document.getElementById('vatTotal');
-            if (vatTotalEl) vatTotalEl.textContent = vat.toFixed(2);
+            if (vatTotalEl) vatTotalEl.textContent = fmtPrice3(vat);
 
             const finalTotalEl = document.getElementById('finalTotal');
             if (finalTotalEl) finalTotalEl.textContent = final.toFixed(2);
@@ -3463,7 +3467,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                             catTotals[cat] = (catTotals[cat] || 0) + total;
 
                             const rowTr = document.createElement('tr');
-                            rowTr.innerHTML = '<td>' + count + '</td><td>' + escapeHtml(cat) + '</td><td class="col-svc-desc">' + escapeHtml(service) + '</td><td>' + qty + '</td><td>' + price.toFixed(2) + '</td><td>' + total.toFixed(2) + '</td>';
+                            rowTr.innerHTML = '<td>' + count + '</td><td>' + escapeHtml(cat) + '</td><td class="col-svc-desc">' + escapeHtml(service) + '</td><td>' + qty + '</td><td>' + fmtPrice3(price) + '</td><td>' + fmtPrice3(total) + '</td>';
                             tbody.appendChild(rowTr);
                         }
                     });
@@ -3505,7 +3509,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                             catTotals[cat] = (catTotals[cat] || 0) + total;
 
                             const rowTr = document.createElement('tr');
-                            rowTr.innerHTML = '<td>' + count + '</td><td>' + escapeHtml(cat) + '</td><td class="col-svc-desc">' + escapeHtml(service) + '</td><td>' + qty + '</td><td>' + price.toFixed(2) + '</td><td>' + total.toFixed(2) + '</td>';
+                            rowTr.innerHTML = '<td>' + count + '</td><td>' + escapeHtml(cat) + '</td><td class="col-svc-desc">' + escapeHtml(service) + '</td><td>' + qty + '</td><td>' + fmtPrice3(price) + '</td><td>' + fmtPrice3(total) + '</td>';
                             tbody.appendChild(rowTr);
                         }
                     });
@@ -3525,7 +3529,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     discount = parseFloat(currentInspection.discount_amount) || 0;
                 }
                 const afterDiscount = Math.max(0, rawSubtotal - discount);
-                const vat = +(afterDiscount * 0.15).toFixed(2);
+                const vat = Math.round(afterDiscount * 0.15 * 1000) / 1000;
                 let paid = 0.00;
                 const paidInput = document.getElementById('paidAmount');
                 if (paidInput) {
@@ -3537,7 +3541,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 const residual = Math.max(0, (afterDiscount + vat) - paid - retainer);
 
                 const jcTotalBeforeDisc = document.getElementById('jcTotalBeforeDisc');
-                if (jcTotalBeforeDisc) jcTotalBeforeDisc.textContent = rawSubtotal.toFixed(2);
+                if (jcTotalBeforeDisc) jcTotalBeforeDisc.textContent = fmtPrice3(rawSubtotal);
                 const jcDiscountVal = document.getElementById('jcDiscountVal');
                 if (jcDiscountVal) jcDiscountVal.textContent = discount.toFixed(2);
                 const jcAmountAfterDisc = document.getElementById('jcAmountAfterDisc');
@@ -3677,7 +3681,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         rawSubtotal += total;
 
                         const rowTr = document.createElement('tr');
-                        rowTr.innerHTML = '<td>' + count + '</td><td>' + escapeHtml(cat) + '</td><td class="col-desc">' + escapeHtml(service) + '</td><td>' + qty + '</td><td>' + price.toFixed(2) + '</td><td>' + total.toFixed(2) + '</td>';
+                        rowTr.innerHTML = '<td>' + count + '</td><td>' + escapeHtml(cat) + '</td><td class="col-desc">' + escapeHtml(service) + '</td><td>' + qty + '</td><td>' + fmtPrice3(price) + '</td><td>' + fmtPrice3(total) + '</td>';
                         tbody.appendChild(rowTr);
                     }
                 });
@@ -3696,13 +3700,13 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     discount = parseFloat(currentInspection.discount_amount) || 0;
                 }
                 const afterDiscount = Math.max(0, rawSubtotal - discount);
-                const vat = +(afterDiscount * 0.15).toFixed(2);
+                const vat = Math.round(afterDiscount * 0.15 * 1000) / 1000;
                 const grandTotal = +(afterDiscount + vat).toFixed(2);
 
-                document.getElementById('opsSubtotalVal').textContent = rawSubtotal.toFixed(2);
+                document.getElementById('opsSubtotalVal').textContent = fmtPrice3(rawSubtotal);
                 document.getElementById('opsDiscountVal').textContent = discount.toFixed(2);
-                document.getElementById('opsAfterDiscVal').textContent = afterDiscount.toFixed(2);
-                document.getElementById('opsVatVal').textContent = vat.toFixed(2);
+                document.getElementById('opsAfterDiscVal').textContent = fmtPrice3(afterDiscount);
+                document.getElementById('opsVatVal').textContent = fmtPrice3(vat);
                 document.getElementById('opsGrandTotalVal').textContent = grandTotal.toFixed(2);
             }
         }
@@ -3877,11 +3881,11 @@ body.quotation-mode .job-only-bulk{display:none!important}
                             const total = parseFloat(tr.querySelector('.row-total')?.textContent) || (qty * price);
                             rawSubtotal += total;
 
-                            const itemTax = +(total * 0.15).toFixed(2);
-                            const itemTotalWithVat = +(total + itemTax).toFixed(2);
+                            const itemTax = Math.round(total * 0.15 * 1000) / 1000;
+                            const itemTotalWithVat = Math.round((total + itemTax) * 1000) / 1000;
 
                             const rowTr = document.createElement('tr');
-                            rowTr.innerHTML = `<td>${count}</td><td>${escapeHtml(cat)}</td><td style="text-align:right; font-weight:800; padding-right:6px;">${escapeHtml(service)}</td><td>${qty}</td><td>${price.toFixed(2)}</td><td>${total.toFixed(2)}</td><td>${itemTax.toFixed(2)}</td><td style="font-weight:800;">${itemTotalWithVat.toFixed(2)}</td>`;
+                            rowTr.innerHTML = `<td>${count}</td><td>${escapeHtml(cat)}</td><td style="text-align:right; font-weight:800; padding-right:6px;">${escapeHtml(service)}</td><td>${qty}</td><td>${fmtPrice3(price)}</td><td>${fmtPrice3(total)}</td><td>${fmtPrice3(itemTax)}</td><td style="font-weight:800;">${fmtPrice3(itemTotalWithVat)}</td>`;
                             tbody.appendChild(rowTr);
                         }
                     });
@@ -3896,11 +3900,11 @@ body.quotation-mode .job-only-bulk{display:none!important}
                             const total = parseFloat(item.total) || (qty * price);
                             rawSubtotal += total;
 
-                            const itemTax = +(total * 0.15).toFixed(2);
-                            const itemTotalWithVat = +(total + itemTax).toFixed(2);
+                            const itemTax = Math.round(total * 0.15 * 1000) / 1000;
+                            const itemTotalWithVat = Math.round((total + itemTax) * 1000) / 1000;
 
                             const rowTr = document.createElement('tr');
-                            rowTr.innerHTML = `<td>${count}</td><td>${escapeHtml(cat)}</td><td style="text-align:right; font-weight:800; padding-right:6px;">${escapeHtml(service)}</td><td>${qty}</td><td>${price.toFixed(2)}</td><td>${total.toFixed(2)}</td><td>${itemTax.toFixed(2)}</td><td style="font-weight:800;">${itemTotalWithVat.toFixed(2)}</td>`;
+                            rowTr.innerHTML = `<td>${count}</td><td>${escapeHtml(cat)}</td><td style="text-align:right; font-weight:800; padding-right:6px;">${escapeHtml(service)}</td><td>${qty}</td><td>${fmtPrice3(price)}</td><td>${fmtPrice3(total)}</td><td>${fmtPrice3(itemTax)}</td><td style="font-weight:800;">${fmtPrice3(itemTotalWithVat)}</td>`;
                             tbody.appendChild(rowTr);
                         }
                     });
@@ -3920,7 +3924,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     discount = parseFloat(currentInspection.discount_amount) || 0;
                 }
                 const netTaxable = Math.max(0, rawSubtotal - discount);
-                const vatAmount = +(netTaxable * 0.15).toFixed(2);
+                const vatAmount = Math.round(netTaxable * 0.15 * 1000) / 1000;
                 const grandTotal = +(netTaxable + vatAmount).toFixed(2);
 
                 let paid = 0.00;
@@ -3931,10 +3935,10 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 }
                 const remaining = Math.max(0, grandTotal - paid);
 
-                document.getElementById('invSubtotalVal').textContent = rawSubtotal.toFixed(2);
+                document.getElementById('invSubtotalVal').textContent = fmtPrice3(rawSubtotal);
                 document.getElementById('invDiscountVal').textContent = discount.toFixed(2);
-                document.getElementById('invNetTaxableVal').textContent = netTaxable.toFixed(2);
-                document.getElementById('invVatVal').textContent = vatAmount.toFixed(2);
+                document.getElementById('invNetTaxableVal').textContent = fmtPrice3(netTaxable);
+                document.getElementById('invVatVal').textContent = fmtPrice3(vatAmount);
                 document.getElementById('invPaidVal').textContent = paid.toFixed(2);
                 document.getElementById('invRemainingVal').textContent = remaining.toFixed(2);
                 document.getElementById('invGrandTotalCell').textContent = grandTotal.toFixed(2) + ' ﷼';
@@ -4269,8 +4273,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <th style="width: 100px;">القسم<br>Section</th>
                         <th>تفصيل الإصلاح والخدمات المطلوبة<br>Description of Services & Reform</th>
                         <th style="width: 40px;">العدد<br>Qty</th>
-                        <th style="width: 75px;">السعر<br>Price</th>
-                        <th style="width: 80px;">الإجمالي<br>Total</th>
+                        <th style="width: 104px;">السعر<br>Price</th>
+                        <th style="width: 104px;">الإجمالي<br>Total</th>
                     </tr>
                 </thead>
                 <tbody id="opsServicesTbody"></tbody>
@@ -4398,8 +4402,8 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <th style="width: 95px;">القسم<br>Section</th>
                         <th>نوع الخدمة<br>Service type</th>
                         <th style="width: 38px;">العدد<br>count</th>
-                        <th style="width: 70px;">السعر الافرادي<br>uint price</th>
-                        <th style="width: 70px;">السعر الاجمالي<br>Total</th>
+                        <th style="width: 104px;">السعر الافرادي<br>uint price</th>
+                        <th style="width: 104px;">السعر الاجمالي<br>Total</th>
                     </tr>
                 </thead>
                 <tbody id="jcServicesTbody"></tbody>
@@ -4570,10 +4574,10 @@ body.quotation-mode .job-only-bulk{display:none!important}
                         <th style="width:90px;">القسم</th>
                         <th>البند</th>
                         <th style="width:40px;">الكمية</th>
-                        <th style="width:88px;">السعر</th>
-                        <th style="width:80px;">قبل الضريبة</th>
+                        <th style="width:104px;">السعر</th>
+                        <th style="width:104px;">قبل الضريبة</th>
                         <th style="width:60px;">الضريبة</th>
-                        <th style="width:96px;">الإجمالي</th>
+                        <th style="width:104px;">الإجمالي</th>
                     </tr>
                 </thead>
                 <tbody id="invServicesTbody"></tbody>

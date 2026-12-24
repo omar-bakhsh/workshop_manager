@@ -14,6 +14,7 @@
   }
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function money(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function money3(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3});}
   var ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
   var TENS=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
   var HUND=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
@@ -87,10 +88,10 @@
     var isStandard=customerType==='b2b'||customerType==='business'||!!buyerVat;
     var phones=(shop.phones||[]).filter(Boolean);
     var itemsHtml=items.map(function(i,idx){
-      var total=Number(i.total)||0, incl=+(total*1.15).toFixed(2);
+      var total=Number(i.total)||0, incl=Math.round(total*1.15*1000)/1000;
       return '<tr><td class="c num">'+(idx+1)+'</td><td class="c">'+esc(i.category||'غير محدد')+'</td>'
         +'<td class="desc">'+esc(i.desc||'')+'</td><td class="c num">'+esc(i.qty==null?1:i.qty)+'</td>'
-        +'<td class="c num" dir="ltr">'+money(i.price)+'</td><td class="c num" dir="ltr"><b>'+money(incl)+'</b></td></tr>';
+        +'<td class="c num" dir="ltr">'+money3(i.price)+'</td><td class="c num" dir="ltr"><b>'+money3(incl)+'</b></td></tr>';
     }).join('')||'<tr><td colspan="6" class="c">لا بنود</td></tr>';
     var sections=(d.sections||[]).filter(function(s){return Math.abs(Number(s.total)||0)>0.004;});
     var stampHtml='';
@@ -135,7 +136,7 @@
       +'<td class="lbl">لون السيارة</td><td class="val">'+esc(inv.color||'---')+'</td></tr>'
       +'</tbody></table>'
       +'<table class="items"><thead><tr><th style="width:34px">م</th><th style="width:92px">القسم</th><th>البيان</th>'
-      +'<th style="width:52px">الكمية</th><th style="width:96px">السعر الإفرادي</th><th style="width:112px">الإجمالي مع الضريبة</th></tr></thead>'
+      +'<th style="width:52px">الكمية</th><th style="width:108px">السعر الإفرادي</th><th style="width:118px">الإجمالي مع الضريبة</th></tr></thead>'
       +'<tbody>'+itemsHtml+'</tbody></table>'
       +'<div class="uinv-two"><div><table><tbody>'
       +mrow('إجمالي الخدمات',t.services)
@@ -166,6 +167,6 @@
         {workshop_name:shop.name,app_name:shop.name,vat_number:shop.vat});}catch(e){}
     }
   }
-  global.UnifiedInvoice={render:render,words:words,money:money,plate:plate};
+  global.UnifiedInvoice={render:render,words:words,money:money,money3:money3,plate:plate};
   if(typeof global.formatPlateDisplay!=='function')global.formatPlateDisplay=function(p,f){var r=plate(p);return r==='---'?(f||''):r;};
 })(typeof window!=='undefined'?window:globalThis);
