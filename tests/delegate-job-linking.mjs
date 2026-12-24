@@ -9,7 +9,7 @@ check('proposed-columns',server.includes('proposed_inspection_id')&&server.inclu
 check('upload-validates-open-job',server.includes('validateProposedJob')&&server.includes('كرت العمل المرتبط مقفل'));
 check('receipts-return-proposed-plate',server.includes('proposed_plate_number')&&server.includes('proposed_customer_name'));
 check('reception-linked-status',rec.includes('مرتبطة بكرت')&&rec.includes('proposed_plate_number'));
-check('reception-one-click-confirm',rec.includes('تأكيد التسجيل في الكرت المرتبط'));
+check('reception-one-click-confirm',rec.includes('قبول اعتماد التسجيل في الكرت'));
 check('change-link-endpoint',server.includes("/api/receipts/:id/change-job-link"));
 check('change-link-ui',rec.includes('تعديل ربط القطعة')&&rec.includes('dpChangeJob'));
 check('change-before-and-after',server.includes('moveRegisteredReceiptItem')&&server.includes('proposed_inspection_id = ?'));
@@ -23,5 +23,9 @@ check('close-warning-server',server.includes('delegate_expense_warning')&&server
 check('close-warning-logged',server.includes('delegate_expense_warning_acknowledged'));
 check('close-warning-inspector-ui',inspector.includes('acknowledge_delegate_expense_warning'));
 check('close-warning-job-ui',job.includes('acknowledge_delegate_expense_warning'));
-check('cache-bumped',/v8\.9-delegate-job-linking-20261224/.test(sw));
+check('reception-notification',server.includes("VALUES ('reception', 0, 'مراجعة فاتورة مسجلة باسم كرت من المندوب'")&&server.includes('مراجعة فاتورة مسجلة باسم كرت من المندوب'));
+check('reception-bell-route',read('public/js/notif-bell.js').includes('delegate-receipt-'));
+check('reception-accept-label',rec.includes('قبول اعتماد التسجيل في الكرت'));
+check('pending-before-accept',rec.includes('بانتظار قبول الاستقبال')&&inv.includes('بانتظار قبول الاستقبال'));
+check('cache-bumped',/v8\.10-reception-acceptance-20261224/.test(sw));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

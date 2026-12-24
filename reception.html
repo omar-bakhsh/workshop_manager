@@ -402,7 +402,7 @@ function printSummaryCalc(){
       var incl=Number(r.amount)||0, sale=incl? (incl/1.15).toFixed(2):'', vatPart=incl? (incl-Number(sale)).toFixed(2):'';
       var register=r.linked_inspection_id
         ? '<div class="dp-linked">مسجلة في كرت عمل #'+esc(r.linked_inspection_id)+' — '+esc(r.linked_customer_name||'')+' · '+esc(formatPlateDisplay(r.linked_plate_number))+'<br>سجلها '+esc(r.linked_by||'')+' في <span dir="ltr">'+esc(dpDateTime(r.linked_at))+'</span> بمبلغ '+money(r.linked_sale_price)+' ريال قبل الضريبة. <a href="job_order.html?id='+encodeURIComponent(r.linked_inspection_id)+'">فتح الكرت</a></div>'
-        : (r.proposed_inspection_id?'<div class="dp-linked"><b>مرتبطة بكرت #'+esc(r.proposed_inspection_id)+'</b> — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(formatPlateDisplay(r.proposed_plate_number))+'<br>ربطها '+esc(r.proposed_by||'المندوب')+' في <span dir="ltr">'+esc(dpDateTime(r.proposed_at))+'</span>، بانتظار تأكيد الاستقبال. <a href="job_order.html?id='+encodeURIComponent(r.proposed_inspection_id)+'">فتح الكرت</a></div>':'')
+        : (r.proposed_inspection_id?'<div class="dp-linked"><b>مرتبطة بكرت #'+esc(r.proposed_inspection_id)+'</b> — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(formatPlateDisplay(r.proposed_plate_number))+'<br>ربطها '+esc(r.proposed_by||'المندوب')+' في <span dir="ltr">'+esc(dpDateTime(r.proposed_at))+'</span>، بانتظار قبول الاستقبال. <a href="job_order.html?id='+encodeURIComponent(r.proposed_inspection_id)+'">فتح الكرت</a></div>':'')
           +'<div class="dp-register">'
           +'<label>بحث كرت برقم الكرت أو اللوحة أو العميل<input id="dpJobSearch'+r.id+'" type="search" placeholder="مثال: رقم الكرت أو اللوحة"></label>'
           +'<label>كرت العمل المفتوح<select id="dpJob'+r.id+'"><option value="">دون ربط بكرت</option>'
@@ -410,11 +410,11 @@ function printSummaryCalc(){
           +openCards.map(function(c){return '<option value="'+c.id+'"'+(c.id===r.proposed_inspection_id?' selected':'')+'>'+esc(cardLabel(c))+'</option>'}).join('')+'</select></label>'
           +'<label>اسم القطعة في الكرت<input id="dpDesc'+r.id+'" value="'+esc((r.title||'قطع غيار من المندوب')+(r.supplier_name?' — '+r.supplier_name:''))+'"></label>'
           +'<div class="dp-linked">المبلغ شامل الضريبة: <b dir="ltr">'+money(incl)+'</b> ريال<br>المبلغ قبل الضريبة (يُضاف للكرت): <b dir="ltr">'+sale+'</b> ريال<br>قيمة الضريبة: <b dir="ltr">'+vatPart+'</b> ريال</div>'
-          +'<button type="button" class="dp-btn" data-dp-register="'+r.id+'">'+(r.proposed_inspection_id?'تأكيد التسجيل في الكرت المرتبط':'تسجيل في كرت عمل')+'</button>'
+          +'<button type="button" class="dp-btn" data-dp-register="'+r.id+'">'+(r.proposed_inspection_id?'قبول اعتماد التسجيل في الكرت':'تسجيل في كرت عمل')+'</button>'
           +'<button type="button" class="dp-btn secondary" data-dp-change="'+r.id+'">تعديل ربط القطعة</button></div>'
           +(r.status==='reception_rejected'?'<div class="dp-linked">رفضها الاستقبال: '+esc(r.reception_reject_reason||'')+' — بانتظار رد المندوب وإعادة الإرسال.</div>':(r.status==='approved'||r.cash_entry_id?'':'<div class="dp-register"><label>سبب الرفض للمندوب<textarea id="dpRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب" style="width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text)"></textarea></label><button type="button" class="dp-btn secondary" data-dp-reject="'+r.id+'">رفض الفاتورة</button></div>'))
           +'<p class="dp-note">فاتورة المندوب شاملة الضريبة، ويُضاف للكرت مبلغها قبل الضريبة فقط (الشامل ÷ 1.15) حتى لا تُدبل الضريبة عند التقفيل، وتصنيف البند قطع وكالة.</p>';
-      return '<article class="dp-card">'
+      return '<article class="dp-card" id="delegate-receipt-'+r.id+'">'
         +(img?'<img src="'+esc(img)+'" alt="صورة فاتورة المندوب" data-dp-zoom="'+esc(img)+'">':'<div class="dp-note">لا صورة</div>')
         +'<div><div class="dp-meta"><b>فاتورة مندوب #'+r.id+' — '+esc(r.receipt_type||'قطع غيار')+'</b> <span class="dp-badge">'+esc(statusAr(r.status))+'</span><br>'
         +esc(r.title||'')+'<br>المحل أو المورد: '+esc(r.supplier_name||'—')+' · المبلغ: <b dir="ltr">'+money(r.amount)+'</b> ريال<br>'
@@ -485,7 +485,7 @@ function printSummaryCalc(){
         return '<div class="dp-print-card"><table><tr><th>فاتورة المندوب</th><td>#'+r.id+' — '+esc(r.receipt_type||'')+'</td><th>وقت الوصول</th><td dir="ltr">'+esc(dpDateTime(r.created_at))+'</td></tr>'
         +'<tr><th>العنوان</th><td>'+esc(r.title||'')+'</td><th>المحل أو المورد</th><td>'+esc(r.supplier_name||'—')+'</td></tr>'
         +'<tr><th>المبلغ</th><td dir="ltr">'+money(r.amount)+' ريال</td><th>الحالة</th><td>'+esc(statusAr(r.status))+'</td></tr>'
-        +'<tr><th>المندوب</th><td>'+esc(r.created_by||'—')+'</td><th>كرت العمل</th><td>'+(r.linked_inspection_id?'#'+r.linked_inspection_id+' — '+esc(r.linked_customer_name||'')+' · لوحة '+esc(r.linked_plate_number||''):(r.proposed_inspection_id?'مرتبطة بكرت #'+r.proposed_inspection_id+' — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(r.proposed_plate_number||'')+' بانتظار تأكيد الاستقبال':'دون ربط بكرت'))+'</td></tr></table>'
+        +'<tr><th>المندوب</th><td>'+esc(r.created_by||'—')+'</td><th>كرت العمل</th><td>'+(r.linked_inspection_id?'#'+r.linked_inspection_id+' — '+esc(r.linked_customer_name||'')+' · لوحة '+esc(r.linked_plate_number||''):(r.proposed_inspection_id?'مرتبطة بكرت #'+r.proposed_inspection_id+' — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(r.proposed_plate_number||'')+' بانتظار قبول الاستقبال':'دون ربط بكرت'))+'</td></tr></table>'
         +(img?'<div style="text-align:center;margin-top:10px"><img src="'+esc(img)+'" alt="صورة الفاتورة"></div>':'')+'</div>'}).join('');
     window.print();
   }
@@ -498,6 +498,10 @@ function printSummaryCalc(){
       openCards=(Array.isArray(cards)?cards:(cards.inspections||[])).filter(function(c){return !c.locked_at});
       msg(rows.length?('عدد فواتير القطع المصورة: '+rows.length):'لا فواتير قطع مصورة من المندوب بعد.');
       render();
+      var targetId=(location.hash.match(/delegate-receipt-(\d+)/)||[])[1];
+      if(targetId){var target=document.getElementById('delegate-receipt-'+targetId);
+        if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.style.outline='3px solid var(--c-accent)';
+          var img=target.querySelector('img[data-dp-zoom]');if(img)img.click();}}
     }catch(e){msg(e.message);document.getElementById('dpList').innerHTML='<p class="dp-note">تعذر تحميل فواتير المندوب.</p>'}
   }
   ['dpSearch','dpFrom','dpTo','dpStatus'].forEach(function(id){document.getElementById(id).addEventListener('input',render);document.getElementById(id).addEventListener('change',render)});

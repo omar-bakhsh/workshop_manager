@@ -43,6 +43,10 @@ try{
  r=await req('GET','/api/receipts',undefined,reception);
  let receipt=r.data.receipts.find(x=>x.id===receiptId);
  check('reception-sees-linked-plate',receipt&&receipt.proposed_inspection_id===cardA&&receipt.proposed_plate_number==='AAA 1111'&&receipt.proposed_at,JSON.stringify(receipt));
+ r=await req('GET','/api/sys_notifications?mine=1',undefined,reception);
+ check('reception-notification',Array.isArray(r.data)&&r.data.some(n=>n.title==='مراجعة فاتورة مسجلة باسم كرت من المندوب'&&String(n.message).includes('فاتورة مندوب #'+receiptId)&&String(n.message).includes('AAA 1111')),JSON.stringify(r.data));
+ let beforeAccept=await req('GET',`/api/inspections/${cardA}`,undefined,admin);
+ check('not-in-card-before-accept',Number(beforeAccept.data.final_amount)===1150&&!beforeAccept.data.items.some(i=>i.category==='قطع وكالة'),JSON.stringify(beforeAccept.data).slice(0,400));
  r=await req('POST',`/api/receipts/${receiptId}/change-job-link`,{inspection_id:cardB},delegate);
  check('delegate-cannot-change-link',r.status===403,String(r.status));
  r=await req('POST',`/api/receipts/${receiptId}/change-job-link`,{inspection_id:cardB},reception);

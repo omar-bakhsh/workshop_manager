@@ -3666,7 +3666,9 @@ app.get('/api/notifications', async (req, res) => {
 // Notifications Sys API — جرس داخل التطبيق، المستلم من التوكن لا من المتصفح
 function recipientFromToken(req) {
     const user = req.authUser || {};
-    if (normalizeRole(user.role) === 'admin') return { type: 'admin', id: null };
+    const role = normalizeRole(user.role);
+    if (role === 'admin') return { type: 'admin', id: null };
+    if (role === 'reception') return { type: 'reception', id: user.employee_id != null ? user.employee_id : user.id };
     return { type: 'employee', id: user.employee_id != null ? user.employee_id : user.id };
 }
 app.get('/api/sys_notifications', async (req, res) => {
@@ -3675,9 +3677,16 @@ app.get('/api/sys_notifications', async (req, res) => {
         if (String(req.query.mine) === '1' || normalizeRole(req.authUser && req.authUser.role) !== 'admin') {
             const r = recipientFromToken(req); type = r.type; id = r.id;
         } else { type = req.query.recipient_type || 'admin'; id = req.query.recipient_id; }
-        let sql = `SELECT * FROM sys_notifications WHERE recipient_type = ?`;
-        let params = [type];
-        if (type === 'employee') { sql += ` AND recipient_id = ?`; params.push(id); }
+        let sql, params;
+        if (type === 'reception') {
+            sql = `SELECT * FROM sys_notifications WHERE recipient_type = 'reception'
+                OR (recipient_type = 'employee' AND recipient_id = ?)`;
+            params = [id];
+        } else {
+            sql = `SELECT * FROM sys_notifications WHERE recipient_type = ?`;
+            params = [type];
+            if (type === 'employee') { sql += ` AND recipient_id = ?`; params.push(id); }
+        }
         sql += ` ORDER BY created_at DESC LIMIT 50`;
         res.json(await dbAll(sql, params));
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
@@ -3689,6 +3698,7 @@ app.put('/api/sys_notifications/read_all', async (req, res) => {
             ? recipientFromToken(req)
             : { type: (req.body && req.body.recipient_type) || 'admin', id: req.body && req.body.recipient_id };
         if (r.type === 'employee') await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE recipient_type = 'employee' AND recipient_id = ?`, [r.id]);
+        else if (r.type === 'reception') await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE recipient_type = 'reception' OR (recipient_type = 'employee' AND recipient_id = ?)`, [r.id]);
         else await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE recipient_type = 'admin'`);
         res.json({ success: true });
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
@@ -3699,6 +3709,8 @@ app.put('/api/sys_notifications/:id/read', async (req, res) => {
         const r = recipientFromToken(req);
         if (r.type === 'employee') {
             await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE id = ? AND recipient_type = 'employee' AND recipient_id = ?`, [req.params.id, r.id]);
+        } else if (r.type === 'reception') {
+            await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE id = ? AND (recipient_type = 'reception' OR (recipient_type = 'employee' AND recipient_id = ?))`, [req.params.id, r.id]);
         } else {
             await dbRun(`UPDATE sys_notifications SET is_read = 1 WHERE id = ? AND recipient_type = 'admin'`, [req.params.id]);
         }
@@ -9230,6 +9242,13 @@ app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res)
         await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
             VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
             [`${req.body.receipt_type || 'صورة'} من ${actor}${req.body.title ? ': ' + req.body.title : ''}${proposedCard ? ` — مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''} ${proposedCard.customer_name || ''}` : ''} — راجعها في تبويب الطلبات بصفحة المستودع`]).catch(() => {});
+        if (proposedCard) {
+            const incl = Number(req.body.amount) || 0;
+            const exVat = incl ? Math.round((incl / 1.15) * 100) / 100 : 0;
+            await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
+                VALUES ('reception', 0, 'مراجعة فاتورة مسجلة باسم كرت من المندوب', ?, 'warning')`,
+                [`فاتورة مندوب #${r.lastID} من ${actor} مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''} ${proposedCard.customer_name || ''} — شامل الضريبة ${incl.toFixed(2)}، قبل الضريبة ${exVat.toFixed(2)}. عاين الصورة واقبل اعتماد التسجيل في الكرت أو ارفض بسبب. #delegate-receipt-${r.lastID}`]).catch(() => {});
+        }
         await receiptHistory(r.lastID, actor, 'uploaded', (req.body.receipt_type || '') + (proposedCard ? ` — مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''}` : ' — دون ربط بكرت'));
         res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath, status: 'pending', proposed_inspection_id: proposedJobId, proposed_plate_number: proposedCard ? proposedCard.plate_number : null });
     } catch (e) { res.status(e.status || 500).json({ success: false, message: e.message }); }

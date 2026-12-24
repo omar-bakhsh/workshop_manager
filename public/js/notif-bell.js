@@ -51,6 +51,8 @@
   var destFor = function (n) {
     var t = String(n.title || '') + ' ' + String(n.message || '');
     var admin = n.recipient_type === 'admin';
+    var delegateReceipt = t.match(/#delegate-receipt-(\d+)/);
+    if (/مراجعة فاتورة مسجلة باسم كرت من المندوب/.test(t) && delegateReceipt) return 'reception.html#delegate-receipt-' + delegateReceipt[1];
     if (/صورة مندوب|فاتورة مورد|عرض سعر/.test(t)) return 'inventory.html#requests';
     if (/اقتراح/.test(t)) return 'suggestions.html';
     if (/أداة|استعارة|استعار/.test(t)) return 'tool_loans.html';
