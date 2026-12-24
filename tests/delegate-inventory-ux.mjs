@@ -25,7 +25,7 @@ check('kpi-compact', /\.kpi\{padding:10px 12px/.test(inv));
 check('bottom-tabs-clearance', /padding-bottom:calc\(72px \+ env\(safe-area-inset-bottom\)\)/.test(inv));
 check('dark-surface-token', /--card:var\(--c-surface\)/.test(inv));
 check('svg-quick-icons', (inv.match(/<svg/g) || []).length >= 3);
-check('cache-bumped', /inventory-ux-20261224/.test(inv) || /v8\.[56]-delegate/.test(read('sw.js')));
+check('cache-bumped', /inventory-ux-20261224/.test(inv) || /v8\.[567]-delegate/.test(read('sw.js')));
 
 const bell = read('public/js/notif-bell.js');
 check('photo-uploads-to-server', inv.includes("fetch('/api/receipts/upload'") && inv.includes('بانتظار اعتماد المدير'));
