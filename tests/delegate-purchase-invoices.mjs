@@ -5,7 +5,7 @@ const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
 check('authenticated-health-allowed',/req\.method === 'GET' && p === '\/health'/.test(server));
 check('delegate-permission-refreshed-from-db',/refreshDelegatePermission/.test(server)&&/can_manage_parts/.test(server));
 check('delegate-work-prefixes',["'/parts'","'/stock-movements'","'/suppliers'","'/supplier-quotes'","'/pos'","'/receipts'"].every(x=>server.includes(x)));
-check('purchase-first-on-home',inv.indexOf('تسجيل فاتورة مشتريات')>-1&&inv.indexOf('تسجيل فاتورة مشتريات')<inv.indexOf('kpiParts'));
+check('purchase-first-on-home',inv.indexOf('تسجيل فاتورة مشتريات')>-1&&inv.indexOf('تسجيل فاتورة مشتريات')<inv.indexOf('معلوماتي المالية'));
 for(const x of ['قطع سيارات','مستلزمات','غداء','بنزين','أخرى'])check('type-'+x,inv.includes(x));
 for(const id of ['purchasePhoto','purchaseAmount','purchaseSupplier','purchaseDate','purchaseNote','sendPurchaseBtn','myPurchaseList'])check('field-'+id,inv.includes(id));
 check('big-type-buttons',/purchase-type[^>]*min-height:56px|purchase-types button\{[^}]*min-height:56px/.test(inv));
@@ -13,5 +13,5 @@ check('receipt-stores-supplier-date-note-method',/supplier_name/.test(server)&&/
 check('approval-posts-expense-once',/cash_entry_id/.test(server)&&/insertCashEntry/.test(server)&&/فاتورة مشتريات معتمدة/.test(server));
 check('admin-edits-purchase-fields',inv.includes('editSupplier')&&inv.includes('editDate'));
 check('offline-honest',inv.includes('لم تصل الأدمن بعد'));
-check('cache-bumped',/v8\.13-invoice-camera-20261224/.test(read('sw.js')));
+check('cache-bumped',/v8\.14-delegate-simplify-20261224/.test(read('sw.js')));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

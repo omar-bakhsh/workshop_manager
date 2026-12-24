@@ -24,7 +24,7 @@ check('quick-actions-grid', /quick-grid/.test(inv));
 check('kpi-compact', /\.kpi\{padding:10px 12px/.test(inv));
 check('bottom-tabs-clearance', /padding-bottom:calc\(72px \+ env\(safe-area-inset-bottom\)\)/.test(inv));
 check('dark-surface-token', /--card:var\(--c-surface\)/.test(inv));
-check('svg-quick-icons', (inv.match(/<svg/g) || []).length >= 3);
+check('svg-quick-icons', (inv.match(/<svg/g) || []).length >= 1);
 check('cache-bumped', /inventory-ux-20261224/.test(inv) || /v8\.[0-9]+-/.test(read('sw.js')));
 
 const bell = read('public/js/notif-bell.js');

@@ -9552,17 +9552,26 @@ app.post('/api/receipts/:id/reply', uploadDocument.single('file'), async (req, r
         res.json({ success: true, id: Number(req.params.id), status: 'pending' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
+const normalizeSupplierName = value => String(value || '').trim().replace(/\s+/g, ' ').replace(/[\u064B-\u0652\u0640]/g, '').toLowerCase();
 app.get('/api/suppliers', async (req, res) => {
-    try { await ensureSupplierTables(); res.json({ suppliers: await dbAll(`SELECT * FROM suppliers ORDER BY name`) }); }
-    catch (e) { res.status(500).json({ success: false, message: e.message }); }
+    try {
+        await ensureSupplierTables(); await ensureReceiptUploads();
+        res.json({ suppliers: await dbAll(`SELECT s.*,
+            (SELECT COUNT(*) FROM receipt_uploads r WHERE TRIM(r.supplier_name) = TRIM(s.name)) AS usage_count
+            FROM suppliers s ORDER BY usage_count DESC, s.name`) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.post('/api/suppliers', async (req, res) => {
     try {
         await ensureSupplierTables();
-        if (!req.body.name) return res.status(400).json({ success: false, message: 'اسم المورد مطلوب' });
+        const name = String((req.body && req.body.name) || '').trim().replace(/\s+/g, ' ');
+        if (!name) return res.status(400).json({ success: false, message: 'اسم المورد مطلوب' });
+        const existingSupplier = (await dbAll(`SELECT * FROM suppliers`))
+            .find(s => normalizeSupplierName(s.name) === normalizeSupplierName(name));
+        if (existingSupplier) return res.json({ success: true, id: existingSupplier.id, name: existingSupplier.name, already_exists: true });
         const r = await dbRun(`INSERT INTO suppliers (name, phone, notes) VALUES (?, ?, ?)`,
-            [req.body.name, req.body.phone || null, req.body.notes || null]);
-        res.json({ success: true, id: r.lastID });
+            [name, req.body.phone || null, req.body.notes || null]);
+        res.json({ success: true, id: r.lastID, name, already_exists: false });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.get('/api/supplier-quotes', async (req, res) => {

@@ -1,0 +1,17 @@
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const read=p=>fs.readFileSync(path.join(repo,p),'utf8');
+const inv=read('inventory.html'),server=read('server.js'),sw=read('sw.js');let pass=0,fail=0;
+const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
+check('no-warehouse-tab',!inv.includes('data-tab="stock"')&&!inv.includes('id="tab-stock"'));
+check('no-warehouse-kpis-or-quick-duplicates',!inv.includes('kpiParts')&&!inv.includes('إجراءات سريعة بالجوال'));
+check('no-duplicate-request-upload-or-payments-tab',!inv.includes('رفع طلبات وتصوير مستندات')&&!inv.includes('data-tab="payments"'));
+check('four-tabs',((inv.match(/<button data-tab=/g)||[]).length===4)&&/grid-template-columns:repeat\(4,1fr\)/.test(inv));
+check('category-before-camera',inv.indexOf('id="purchaseTypes"')>-1&&inv.indexOf('id="purchaseTypes"')<inv.indexOf('id="openInvoiceCamera"'));
+for(const x of ['قطع سيارات','مستلزمات','غداء','بنزين','أخرى'])check('category-'+x,inv.includes('data-type="'+x+'"'));
+check('network-default-then-cash',/<select id="purchaseMethod"><option value="card" selected>شبكة<\/option><option value="cash">كاش<\/option>/.test(inv));
+check('quick-supplier-ui',inv.includes('id="purchaseSupplierSelect"')&&inv.includes('id="addPurchaseSupplierBtn"')&&inv.includes('أكثر الموردين استخدامًا'));
+check('supplier-usage-api',/usage_count/.test(server)&&/receipt_uploads/.test(server)&&/supplier_name/.test(server));
+check('supplier-duplicate-prevention',/normalizeSupplierName/.test(server)&&/existingSupplier/.test(server)&&/already_exists/.test(server));
+check('supplier-saved-for-next-invoice',inv.includes('loadPurchaseSuppliers')&&inv.includes('purchaseSupplierSelect'));
+check('cache-bumped',/v8\.14-delegate-simplify-20261224/.test(sw));
+console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);
