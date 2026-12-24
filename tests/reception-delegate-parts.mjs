@@ -13,7 +13,7 @@ check('agency-item',server.includes("category: 'قطع وكالة'")&&server.inc
 check('no-cash-duplication',server.includes('لا ينشئ مصروف صندوق')||server.includes('اعتماد المدير وحده'));
 check('reception-admin-only-register',server.includes("role !== 'admin' && role !== 'reception'"));
 check('locked-card-guard',server.includes('isInvoiceLocked(card)'));
-check('cache-bumped',/v8\.15-delegate-other-expenses-20261224/.test(sw));
+check('cache-bumped',/v8\.16-delegate-settings-20261224/.test(sw));
 check('reception-reject-ui',rec.includes('رفض الفاتورة')&&rec.includes('سبب الرفض للمندوب'));
 check('reception-reject-endpoint',server.includes("/api/receipts/:id/reception-reject")&&server.includes('reception_rejected'));
 check('reception-reject-reason-required',server.includes('سبب رفض الاستقبال مطلوب'));

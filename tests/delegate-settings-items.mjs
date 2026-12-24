@@ -1,0 +1,15 @@
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const read=p=>fs.readFileSync(path.join(repo,p),'utf8');
+const inv=read('inventory.html'),server=read('server.js'),sw=read('sw.js');
+let pass=0,fail=0;const check=(n,ok)=>{console.log((ok?'PASS ':'FAIL ')+n);ok?pass++:fail++};
+check('no-fluids-tab',!inv.includes('data-tab="fluids"')&&!inv.includes('id="tab-fluids"'));
+check('settings-tab',/data-tab="settings"[^>]*>إعدادات المندوب/.test(inv)&&inv.includes('id="tab-settings"'));
+check('suppliers-in-settings',inv.includes('خانة الموردين')&&inv.includes('id="suppliersList"'));
+check('expense-item-form',inv.includes('إضافة بند مصاريف جديد')&&inv.includes('id="expenseItemName"')&&inv.includes('id="expenseItemTab"'));
+check('expense-item-tab-choice',inv.includes('value="parts">تبويب قطع الغيار')&&inv.includes('value="other">تبويب المصاريف الأخرى'));
+check('items-api',server.includes("app.get('/api/delegate-expense-items'")&&server.includes("app.post('/api/delegate-expense-items'")&&server.includes("app.put('/api/delegate-expense-items/:id'"));
+check('supplier-edit-api',server.includes("app.put('/api/suppliers/:id'"));
+check('receipt-tab-stored',server.includes('expense_tab')&&server.includes('expense_item_id'));
+check('workshop-wide-note',inv.includes('بنود عامة للورشة'));
+check('cache-bumped',/v8\.16-delegate-settings-20261224/.test(sw));
+console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

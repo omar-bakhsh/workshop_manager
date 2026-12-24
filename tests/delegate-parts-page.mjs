@@ -15,5 +15,5 @@ check('page-register-vat',page.includes('تسجيل في كرت عمل')&&page.i
 check('page-back-reception',page.includes('href="reception.html"'));
 check('page-auth-guard',page.includes("localStorage.getItem('token')")&&page.includes('login.html'));
 check('bell-opens-page',bell.includes("delegate_parts.html#delegate-receipt-")&&!bell.includes("reception.html#delegate-receipt-"));
-check('sw-core-and-cache',sw.includes('/delegate_parts.html')&&sw.includes('v8.15-delegate-other-expenses-20261224'));
+check('sw-core-and-cache',sw.includes('/delegate_parts.html')&&sw.includes('v8.16-delegate-settings-20261224'));
 console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

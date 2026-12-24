@@ -248,7 +248,7 @@ const RECEPTION_PREFIXES = [
     '/absences', '/leave-requests', '/leave-balance', '/leave-balances',
     '/attendance', '/messages', '/notifications', '/sys_notifications',
     '/sections', '/branch-shifts', '/work-schedule', '/terms', '/promo-codes',
-    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/retargeting', '/push', '/suggestions', '/tool-loans', '/my-info', '/tabby'
+    '/employee-actions', '/payroll-runs', '/my-finance', '/parts', '/stock-movements', '/pos', '/zatca', '/appointments', '/suppliers', '/supplier-quotes', '/receipts', '/delegate-expense-items', '/retargeting', '/push', '/suggestions', '/tool-loans', '/my-info', '/tabby'
 ];
 
 function authorizeRole(req) {
@@ -273,7 +273,7 @@ function authorizeRole(req) {
     // لبيانات المستودع والموردين والبيع المباشر وإيصالاته فقط؛ اعتماد
     // الحركات يبقى admin-only أعلاه، ولا يصل لبيانات موظفين آخرين.
     if (user.cmp) {
-        const PARTS_DELEGATE_PREFIXES = ['/parts', '/stock-movements', '/suppliers', '/supplier-quotes', '/pos', '/receipts'];
+        const PARTS_DELEGATE_PREFIXES = ['/parts', '/stock-movements', '/suppliers', '/supplier-quotes', '/pos', '/receipts', '/delegate-expense-items'];
         if (PARTS_DELEGATE_PREFIXES.some(prefix => p === prefix || p.startsWith(prefix + '/'))) return true;
         if (req.method === 'POST' && p === '/cash-box') return true; // تسجيل إيصال مصروف من صفحته
         if (req.method === 'GET' && p === '/reports/parts-margin') return true;
@@ -9175,13 +9175,51 @@ async function ensureReceiptUploads() {
                        'proposed_inspection_id INTEGER NULL', 'proposed_by VARCHAR(100) NULL',
                        'proposed_at VARCHAR(40) NULL',
                        'daily_registered_by VARCHAR(100) NULL', 'daily_registered_at VARCHAR(40) NULL',
-                       'daily_entry_date VARCHAR(20) NULL']) {
+                       'daily_entry_date VARCHAR(20) NULL', 'expense_tab VARCHAR(20) NULL', 'expense_item_id INTEGER NULL']) {
         await dbRun(`ALTER TABLE receipt_uploads ADD COLUMN ${col}`).catch(() => {});
     }
     await dbRun(`CREATE TABLE IF NOT EXISTS receipt_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT, receipt_id INTEGER NOT NULL,
         actor VARCHAR(100) NULL, action VARCHAR(40) NOT NULL, note TEXT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+}
+
+// بنود مصاريف المندوب: عامة للورشة كلها (لا لكل مندوب) حتى يرى الاستقبال
+// والأدمن البند نفسه الذي اختاره المندوب، ولكل بند تبويبه: قطع أو أخرى.
+// تبويب الفاتورة يُحفظ معها، فتعديل اسم البند لاحقًا لا يكسر تصنيفها.
+async function ensureDelegateExpenseItems() {
+    await dbRun(`CREATE TABLE IF NOT EXISTS delegate_expense_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name VARCHAR(100) NOT NULL,
+        tab VARCHAR(20) NOT NULL DEFAULT 'other', sort_order INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1, is_system INTEGER NOT NULL DEFAULT 0,
+        system_key VARCHAR(50) NULL, created_by VARCHAR(100) NULL,
+        updated_by VARCHAR(100) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at VARCHAR(40) NULL)`).catch(() => {});
+    await dbRun(`CREATE TABLE IF NOT EXISTS delegate_expense_item_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL,
+        actor VARCHAR(100) NULL, action VARCHAR(30) NOT NULL, note TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`).catch(() => {});
+    const defaults = [
+        ['قطع سيارات', 'parts', 1, 'parts_cars'],
+        ['مستلزمات', 'other', 1, 'supplies'],
+        ['غداء', 'other', 2, 'food'],
+        ['بنزين', 'other', 3, 'fuel'],
+        ['أخرى', 'other', 4, 'other']
+    ];
+    for (const [name, tab, sort, key] of defaults) {
+        const exists = await dbGet(`SELECT id FROM delegate_expense_items WHERE system_key = ?`, [key]).catch(() => null);
+        if (!exists) await dbRun(`INSERT INTO delegate_expense_items (name, tab, sort_order, is_active, is_system, system_key)
+            VALUES (?, ?, ?, 1, 1, ?)`, [name, tab, sort, key]).catch(() => {});
+    }
+}
+const normalizeExpenseItemName = v => String(v || '').trim().replace(/\s+/g, ' ').replace(/[\u064B-\u0652\u0640]/g, '').toLowerCase();
+function isPartsReceiptRow(row) {
+    if (row && row.expense_tab) return row.expense_tab === 'parts';
+    return /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String((row && row.receipt_type) || ''));
+}
+async function delegateExpenseItemHistory(itemId, actor, action, note) {
+    await dbRun(`INSERT INTO delegate_expense_item_history (item_id, actor, action, note) VALUES (?, ?, ?, ?)`,
+        [itemId, actor || null, action, note || null]).catch(() => {});
 }
 async function receiptHistory(receiptId, actor, action, note) {
     await dbRun(`INSERT INTO receipt_history (receipt_id, actor, action, note) VALUES (?, ?, ?, ?)`,
@@ -9226,23 +9264,31 @@ app.get('/api/receipts/job-search', async (req, res) => {
 app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ success: false, message: 'اختر صورة الإيصال' });
-        await ensureReceiptUploads();
-        const receiptType = String(req.body.receipt_type || '').trim();
-        const isPartsReceipt = /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(receiptType);
+        await ensureReceiptUploads(); await ensureDelegateExpenseItems();
+        let receiptType = String(req.body.receipt_type || '').trim();
+        let expenseTab = ['parts', 'other'].includes(req.body.expense_tab) ? req.body.expense_tab : null;
+        let expenseItemId = Number(req.body.expense_item_id) || null;
+        if (expenseItemId) {
+            const item = await dbGet(`SELECT * FROM delegate_expense_items WHERE id = ? AND is_active = 1`, [expenseItemId]);
+            if (!item) return res.status(400).json({ success: false, message: 'بند المصاريف المختار غير موجود أو معطّل، اختر بندًا آخر من إعدادات المندوب' });
+            expenseTab = item.tab; receiptType = item.name;
+        }
+        if (!expenseTab) expenseTab = /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(receiptType) ? 'parts' : 'other';
+        const isPartsReceipt = expenseTab === 'parts';
         const proposedJobId = isPartsReceipt ? (Number(req.body.proposed_inspection_id) || null) : null;
         const proposedCard = await validateProposedJob(proposedJobId);
         const proposedAt = proposedCard ? new Date().toISOString() : null;
         const filePath = 'uploads/documents/' + req.file.filename;
         const actor = cashActor(req);
-        const r = await dbRun(`INSERT INTO receipt_uploads (file_path, receipt_type, title, amount, cash_entry_id, ocr_text, created_by, status, employee_id, supplier_name, purchase_date, delegate_note, payment_method, proposed_inspection_id, proposed_by, proposed_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [filePath, req.body.receipt_type || null,
-             req.body.title || [req.body.receipt_type, req.body.supplier_name].filter(Boolean).join(' — ') || null,
+        const r = await dbRun(`INSERT INTO receipt_uploads (file_path, receipt_type, title, amount, cash_entry_id, ocr_text, created_by, status, employee_id, supplier_name, purchase_date, delegate_note, payment_method, proposed_inspection_id, proposed_by, proposed_at, expense_tab, expense_item_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [filePath, receiptType || null,
+             req.body.title || [receiptType, req.body.supplier_name].filter(Boolean).join(' — ') || null,
              Number(req.body.amount) || null, req.body.cash_entry_id || null,
              req.body.ocr_text || null, actor,
              (req.authUser && req.authUser.employee_id) || null,
              req.body.supplier_name || null, req.body.purchase_date || null,
-             req.body.delegate_note || req.body.note || null, ['cash','card','transfer'].includes(req.body.payment_method) ? req.body.payment_method : 'card', proposedJobId, proposedCard ? actor : null, proposedAt]);
+             req.body.delegate_note || req.body.note || null, ['cash','card','transfer'].includes(req.body.payment_method) ? req.body.payment_method : 'card', proposedJobId, proposedCard ? actor : null, proposedAt, expenseTab, expenseItemId]);
         if (!isPartsReceipt) {
             const methodAr = { card: 'شبكة', cash: 'كاش', transfer: 'تحويل' }[req.body.payment_method] || 'شبكة';
             for (const recipient of ['admin', 'reception']) {
@@ -9262,8 +9308,8 @@ app.post('/api/receipts/upload', uploadDocument.single('file'), async (req, res)
                 VALUES ('reception', 0, 'مراجعة فاتورة مسجلة باسم كرت من المندوب', ?, 'warning')`,
                 [`فاتورة مندوب #${r.lastID} من ${actor} مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''} ${proposedCard.customer_name || ''} — شامل الضريبة ${incl.toFixed(2)}، قبل الضريبة ${exVat.toFixed(2)}. عاين الصورة واقبل اعتماد التسجيل في الكرت أو ارفض بسبب. #delegate-receipt-${r.lastID}`]).catch(() => {});
         }
-        await receiptHistory(r.lastID, actor, 'uploaded', (req.body.receipt_type || '') + (proposedCard ? ` — مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''}` : ' — دون ربط بكرت'));
-        res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath, status: 'pending', is_parts: isPartsReceipt, proposed_inspection_id: proposedJobId, proposed_plate_number: proposedCard ? proposedCard.plate_number : null });
+        await receiptHistory(r.lastID, actor, 'uploaded', (receiptType || '') + (proposedCard ? ` — مرتبطة بكرت #${proposedCard.id} لوحة ${proposedCard.plate_number || ''}` : ' — دون ربط بكرت'));
+        res.json({ success: true, id: r.lastID, file_path: filePath, url: '/' + filePath, status: 'pending', is_parts: isPartsReceipt, expense_tab: expenseTab, expense_item_id: expenseItemId, receipt_type: receiptType, proposed_inspection_id: proposedJobId, proposed_plate_number: proposedCard ? proposedCard.plate_number : null });
     } catch (e) { res.status(e.status || 500).json({ success: false, message: e.message }); }
 });
 app.get('/api/receipts', async (req, res) => {
@@ -9316,7 +9362,7 @@ app.post('/api/receipts/:id/register-to-job', async (req, res) => {
                 e.status = 409; e.code = 'RECEIPT_ALREADY_LINKED'; throw e;
             }
             if (row.status === 'rejected' || row.status === 'reception_rejected') { const e = new Error('الفاتورة مرفوضة، لا تُسجل في كرت عمل قبل رد المندوب وتصحيحها'); e.status = 409; throw e; }
-            if (!/قطع|مورد/.test(String(row.receipt_type || '') + ' ' + String(row.title || ''))) {
+            if (!isPartsReceiptRow(row) && !/قطع|مورد/.test(String(row.receipt_type || '') + ' ' + String(row.title || ''))) {
                 const e = new Error('هذه ليست فاتورة قطع غيار، فلا تُسجل كبند قطع في كرت العمل'); e.status = 400; throw e;
             }
             const card = await dbGet(`SELECT * FROM inspections WHERE id = ?${isMySQL ? ' FOR UPDATE' : ''}`, [inspectionId]);
@@ -9453,7 +9499,7 @@ app.post('/api/receipts/:id/register-other-expense', async (req, res) => {
         const result = await withTransaction(async () => {
             const row = await dbGet(`SELECT * FROM receipt_uploads WHERE id = ?${isMySQL ? ' FOR UPDATE' : ''}`, [req.params.id]);
             if (!row) { const e = new Error('مصروف المندوب غير موجود'); e.status = 404; throw e; }
-            if (/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(row.receipt_type || ''))) {
+            if (isPartsReceiptRow(row)) {
                 const e = new Error('هذه فاتورة قطع غيار، وتُسجل من تبويب قطع الغيار في كرت العمل لا كمصروف آخر'); e.status = 400; throw e;
             }
             if (row.cash_entry_id) {
@@ -9623,7 +9669,7 @@ app.post('/api/receipts/:id/reply', uploadDocument.single('file'), async (req, r
              (req.body && req.body.delegate_note) || row.delegate_note,
              (req.body && req.body.payment_method) || row.payment_method, req.params.id]);
         await receiptHistory(req.params.id, cashActor(req), 'replied', note || 'صورة معدلة');
-        const replyIsParts = /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(row.receipt_type || ''));
+        const replyIsParts = isPartsReceiptRow(row);
         if (replyIsParts) {
             await dbRun(`INSERT INTO sys_notifications (recipient_type, recipient_id, title, message, type)
                 VALUES ('admin', 0, 'صورة مندوب القطع بانتظار الاعتماد', ?, 'warning')`,
@@ -9658,6 +9704,90 @@ app.post('/api/suppliers', async (req, res) => {
         const r = await dbRun(`INSERT INTO suppliers (name, phone, notes) VALUES (?, ?, ?)`,
             [name, req.body.phone || null, req.body.notes || null]);
         res.json({ success: true, id: r.lastID, name, already_exists: false });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+app.put('/api/suppliers/:id', async (req, res) => {
+    try {
+        await ensureSupplierTables();
+        const row = await dbGet(`SELECT * FROM suppliers WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'المورد غير موجود' });
+        const name = String((req.body && req.body.name) || row.name).trim().replace(/\s+/g, ' ');
+        if (!name) return res.status(400).json({ success: false, message: 'اسم المورد مطلوب' });
+        const dup = (await dbAll(`SELECT * FROM suppliers WHERE id <> ?`, [req.params.id]))
+            .find(x => normalizeSupplierName(x.name) === normalizeSupplierName(name));
+        if (dup) return res.status(409).json({ success: false, message: 'يوجد مورد آخر بالاسم نفسه، فلا يتكرر المورد' });
+        await dbRun(`UPDATE suppliers SET name = ?, phone = ?, notes = ? WHERE id = ?`,
+            [name, req.body.phone != null ? req.body.phone : row.phone,
+             req.body.notes != null ? req.body.notes : row.notes, req.params.id]);
+        res.json({ success: true, id: Number(req.params.id), name });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+// بنود مصاريف المندوب العامة للورشة: المندوب والأدمن يضيفان ويعدلان،
+// والاستقبال يراها، والفني العادي لا يصلها أصلًا من قائمة السماح.
+function canManageDelegateItems(req) {
+    const role = normalizeRole(req.authUser && req.authUser.role);
+    return role === 'admin' || (role === 'technician' && req.authUser && req.authUser.cmp);
+}
+app.get('/api/delegate-expense-items', async (req, res) => {
+    try {
+        await ensureDelegateExpenseItems();
+        const includeInactive = req.query.include_inactive === '1';
+        const items = await dbAll(`SELECT * FROM delegate_expense_items
+            ${includeInactive ? '' : 'WHERE is_active = 1'}
+            ORDER BY tab, sort_order, id`);
+        const history = await dbAll(`SELECT * FROM delegate_expense_item_history ORDER BY id DESC LIMIT 100`).catch(() => []);
+        res.json({ items, history });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/delegate-expense-items', async (req, res) => {
+    try {
+        if (!canManageDelegateItems(req)) return res.status(403).json({ success: false, message: 'صلاحية غير كافية: بنود مصاريف المندوب للمندوب والمدير فقط' });
+        await ensureDelegateExpenseItems();
+        const name = String((req.body && req.body.name) || '').trim().replace(/\s+/g, ' ');
+        const tab = req.body && req.body.tab === 'parts' ? 'parts' : req.body && req.body.tab === 'other' ? 'other' : null;
+        if (!name) return res.status(400).json({ success: false, message: 'اسم بند المصاريف مطلوب' });
+        if (!tab) return res.status(400).json({ success: false, message: 'اختر مكان البند: تبويب قطع الغيار أو تبويب المصاريف الأخرى' });
+        const dup = (await dbAll(`SELECT * FROM delegate_expense_items WHERE tab = ? AND is_active = 1`, [tab]))
+            .find(x => normalizeExpenseItemName(x.name) === normalizeExpenseItemName(name));
+        if (dup) return res.status(409).json({ success: false, message: 'يوجد بند بالاسم نفسه في هذا التبويب، فلا يتكرر' });
+        const sort = Number(req.body.sort_order) || ((await dbGet(
+            `SELECT COALESCE(MAX(sort_order),0) AS m FROM delegate_expense_items WHERE tab = ?`, [tab])).m + 1);
+        const r = await dbRun(`INSERT INTO delegate_expense_items (name, tab, sort_order, is_active, is_system, created_by, updated_by, updated_at)
+            VALUES (?, ?, ?, 1, 0, ?, ?, ?)`, [name, tab, sort, cashActor(req), cashActor(req), new Date().toISOString()]);
+        await delegateExpenseItemHistory(r.lastID, cashActor(req), 'created',
+            `أُضيف بند «${name}» في ${tab === 'parts' ? 'تبويب قطع الغيار' : 'تبويب المصاريف الأخرى'}`);
+        res.json({ success: true, id: r.lastID, name, tab, sort_order: sort,
+            message: `أُضيف بند «${name}» وسيظهر زره في ${tab === 'parts' ? 'تبويب قطع الغيار' : 'تبويب المصاريف الأخرى'}` });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.put('/api/delegate-expense-items/:id', async (req, res) => {
+    try {
+        if (!canManageDelegateItems(req)) return res.status(403).json({ success: false, message: 'صلاحية غير كافية: بنود مصاريف المندوب للمندوب والمدير فقط' });
+        await ensureDelegateExpenseItems();
+        const row = await dbGet(`SELECT * FROM delegate_expense_items WHERE id = ?`, [req.params.id]);
+        if (!row) return res.status(404).json({ success: false, message: 'بند المصاريف غير موجود' });
+        const b = req.body || {};
+        const name = b.name != null ? String(b.name).trim().replace(/\s+/g, ' ') : row.name;
+        const tab = b.tab === 'parts' || b.tab === 'other' ? b.tab : row.tab;
+        const sort = b.sort_order != null && b.sort_order !== '' ? Number(b.sort_order) : row.sort_order;
+        const active = b.is_active != null ? (b.is_active ? 1 : 0) : row.is_active;
+        if (!name) return res.status(400).json({ success: false, message: 'اسم بند المصاريف مطلوب' });
+        // البند الأساسي لقطع السيارات لا يُنقل ولا يُعطّل حتى لا ينكسر مسار
+        // قطع وكالة والضريبة واعتماد الاستقبال؛ اسمه وترتيبه قابلان للتعديل.
+        if (row.system_key === 'parts_cars' && (tab !== 'parts' || !active)) {
+            return res.status(409).json({ success: false, message: 'بند قطع السيارات الأساسي لا يُنقل من تبويب قطع الغيار ولا يُعطّل، ويمكنك تعديل اسمه وترتيبه فقط' });
+        }
+        const dup = (await dbAll(`SELECT * FROM delegate_expense_items WHERE tab = ? AND is_active = 1 AND id <> ?`, [tab, req.params.id]))
+            .find(x => normalizeExpenseItemName(x.name) === normalizeExpenseItemName(name));
+        if (active && dup) return res.status(409).json({ success: false, message: 'يوجد بند آخر بالاسم نفسه في هذا التبويب، فلا يتكرر' });
+        await dbRun(`UPDATE delegate_expense_items SET name = ?, tab = ?, sort_order = ?, is_active = ?,
+            updated_by = ?, updated_at = ? WHERE id = ?`,
+            [name, tab, sort, active, cashActor(req), new Date().toISOString(), req.params.id]);
+        await delegateExpenseItemHistory(row.id, cashActor(req), 'edited',
+            `قبل: «${row.name}» في ${row.tab === 'parts' ? 'قطع الغيار' : 'المصاريف الأخرى'} ترتيب ${row.sort_order} ${row.is_active ? 'مفعّل' : 'معطّل'} — بعد: «${name}» في ${tab === 'parts' ? 'قطع الغيار' : 'المصاريف الأخرى'} ترتيب ${sort} ${active ? 'مفعّل' : 'معطّل'} — الفواتير السابقة لم تتغير`);
+        res.json({ success: true, id: Number(req.params.id), name, tab, sort_order: sort, is_active: active,
+            message: 'حُفظ تعديل البند، والفواتير السابقة المرتبطة به لم تتغير' });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.get('/api/supplier-quotes', async (req, res) => {

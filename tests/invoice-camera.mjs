@@ -16,5 +16,5 @@ t('compression max dimension jpeg',/MAX_DIM\s*=\s*1800/.test(cam)&&/'image\/jpeg
 t('permission fallback message',/لم نتمكن من فتح الكاميرا/.test(cam)&&/اختر صورة من المعرض/.test(cam));
 t('processed file feeds existing send',/processedPurchaseFile/.test(inv)&&/fd\.append\('file',file\)/.test(inv));
 t('offline explicit message kept',/لم تصل الأدمن بعد/.test(inv));
-t('cache bumped v8.15',/v8\.15-delegate-other-expenses/.test(sw));
+t('cache bumped v8.16',/v8\.16-delegate-settings/.test(sw));
 console.log(`\n${pass}/${total}`);process.exit(pass===total?0:1);

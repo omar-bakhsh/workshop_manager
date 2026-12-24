@@ -26,12 +26,12 @@ button,.filebtn{font-size:16px;padding:13px 18px;border:0;border-radius:10px;bac
 button.secondary,.filebtn.secondary{background:var(--c-raised);color:var(--text)}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{border-bottom:1px solid var(--c-border);padding:8px;text-align:right}
 .tablewrap{overflow-x:auto}.low{color:var(--warn);font-weight:800}.out{color:var(--danger);font-weight:800}
-.tabs{position:fixed;bottom:0;right:0;left:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--c-surface);border-top:1px solid #dbe3e8}
+.tabs{position:fixed;bottom:0;right:0;left:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--c-surface);border-top:1px solid #dbe3e8}
 .tabs button{background:var(--c-surface);color:var(--muted);border-radius:0;padding:10px 2px;font-size:13px}.tabs button.active{color:var(--primary);box-shadow:inset 0 3px 0 var(--primary)}
 .tabpane{display:none}.tabpane.active{display:grid;gap:16px}
 #msg{min-height:22px;color:var(--primary);font-weight:800}
 .card{border:1px solid var(--c-border);border-radius:12px;padding:12px;margin-top:10px}
-@media(min-width:800px){.kpis{grid-template-columns:repeat(5,1fr)}body{padding-bottom:20px}.tabs{position:static;max-width:1180px;margin:14px auto 0;border:1px solid #dbe3e8;border-radius:14px;overflow:hidden}}
+@media(min-width:800px){.kpis{grid-template-columns:repeat(4,1fr)}body{padding-bottom:20px}.tabs{position:static;max-width:1180px;margin:14px auto 0;border:1px solid #dbe3e8;border-radius:14px;overflow:hidden}}
 
 /* Mobile UX: cards instead of wide tables, short forms, thumb targets */
 @media(max-width:799px){
@@ -110,7 +110,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <body>
 <header><h1>مندوب قطع الغيار</h1><a href="reception.html">الاستقبال</a></header>
 <nav class="tabs" id="tabs">
-<button data-tab="parts" class="active">قطع الغيار</button><button data-tab="other">المصاريف الأخرى</button><button data-tab="fluids">المحاليل</button><button data-tab="suppliers">الموردون</button><button data-tab="requests">طلباتي</button>
+<button data-tab="parts" class="active">قطع الغيار</button><button data-tab="other">المصاريف الأخرى</button><button data-tab="settings">إعدادات المندوب</button><button data-tab="requests">طلباتي</button>
 </nav>
 <main>
 <div id="msg"></div>
@@ -119,13 +119,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <section id="purchaseSection" data-mode="parts"><h2 id="purchaseTitle">تصوير فواتير قطع الغيار</h2>
 <p class="hint" id="purchaseHint">صوّر فاتورة القطع، اكتب المبلغ والمورد، واربطها بكرت إن عرفته. الاستقبال يعتمد تسجيلها في الكرت، والمدير يعتمد مصروف الشراء.</p>
 <div class="purchase-step">1) اختر تصنيف الفاتورة أولًا</div>
-<div class="purchase-types" id="purchaseTypes" data-mode="parts">
-<button type="button" class="active" data-type="قطع سيارات">قطع سيارات</button>
-<button type="button" data-type="مستلزمات">مستلزمات</button>
-<button type="button" data-type="غداء">غداء</button>
-<button type="button" data-type="بنزين">بنزين</button>
-<button type="button" data-type="أخرى">أخرى</button>
-</div>
+<div class="purchase-types" id="purchaseTypes" data-mode="parts"><p class="hint">جاري تحميل بنود المصاريف...</p></div>
 <div class="purchase-step">2) صوّر الفاتورة</div>
 <button type="button" class="purchase-photo" id="openInvoiceCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>تصوير فاتورة بالكاميرا</button>
 <label class="filebtn secondary purchase-photo" style="min-height:52px;font-size:15px;margin-top:8px">رفع من المعرض أو سكانر<input id="purchasePhoto" type="file" accept="image/*,.pdf" hidden></label>
@@ -157,18 +151,19 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 
 <div class="tabpane" id="tab-other" data-mode="other"></div>
 
-<div class="tabpane" id="tab-fluids">
-<section><h2>المحاليل الدائمة: رصيد وربح وجرد</h2>
-<div class="tablewrap"><table><thead><tr><th>المحلول</th><th>الرصيد</th><th>شراء</th><th>بيع</th><th>ربح الوحدة</th><th>قيمة المخزون</th><th>ربح متوقع</th></tr></thead><tbody id="fluidsBody"></tbody></table></div>
-<div id="fluidsTotals" style="font-weight:800;margin-top:10px"></div>
-<div class="row" style="margin-top:14px"><label>استيراد قائمة أسعار Excel<input id="partsImportFile" type="file" accept=".xlsx,.xls,.csv"></label>
-<button id="partsImportBtn">استيراد الأصناف والأسعار</button>
-<button class="secondary" onclick="ImportTemplates.download('parts')">تحميل نموذج الاستيراد</button>
-<button class="secondary" onclick="ImportTemplates.copyPrompt('parts')">نسخ برومبت الذكاء الاصطناعي</button></div></section>
+<div class="tabpane" id="tab-settings">
+<section><h2>بنود المصاريف</h2>
+<p class="hint">بنود عامة للورشة كلها، لا لكل مندوب وحده، حتى يرى الاستقبال والأدمن البند نفسه. عند إضافة بند جديد اختر مكانه فيظهر زره فورًا في التبويب المختار، ويمكن تعديل كل بند أو تعطيله دون حذف فواتير سابقة.</p>
+<div class="row">
+<label>اسم بند المصاريف<input id="expenseItemName" placeholder="مثال: قطع مستعملة أو ضيافة"></label>
+<label>مكان ظهور الزر<select id="expenseItemTab"><option value="parts">تبويب قطع الغيار</option><option value="other">تبويب المصاريف الأخرى</option></select></label>
+<label>الترتيب<input id="expenseItemSort" type="number" min="1" step="1" placeholder="تلقائي"></label>
+<button type="button" id="addExpenseItemBtn">إضافة بند مصاريف جديد</button>
 </div>
-
-<div class="tabpane" id="tab-suppliers">
-<section><h2>الموردون</h2><div class="row">
+<div id="expenseItemsList"><p class="hint">جاري تحميل البنود...</p></div>
+<details style="margin-top:12px"><summary>سجل تعديل البنود</summary><div id="expenseItemsHistory"></div></details>
+</section>
+<section><h2>خانة الموردين</h2><div class="row">
 <label>اسم المورد<input id="supplierName"></label><label>الجوال<input id="supplierPhone" type="tel"></label><label>ملاحظات<input id="supplierNotes"></label>
 <button id="addSupplierBtn">إضافة مورد</button></div><div id="suppliersList"></div></section>
 <section><h2>تسعيرات الموردين وعروض الأسعار</h2><div class="row">
@@ -176,7 +171,10 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <label>السعر<input id="quotePrice" type="number" min="0" step="0.01"></label><label>صالحة حتى<input id="quoteValid" type="date"></label>
 <button id="addQuoteBtn">حفظ تسعيرة</button>
 <label class="filebtn secondary">تصوير عرض سعر<input type="file" accept="image/*" capture="environment" hidden onchange="ocrDocument(this,'عرض سعر مورد')"></label></div>
-<div class="tablewrap"><table><thead><tr><th>الصنف</th><th>المورد</th><th>السعر</th><th>صالحة حتى</th></tr></thead><tbody id="quotesBody"></tbody></table></div></section>
+<div class="tablewrap"><table><thead><tr><th>الصنف</th><th>المورد</th><th>السعر</th><th>صالحة حتى</th></tr></thead><tbody id="quotesBody"></tbody></table></div><div class="row" style="margin-top:14px"><label>استيراد قائمة أسعار Excel<input id="partsImportFile" type="file" accept=".xlsx,.xls,.csv"></label>
+<button id="partsImportBtn">استيراد الأصناف والأسعار</button>
+<button class="secondary" onclick="ImportTemplates.download('parts')">تحميل نموذج الاستيراد</button>
+<button class="secondary" onclick="ImportTemplates.copyPrompt('parts')">نسخ برومبت الذكاء الاصطناعي</button></div></section>
 </div>
 
 <div class="tabpane" id="tab-requests">
@@ -195,9 +193,7 @@ async function api(method,path,body){const r=await fetch(path,{method,headers,bo
 let purchaseMode='parts';
 function setPurchaseMode(mode){purchaseMode=mode;const sec=$('purchaseSection');sec.dataset.mode=mode;$('purchaseTypes').dataset.mode=mode;
  const pane=$(mode==='other'?'tab-other':'tab-parts');pane.prepend(sec);
- document.querySelectorAll('#purchaseTypes button').forEach(b=>{const partsBtn=b.dataset.type==='قطع سيارات';b.style.display=(mode==='parts')===(partsBtn)?'':'none'});
- purchaseType=mode==='parts'?'قطع سيارات':'مستلزمات';
- document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x.dataset.type===purchaseType));
+ renderPurchaseTypes();
  $('purchaseJobBlock').style.display=mode==='other'?'none':'';
  if(mode==='other'){$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>';$('purchaseJobSearch').value=''}
  $('purchaseTitle').textContent=mode==='other'?'تصوير المصاريف الأخرى':'تصوير فواتير قطع الغيار';
@@ -206,13 +202,6 @@ function setPurchaseMode(mode){purchaseMode=mode;const sec=$('purchaseSection');
  $('purchaseSendHint').textContent=mode==='other'?'لا يُخصم المصروف من الصندوق قبل تسجيل الاستقبال أو الأدمن له في الكرت اليومي، وتظهر حالته هنا.':'ستظهر الفاتورة للاستقبال والأدمن، وتظهر حالتها هنا: بانتظار القبول أو الاعتماد أو مرفوضة مع السبب.';
  if(window.__receiptRows)renderMyPurchases(window.__receiptRows)}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));$('tab-'+b.dataset.tab).classList.add('active');if(b.dataset.tab==='parts'||b.dataset.tab==='other')setPurchaseMode(b.dataset.tab);window.scrollTo({top:0,behavior:'instant'})});
-async function loadParts(){
- const d=await api('GET','/api/parts');
- parts=Array.isArray(d)?d:(d.parts||d.data||[]);
- const fluids=parts.filter(p=>/محاليل|زيت|بخاخ|منظف|محلول|شامبو/.test((p.category||'')+' '+(p.name||'')));
- let fv=0,fp=0;$('fluidsBody').innerHTML=fluids.map(p=>{fv+=p.balance*p.purchase_price;fp+=p.balance*(p.sale_price-p.purchase_price);return `<tr><td data-label="المحلول">${esc(p.name)}</td><td data-label="الرصيد" class="${p.balance<=p.min_stock?'low':''}">${p.balance}</td><td data-label="شراء">${money(p.purchase_price)}</td><td data-label="بيع">${money(p.sale_price)}</td><td data-label="ربح الوحدة">${money(p.sale_price-p.purchase_price)}</td><td data-label="قيمة المخزون">${money(p.balance*p.purchase_price)}</td><td data-label="ربح متوقع">${money(p.balance*(p.sale_price-p.purchase_price))}</td></tr>`}).join('')||'<tr><td colspan="7">لا محاليل مسجلة بعد</td></tr>';
- $('fluidsTotals').textContent='قيمة مخزون المحاليل شراء: '+money(fv)+' ريال | ربح متوقع: '+money(fp)+' ريال';
-}
 let purchaseSuppliers=[];
 async function loadPurchaseSuppliers(selectedName){const d=await api('GET','/api/suppliers');purchaseSuppliers=d.suppliers||[];
  $('purchaseSupplierSelect').innerHTML='<option value="">اختر موردًا متكررًا</option>'+purchaseSuppliers.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}${s.usage_count?' ('+s.usage_count+')':''}</option>`).join('');
@@ -224,7 +213,8 @@ async function savePurchaseSupplier(name){name=String(name||'').trim().replace(/
  const d=await api('POST','/api/suppliers',{name});await loadPurchaseSuppliers(d.name||name);$('purchaseSupplier').value=d.name||name;return d}
 async function loadSuppliers(){const sup=await loadPurchaseSuppliers($('purchaseSupplierSelect').value);
  $('quoteSupplier').innerHTML=sup.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
- $('suppliersList').innerHTML=sup.map(s=>`<div class="card"><b>${esc(s.name)}</b> ${esc(s.phone||'')} ${esc(s.notes||'')}${s.usage_count?' | فواتير: '+s.usage_count:''}</div>`).join('')||'<p class="hint">لا موردين بعد</p>';
+ $('suppliersList').innerHTML=sup.map(s=>`<div class="card"><b>${esc(s.name)}</b> ${esc(s.phone||'')} ${esc(s.notes||'')}${s.usage_count?' | فواتير: '+s.usage_count:''}
+ <div class="row" style="margin-top:8px"><label>الاسم<input id="supName${s.id}" value="${esc(s.name)}"></label><label>الجوال<input id="supPhone${s.id}" type="tel" value="${esc(s.phone||'')}"></label><label>ملاحظات<input id="supNotes${s.id}" value="${esc(s.notes||'')}"></label><button type="button" class="secondary" onclick="editSupplier(${s.id})">حفظ تعديل المورد</button></div></div>`).join('')||'<p class="hint">لا موردين بعد</p>';
  const q=await api('GET','/api/supplier-quotes');
  $('quotesBody').innerHTML=(q.quotes||[]).map(x=>`<tr><td data-label="الصنف">${esc(x.item_name)}</td><td data-label="المورد">${esc(x.supplier_name)}</td><td data-label="السعر">${money(x.price)}</td><td data-label="صالحة حتى">${x.valid_until||'-'}</td></tr>`).join('')||'<tr><td colspan="4">لا تسعيرات بعد</td></tr>'}
 async function loadFinance(){try{const user=JSON.parse(localStorage.getItem('user')||'{}');
@@ -240,12 +230,31 @@ async function ocrDocument(input,type){const file=input.files[0];if(!file)return
  input.value=''}
 window.ocrDocument=ocrDocument;
 $('addSupplierBtn').onclick=async()=>{try{const d=await api('POST','/api/suppliers',{name:$('supplierName').value,phone:$('supplierPhone').value,notes:$('supplierNotes').value});showMsg(d.already_exists?'المورد موجود أصلًا ولم يتكرر':'تم حفظ المورد');$('supplierName').value='';loadSuppliers()}catch(e){showMsg(e.message,'error')}};
+window.editSupplier=async id=>{try{await api('PUT','/api/suppliers/'+id,{name:$('supName'+id).value,phone:$('supPhone'+id).value,notes:$('supNotes'+id).value});showMsg('حُفظ تعديل المورد');loadSuppliers()}catch(e){showMsg(e.message,'error')}};
 $('addQuoteBtn').onclick=async()=>{await api('POST','/api/supplier-quotes',{supplier_id:$('quoteSupplier').value,item_name:$('quoteItem').value,price:$('quotePrice').value,valid_until:$('quoteValid').value||null});loadSuppliers()};
-$('partsImportBtn').onclick=async()=>{const file=$('partsImportFile').files[0];if(!file)return alert('اختر ملف قائمة الأسعار أولًا');const wb=XLSX.read(await file.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);const d=await api('POST','/api/parts/import',{rows});alert('استورد '+d.imported+' صنفًا وحدث '+d.updated+' وتخطى '+d.skipped);loadParts()};
+$('partsImportBtn').onclick=async()=>{const file=$('partsImportFile').files[0];if(!file)return alert('اختر ملف قائمة الأسعار أولًا');const wb=XLSX.read(await file.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);const d=await api('POST','/api/parts/import',{rows});alert('استورد '+d.imported+' صنفًا وحدث '+d.updated+' وتخطى '+d.skipped)};
 
 
-let purchaseType='قطع سيارات';
-document.querySelectorAll('#purchaseTypes button').forEach(b=>b.onclick=()=>{purchaseType=b.dataset.type;document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x===b))});
+let purchaseType='قطع سيارات', purchaseItemId=null, expenseItems=[];
+function renderPurchaseTypes(){
+ const list=expenseItems.filter(i=>i.is_active&&i.tab===purchaseMode);
+ if(!list.some(i=>i.id===purchaseItemId)){const first=list[0];purchaseItemId=first?first.id:null;purchaseType=first?first.name:''}
+ $('purchaseTypes').innerHTML=list.map(i=>`<button type="button" data-item-id="${i.id}" data-type="${esc(i.name)}" class="${i.id===purchaseItemId?'active':''}">${esc(i.name)}</button>`).join('')||'<p class="hint">لا بنود مفعّلة في هذا التبويب، أضف بندًا من إعدادات المندوب</p>';
+ document.querySelectorAll('#purchaseTypes button').forEach(b=>b.onclick=()=>{purchaseItemId=Number(b.dataset.itemId);purchaseType=b.dataset.type;document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x===b))});
+}
+async function loadExpenseItems(){
+ const d=await api('GET','/api/delegate-expense-items?include_inactive=1');
+ expenseItems=d.items||[];renderPurchaseTypes();
+ $('expenseItemsList').innerHTML=expenseItems.map(i=>`<div class="card"><b>${esc(i.name)}</b> — ${i.tab==='parts'?'تبويب قطع الغيار':'تبويب المصاريف الأخرى'} — ترتيب ${i.sort_order} — ${i.is_active?'مفعّل':'معطّل'}${i.is_system?' — بند أساسي':''}
+ <div class="row" style="margin-top:8px"><label>الاسم<input id="itemName${i.id}" value="${esc(i.name)}"></label>
+ <label>مكان الزر<select id="itemTab${i.id}"><option value="parts" ${i.tab==='parts'?'selected':''}>تبويب قطع الغيار</option><option value="other" ${i.tab==='other'?'selected':''}>تبويب المصاريف الأخرى</option></select></label>
+ <label>الترتيب<input id="itemSort${i.id}" type="number" min="1" step="1" value="${i.sort_order}"></label>
+ <label>الحالة<select id="itemActive${i.id}"><option value="1" ${i.is_active?'selected':''}>مفعّل</option><option value="0" ${!i.is_active?'selected':''}>معطّل</option></select></label>
+ <button type="button" class="secondary" onclick="editExpenseItem(${i.id})">حفظ تعديل البند</button></div></div>`).join('')||'<p class="hint">لا بنود بعد</p>';
+ $('expenseItemsHistory').innerHTML=(d.history||[]).map(h=>`<div class="hint"><span dir="ltr">${esc(String(h.created_at||'').replace('T',' ').slice(0,16))}</span> — ${esc(h.actor||'')} — ${esc(h.note||h.action)}</div>`).join('')||'<p class="hint">لا تعديلات بعد</p>';
+ return expenseItems}
+window.editExpenseItem=async id=>{try{const d=await api('PUT','/api/delegate-expense-items/'+id,{name:$('itemName'+id).value,tab:$('itemTab'+id).value,sort_order:$('itemSort'+id).value,is_active:$('itemActive'+id).value==='1'});showMsg(d.message);await loadExpenseItems()}catch(e){showMsg(e.message,'error')}};
+$('addExpenseItemBtn').onclick=async()=>{try{const d=await api('POST','/api/delegate-expense-items',{name:$('expenseItemName').value,tab:$('expenseItemTab').value,sort_order:$('expenseItemSort').value||undefined});showMsg(d.message);$('expenseItemName').value='';$('expenseItemSort').value='';await loadExpenseItems()}catch(e){showMsg(e.message,'error')}};
 $('purchaseDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});
 let processedPurchaseFile=null;
 function setPurchaseFile(f){processedPurchaseFile=f;const img=$('purchasePreview');
@@ -259,10 +268,11 @@ let purchaseJobTimer;$('purchaseJobSearch').addEventListener('input',()=>{clearT
 $('purchaseSupplierSelect').addEventListener('change',()=>{if($('purchaseSupplierSelect').value)$('purchaseSupplier').value=$('purchaseSupplierSelect').value});
 $('addPurchaseSupplierBtn').onclick=async()=>{try{const d=await savePurchaseSupplier($('purchaseSupplier').value);if(!d)return showMsg('اكتب اسم المورد الجديد أولًا','error');showMsg(d.already_exists?'المورد موجود أصلًا واخترته لك':'حُفظ المورد وسيظهر في الفواتير القادمة');loadSuppliers()}catch(e){showMsg(e.message,'error')}};
 $('sendPurchaseBtn').onclick=async()=>{const file=processedPurchaseFile||$('purchasePhoto').files[0];const amount=Number($('purchaseAmount').value);
+ if(!purchaseItemId)return showMsg('اختر بند المصاريف أولًا، أو أضف بندًا من إعدادات المندوب','error');
  if(!file)return showMsg('صوّر الفاتورة أولًا','error');
  if(!(amount>0))return showMsg('اكتب مبلغ الفاتورة','error');
  try{if($('purchaseSupplier').value.trim())await savePurchaseSupplier($('purchaseSupplier').value)}catch(e){}
- const fd=new FormData();fd.append('file',file);fd.append('receipt_type',purchaseType);
+ const fd=new FormData();fd.append('file',file);fd.append('receipt_type',purchaseType);fd.append('expense_tab',purchaseMode);if(purchaseItemId)fd.append('expense_item_id',purchaseItemId);
  fd.append('title',purchaseType+($('purchaseSupplier').value?' — '+$('purchaseSupplier').value:''));
  fd.append('amount',amount);fd.append('supplier_name',$('purchaseSupplier').value.trim());
  fd.append('purchase_date',$('purchaseDate').value);fd.append('delegate_note',$('purchaseNote').value.trim());
@@ -276,7 +286,7 @@ $('sendPurchaseBtn').onclick=async()=>{const file=processedPurchaseFile||$('purc
  }catch(e){showMsg('لم تصل الأدمن بعد — تحقق من الاتصال واضغط إرسال مرة أخرى، لا تغلق الصفحة حتى تصل','error')}
  finally{$('sendPurchaseBtn').disabled=false;$('sendPurchaseBtn').textContent=purchaseMode==='other'?'إرسال المصروف للأدمن والاستقبال':'إرسال فاتورة القطع'}};
 const receiptStatus=s=>({pending:'بانتظار اعتماد المدير',approved:'معتمدة من المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير');
-function renderMyPurchases(rows){const mine=(rows||[]).filter(r=>purchaseMode==='parts'?/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||'')):/مستلزمات|غداء|بنزين|أخرى/.test(String(r.receipt_type||'')));
+function renderMyPurchases(rows){const mine=(rows||[]).filter(r=>r.expense_tab?r.expense_tab===purchaseMode:(purchaseMode==='parts'?/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||'')):/مستلزمات|غداء|بنزين|أخرى/.test(String(r.receipt_type||''))));
  $('myPurchaseList').innerHTML=mine.slice(0,5).map(r=>window.__receiptCard(r)).join('')||'<p class="hint">لا فواتير مرسلة في هذا التبويب بعد</p>'}
 async function loadServerReceipts(){try{const d=await api('GET','/api/receipts');const rows=d.receipts||[];window.__receiptRows=rows;
  const card=window.__receiptCard=r=>`<div class="card"><b>${esc(r.receipt_type||'صورة')}: ${esc(r.title||'')}</b> | ${money(r.amount)} ريال | بواسطة ${esc(r.created_by||'')} <span class="badge ${r.status==='approved'?'badge-success':(r.status==='rejected'||r.status==='reception_rejected')?'badge-danger':'badge-warning'}">${receiptStatus(r.status)}</span>${r.file_path?`<div style="margin-top:8px"><a href="/${esc(r.file_path)}" target="_blank" rel="noopener"><img src="/${esc(r.file_path)}" alt="صورة مرسلة" style="max-width:100%;max-height:320px;border-radius:10px"></a></div>`:''}${r.supplier_name?`<div class="hint">المورد أو المحل: ${esc(r.supplier_name)}${r.purchase_date?' | التاريخ: <span dir="ltr">'+esc(r.purchase_date)+'</span>':''}</div>`:''}${(r.linked_inspection_id||r.proposed_inspection_id)?`<div class="hint"><b>مرتبطة بكرت #${r.linked_inspection_id||r.proposed_inspection_id}</b> — لوحة ${esc(r.linked_plate_number||r.proposed_plate_number||'')} · ${esc(r.linked_customer_name||r.proposed_customer_name||'')}${r.linked_inspection_id?' · سُجلت في الكرت':' · بانتظار قبول الاستقبال'}${r.proposed_at?' · وقت الربط: <span dir="ltr">'+esc(String(r.proposed_at).replace('T',' ').slice(0,16))+'</span>':''}</div>`:''}${r.daily_registered_by?`<div class="hint"><b>سُجل في الكرت اليومي والمصاريف</b> بواسطة ${esc(r.daily_registered_by)}${r.daily_entry_date?' بتاريخ <span dir="ltr">'+esc(String(r.daily_entry_date).replaceAll('-','/'))+'</span>':''} — بند ${esc(r.receipt_type||'')} — دفع ${esc({card:'شبكة',cash:'كاش',transfer:'تحويل'}[r.payment_method]||r.payment_method||'شبكة')}</div>`:''}${r.delegate_note?`<div class="hint">ملاحظة المندوب: ${esc(r.delegate_note)}</div>`:''}${r.review_note?`<div class="hint">ملاحظة المدير: ${esc(r.review_note)}</div>`:''}${r.reception_reject_reason?`<div class="hint">سبب رفض الاستقبال (${esc(r.reception_rejected_by||'')}): ${esc(r.reception_reject_reason)}</div>`:''}${r.delegate_reply?`<div class="hint">رد المندوب: ${esc(r.delegate_reply)}</div>`:''}${r.original_file_path&&r.original_file_path!==r.file_path?`<div class="hint"><a href="/${esc(r.original_file_path)}" target="_blank" rel="noopener">الصورة الأصلية قبل التعديل</a></div>`:''}${r.ocr_text?`<div class="hint">${esc(String(r.ocr_text).slice(0,300))}</div>`:''}${(r.history&&r.history.length)?`<details><summary>سجل المراجعة</summary>${r.history.map(h=>`<div class="hint">${esc(h.created_at||'')} — ${esc(h.actor||'')} — ${esc({uploaded:'رفع',edited:'تعديل',approved:'اعتماد المدير',rejected:'رفض المدير',reception_rejected:'رفض الاستقبال',linked_to_job:'تسجيل في كرت عمل',job_link_changed:'تعديل ربط القطعة',delegate_expense_warning_acknowledged:'تقفل قبل اعتماد مصروف المندوب',daily_expense_registered:'تسجيل في الكرت اليومي والمصاريف',replied:'رد وإعادة إرسال'}[h.action]||h.action)}${h.note?': '+esc(h.note):''}</div>`).join('')}</details>`:''}</div>`;
@@ -295,7 +305,7 @@ window.replyReceipt=async id=>{try{const fd=new FormData();fd.append('note',$('r
  showMsg('أُرسل ردك للأدمن وعادت الصورة بانتظار اعتماد المدير');loadServerReceipts()}catch(e){showMsg(e.message,'error')}};
 if(location.hash==='#requests')document.querySelector('[data-tab="requests"]').click();
 (async()=>{loadFinance();loadServerReceipts();
- const results=await Promise.allSettled([loadParts(),loadSuppliers()]);
+ const results=await Promise.allSettled([loadExpenseItems(),loadSuppliers()]);
  const failed=results.find(r=>r.status==='rejected');
  if(failed)showMsg(navigator.onLine===false?'أوفلاين: تعذر تحديث البيانات، وستظهر عند عودة الاتصال':(failed.reason&&failed.reason.message)||'تعذر تحميل البيانات','error')
 })();

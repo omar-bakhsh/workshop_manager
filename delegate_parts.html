@@ -106,7 +106,7 @@
   function dpDateTime(v){ if(!v)return '—'; var d=new Date(String(v).replace(' ','T')); if(isNaN(d))return String(v);
     function p(n){return String(n).padStart(2,'0')} return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
   function statusAr(s){return {pending:'بانتظار اعتماد المدير',approved:'معتمدة من المدير',rejected:'مرفوضة من المدير',reception_rejected:'مرفوضة من الاستقبال'}[s]||s||'بانتظار اعتماد المدير'}
-  function isParts(r){return /قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||''))}
+  function isParts(r){return r.expense_tab?r.expense_tab==='parts':/قطع سيارات|قطع غيار|فاتورة مورد|عرض سعر/.test(String(r.receipt_type||''))}
   function methodAr(m){return {card:'شبكة',cash:'كاش',transfer:'تحويل'}[m]||m||'شبكة'}
   function api(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+token},opts.headers||{});
     return fetch(path,opts).then(async function(r){var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.message||'تعذر تنفيذ العملية');return d})}
