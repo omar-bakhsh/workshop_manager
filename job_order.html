@@ -1990,6 +1990,16 @@
             if (!payT.complete) { alert('المتبقي ' + payT.remaining.toFixed(3) + ' ريال — لا تُقفل الفاتورة حتى يُدخل المبلغ كاملًا حتى 0.01'); return; }
             if (payT.payments.tabby > 0 && !closeTabbyPaymentId
                 && !confirm('لا عملية تابي مكتملة من النظام لهذا الكرت.\nموافق = العملية تمت يدويًا خارج النظام وقفّل\nإلغاء = أنشئ عملية تابي من زر «إنشاء عملية تابي» أولًا')) return;
+            let acknowledge_delegate_expense_warning = false;
+            try {
+                const warnRes = await fetch(`/api/inspections/${orderId}/delegate-expense-warning`);
+                const warnData = warnRes.ok ? await warnRes.json().catch(() => ({})) : {};
+                if (warnData.delegate_expense_warning) {
+                    const lines = (warnData.warnings || []).map(w => 'فاتورة مندوب #' + w.id + ' بمبلغ ' + Number(w.amount || 0).toFixed(2) + ' ريال لم يعتمد المدير مصروفها بعد').join('\n');
+                    if (!confirm('تنبيه قبل التقفيل:\n' + lines + '\n\nموافق = المتابعة والتقفيل بقرارك وسيُسجل التجاوز\nإلغاء = الرجوع وانتظار اعتماد المدير')) return;
+                    acknowledge_delegate_expense_warning = true;
+                }
+            } catch (e) {}
             const printAfterClose = confirm('هل تريد إقفال الفاتورة والطباعة؟\nموافق = إقفال وطباعة الفاتورة\nإلغاء = إقفال دون طباعة');
             if (!window._closeIdempotencyKey || window._closeIdempotencyFor !== orderId) {
                 window._closeIdempotencyFor = orderId;
@@ -2006,6 +2016,7 @@
                 test_driver_name: document.getElementById('testDriverName')?.value || '',
                 fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
                 item_types: Object.fromEntries([...document.querySelectorAll('.close-item-type')].map(sel => [sel.dataset.item, sel.value])),
+                acknowledge_delegate_expense_warning,
                 assignments: assignments.filter(a => document.querySelector(`.close-item-type[data-item="${a.item_id}"]`)?.value === 'labor'),
             };
             const res = await fetch(`/api/inspections/${orderId}/close-invoice`, {

@@ -1,0 +1,81 @@
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
+import {spawn} from 'node:child_process';import {fileURLToPath} from 'node:url';
+const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'delegate-link-'));
+for(const f of ['server.js','db.js','import_clients.js','push-internal.js','tabby-checkout.js','tabby-refund-core.js','package.json'])fs.copyFileSync(path.join(repo,f),path.join(tmp,f));
+fs.symlinkSync(process.env.NODE_MODULES_DIR||path.join(repo,'node_modules'),path.join(tmp,'node_modules'),'dir');
+const PORT=18189,BASE=`http://127.0.0.1:${PORT}`,env={...process.env,PORT:String(PORT)};
+delete env.DB_HOST;delete env.DB_NAME;delete env.DB_USER;delete env.DB_PASSWORD;
+const server=spawn(process.execPath,['server.js'],{cwd:tmp,env,stdio:['ignore','pipe','pipe']});
+let log='';server.stdout.on('data',d=>log+=d);server.stderr.on('data',d=>log+=d);
+let pass=0,fail=0;const check=(n,ok,d='')=>{console.log((ok?'PASS ':'FAIL ')+n+(ok?'':' :: '+d));ok?pass++:fail++};
+async function req(method,p,body,token=''){
+ const r=await fetch(BASE+p,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});
+ const t=await r.text();let data;try{data=JSON.parse(t)}catch{data=t}return{status:r.status,data};
+}
+async function login(u){const r=await req('POST','/api/login',{username:u,password:'FakePass123'});return r.data.token||r.data.access_token||''}
+try{
+ for(let i=0;i<60;i++){try{const r=await fetch(BASE+'/api/health');if(r.ok)break}catch{}await new Promise(r=>setTimeout(r,500))}
+ let r=await req('POST','/api/setup/complete',{establishment:{workshop_name:'ورشة وهمية',vat_number:'300000000000003',commercial_register:'1000000000',national_address:'عنوان وهمي'},admin:{password:'FakePass123'},lifts:1,opening:{cash:0,bank:0}});
+ check('setup',r.status===200,JSON.stringify(r.data));
+ const admin=await login('admin');check('admin-login',!!admin);
+ r=await req('POST','/api/sections',{name:'مندوب قطع وهمي',can_manage_parts:1},admin);const sectionId=r.data.id;
+ const mkUser=async(name,username,role,section_id,specialty)=>{const x=await req('POST','/api/employees',{name,username,password:'FakePass123',role,section_id,specialty},admin);return x.data.id};
+ const techId=await mkUser('فني وهمي','fake_tech2','technician',1,'mechanic');
+ const delegateId=await mkUser('مندوب وهمي','fake_delegate','technician',sectionId,'parts');
+ const receptionId=await mkUser('استقبال وهمي','fake_reception','reception',1,'reception');
+ check('users',!!techId&&!!delegateId&&!!receptionId,JSON.stringify({techId,delegateId,receptionId}));
+ const delegate=await login('fake_delegate'),reception=await login('fake_reception'),tech=await login('fake_tech2');
+ const mkCard=async(plate,customer)=>{const x=await req('POST','/api/inspections',{inspector_id:techId,customer_name:customer,customer_phone:'0500000000',car_type:'سيارة وهمية',car_model:'2099',plate_number:plate,items:[{category:'ميكانيكا',service_description:'خدمة وهمية',quantity:1,price:1000,total:1000,item_type:'labor',work_type:'mechanic',technician_id:techId}],total_amount:1000,vat_amount:150,final_amount:1150,paid_amount:0,remaining_amount:1150,status:'job_order',car_status:'in_progress'},admin);return x.data.id};
+ const cardA=await mkCard('AAA 1111','عميل أ وهمي'),cardB=await mkCard('BBB 2222','عميل ب وهمي');
+ check('cards',!!cardA&&!!cardB,JSON.stringify({cardA,cardB}));
+ r=await req('GET','/api/receipts/job-search?search='+encodeURIComponent('AAA'),undefined,delegate);
+ check('delegate-search-plate',r.status===200&&r.data.jobs.some(j=>j.id===cardA),JSON.stringify(r.data));
+ r=await req('GET','/api/receipts/job-search?search=AAA',undefined,tech);
+ check('ordinary-tech-blocked',r.status===403,String(r.status));
+ const fd=new FormData();fd.append('file',new Blob(['fake-image'],{type:'image/jpeg'}),'fake.jpg');
+ fd.append('receipt_type','قطع سيارات');fd.append('title','قطع سيارات — محل وهمي');fd.append('amount','230');
+ fd.append('supplier_name','محل وهمي');fd.append('purchase_date','2026-12-24');fd.append('payment_method','cash');
+ fd.append('proposed_inspection_id',String(cardA));
+ let up=await fetch(BASE+'/api/receipts/upload',{method:'POST',headers:{Authorization:'Bearer '+delegate},body:fd});
+ let upData=await up.json();const receiptId=upData.id;
+ check('upload-linked',up.status===200&&upData.proposed_inspection_id===cardA&&upData.proposed_plate_number==='AAA 1111',JSON.stringify(upData));
+ r=await req('GET','/api/receipts',undefined,reception);
+ let receipt=r.data.receipts.find(x=>x.id===receiptId);
+ check('reception-sees-linked-plate',receipt&&receipt.proposed_inspection_id===cardA&&receipt.proposed_plate_number==='AAA 1111'&&receipt.proposed_at,JSON.stringify(receipt));
+ r=await req('POST',`/api/receipts/${receiptId}/change-job-link`,{inspection_id:cardB},delegate);
+ check('delegate-cannot-change-link',r.status===403,String(r.status));
+ r=await req('POST',`/api/receipts/${receiptId}/change-job-link`,{inspection_id:cardB},reception);
+ check('change-before-register',r.status===200&&r.data.inspection_id===cardB,JSON.stringify(r.data));
+ r=await req('POST',`/api/receipts/${receiptId}/register-to-job`,{},reception);
+ check('one-click-register-proposed',r.status===200&&r.data.inspection_id===cardB&&r.data.sale_price===200&&r.data.vat===30,JSON.stringify(r.data));
+ let card=await req('GET',`/api/inspections/${cardB}`,undefined,admin);
+ check('cardB-total-agency-item',Number(card.data.final_amount)===1380&&card.data.items.some(i=>i.category==='قطع وكالة'&&Number(i.price)===200),JSON.stringify(card.data).slice(0,500));
+ r=await req('POST',`/api/receipts/${receiptId}/change-job-link`,{inspection_id:cardA},admin);
+ check('change-after-register',r.status===200&&r.data.inspection_id===cardA&&r.data.moved_item_id,JSON.stringify(r.data));
+ let a=await req('GET',`/api/inspections/${cardA}`,undefined,admin),b=await req('GET',`/api/inspections/${cardB}`,undefined,admin);
+ check('move-totals-no-duplicate',Number(a.data.final_amount)===1380&&Number(b.data.final_amount)===1150&&a.data.items.filter(i=>i.category==='قطع وكالة').length===1&&b.data.items.filter(i=>i.category==='قطع وكالة').length===0,JSON.stringify({a:a.data.final_amount,b:b.data.final_amount}));
+ r=await req('GET',`/api/inspections/${cardA}/delegate-expense-warning`,undefined,reception);
+ check('close-warning-visible',r.status===200&&r.data.delegate_expense_warning&&r.data.warnings.length===1,JSON.stringify(r.data));
+ r=await req('POST',`/api/inspections/${cardA}/close-invoice`,{received_amount:1380,payments:{cash:1380},idempotency_key:'delegate-link-close'},reception);
+ check('close-needs-ack',r.status===409&&r.data.code==='DELEGATE_EXPENSE_UNAPPROVED',JSON.stringify(r.data));
+ r=await req('POST',`/api/inspections/${cardA}/close-invoice`,{received_amount:1380,payments:{cash:1380},idempotency_key:'delegate-link-close',acknowledge_delegate_expense_warning:true},reception);
+ check('close-with-ack-decision',r.status===200&&Number(r.data.final_amount)===1380,JSON.stringify(r.data));
+ r=await req('POST',`/api/receipts/${receiptId}/change-job-link`,{inspection_id:cardB},reception);
+ check('locked-source-blocked',r.status===409&&/مقفل/.test(r.data.message)&&/إشعار دائن/.test(r.data.message),JSON.stringify(r.data));
+ r=await req('GET','/api/cash-box',undefined,admin);
+ let expenses=(r.data.entries||[]).filter(e=>e.reference_type==='receipt_upload'&&Number(e.reference_id)===receiptId);
+ check('no-expense-before-approval',expenses.length===0,JSON.stringify(expenses));
+ r=await req('PUT',`/api/receipts/${receiptId}/review`,{status:'approved',note:'اعتماد وهمي'},admin);
+ check('admin-approve',r.status===200,JSON.stringify(r.data));
+ r=await req('PUT',`/api/receipts/${receiptId}/review`,{status:'approved',note:'اعتماد ثان وهمي'},admin);
+ r=await req('GET','/api/cash-box',undefined,admin);
+ expenses=(r.data.entries||[]).filter(e=>e.reference_type==='receipt_upload'&&Number(e.reference_id)===receiptId);
+ check('expense-once-230',expenses.length===1&&Number(expenses[0].signed_amount)===-230,JSON.stringify(expenses));
+ r=await req('GET','/api/receipts',undefined,delegate);
+ receipt=r.data.receipts.find(x=>x.id===receiptId);
+ const actions=(receipt.history||[]).map(h=>h.action);
+ check('history-complete',actions.includes('job_link_changed')&&actions.includes('delegate_expense_warning_acknowledged')&&receipt.history.some(h=>/قبل: كرت/.test(h.note||'')&&/بعد: كرت/.test(h.note||'')),JSON.stringify(receipt.history));
+}catch(e){check('exception',false,e.stack+'\n'+log.slice(-2000))}
+finally{server.kill('SIGTERM');fs.rmSync(tmp,{recursive:true,force:true})}
+console.log(`\n${pass}/${pass+fail} passed`);process.exit(fail?1:0);

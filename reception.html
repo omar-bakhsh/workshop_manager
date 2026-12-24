@@ -107,7 +107,7 @@
       <label>إلى تاريخ<input id="dpTo" type="date"></label>
       <label>الحالة<select id="dpStatus">
         <option value="all">الكل</option><option value="unlinked">غير مسجلة في كرت</option>
-        <option value="linked">مسجلة في كرت</option><option value="pending">بانتظار اعتماد المدير</option>
+        <option value="linked">مسجلة في كرت</option><option value="proposed">مرتبطة بكرت بانتظار التأكيد</option><option value="pending">بانتظار اعتماد المدير</option>
         <option value="approved">معتمدة</option><option value="rejected">مرفوضة من المدير</option><option value="reception_rejected">مرفوضة من الاستقبال</option>
       </select></label>
     </div>
@@ -380,11 +380,19 @@ function printSummaryCalc(){
       var day=String(r.created_at||r.purchase_date||'').slice(0,10);
       if(from&&day<from)return false; if(to&&day>to)return false;
       if(st==='linked'&&!r.linked_inspection_id)return false;
+      if(st==='proposed'&&!(r.proposed_inspection_id&&!r.linked_inspection_id))return false;
       if(st==='unlinked'&&r.linked_inspection_id)return false;
       if(['pending','approved','rejected','reception_rejected'].includes(st)&&r.status!==st)return false;
-      if(q&&!(String(r.id)+' '+(r.title||'')+' '+(r.supplier_name||'')+' '+(r.created_by||'')+' '+(r.receipt_type||'')).includes(q))return false;
+      if(q&&!(String(r.id)+' '+(r.title||'')+' '+(r.supplier_name||'')+' '+(r.created_by||'')+' '+(r.receipt_type||'')+' '+(r.proposed_inspection_id||'')+' '+(r.proposed_plate_number||'')+' '+(r.linked_plate_number||'')).includes(q))return false;
       return true;
     });
+  }
+  function changeLinkHtml(r){
+    return '<div class="dp-register"><label>تعديل ربط القطعة إلى كرت آخر<input id="dpChangeSearch'+r.id+'" type="search" placeholder="رقم الكرت أو اللوحة أو العميل"></label>'
+      +'<label>الكرت الصحيح<select id="dpChangeJob'+r.id+'"><option value="">اختر الكرت الصحيح</option>'
+      +openCards.filter(function(c){return c.id!==r.linked_inspection_id}).map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('')
+      +'</select></label><button type="button" class="dp-btn secondary" data-dp-change="'+r.id+'">تعديل ربط القطعة ونقل البند</button>'
+      +'<p class="dp-note">ينقل البند نفسه دون تكرار مبلغ أو مصروف، ويُشعر المندوب. إن كان الكرت الحالي مقفلًا يرفض النظام ويطلب مراجعة مدير.</p></div>';
   }
   function render(){
     var list=filtered(),box=document.getElementById('dpList');
@@ -394,13 +402,16 @@ function printSummaryCalc(){
       var incl=Number(r.amount)||0, sale=incl? (incl/1.15).toFixed(2):'', vatPart=incl? (incl-Number(sale)).toFixed(2):'';
       var register=r.linked_inspection_id
         ? '<div class="dp-linked">مسجلة في كرت عمل #'+esc(r.linked_inspection_id)+' — '+esc(r.linked_customer_name||'')+' · '+esc(formatPlateDisplay(r.linked_plate_number))+'<br>سجلها '+esc(r.linked_by||'')+' في <span dir="ltr">'+esc(dpDateTime(r.linked_at))+'</span> بمبلغ '+money(r.linked_sale_price)+' ريال قبل الضريبة. <a href="job_order.html?id='+encodeURIComponent(r.linked_inspection_id)+'">فتح الكرت</a></div>'
-        : '<div class="dp-register">'
+        : (r.proposed_inspection_id?'<div class="dp-linked"><b>مرتبطة بكرت #'+esc(r.proposed_inspection_id)+'</b> — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(formatPlateDisplay(r.proposed_plate_number))+'<br>ربطها '+esc(r.proposed_by||'المندوب')+' في <span dir="ltr">'+esc(dpDateTime(r.proposed_at))+'</span>، بانتظار تأكيد الاستقبال. <a href="job_order.html?id='+encodeURIComponent(r.proposed_inspection_id)+'">فتح الكرت</a></div>':'')
+          +'<div class="dp-register">'
           +'<label>بحث كرت برقم الكرت أو اللوحة أو العميل<input id="dpJobSearch'+r.id+'" type="search" placeholder="مثال: رقم الكرت أو اللوحة"></label>'
-          +'<label>كرت العمل المفتوح<select id="dpJob'+r.id+'"><option value="">اختر كرتًا مفتوحًا</option>'
-          +openCards.map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('')+'</select></label>'
+          +'<label>كرت العمل المفتوح<select id="dpJob'+r.id+'"><option value="">دون ربط بكرت</option>'
+          +(r.proposed_inspection_id&&!openCards.some(function(c){return c.id===r.proposed_inspection_id})?'<option value="'+r.proposed_inspection_id+'" selected>#'+r.proposed_inspection_id+' — '+esc(r.proposed_customer_name||'')+' · '+esc(formatPlateDisplay(r.proposed_plate_number))+'</option>':'')
+          +openCards.map(function(c){return '<option value="'+c.id+'"'+(c.id===r.proposed_inspection_id?' selected':'')+'>'+esc(cardLabel(c))+'</option>'}).join('')+'</select></label>'
           +'<label>اسم القطعة في الكرت<input id="dpDesc'+r.id+'" value="'+esc((r.title||'قطع غيار من المندوب')+(r.supplier_name?' — '+r.supplier_name:''))+'"></label>'
           +'<div class="dp-linked">المبلغ شامل الضريبة: <b dir="ltr">'+money(incl)+'</b> ريال<br>المبلغ قبل الضريبة (يُضاف للكرت): <b dir="ltr">'+sale+'</b> ريال<br>قيمة الضريبة: <b dir="ltr">'+vatPart+'</b> ريال</div>'
-          +'<button type="button" class="dp-btn" data-dp-register="'+r.id+'">تسجيل في كرت عمل</button></div>'
+          +'<button type="button" class="dp-btn" data-dp-register="'+r.id+'">'+(r.proposed_inspection_id?'تأكيد التسجيل في الكرت المرتبط':'تسجيل في كرت عمل')+'</button>'
+          +'<button type="button" class="dp-btn secondary" data-dp-change="'+r.id+'">تعديل ربط القطعة</button></div>'
           +(r.status==='reception_rejected'?'<div class="dp-linked">رفضها الاستقبال: '+esc(r.reception_reject_reason||'')+' — بانتظار رد المندوب وإعادة الإرسال.</div>':(r.status==='approved'||r.cash_entry_id?'':'<div class="dp-register"><label>سبب الرفض للمندوب<textarea id="dpRejectReason'+r.id+'" rows="2" placeholder="اكتب سببًا واضحًا، الرفض لا يتم دون سبب" style="width:100%;min-height:44px;padding:10px;border:1px solid var(--c-border-strong);border-radius:10px;background:var(--c-surface);color:var(--text)"></textarea></label><button type="button" class="dp-btn secondary" data-dp-reject="'+r.id+'">رفض الفاتورة</button></div>'))
           +'<p class="dp-note">فاتورة المندوب شاملة الضريبة، ويُضاف للكرت مبلغها قبل الضريبة فقط (الشامل ÷ 1.15) حتى لا تُدبل الضريبة عند التقفيل، وتصنيف البند قطع وكالة.</p>';
       return '<article class="dp-card">'
@@ -422,16 +433,17 @@ function printSummaryCalc(){
     box.querySelectorAll('[data-dp-print]').forEach(function(el){el.onclick=function(){printOne(Number(el.getAttribute('data-dp-print')))}});
     box.querySelectorAll('[data-dp-reject]').forEach(function(el){el.onclick=function(){rejectOne(Number(el.getAttribute('data-dp-reject')),el)}});
     box.querySelectorAll('[data-dp-register]').forEach(function(el){el.onclick=function(){registerOne(Number(el.getAttribute('data-dp-register')),el)}});
-    list.forEach(function(r){var inp=document.getElementById('dpJobSearch'+r.id);if(!inp)return;
+    box.querySelectorAll('[data-dp-change]').forEach(function(el){el.onclick=function(){changeLinkOne(Number(el.getAttribute('data-dp-change')),el)}});
+    list.forEach(function(r){[['dpJobSearch','dpJob'],['dpChangeSearch','dpChangeJob']].forEach(function(pair){var inp=document.getElementById(pair[0]+r.id);if(!inp)return;
       var t;inp.oninput=function(){clearTimeout(t);t=setTimeout(async function(){
         var q=inp.value.trim(); if(q.length<1)return;
-        try{var d=await api('/api/inspections?search='+encodeURIComponent(q));
-          var found=(Array.isArray(d)?d:(d.inspections||[])).filter(function(c){return c.status!=='invoiced'&&!c.locked_at});
-          var sel=document.getElementById('dpJob'+r.id);
-          sel.innerHTML='<option value="">اختر كرتًا مفتوحًا</option>'+found.map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('');
+        try{var d=await api('/api/receipts/job-search?search='+encodeURIComponent(q));
+          var found=d.jobs||[];
+          var sel=document.getElementById(pair[1]+r.id);
+          sel.innerHTML='<option value="">'+(pair[1]==='dpJob'?'دون ربط بكرت':'اختر الكرت الصحيح')+'</option>'+found.map(function(c){return '<option value="'+c.id+'">'+esc(cardLabel(c))+'</option>'}).join('');
           if(found.length===1)sel.value=found[0].id;
         }catch(e){msg(e.message)}
-      },300)}});
+      },300)};});});
   }
   function msg(t){document.getElementById('dpMsg').textContent=t||''}
   async function registerOne(id,btn){
@@ -443,6 +455,18 @@ function printSummaryCalc(){
     try{var d=await api('/api/receipts/'+id+'/register-to-job',{method:'POST',body:JSON.stringify({
       inspection_id:Number(job),description:document.getElementById('dpDesc'+id).value,
       sale_price:undefined})});
+      msg(d.message); await load();
+    }catch(e){msg(e.message);btn.disabled=false}
+  }
+  async function changeLinkOne(id,btn){
+    var rr=rows.find(function(x){return x.id===id})||{};
+    var sel=document.getElementById(rr.linked_inspection_id?'dpChangeJob'+id:'dpJob'+id);
+    var job=sel?sel.value:'';
+    if(rr.linked_inspection_id&&!job){msg('اختر الكرت الصحيح أولًا لنقل البند إليه');return}
+    var before=rr.linked_inspection_id||rr.proposed_inspection_id||'دون ربط';
+    if(!confirm('تعديل ربط فاتورة المندوب #'+id+' من كرت '+before+' إلى '+(job?'كرت #'+job:'دون ربط')+'؟\nسيُسجل التغيير ويُشعر المندوب، دون تكرار مبلغ أو مصروف.'))return;
+    btn.disabled=true;
+    try{var d=await api('/api/receipts/'+id+'/change-job-link',{method:'POST',body:JSON.stringify({inspection_id:job?Number(job):null})});
       msg(d.message); await load();
     }catch(e){msg(e.message);btn.disabled=false}
   }
@@ -461,7 +485,7 @@ function printSummaryCalc(){
         return '<div class="dp-print-card"><table><tr><th>فاتورة المندوب</th><td>#'+r.id+' — '+esc(r.receipt_type||'')+'</td><th>وقت الوصول</th><td dir="ltr">'+esc(dpDateTime(r.created_at))+'</td></tr>'
         +'<tr><th>العنوان</th><td>'+esc(r.title||'')+'</td><th>المحل أو المورد</th><td>'+esc(r.supplier_name||'—')+'</td></tr>'
         +'<tr><th>المبلغ</th><td dir="ltr">'+money(r.amount)+' ريال</td><th>الحالة</th><td>'+esc(statusAr(r.status))+'</td></tr>'
-        +'<tr><th>المندوب</th><td>'+esc(r.created_by||'—')+'</td><th>كرت العمل</th><td>'+(r.linked_inspection_id?'#'+r.linked_inspection_id+' — '+esc(r.linked_customer_name||''):'غير مسجلة بعد')+'</td></tr></table>'
+        +'<tr><th>المندوب</th><td>'+esc(r.created_by||'—')+'</td><th>كرت العمل</th><td>'+(r.linked_inspection_id?'#'+r.linked_inspection_id+' — '+esc(r.linked_customer_name||'')+' · لوحة '+esc(r.linked_plate_number||''):(r.proposed_inspection_id?'مرتبطة بكرت #'+r.proposed_inspection_id+' — '+esc(r.proposed_customer_name||'')+' · لوحة '+esc(r.proposed_plate_number||'')+' بانتظار تأكيد الاستقبال':'دون ربط بكرت'))+'</td></tr></table>'
         +(img?'<div style="text-align:center;margin-top:10px"><img src="'+esc(img)+'" alt="صورة الفاتورة"></div>':'')+'</div>'}).join('');
     window.print();
   }
