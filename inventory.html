@@ -81,7 +81,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 .purchase-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .purchase-types button{min-height:56px;padding:10px 6px;background:var(--c-raised);color:var(--text);border:2px solid var(--c-border);font-size:15px}
 .purchase-types button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
-.purchase-step{font-weight:800;margin:14px 0 8px}.purchase-photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;font-size:17px}
+.purchase-step{font-weight:800;margin:14px 0 8px}.purchase-photo{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;font-size:17px}
 .purchase-photo svg{width:24px;height:24px}#purchasePreview{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px}
 #sendPurchaseBtn{min-height:60px;font-size:18px;width:100%}
 @media(max-width:420px){.purchase-types{grid-template-columns:1fr 1fr}}
@@ -105,7 +105,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/invoice-camera.js?v=1"></script><script src="public/js/theme.js?v=5"></script>
 </head>
 <body>
 <header><h1>مندوب قطع الغيار والمستودع</h1><a href="reception.html">الاستقبال</a></header>
@@ -119,7 +119,9 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{b
 <section id="purchaseSection"><h2>تسجيل فاتورة مشتريات</h2>
 <p class="hint">صوّر الفاتورة، اختر نوعها، اكتب المبلغ، ثم أرسلها للأدمن. بعد اعتماد المدير تُسجل مصروفًا تلقائيًا.</p>
 <div class="purchase-step">1) صوّر الفاتورة</div>
-<label class="filebtn purchase-photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>تصوير فاتورة<input id="purchasePhoto" type="file" accept="image/*,.pdf" capture="environment" hidden></label>
+<button type="button" class="purchase-photo" id="openInvoiceCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>تصوير فاتورة بالكاميرا</button>
+<label class="filebtn secondary purchase-photo" style="min-height:52px;font-size:15px;margin-top:8px">رفع من المعرض أو سكانر<input id="purchasePhoto" type="file" accept="image/*,.pdf" hidden></label>
+<p class="hint" id="purchasePhotoName"></p>
 <img id="purchasePreview" alt="صورة الفاتورة" style="display:none">
 <div class="purchase-step">2) ما نوع المشتريات؟</div>
 <div class="purchase-types" id="purchaseTypes">
@@ -320,10 +322,16 @@ $('partsImportBtn').onclick=async()=>{const file=$('partsImportFile').files[0];i
 let purchaseType='قطع سيارات';
 document.querySelectorAll('#purchaseTypes button').forEach(b=>b.onclick=()=>{purchaseType=b.dataset.type;document.querySelectorAll('#purchaseTypes button').forEach(x=>x.classList.toggle('active',x===b))});
 $('purchaseDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});
-$('purchasePhoto').addEventListener('change',()=>{const f=$('purchasePhoto').files[0];const img=$('purchasePreview');
- if(f&&f.type.startsWith('image/')){img.src=URL.createObjectURL(f);img.style.display=''}else img.style.display='none'});
+let processedPurchaseFile=null;
+function setPurchaseFile(f){processedPurchaseFile=f;const img=$('purchasePreview');
+ if(f&&f.type.startsWith('image/')){img.src=URL.createObjectURL(f);img.style.display=''}else img.style.display='none';
+ $('purchasePhotoName').textContent=f?('الصورة جاهزة للإرسال: '+Math.max(1,Math.round(f.size/1024))+' KB'):''}
+$('openInvoiceCamera').onclick=()=>InvoiceCamera.open({onDone:setPurchaseFile,onFallback:()=>$('purchasePhoto').click()});
+$('purchasePhoto').addEventListener('change',()=>{const f=$('purchasePhoto').files[0];if(!f)return;
+ if(f.type.startsWith('image/'))InvoiceCamera.editFile(f,{onDone:setPurchaseFile,onFallback:()=>$('purchasePhoto').click()});
+ else setPurchaseFile(f)});
 let purchaseJobTimer;$('purchaseJobSearch').addEventListener('input',()=>{clearTimeout(purchaseJobTimer);purchaseJobTimer=setTimeout(async()=>{const q=$('purchaseJobSearch').value.trim();if(q.length<1)return;try{const d=await api('GET','/api/receipts/job-search?search='+encodeURIComponent(q));const jobs=d.jobs||[];$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>'+jobs.map(c=>'<option value="'+c.id+'">#'+c.id+' — '+esc(c.customer_name||'عميل')+' · '+esc(c.car_type||'')+' '+esc(c.car_model||'')+' · '+esc(c.plate_number||'')+'</option>').join('');if(jobs.length===1)$('purchaseJobId').value=jobs[0].id;}catch(e){showMsg(e.message,'error')}},300)});
-$('sendPurchaseBtn').onclick=async()=>{const file=$('purchasePhoto').files[0];const amount=Number($('purchaseAmount').value);
+$('sendPurchaseBtn').onclick=async()=>{const file=processedPurchaseFile||$('purchasePhoto').files[0];const amount=Number($('purchaseAmount').value);
  if(!file)return showMsg('صوّر الفاتورة أولًا','error');
  if(!(amount>0))return showMsg('اكتب مبلغ الفاتورة','error');
  const fd=new FormData();fd.append('file',file);fd.append('receipt_type',purchaseType);
@@ -335,7 +343,7 @@ $('sendPurchaseBtn').onclick=async()=>{const file=$('purchasePhoto').files[0];co
  try{const r=await fetch('/api/receipts/upload',{method:'POST',headers:{'Authorization':'Bearer '+localStorage.getItem('token')},body:fd});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'تعذر الإرسال');
   showMsg(d.proposed_inspection_id?('وصلت الفاتورة مرتبطة بكرت #'+d.proposed_inspection_id+' لوحة '+(d.proposed_plate_number||'')+' وهي بانتظار اعتماد المدير وقبول الاستقبال'):'وصلت الفاتورة للأدمن دون ربط بكرت وهي بانتظار اعتماد المدير');
-  $('purchasePhoto').value='';$('purchasePreview').style.display='none';$('purchaseAmount').value='';$('purchaseSupplier').value='';$('purchaseNote').value='';$('purchaseJobSearch').value='';$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>';
+  $('purchasePhoto').value='';processedPurchaseFile=null;$('purchasePreview').style.display='none';$('purchasePhotoName').textContent='';$('purchaseAmount').value='';$('purchaseSupplier').value='';$('purchaseNote').value='';$('purchaseJobSearch').value='';$('purchaseJobId').innerHTML='<option value="">دون ربط بكرت</option>';
   loadServerReceipts();
  }catch(e){showMsg('لم تصل الأدمن بعد — تحقق من الاتصال واضغط إرسال مرة أخرى، لا تغلق الصفحة حتى تصل','error')}
  finally{$('sendPurchaseBtn').disabled=false;$('sendPurchaseBtn').textContent='إرسال للأدمن'}};
