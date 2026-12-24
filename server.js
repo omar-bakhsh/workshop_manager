@@ -6942,6 +6942,18 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
                     absences++;
                 }
             }
+            // مزامنة الحقول المخزنة مع مجموع السحوبات المعتمدة الفعلي،
+            // حتى لا تبقى قيمة net_remaining قديمة تحجب سحوبة أحدث
+            // في بطاقة الموظف وتقارير الرواتب.
+            const syncRow = await dbGet(`SELECT e.base_salary, e.absence_deduction_amount,
+                (SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE employee_id = e.id AND status = 'approved') AS actual_withdrawals
+                FROM employees e WHERE e.id = ?`, [emp.id]);
+            if (syncRow) {
+                const actualWithdrawals = Number(syncRow.actual_withdrawals) || 0;
+                const netRemaining = Math.max(0, (Number(syncRow.base_salary) || 0) - actualWithdrawals - (Number(syncRow.absence_deduction_amount) || 0));
+                await dbRun(`UPDATE employees SET total_withdrawals = ?, net_remaining = ? WHERE id = ?`,
+                    [actualWithdrawals, netRemaining, emp.id]);
+            }
             const notes = [];
             if (entry.absence_deduction) notes.push('خصم غيابات ' + entry.absence_deduction);
             if (entry.institution_deposit) notes.push('إيداع مؤسسة ' + entry.institution_deposit);

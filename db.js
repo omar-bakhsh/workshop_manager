@@ -933,6 +933,8 @@ async function initDatabase() {
             date DATE NOT NULL,
             notes TEXT,
             status TEXT DEFAULT 'pending',
+            admin_note TEXT,
+            payment_method VARCHAR(50) DEFAULT 'cash',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
         )`,
@@ -1400,6 +1402,8 @@ async function initDatabase() {
     await safeAddColumn('sections', 'target_percent', "DOUBLE DEFAULT 100");
     await safeAddColumn('sections', 'default_target', "DOUBLE DEFAULT 0");
     await safeAddColumn('employees', 'bank_name', "VARCHAR(100) DEFAULT 'كاش'");
+    await safeAddColumn('withdrawals', 'admin_note', "TEXT NULL");
+    await safeAddColumn('withdrawals', 'payment_method', "VARCHAR(50) DEFAULT 'cash'");
     await safeAddColumn('attendance', 'check_in', "DATETIME NULL");
     await safeAddColumn('attendance', 'check_out', "DATETIME NULL");
     await safeAddColumn('attendance', 'check_in_time', "VARCHAR(50) NULL");

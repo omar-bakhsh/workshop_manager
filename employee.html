@@ -4128,16 +4128,20 @@ body.dark-mode .kpi-label,body.dark-mode label,body.dark-mode .hint{color:var(--
         const netRemainingFromExcel = Number(employeeData.net_remaining) || 0;
         const recordedWithdrawals = Number(employeeData.total_withdrawal) || Number(employeeData.total_withdrawals) || 0;
 
-        // 2. إجمالي السحوبات: خصم الراتب الأساسي ومبلغ الراتب الصافي من تقرير إكسل
+        // 2. إجمالي السحوبات: مجموع السحوبات المعتمدة الفعلي أولًا،
+        // ولا نرجع لصافي إكسل المخزن إلا عند غياب سحوبات مسجلة،
+        // حتى لا تحجب قيمة قديمة سحوبة أحدث.
         let withdrawals = 0;
-        if (base > 0 && netRemainingFromExcel > 0 && base >= netRemainingFromExcel) {
-          withdrawals = base - netRemainingFromExcel;
-        } else if (recordedWithdrawals > 0) {
+        if (recordedWithdrawals > 0) {
           withdrawals = recordedWithdrawals;
+        } else if (base > 0 && netRemainingFromExcel > 0 && base >= netRemainingFromExcel) {
+          withdrawals = base - netRemainingFromExcel;
         }
 
-        // الراتب المتبقي من البند رقم 2 (الأساسي بعد خصم السحبيات / الصافي من إكسل)
-        const basicSalaryRemaining = (netRemainingFromExcel > 0) ? netRemainingFromExcel : Math.max(0, base - withdrawals);
+        // الراتب المتبقي: الأساسي بعد خصم السحوبات الفعلية عند وجودها
+        const basicSalaryRemaining = (recordedWithdrawals > 0)
+          ? Math.max(0, base - withdrawals)
+          : ((netRemainingFromExcel > 0) ? netRemainingFromExcel : Math.max(0, base - withdrawals));
 
         const formatMoneyDisplay = (val) => {
           const num = Number(val) || 0;
