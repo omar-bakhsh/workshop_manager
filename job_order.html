@@ -1187,7 +1187,7 @@
             return s;
         }
 
-        function prepareJobOrderSheet() {
+        function prepareJobOrderSheet() { syncPrintFromScreen();
             const sheet = document.getElementById('officialJobOrderPrintSheet');
             if (!sheet) return;
 
@@ -1457,7 +1457,7 @@
             }
         }
 
-        function prepareOfficialQuotationSheet() {
+        function prepareOfficialQuotationSheet() { syncPrintFromScreen();
             const sheet = document.getElementById('officialQuotationPrintSheet');
             if (!sheet) return;
 
@@ -1615,15 +1615,17 @@
         }
         
         function syncPrintFromScreen(){
-            if(typeof currentInspection==='undefined'||!currentInspection) return;
-            const rows=[...document.querySelectorAll('#itemsTableBody tr, tbody tr')];
+            // الطباعة تقرأ الشاشة الحالية دائمًا: بنود الذاكرة قديمة بعد أي تعديل
+            const rows=[...document.querySelectorAll('#tableBody tr')];
             const items=[];
             rows.forEach(tr=>{const svc=tr.querySelector('.service-input');if(!svc||!svc.value.trim())return;
+                const qty=parseFloat(tr.querySelector('.qty-input')?.value)||1;
+                const price=parseFloat(tr.querySelector('.price-input')?.value)||0;
                 items.push({service_description:svc.value.trim(),category:tr.querySelector('.cat-select')?.value||'',
-                quantity:parseFloat(tr.querySelector('.qty-input')?.value)||1,
-                price:parseFloat(tr.querySelector('.price-input')?.value)||0,
+                quantity:qty, price:price,
+                total:parseFloat(tr.querySelector('.row-total')?.textContent)||(qty*price),
                 discount:parseFloat(tr.querySelector('.discount-input')?.value)||0});});
-            if(items.length) currentInspection.items=items;
+            if(items.length){ if(!currentInspection) currentInspection={}; currentInspection.items=items; }
         }
         document.addEventListener('input',e=>{
             const svc=e.target.closest&&e.target.closest('.service-input');
@@ -2196,7 +2198,8 @@
                 }
             });
         }
-        function printTaxInvoice() {
+        async function printTaxInvoice() {
+            try { await loadOrder(); } catch(e) {}
             document.body.classList.remove('print-quotation-mode', 'print-job-order-mode');
             document.body.classList.add('print-invoice-mode');
             prepareTaxInvoiceSheet(); finalizePrintSheets();
@@ -2205,7 +2208,8 @@
             }, 60);
         }
 
-        function doPrint() {
+        async function doPrint() {
+            try { await loadOrder(); } catch(e) {}
             document.body.classList.remove('print-quotation-mode', 'print-invoice-mode');
             document.body.classList.add('print-job-order-mode');
             prepareJobOrderSheet(); finalizePrintSheets();
@@ -2213,6 +2217,8 @@
                 window.print();
             }, 60);
         }
+
+        window.addEventListener('beforeprint', () => { prepareJobOrderSheet(); finalizePrintSheets(); });
 
         // Auto-print support when opened with ?autoprint=1
         (function() {

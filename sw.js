@@ -4,7 +4,7 @@
    - الأصول الثابتة: محفوظة أولًا مع تحديث خلفي.
    - API لا يمر هنا: طبقة public/js/offline.js تدير بياناتها وقائمة انتظارها.
    - لا يمسح إلا كاش الإصدارات القديمة من هذا التطبيق. */
-const CACHE_NAME = 'workshop-manager-v8.25-whatsapp-plain-text-20261226';
+const CACHE_NAME = 'workshop-manager-v8.26-print-after-edit-20261226';
 const CORE_URLS = [
     '/',
     '/login.html',

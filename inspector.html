@@ -3047,6 +3047,10 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 const result = await res.json();
                 if (res.ok) {
                     isFormDirty = false;
+                    // حدّث ذاكرة الصفحة بالمحفوظ حتى تطبع الطباعة التعديل دون ريفريش
+                    currentInspection = Object.assign({}, currentInspection || {}, data, { id: currentInspectionId || result.id, items: items });
+                    if (typeof prepareOfficialQuotationSheet === 'function') prepareOfficialQuotationSheet();
+                    if (typeof prepareJobOrderSheet === 'function') prepareJobOrderSheet();
                     const docName = currentDocType === 'job_order' ? 'أمر العمل' : 'التسعيرة';
                     const message = result.offline_queued ? result.message
                         : currentInspectionId ? `تم تحديث ${docName} بنجاح` : `تم حفظ ${docName} بنجاح، الرقم: #${result.id}`;
@@ -3314,7 +3318,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
-        function prepareJobOrderSheet() {
+        function prepareJobOrderSheet() { syncPrintFromScreen();
             const sheet = document.getElementById('officialJobOrderPrintSheet');
             if (!sheet) return;
 
@@ -3557,7 +3561,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
             }
         }
 
-        function prepareOfficialQuotationSheet() {
+        function prepareOfficialQuotationSheet() { syncPrintFromScreen();
             const sheet = document.getElementById('officialQuotationPrintSheet');
             if (!sheet) return;
 
@@ -3713,15 +3717,17 @@ body.quotation-mode .job-only-bulk{display:none!important}
 
         
         function syncPrintFromScreen(){
-            if(typeof currentInspection==='undefined'||!currentInspection) return;
-            const rows=[...document.querySelectorAll('#itemsTableBody tr, tbody tr')];
+            // الطباعة تقرأ الشاشة الحالية دائمًا: بنود الذاكرة قديمة بعد أي تعديل
+            const rows=[...document.querySelectorAll('#tableBody tr')];
             const items=[];
             rows.forEach(tr=>{const svc=tr.querySelector('.service-input');if(!svc||!svc.value.trim())return;
+                const qty=parseFloat(tr.querySelector('.qty-input')?.value)||1;
+                const price=parseFloat(tr.querySelector('.price-input')?.value)||0;
                 items.push({service_description:svc.value.trim(),category:tr.querySelector('.cat-select')?.value||'',
-                quantity:parseFloat(tr.querySelector('.qty-input')?.value)||1,
-                price:parseFloat(tr.querySelector('.price-input')?.value)||0,
+                quantity:qty, price:price,
+                total:parseFloat(tr.querySelector('.row-total')?.textContent)||(qty*price),
                 discount:parseFloat(tr.querySelector('.discount-input')?.value)||0});});
-            if(items.length) currentInspection.items=items;
+            if(items.length){ if(!currentInspection) currentInspection={}; currentInspection.items=items; }
         }
         document.addEventListener('input',e=>{
             const svc=e.target.closest&&e.target.closest('.service-input');
