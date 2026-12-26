@@ -192,3 +192,24 @@ body.dark-mode, html[data-theme="dark"] body {
   .badge-info { background: var(--c-info-soft); color: var(--c-info-text); }
   img, svg, video, canvas { max-width: 100%; }
 }
+
+/* تمييز مجموعتي الكشيف وأمر العمل بألوان الهوية فقط (طلب عمر 2026-12-26):
+   الكشف بإطار أزرق الهوية، وأمر العمل بإطار أخضر الهوية، شاشة فقط. */
+@media screen {
+  label.group-inspection { color: var(--c-info-text); }
+  label.group-work { color: var(--c-accent); }
+  body.dark-mode label.group-work, html[data-theme="dark"] label.group-work { color: var(--c-success-text); }
+  .group-inspection select, .group-inspection input {
+    border: 2px solid var(--c-info) !important; background: var(--c-info-soft);
+    color: var(--c-text); border-radius: 8px; }
+  .group-work select, .group-work input {
+    border: 2px solid var(--c-accent) !important; background: var(--c-success-soft);
+    color: var(--c-text); border-radius: 8px; }
+  button.group-inspection {
+    border: 2px solid var(--c-info) !important; background: var(--c-info-soft);
+    color: var(--c-info-text); }
+  button.group-work {
+    border: 2px solid var(--c-accent) !important; background: var(--c-success-soft);
+    color: var(--c-accent); }
+  body.dark-mode button.group-work, html[data-theme="dark"] button.group-work { color: var(--c-success-text); }
+}

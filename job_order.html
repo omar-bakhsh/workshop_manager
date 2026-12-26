@@ -446,7 +446,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=7-design"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=8-kashif-colors"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 <script>function fmtPrice3(n){return (Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:3});}</script>
 </head>
 
@@ -535,16 +535,16 @@
     <div id="closeInvoicePanel" class="no-print" style="display:none; margin:20px auto; max-width:900px; background:var(--c-surface); border:1px solid var(--c-border); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,.06);">
         <h3 style="margin:0 0 16px; font-size:17px;">تقفيل الفاتورة</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
- <label>كشيف ميكانيكا<select id="bulkKashifMechanic" onchange="applyBulkTech('inspection','bulkKashifMechanic')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifMechanic')">تطبيق</button>
- <label>كشيف كهرباء<select id="bulkKashifElectrical" onchange="applyBulkTech('inspection','bulkKashifElectrical')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('inspection','bulkKashifElectrical')">تطبيق</button>
- <label>ميكانيكي<select id="bulkMechanics" onchange="applyBulkTech('mechanic','bulkMechanics')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('mechanic','bulkMechanics')">تطبيق</button>
- <label>كهربائي<select id="bulkElectrical" onchange="applyBulkTech('electrical','bulkElectrical')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
- <button class="btn btn-secondary" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق</button>
- <label>كشيف تجربة<input id="testDriverName" type="text" placeholder="الاسم" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></label>
- <label>كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="الاسم" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></label>
+ <label class="group-inspection">كشيف ميكانيكا<select id="bulkKashifMechanic" onchange="applyBulkTech('inspection','bulkKashifMechanic')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
+ <button class="btn btn-secondary group-inspection" type="button" onclick="applyBulkTech('inspection','bulkKashifMechanic')">تطبيق</button>
+ <label class="group-inspection">كشيف كهرباء<select id="bulkKashifElectrical" onchange="applyBulkTech('inspection','bulkKashifElectrical')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
+ <button class="btn btn-secondary group-inspection" type="button" onclick="applyBulkTech('inspection','bulkKashifElectrical')">تطبيق</button>
+ <label class="group-work">ميكانيكي<select id="bulkMechanics" onchange="applyBulkTech('mechanic','bulkMechanics')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
+ <button class="btn btn-secondary group-work" type="button" onclick="applyBulkTech('mechanic','bulkMechanics')">تطبيق</button>
+ <label class="group-work">كهربائي<select id="bulkElectrical" onchange="applyBulkTech('electrical','bulkElectrical')" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></select></label>
+ <button class="btn btn-secondary group-work" type="button" onclick="applyBulkTech('electrical','bulkElectrical')">تطبيق</button>
+ <label class="group-inspection">كشيف تجربة<input id="testDriverName" type="text" placeholder="الاسم" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></label>
+ <label class="group-inspection">كشيف فاحص الأعطال<input id="faultInspectorName" type="text" placeholder="الاسم" style="padding:8px;border:1px solid var(--c-border-strong);border-radius:8px"></label>
 </div><div id="closeLaborRows"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
             <button class="btn btn-secondary" type="button" onclick="applyOneTechToAll()">فني واحد لكل الأجور</button>
