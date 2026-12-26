@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>الكرت اليومي</title>
 <script src="public/js/app-config.js?v=20261226wa"></script>
-<script src="public/js/import-templates.js?v=20261216"></script>
+<script src="public/js/import-templates.js?v=20261226-daily-expenses"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
@@ -289,6 +289,7 @@
     };
 
     var importRows = [];
+    var importExpenses = [];
     window.parseDailyPdf = async function () {
       var file = document.getElementById('dailyPdf').files[0];
       if (!file) { alert('اختر ملف PDF أولًا'); return; }
@@ -309,6 +310,7 @@
         });
       }
       importRows = [];
+      importExpenses = [];
       lines.forEach(function (line) {
         var nums = (line.match(/\d{1,3}(?:,\d{3})*(?:\.\d+)?/g) || []).map(function (n) { return parseFloat(n.replace(/,/g, '')); });
         var invMatch = line.match(/\b(5\d{3}|6\d{3})\b/);
@@ -331,11 +333,41 @@
       var file = document.getElementById('dailyTemplate').files[0];
       if (!file) { alert('اختر النموذج المعبأ أولًا'); return; }
       if (!window.XLSX) { alert('تعذر تحميل قارئ Excel، تحقق من الاتصال'); return; }
-      var wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      var ws = wb.Sheets[wb.SheetNames[0]];
-      var rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      var wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
       function pick(r, keys) { for (var i = 0; i < keys.length; i++) if (r[keys[i]] !== undefined && r[keys[i]] !== '') return r[keys[i]]; return ''; }
       function num(v) { return parseFloat(String(v).replace(/,/g, '')) || 0; }
+      function dateStr(v) {
+        if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
+        var s = String(v || '').trim();
+        var mm = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        return mm ? mm[1] + '-' + mm[2].padStart(2, '0') + '-' + mm[3].padStart(2, '0') : '';
+      }
+      // كل أوراق الملف: ورقة الفواتير وورقة المصاريف معًا، لا الأولى فقط
+      var rows = [], expRows = [];
+      wb.SheetNames.forEach(function (name) {
+        var sheetRows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: '' });
+        if (!sheetRows.length) return;
+        var headers = Object.keys(sheetRows[0]).join('|');
+        if (/بند المصروف|category|approved_by/.test(headers) && !/رقم الفاتورة/.test(headers)) expRows = expRows.concat(sheetRows);
+        else if (/رقم الفاتورة|invoice_number/.test(headers)) rows = rows.concat(sheetRows);
+      });
+      var methodMap = { 'كاش': 'cash', 'نقد': 'cash', 'cash': 'cash', 'شبكة': 'card', 'card': 'card',
+        'بنك': 'transfer', 'حوالة': 'transfer', 'تحويل': 'transfer', 'transfer': 'transfer', 'تابي': 'tabby', 'tabby': 'tabby' };
+      importExpenses = expRows.map(function (r) {
+        var approved = String(pick(r, ['approved_by', 'المعتمد'])).trim();
+        var desc = String(pick(r, ['description'])).trim();
+        if (!desc) {
+          desc = String(pick(r, ['الوصف', 'بند المصروف'])).trim();
+          if (approved && desc.indexOf(approved) < 0) desc = desc + ' — ' + approved;
+        }
+        return {
+          date: dateStr(pick(r, ['التاريخ', 'date', 'entry_date'])) || input.value,
+          category: String(pick(r, ['category', 'بند المصروف'])).trim() || 'مصروف يومي مستورد',
+          method: methodMap[String(pick(r, ['method', 'طريقة الدفع'])).trim()] || 'cash',
+          approved_by: approved, description: desc,
+          amount: num(pick(r, ['amount', 'المبلغ']))
+        };
+      }).filter(function (e) { return e.amount > 0 && e.description && e.description !== 'الإجمالي'; });
       importRows = rows.map(function (r) {
         return {
           invoice_number: String(pick(r, ['رقم الفاتورة','invoice_number'])).trim(),
@@ -355,7 +387,24 @@
     };
     function renderImportPreview() {
       var box = document.getElementById('importPreview');
-      if (!importRows.length) { box.innerHTML = '<p>لم تُستخرج فواتير من الملف. جرّب نموذج الاستيراد أو برومبت الذكاء الاصطناعي.</p>'; return; }
+      if (!importRows.length && !importExpenses.length) { box.innerHTML = '<p>لم تُستخرج فواتير ولا مصاريف من الملف. جرّب نموذج الاستيراد أو برومبت الذكاء الاصطناعي.</p>'; return; }
+      var expTotal = importExpenses.reduce(function (s, e) { return s + e.amount; }, 0);
+      var expHtml = importExpenses.length
+        ? '<p><strong>' + importExpenses.length + ' مصروف مستخرج</strong> بإجمالي ' + m(expTotal)
+          + ' ريال. المكرر بالتاريخ والوصف والمبلغ والطريقة يُتخطى تلقائيًا عند التأكيد.</p>'
+          + '<div style="overflow-x:auto;"><table style="min-width:640px;"><thead><tr><th>التاريخ</th><th>بند المصاريف</th><th>الوصف</th><th>المعتمد</th><th>طريقة الدفع</th><th>المبلغ</th></tr></thead><tbody>'
+          + importExpenses.map(function (e) {
+              return '<tr><td dir="ltr">' + esc(e.date) + '</td><td>' + esc(e.category) + '</td><td>' + esc(e.description)
+                + '</td><td>' + esc(e.approved_by) + '</td><td>' + esc({ cash: 'كاش', card: 'شبكة', transfer: 'حوالة', tabby: 'تابي' }[e.method] || e.method)
+                + '</td><td class="num">' + m(e.amount) + '</td></tr>';
+            }).join('')
+          + '</tbody></table></div>'
+        : '';
+      if (!importRows.length) {
+        box.innerHTML = expHtml
+          + '<button type="button" onclick="confirmDailyImport()" style="padding:11px 22px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;margin-top:12px;">تأكيد رفع الكرت اليومي إلى النظام</button>';
+        return;
+      }
       box.innerHTML = '<p><strong>' + importRows.length + ' فاتورة مستخرجة.</strong> عدّل الأقسام والفنيين وطرق الدفع قبل التأكيد، والمبلغ الناقص عن الإجمالي يُسجل بنودًا أخرى.</p>'
         + '<div style="overflow-x:auto;"><table style="min-width:1100px;"><thead><tr><th>الفاتورة</th><th>العميل</th><th>السيارة</th>'
         + '<th>ميكانيكا</th><th>فني ميكانيكا</th><th>كهرباء</th><th>فني كهرباء</th><th>قطع</th><th>مخارط</th><th>محاليل</th>'
@@ -369,7 +418,7 @@
               + '</td><td>' + inp('cash', r.cash) + '</td><td>' + inp('card', r.card) + '</td><td>' + inp('transfer', r.transfer)
               + '</td><td>' + inp('tabby', r.tabby) + '</td><td>' + inp('grand_total', r.grand_total) + '</td></tr>';
           }).join('')
-        + '</tbody></table></div>'
+        + '</tbody></table></div>' + expHtml
         + '<button type="button" onclick="confirmDailyImport()" style="padding:11px 22px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;margin-top:12px;">تأكيد رفع الكرت اليومي إلى النظام</button>';
     }
     window.confirmDailyImport = async function () {
@@ -380,7 +429,7 @@
       });
       var res = await fetch('/api/reports/daily-card/import', { method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
-        body: JSON.stringify({ date: input.value, rows: importRows, expenses: [] }) });
+        body: JSON.stringify({ date: input.value, rows: importRows, expenses: importExpenses }) });
       var d = await res.json().catch(function () { return {}; });
       alert(d.message || 'تعذر الاستيراد');
       if (res.ok) load();

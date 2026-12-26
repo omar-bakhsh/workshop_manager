@@ -9116,7 +9116,7 @@ app.post('/api/reports/daily-card/import', async (req, res) => {
         if (!rows.length && !expenses.length) return res.status(400).json({ message: 'لا صفوف للاستيراد' });
         const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
         const actor = cashActor(req);
-        let imported = 0, skipped = 0, expensesImported = 0;
+        let imported = 0, skipped = 0, expensesImported = 0, expensesSkipped = 0;
         const employees = await dbAll(`SELECT id, name, specialty FROM employees WHERE is_active = 1`).catch(() => []);
         const findTech = name => employees.find(e => String(e.name).trim() === String(name || '').trim())
             || employees.find(e => String(e.name).includes(String(name || '').trim()) && String(name || '').trim().length > 2);
@@ -9188,20 +9188,30 @@ app.post('/api/reports/daily-card/import', async (req, res) => {
         }
         for (const exp of expenses) {
             const amount = r2(exp.amount);
-            if (amount <= 0 || !String(exp.description || '').trim()) continue;
+            const description = String(exp.description || '').trim();
+            if (amount <= 0 || !description) { expensesSkipped++; continue; }
             const method = ['cash','card','transfer','tabby'].includes(exp.method) ? exp.method : 'cash';
             const account = { cash: 'cash', card: 'card_pending', transfer: 'bank', tabby: 'tabby_receivable' }[method];
+            const expDate = /^\d{4}-\d{2}-\d{2}/.test(String(exp.date || '')) ? String(exp.date).slice(0, 10) : date;
+            // منع التكرار بمفتاح التاريخ والوصف والمبلغ والطريقة: إعادة رفع
+            // الملف نفسه لا تضاعف المصاريف، والمصروف اليدوي المطابق يمنعها أيضًا.
+            const dup = await dbGet(`SELECT id FROM cash_box_entries
+                WHERE entry_type = 'expense' AND entry_date = ? AND description = ?
+                  AND ABS(signed_amount) = ? AND payment_method = ? AND reversed_by_id IS NULL
+                LIMIT 1`, [expDate, description, amount, method]);
+            if (dup) { expensesSkipped++; continue; }
             await insertCashEntry({
                 entry_type: 'expense', payment_method: method, signed_amount: -amount, account,
-                category: exp.category || 'مصروف يومي مستورد', description: String(exp.description).trim(),
-                created_by: actor, approved_by: exp.approved_by || actor, entry_date: date,
+                category: exp.category || 'مصروف يومي مستورد', description,
+                created_by: actor, approved_by: exp.approved_by || actor, entry_date: expDate,
                 reference_type: 'daily_card_import',
             });
             expensesImported++;
         }
         res.json({ success: true, imported, skipped, expenses_imported: expensesImported,
+            expenses_skipped: expensesSkipped,
             vat_excluded_daily_card_import: true, vat_note: VAT_DAILY_IMPORT_NOTE,
-            message: `استُوردت ${imported} فاتورة و${expensesImported} مصروف، وتُخطي ${skipped} مكرر أو ناقص. ${VAT_DAILY_IMPORT_NOTE}` });
+            message: `استُوردت ${imported} فاتورة و${expensesImported} مصروف، وتُخطي ${skipped} فاتورة و${expensesSkipped} مصروف مكرر أو ناقص. ${VAT_DAILY_IMPORT_NOTE}` });
     } catch (error) {
         res.status(500).json({ message: 'خطأ في استيراد الكرت اليومي: ' + error.message });
     }

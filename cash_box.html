@@ -883,6 +883,11 @@
                 </div>
 
                 <div class="form-group">
+                    <label>تاريخ القيد (اختياري، فارغ = اليوم):</label>
+                    <input type="date" id="modalEntryDate">
+                </div>
+
+                <div class="form-group">
                     <label><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M10 18l6-6 2 2-6 6-2.6.6z"/></svg> الوصف:</label>
                     <textarea id="modalDescription" rows="2" placeholder="وصف المصروف أو الجهة (اختياري، يُكتب اسم البند إن تُرك فارغًا)"></textarea>
                 </div>
@@ -1179,6 +1184,7 @@
             document.getElementById('modalEntryTitle').innerHTML = iconHtml + titleText;
             document.getElementById('modalSubmitBtn').className = type === 'receipt' ? 'cb-btn cb-btn-success' : 'cb-btn cb-btn-danger';
             document.getElementById('modalAmount').value = '';
+            document.getElementById('modalEntryDate').value = '';
             document.getElementById('modalDescription').value = '';
             document.getElementById('modalJobNo').value = '';
             document.getElementById('modalCustomerName').value = '';
@@ -1210,6 +1216,7 @@
             const jobOrderId = document.getElementById('modalJobNo').value;
             const customerName = document.getElementById('modalCustomerName').value.trim();
             const totalAmount = document.getElementById('modalTotalAmount').value;
+            const entryDate = document.getElementById('modalEntryDate').value || null;
 
             try {
                 const res = await fetch('/api/cash-box', {
@@ -1223,6 +1230,7 @@
                         description: description,
                         job_order_id: jobOrderId ? Number(jobOrderId) : null,
                         customer_name: customerName || null,
+                        entry_date: entryDate,
                         total_amount: totalAmount ? Number(totalAmount) : null,
                         created_by: currentUser.username || currentUser.employee_name || 'admin'
                     })
@@ -1252,6 +1260,8 @@
                     } else {
                         Swal.fire({ icon: 'success', title: 'تم الحفظ بنجاح', text: resData.message, timer: 1500, showConfirmButton: false });
                     }
+                } else if (resData.code === 'DAY_CLOSED') {
+                    Swal.fire('اليوم مقفل', 'هذا اليوم مقفل؛ سجّل القيد بتاريخ اليوم مع مرجع لليوم المقفل في الوصف.', 'warning');
                 } else {
                     Swal.fire('خطأ', resData.message, 'error');
                 }
