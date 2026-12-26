@@ -524,13 +524,22 @@
             return `${origin}/track.html?id=${inspectionId}`;
         },
 
+        plainText: function (message) {
+            return String(message || '')
+                .replace(/<svg[\s\S]*?<\/svg>/gi, '')
+                .replace(/<[^>]+>/g, '')
+                .replace(/[ \t]+\n/g, '\n')
+                .replace(/ {2,}/g, ' ')
+                .trim();
+        },
+
         sendWhatsApp: function (phone, message) {
             const cleanPhone = this.formatPhone(phone);
             if (!cleanPhone) {
                 alert('يرجى التأكد من إدخال رقم جوال العميل أولاً');
                 return;
             }
-            const encodedText = encodeURIComponent(message);
+            const encodedText = encodeURIComponent(this.plainText(message));
             const url = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`;
             window.open(url, '_blank');
         },
@@ -542,7 +551,7 @@
             const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
             const total = cust.final_amount || cust.total_amount || 0;
 
-            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'} 🌹\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n💰 *إجمالي التسعيرة:* ${total} ريال\n\n📋 *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
+            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'}\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n *إجمالي التسعيرة:* ${total} ريال\n\n *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -552,7 +561,7 @@
             const car = `${cust.car_type || ''} ${cust.car_model || ''}`.trim() || 'السيارة';
             const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
 
-            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'} ⚙️\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n🚗 *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
+            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'}\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -563,7 +572,7 @@
             const plate = cust.plate_number ? `(لوحة: ${cust.plate_number})` : '';
             const remaining = cust.remaining_amount !== undefined ? cust.remaining_amount : (cust.final_amount || 0);
 
-            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* ✅ في *${appName}*.\n\n💵 *المبلغ المتبقي:* ${remaining} ريال\n\n📄 *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! 🚗💨`;
+            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* في *${appName}*.\n\n *المبلغ المتبقي:* ${remaining} ريال\n\n *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! `;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 

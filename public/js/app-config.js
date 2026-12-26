@@ -524,13 +524,22 @@
             return `${origin}/track.html?id=${inspectionId}`;
         },
 
+        plainText: function (message) {
+            return String(message || '')
+                .replace(/<svg[\s\S]*?<\/svg>/gi, '')
+                .replace(/<[^>]+>/g, '')
+                .replace(/[ \t]+\n/g, '\n')
+                .replace(/ {2,}/g, ' ')
+                .trim();
+        },
+
         sendWhatsApp: function (phone, message) {
             const cleanPhone = this.formatPhone(phone);
             if (!cleanPhone) {
                 alert('يرجى التأكد من إدخال رقم جوال العميل أولاً');
                 return;
             }
-            const encodedText = encodeURIComponent(message);
+            const encodedText = encodeURIComponent(this.plainText(message));
             const url = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`;
             window.open(url, '_blank');
         },
@@ -542,7 +551,7 @@
             const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
             const total = cust.final_amount || cust.total_amount || 0;
 
-            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'} 🌹\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg> *إجمالي التسعيرة:* ${total} ريال\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/></svg> *لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
+            const msg = `مرحباً بك أستاذ ${cust.customer_name || 'العميل العزيز'}\n\nنرفق لك كشف التسعيرة الفني لـ ${car} ${plate} من *${appName}*.\n\n*إجمالي التسعيرة:* ${total} ريال\n\n*لمعاينة بنود التسعيرة وتفاصيل الكشف أونلاين:*\n${trackUrl}\n\nنسعد بخدمتكم وتأكيد البدء بالعمل!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -552,7 +561,7 @@
             const car = `${cust.car_type || ''} ${cust.car_model || ''}`.trim() || 'السيارة';
             const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
 
-            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'} <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg> *يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
+            const msg = `مرحباً أستاذ ${cust.customer_name || 'العميل العزيز'}\n\nنفيدكم ببدء أعمال الصيانة على ${car} ${plate} لدى *${appName}*.\n\n*يمكنكم متابعة مرحلة صيانة سيارتكم والصور لحظة بلحظة عبر الرابط التالي:*\n${trackUrl}\n\nشكراً لثقتكم بنا!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 
@@ -563,7 +572,7 @@
             const plate = cust.plate_number ? `(لوحة: ${formatPlateDisplay(cust.plate_number)})` : '';
             const remaining = cust.remaining_amount !== undefined ? cust.remaining_amount : (cust.final_amount || 0);
 
-            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> في *${appName}*.\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg> *المبلغ المتبقي:* ${remaining} ريال\n\n<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></svg> *تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة! <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1.5-6A2 2 0 0 1 7.4 8.5h9.2a2 2 0 0 1 1.9 1.5L20 16M3 16h18v4h-2.5M3 20h2.5"/><circle cx="7" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg>wind`;
+            const msg = `يسعدنا إبلاغك أستاذ ${cust.customer_name || 'العميل العزيز'} بأن سيارتك ${car} ${plate} أصبحت *جاهزة للتسليم* في *${appName}*.\n\n*المبلغ المتبقي:* ${remaining} ريال\n\n*تقرير الفحص والصور النهائية:*\n${trackUrl}\n\nنسعد بزيارتكم لاستلام السيارة!`;
             this.sendWhatsApp(cust.customer_phone, msg);
         },
 

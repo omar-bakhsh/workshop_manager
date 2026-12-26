@@ -10104,6 +10104,16 @@ app.post('/api/retargeting/log', async (req, res) => {
 });
 
 
+// النصوص الخارجية (واتساب/SMS) نص صِرف: لا SVG ولا HTML من أي قالب أو إعداد
+function plainTextMessage(message) {
+    return String(message || '')
+        .replace(/<svg[\s\S]*?<\/svg>/gi, '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/ {2,}/g, ' ')
+        .trim();
+}
+
 app.post('/api/retargeting/send-openwa', async (req, res) => {
     try {
         const settings = await getSettingsMap();
@@ -10118,12 +10128,12 @@ app.post('/api/retargeting/send-openwa', async (req, res) => {
         const r = await fetch(base + '/api/sessions/' + encodeURIComponent(session) + '/messages/send-text', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...(apiKey ? { 'X-API-Key': apiKey } : {}) },
-            body: JSON.stringify({ chatId, text: req.body.message || '' })
+            body: JSON.stringify({ chatId, text: plainTextMessage(req.body.message || '') })
         });
         const text = await r.text();
         if (!r.ok) return res.status(502).json({ success: false, message: 'OpenWA رفض الإرسال (' + r.status + '): ' + text.slice(0, 200) });
         await dbRun(`CREATE TABLE IF NOT EXISTS retargeting_log (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_phone TEXT, plan TEXT, message TEXT, sent_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', (req.body.plan || '') + ':openwa', req.body.message || '', req.user?.username || '']);
+        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', (req.body.plan || '') + ':openwa', plainTextMessage(req.body.message || ''), req.user?.username || '']);
         res.json({ success: true });
     } catch (e) { res.status(500).json({ success: false, message: 'تعذر الوصول إلى OpenWA: ' + e.message }); }
 });
