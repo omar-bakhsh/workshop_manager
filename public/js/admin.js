@@ -710,6 +710,13 @@ function setAttendanceMonthFilter() {
     loadAttendanceReport('range');
 }
 
+function formatPunchWall(v) {
+    if (!v) return '---';
+    const m = String(v).match(/\d{4}-\d{2}-\d{2}[ T](\d{2}:\d{2})/);
+    if (m) return m[1];
+    const t = String(v).match(/^(\d{2}:\d{2})/);
+    return t ? t[1] : '---';
+}
 async function loadAttendanceReport(type = 'range') {
     const tbody = document.getElementById('attendanceTableBody');
     if(!tbody) return;
@@ -749,8 +756,8 @@ async function loadAttendanceReport(type = 'range') {
         let totalOvertimeBonus = 0;
 
         tbody.innerHTML = currentAttendanceData.map(row => {
-            const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-            const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
+            const checkIn = formatPunchWall(row.check_in);
+            const checkOut = formatPunchWall(row.check_out);
             
             const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
             const overtimeMin = parseFloat(row.overtime_minutes || 0);
@@ -793,7 +800,7 @@ async function loadAttendanceReport(type = 'range') {
                     <td style="color:${delayMin > 0 ? '#dc2626' : '#64748b'}; font-weight:700;">${(delayMin/60).toFixed(1)} س</td>
                     <td style="color:${overtimeMin > 0 ? '#16a34a' : '#64748b'}; font-weight:700;">${(overtimeMin/60).toFixed(1)} س</td>
                     <td>${netBadge}</td>
-                    <td><span class="badge-status badge-status-${row.check_in ? 'success' : 'danger'}">${row.status === 'missing_punch' ? 'بصمة ناقصة' : (row.check_in ? 'حاضر' : 'غائب')}</span></td>
+                    <td><span class="badge-status badge-status-${(row.check_in || row.check_out) ? 'success' : 'danger'}">${(row.status === 'missing_punch' || row.status === 'incomplete') ? 'بصمة ناقصة' : ((row.check_in || row.check_out) ? 'حاضر' : (row.status === 'leave' ? 'إجازة' : 'غائب'))}</span></td>
                 </tr>`;
         }).join('');
 
@@ -859,8 +866,8 @@ function exportAttendanceToExcel() {
     const toDate = document.getElementById('attendanceToDate')?.value || '';
 
     const exportRows = currentAttendanceData.map((row, idx) => {
-        const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-        const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
+        const checkIn = formatPunchWall(row.check_in);
+        const checkOut = formatPunchWall(row.check_out);
         const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
         const overtimeMin = parseFloat(row.overtime_minutes || 0);
         const salary = parseFloat(row.base_salary) || 0;
@@ -912,8 +919,8 @@ function printAttendanceReport() {
     let totalBonus = 0;
 
     const rowsHtml = currentAttendanceData.map((row, idx) => {
-        const checkIn = row.check_in ? new Date(row.check_in).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
-        const checkOut = row.check_out ? new Date(row.check_out).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) : '---';
+        const checkIn = formatPunchWall(row.check_in);
+        const checkOut = formatPunchWall(row.check_out);
         const delayMin = parseFloat(row.delay_minutes || row.late_minutes || 0) + parseFloat(row.early_departure_minutes || 0);
         const overtimeMin = parseFloat(row.overtime_minutes || 0);
         const salary = parseFloat(row.base_salary) || 0;
@@ -938,7 +945,7 @@ function printAttendanceReport() {
                 <td style="padding:6px; border:1px solid #ccc; text-align:center; color:${delayMin > 0 ? '#b91c1c' : '#000'}">${(delayMin/60).toFixed(1)} س</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center; color:${overtimeMin > 0 ? '#15803d' : '#000'}">${(overtimeMin/60).toFixed(1)} س</td>
                 <td style="padding:6px; border:1px solid #ccc; text-align:center; font-weight:bold;">${netImpact > 0 ? '+' : ''}${netImpact.toFixed(1)} ﷼</td>
-                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${row.status === 'missing_punch' ? 'بصمة ناقصة' : (row.check_in ? 'حاضر' : 'غائب')}</td>
+                <td style="padding:6px; border:1px solid #ccc; text-align:center;">${(row.status === 'missing_punch' || row.status === 'incomplete') ? 'بصمة ناقصة' : ((row.check_in || row.check_out) ? 'حاضر' : (row.status === 'leave' ? 'إجازة' : 'غائب'))}</td>
             </tr>
         `;
     }).join('');
@@ -2231,7 +2238,7 @@ async function importAttendanceFile(input) {
             else if (dt instanceof Date) datetime = wallClock(dt);
             else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(String(dt))) datetime = String(dt).replace('T', ' ').slice(0, 19);
             else { const d = new Date(dt); if (isNaN(d)) continue; datetime = wallClock(d); }
-            punches.push({ name: String(r[0]).trim(), datetime });
+            punches.push({ name: String(r[0]).trim(), code: String(r[2] ?? '').trim(), datetime });
         }
         if (!punches.length) { alert('لم أجد بصمات في الملف. تأكد أنه ملف InOutData من جهاز البصمة.'); return; }
         const grace = parseInt(document.getElementById('attendanceGrace')?.value, 10) || 0;

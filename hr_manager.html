@@ -2196,8 +2196,8 @@
                   <tr style="${rowBg}">
                     <td style="font-family:'IBM Plex Mono', monospace;">${escapeHtml(r.date)}</td>
                     <td>${dayName}</td>
-                    <td style="font-family:'IBM Plex Mono', monospace;">${r.check_in || '---'}</td>
-                    <td style="font-family:'IBM Plex Mono', monospace;">${r.check_out || '---'}</td>
+                    <td style="font-family:'IBM Plex Mono', monospace;">${r.check_in ? String(r.check_in).slice(11, 16) || r.check_in : '---'}</td>
+                    <td style="font-family:'IBM Plex Mono', monospace;">${r.check_out ? String(r.check_out).slice(11, 16) || r.check_out : '---'}</td>
                     <td>${r.total_hours > 0 ? r.total_hours.toFixed(1) + ' س' : '---'}</td>
                     ${opts.showDelay ? `<td style="color:${r.total_delay_minutes > 0 ? '#c2410c' : '#64748b'}; font-weight:${r.total_delay_minutes > 0 ? '600' : '400'};">${fmtReportMins(r.total_delay_minutes)}</td>` : ''}
                     ${opts.showOvertime ? `<td style="color:${r.overtime_minutes > 0 ? '#15803d' : '#64748b'}; font-weight:${r.overtime_minutes > 0 ? '600' : '400'};">${fmtReportMins(r.overtime_minutes)}</td>` : ''}

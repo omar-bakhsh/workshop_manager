@@ -3447,60 +3447,50 @@ app.post('/api/attendance/import', async (req, res) => {
         const punches = Array.isArray(req.body.punches) ? req.body.punches : [];
         const grace = Math.max(0, parseInt(req.body.grace_minutes, 10) || 0);
         if (!punches.length) return res.status(400).json({ success: false, message: 'لا بصمات في الملف' });
+        await ensureHrTables();
         const employees = await dbAll(`SELECT e.id, e.name, u.username, s.shift_start, s.shift_end
             FROM employees e LEFT JOIN users u ON u.employee_id = e.id
             LEFT JOIN sections s ON e.section_id = s.id WHERE e.is_active = 1`);
-        const norm = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        const byName = new Map();
-        const firstNameCount = new Map();
-        for (const e of employees) { const f = norm(String(e.name || '').split(' ')[0]); firstNameCount.set(f, (firstNameCount.get(f) || 0) + 1); }
-        for (const e of employees) {
-            byName.set(norm(e.name), e);
-            if (e.username) byName.set(norm(e.username), e);
-            const first = norm(String(e.name || '').split(' ')[0]);
-            if (first && firstNameCount.get(first) === 1 && !byName.has(first)) byName.set(first, e);
+        const maps = await dbAll(`SELECT * FROM hr_biometric_map`).catch(() => []);
+        const empById = new Map((employees || []).map(e => [Number(e.id), e]));
+        const byName = new Map(), firstCount = new Map();
+        for (const e of employees || []) { const f = attNorm(String(e.name || '').split(' ')[0]); firstCount.set(f, (firstCount.get(f) || 0) + 1); }
+        for (const e of employees || []) {
+            byName.set(attNorm(e.name), e);
+            if (e.username) byName.set(attNorm(e.username), e);
+            const f = attNorm(String(e.name || '').split(' ')[0]);
+            if (f && firstCount.get(f) === 1 && !byName.has(f)) byName.set(f, e);
         }
-        const parseWallClock = v => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/); return m ? { date: m[1], minutes: (+m[2]) * 60 + (+m[3]), wall: m[1] + ' ' + m[2] + ':' + m[3] + ':' + (m[4] || '00') } : null; };
+        const mapByCode = new Map(), mapByName = new Map();
+        for (const m of maps || []) {
+            if (String(m.biometric_code || '').trim()) mapByCode.set(String(m.biometric_code).trim(), m);
+            if (m.biometric_name) mapByName.set(attNorm(m.biometric_name), m);
+        }
         const groups = new Map(); const unmatched = new Set();
         for (const p of punches) {
-            const emp = byName.get(norm(p.name));
-            if (!emp) { unmatched.add(String(p.name || '').trim()); continue; }
-            const dt = parseWallClock(p.datetime);
-            if (!dt) continue;
-            const date = dt.date;
+            const code = String(p.code ?? p.biometric_code ?? '').trim();
+            const saved = (code && mapByCode.get(code)) || mapByName.get(attNorm(p.name));
+            const emp = (saved && empById.get(Number(saved.employee_id))) || byName.get(attNorm(p.name));
+            if (!emp) { unmatched.add(String(p.name || code || '').trim()); continue; }
+            const wall = attWall(p.datetime);
+            if (!wall) continue;
+            const date = wall.slice(0, 10);
             const key = emp.id + '|' + date;
-            if (!groups.has(key)) groups.set(key, { emp, date, times: [] });
-            groups.get(key).times.push(dt);
+            if (!groups.has(key)) groups.set(key, { emp, date, times: [], code, name: String(p.name || '').trim() });
+            groups.get(key).times.push(wall);
         }
-        const toMin = t => { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
         let imported = 0, missingPunch = 0, lateDays = 0, earlyDays = 0;
+        const mappedSeen = new Set();
         for (const g of groups.values()) {
-            g.times.sort((a, b) => a.minutes - b.minutes);
-            const checkIn = g.times[0];
-            const checkOut = g.times.length > 1 ? g.times[g.times.length - 1] : null;
-            const shiftStart = g.emp.shift_start || '08:00';
-            const shiftEnd = g.emp.shift_end || '18:00';
-            const inMin = checkIn.minutes;
-            const late = Math.max(0, inMin - toMin(shiftStart) - grace);
-            let early = 0, overtime = 0, totalHours = 0;
-            if (checkOut) {
-                const outMin = checkOut.minutes;
-                early = Math.max(0, toMin(shiftEnd) - outMin - grace);
-                overtime = Math.max(0, outMin - toMin(shiftEnd));
-                totalHours = Math.round(((outMin - inMin) / 60) * 100) / 100;
-            } else missingPunch++;
-            if (late > 0) lateDays++;
-            if (early > 0) earlyDays++;
-            const status = checkOut ? 'present' : 'missing_punch';
-            const existing = await dbGet('SELECT id FROM attendance WHERE employee_id = ? AND date = ?', [g.emp.id, g.date]);
-            const fmt = d => d ? d.wall : null;
-            if (existing) {
-                await dbRun(`UPDATE attendance SET check_in = ?, check_out = ?, status = ?, delay_minutes = ?, late_minutes = ?, early_departure_minutes = ?, overtime_minutes = ?, total_hours = ?, shift_start = ?, shift_end = ? WHERE id = ?`,
-                    [fmt(checkIn), fmt(checkOut), status, late, late, early, overtime, totalHours, shiftStart, shiftEnd, existing.id]);
-            } else {
-                await dbRun(`INSERT INTO attendance (employee_id, date, check_in, check_out, status, delay_minutes, late_minutes, early_departure_minutes, overtime_minutes, total_hours, shift_start, shift_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                    [g.emp.id, g.date, fmt(checkIn), fmt(checkOut), status, late, late, early, overtime, totalHours, shiftStart, shiftEnd]);
+            if ((g.code || g.name) && !mappedSeen.has(g.emp.id + '|' + g.code)) {
+                mappedSeen.add(g.emp.id + '|' + g.code);
+                await attSaveMapping(g.emp.id, g.code, g.name, '');
             }
+            const d = attDaily(g.date, g.times);
+            const r = await attUpsertDay(g.emp.id, d, g.emp.shift_start || '08:00', g.emp.shift_end || '18:00', grace);
+            if (r.incomplete) missingPunch++;
+            if (r.late > 0) lateDays++;
+            if (r.early > 0) earlyDays++;
             imported++;
         }
         res.json({ success: true, imported_days: imported, missing_punch: missingPunch, late_days: lateDays, early_days: earlyDays, unmatched: [...unmatched] });
@@ -3525,6 +3515,7 @@ app.get('/api/attendance/my-calendar', async (req, res) => {
         const rows = await dbAll(`SELECT date, check_in, check_out, status, COALESCE(delay_minutes,0) AS delay_minutes, COALESCE(late_minutes,0) AS late_minutes, COALESCE(early_departure_minutes,0) AS early_departure_minutes, COALESCE(overtime_minutes,0) AS overtime_minutes, COALESCE(total_hours,0) AS total_hours, shift_start, shift_end FROM attendance WHERE employee_id = ? AND date >= ? AND date <= ? ORDER BY date ASC`, [employeeId, from, to]);
         let absences = [];
         try { absences = await dbAll('SELECT date, reason FROM absences WHERE employee_id = ? AND date >= ? AND date <= ?', [employeeId, from, to]); } catch (e) {}
+        for (const r of rows || []) { r.date = attDateOut(r.date); r.check_in = attWallOut(r.check_in); r.check_out = attWallOut(r.check_out); }
         res.json({ month, employee: emp, days: rows || [], absences: absences || [] });
     } catch (error) {
         console.error('My Calendar Error:', error);
@@ -3587,6 +3578,7 @@ app.get('/api/attendance/report', async (req, res) => {
         sql += " ORDER BY a.date DESC, e.name ASC";
 
         const report = await dbAll(sql, params);
+        for (const r of report || []) { r.date = attDateOut(r.date); r.check_in = attWallOut(r.check_in); r.check_out = attWallOut(r.check_out); }
         res.json(report);
     } catch (error) {
         console.error("Attendance Report Error:", error);
@@ -11052,69 +11044,154 @@ app.delete('/api/hr/custody/:id', async (req, res) => {
     try { await ensureHrTables(); await dbRun(`DELETE FROM hr_custody WHERE id = ?`, [req.params.id]); res.json({ success: true }); }
     catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
+
+// ===== حضور: دوال مشتركة للاستيراد والعرض والحفظ =====
+function attNorm(v){return String(v||'').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ');}
+function attPad(n){return String(n).padStart(2,'0');}
+function attWall(v){
+    if(v===null||v===undefined||v==='')return null;
+    if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+attPad(v.getMonth()+1)+'-'+attPad(v.getDate())+' '+attPad(v.getHours())+':'+attPad(v.getMinutes())+':'+attPad(v.getSeconds());
+    if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*86400000));return d.toISOString().slice(0,10)+' '+d.toISOString().slice(11,19);}
+    const m=String(v).trim().match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM|ص|م)?/i);
+    if(m){let h=+m[4];const mer=(m[7]||'').toUpperCase();if((mer==='PM'||mer==='م')&&h<12)h+=12;if((mer==='AM'||mer==='ص')&&h===12)h=0;
+        return m[1]+'-'+attPad(m[2])+'-'+attPad(m[3])+' '+attPad(h)+':'+m[5]+':'+(m[6]||'00');}
+    const m2=String(v).trim().match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM|ص|م)?/i);
+    if(m2){let h=+m2[4];const mer=(m2[7]||'').toUpperCase();if((mer==='PM'||mer==='م')&&h<12)h+=12;if((mer==='AM'||mer==='ص')&&h===12)h=0;
+        return m2[3]+'-'+attPad(m2[2])+'-'+attPad(m2[1])+' '+attPad(h)+':'+m2[5]+':'+(m2[6]||'00');}
+    return null;
+}
+function attWallOut(v){ // إخراج جداري ثابت بلا إزاحة منطقة زمنية مهما رجع من MySQL/SQLite
+    if(!v)return null;
+    if(v instanceof Date&&!isNaN(v))return attWall(v);
+    const w=attWall(v); if(w)return w;
+    const d=String(v).match(/^\d{4}-\d{2}-\d{2}/); return d?d[0]:String(v);
+}
+function attDateOut(v){const w=attWallOut(v);return w?String(w).slice(0,10):null;}
+function attMin(w){return w?(+String(w).slice(11,13))*60+(+String(w).slice(14,16)):null;}
+function attDaily(date,times){
+    const t=[...new Set(times)].sort();
+    const first=t[0],last=t[t.length-1];
+    let check_in=null,check_out=null,missing_punch=null;
+    if(t.length>=2&&attMin(last)-attMin(first)>=30){check_in=first;check_out=last;}
+    else if(attMin(first)<13*60){check_in=first;missing_punch='checkout';}
+    else{check_out=last;missing_punch='checkin';}
+    return {date,check_in,check_out,missing_punch,punches:t.length,
+        check_in_time:check_in?check_in.slice(11,16):null,check_out_time:check_out?check_out.slice(11,16):null};
+}
+async function attSaveMapping(empId,code,name,dept){
+    code=String(code||'').trim(); name=String(name||'').trim();
+    if(!code&&!name)return;
+    await ensureHrTables();
+    let row=code?await dbGet(`SELECT id FROM hr_biometric_map WHERE biometric_code = ?`,[code]).catch(()=>null):null;
+    if(!row&&name)row=await dbGet(`SELECT id FROM hr_biometric_map WHERE biometric_name = ?`,[name]).catch(()=>null);
+    if(row)await dbRun(`UPDATE hr_biometric_map SET employee_id=?,biometric_code=?,biometric_name=?,department=? WHERE id=?`,
+        [empId,code||'',name,dept||'',row.id]).catch(()=>{});
+    else await dbRun(`INSERT INTO hr_biometric_map (employee_id,biometric_code,biometric_name,department) VALUES (?,?,?,?)`,
+        [empId,code||'',name,dept||'']).catch(()=>{});
+}
+async function attUpsertDay(empId,d,shiftStart,shiftEnd,grace){
+    const toMin=t=>{const[h,m]=String(t||'08:00').split(':').map(Number);return(h||0)*60+(m||0);};
+    const inMin=attMin(d.check_in),outMin=attMin(d.check_out);
+    const late=inMin!==null?Math.max(0,inMin-toMin(shiftStart)-grace):0;
+    const early=outMin!==null?Math.max(0,toMin(shiftEnd)-outMin-grace):0;
+    const overtime=outMin!==null?Math.max(0,outMin-toMin(shiftEnd)):0;
+    const hours=(inMin!==null&&outMin!==null&&outMin>inMin)?Math.round(((outMin-inMin)/60)*100)/100:0;
+    const incomplete=!!d.missing_punch||!d.check_in||!d.check_out;
+    const status=incomplete?'incomplete':(late>0?'late':'present');
+    const vals=[d.check_in||null,d.check_out||null,d.check_in?d.check_in.slice(11,16):null,d.check_out?d.check_out.slice(11,16):null,
+        status,late,late,early,early,overtime,hours,shiftStart,shiftEnd];
+    const existing=await dbGet('SELECT id FROM attendance WHERE employee_id = ? AND date = ?',[empId,d.date]);
+    if(existing)await dbRun(`UPDATE attendance SET check_in=?,check_out=?,check_in_time=?,check_out_time=?,status=?,delay_minutes=?,late_minutes=?,early_departure_minutes=?,early_leaving_minutes=?,overtime_minutes=?,total_hours=?,shift_start=?,shift_end=? WHERE id=?`,
+        [...vals,existing.id]);
+    else await dbRun(`INSERT INTO attendance (employee_id,date,check_in,check_out,check_in_time,check_out_time,status,delay_minutes,late_minutes,early_departure_minutes,early_leaving_minutes,overtime_minutes,total_hours,shift_start,shift_end) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [empId,d.date,...vals]);
+    return {late,early,overtime,incomplete};
+}
+
 // معاينة استيراد بصمات Excel: قراءة فقط، الاعتماد في مسار commit أدناه
 // ويكتب في جدول attendance الحالي بنفس قواعد الاستيراد القائم.
 app.post('/api/attendance/import-excel/preview', upload.single('file'), async (req, res) => {
     try {
         await ensureHrTables();
         if (!req.file) return res.status(400).json({ success: false, message: 'اختر ملف البصمات أولًا' });
-        const wb = xlsx.readFile(req.file.path);
+        const wb = xlsx.readFile(req.file.path, { cellDates: true });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const rows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true });
         try { fs.unlinkSync(req.file.path); } catch (e) {}
-        const employees = await dbAll(`SELECT e.id, e.name, s.name AS section_name, s.shift_start, s.shift_end FROM employees e LEFT JOIN sections s ON s.id = e.section_id WHERE e.is_active = 1`);
+        const employees = await dbAll(`SELECT e.id, e.name, u.username, s.name AS section_name, s.shift_start, s.shift_end FROM employees e LEFT JOIN users u ON u.employee_id = e.id LEFT JOIN sections s ON s.id = e.section_id WHERE e.is_active = 1`);
         const maps = await dbAll(`SELECT * FROM hr_biometric_map`).catch(() => []);
-        const norm = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        const byName = new Map((employees || []).map(e => [norm(e.name), e]));
-        const byMapName = new Map((maps || []).map(m => [norm(m.biometric_name), m]));
+        const empById = new Map((employees || []).map(e => [Number(e.id), e]));
+        const byName = new Map(), firstCount = new Map();
+        for (const e of employees || []) { const f = attNorm(String(e.name || '').split(' ')[0]); firstCount.set(f, (firstCount.get(f) || 0) + 1); }
+        for (const e of employees || []) {
+            byName.set(attNorm(e.name), e);
+            if (e.username) byName.set(attNorm(e.username), e);
+            const f = attNorm(String(e.name || '').split(' ')[0]);
+            if (f && firstCount.get(f) === 1 && !byName.has(f)) byName.set(f, e);
+        }
+        const mapByCode = new Map(), mapByName = new Map();
+        for (const m of maps || []) {
+            if (String(m.biometric_code || '').trim()) mapByCode.set(String(m.biometric_code).trim(), m);
+            if (m.biometric_name) mapByName.set(attNorm(m.biometric_name), m);
+        }
+        // اكتشاف الأعمدة بنوع البيانات لا بالعناوين: عناوين attends.xls العربية
+        // مشوّشة الترميز، وترتيبه (الاسم، التاريخ والوقت، رقم البصمة) يختلف عن ZKTeco.
+        const dataRows = (rows || []).filter(r => Array.isArray(r) && r.some(c => attWall(c)));
+        if (!dataRows.length) return res.status(400).json({ success: false, message: 'لم أجد بصمات صالحة في الملف. تأكد أنه ملف بصمات فيه اسم وتاريخ ووقت.' });
+        const maxCols = Math.max(...dataRows.map(r => r.length));
+        const colScore = Array.from({ length: maxCols }, (_, i) => {
+            let wall = 0, code = 0, text = 0;
+            for (const r of dataRows) {
+                const c = r[i];
+                if (attWall(c)) wall++;
+                else if (c !== null && c !== undefined && String(c).trim() !== '') {
+                    if (/^\d{1,10}$/.test(String(c).trim())) code++; else text++;
+                }
+            }
+            return { i, wall, code, text };
+        });
+        const dtCol = [...colScore].sort((a, b) => b.wall - a.wall)[0].i;
+        const rest = colScore.filter(c => c.i !== dtCol);
+        // رقم البصمة: عمود قيمه أرقام قصيرة متكررة؛ الاسم: عمود نصي؛ الباقي قسم إن وجد
+        const codeCol = [...rest].sort((a, b) => b.code - a.code)[0];
+        const hasCode = codeCol && codeCol.code >= dataRows.length * 0.5;
+        const nameCandidates = rest.filter(c => !hasCode || c.i !== codeCol.i);
+        const nameCol = [...nameCandidates].sort((a, b) => (b.text + b.code) - (a.text + a.code))[0];
+        const deptCol = nameCandidates.find(c => nameCol && c.i !== nameCol.i && c.text > 0);
         const peopleMap = new Map();
         let totalPunches = 0, minDate = null, maxDate = null;
-        const excelToWall = v => {
-            if (typeof v === 'number' && v > 20000) {
-                const d = new Date(Math.round((v - 25569) * 86400000));
-                return d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 19);
-            }
-            const m = String(v || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
-            if (!m) return null;
-            return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') + ' ' + m[4].padStart(2, '0') + ':' + m[5] + ':' + (m[6] || '00');
-        };
-        for (const row of rows || []) {
-            if (!Array.isArray(row) || row.length < 2) continue;
-            let name = null, wall = null, code = '', dept = '';
-            for (const cell of row) { const w = excelToWall(cell); if (w && !wall) wall = w; }
+        for (const row of dataRows) {
+            const wall = attWall(row[dtCol]);
             if (!wall) continue;
-            const texts = row.filter(c => typeof c === 'string' && c.trim() && !excelToWall(c)).map(c => c.trim());
-            if (!texts.length) continue;
-            name = texts[0];
-            if (texts.length > 1) dept = texts[1];
-            const nums = row.filter(c => typeof c === 'number' && c < 20000);
-            if (nums.length) code = String(nums[0]);
+            const name = nameCol ? String(row[nameCol.i] ?? '').trim() : '';
+            const code = hasCode ? String(row[codeCol.i] ?? '').trim() : '';
+            const dept = deptCol ? String(row[deptCol.i] ?? '').trim() : '';
+            if (!name && !code) continue;
             totalPunches++;
             const date = wall.slice(0, 10);
             if (!minDate || date < minDate) minDate = date;
             if (!maxDate || date > maxDate) maxDate = date;
-            const key = norm(name);
-            if (!peopleMap.has(key)) peopleMap.set(key, { biometric_name: name, biometric_code: code, department: dept, days: new Map() });
+            const key = code ? 'code:' + code : 'name:' + attNorm(name);
+            if (!peopleMap.has(key)) peopleMap.set(key, { biometric_name: name || code, biometric_code: code, department: dept, days: new Map() });
             const person = peopleMap.get(key);
             if (!person.days.has(date)) person.days.set(date, []);
             person.days.get(date).push(wall);
         }
         const people = [...peopleMap.values()].map(p => {
-            const saved = byMapName.get(norm(p.biometric_name));
-            const byExact = byName.get(norm(p.biometric_name));
-            const daily = [...p.days.entries()].sort().map(([date, times]) => {
-                times.sort();
-                return { date, check_in: times[0], check_out: times.length > 1 ? times[times.length - 1] : null, punches: times.length };
-            });
+            const saved = (p.biometric_code && mapByCode.get(p.biometric_code)) || mapByName.get(attNorm(p.biometric_name));
+            const byExact = byName.get(attNorm(p.biometric_name));
+            const matched = saved && empById.has(Number(saved.employee_id)) ? Number(saved.employee_id)
+                : (byExact ? Number(byExact.id) : null);
+            const daily = [...p.days.entries()].sort().map(([date, times]) => attDaily(date, times));
             return {
                 biometric_name: p.biometric_name, biometric_code: p.biometric_code, department: p.department,
-                matched_employee_id: saved ? saved.employee_id : (byExact ? byExact.id : null),
-                match_source: saved ? 'saved_map' : (byExact ? 'name_match' : null),
+                matched_employee_id: matched,
+                match_source: matched ? (saved && Number(saved.employee_id) === matched ? 'saved_map' : 'name_match') : null,
                 days_present: daily.length,
-                incomplete_days: daily.filter(d => !d.check_out).length,
+                incomplete_days: daily.filter(d => d.missing_punch).length,
                 daily_records: daily
             };
-        });
+        }).sort((a, b) => String(a.biometric_code).localeCompare(String(b.biometric_code), 'en', { numeric: true }));
         res.json({
             success: true, file_name: req.file.originalname || 'ملف البصمات',
             total_punches: totalPunches, unmatched_count: people.filter(p => !p.matched_employee_id).length,
@@ -11130,46 +11207,62 @@ app.post('/api/attendance/import-excel/commit', async (req, res) => {
         const people = Array.isArray(b.people) ? b.people : [];
         if (!people.length) return res.status(400).json({ success: false, message: 'لا موظفين مربوطين للاعتماد' });
         const grace = Math.max(0, parseInt(b.grace_minutes, 10) || 0);
-        const toMin = t => { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
-        const wallMin = w => w ? toMin(String(w).slice(11, 16)) : null;
+        const offDays = new Set(Array.isArray(b.weekly_off_days) ? b.weekly_off_days.map(Number) : [5]);
+        const recordAbsences = b.record_absences !== false;
+        const dateFrom = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date_from || '')) ? b.date_from : null;
+        const dateTo = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date_to || '')) ? b.date_to : null;
+        const allDates = [];
+        if (dateFrom && dateTo && dateFrom <= dateTo) {
+            const cur = new Date(dateFrom + 'T00:00:00Z'), end = new Date(dateTo + 'T00:00:00Z');
+            while (cur <= end && allDates.length < 366) { allDates.push(cur.toISOString().slice(0, 10)); cur.setUTCDate(cur.getUTCDate() + 1); }
+        }
         const summary = [];
+        let recordsCount = 0, absencesCount = 0;
         for (const person of people) {
             const emp = await dbGet(`SELECT e.id, e.name, s.name AS section_name, s.shift_start, s.shift_end FROM employees e LEFT JOIN sections s ON s.id = e.section_id WHERE e.id = ?`, [person.employee_id]);
             if (!emp) continue;
-            if (b.save_mappings !== false && person.biometric_name) {
-                const exists = await dbGet(`SELECT id FROM hr_biometric_map WHERE employee_id = ? AND biometric_name = ?`, [emp.id, person.biometric_name]).catch(() => null);
-                if (!exists) await dbRun(`INSERT INTO hr_biometric_map (employee_id, biometric_code, biometric_name, department) VALUES (?, ?, ?, ?)`,
-                    [emp.id, person.biometric_code || '', person.biometric_name, person.department || '']).catch(() => {});
-            }
-            const shiftStart = b.use_custom_shift && b.custom_shift_start ? b.custom_shift_start : (emp.shift_start || '08:30');
-            const shiftEnd = b.use_custom_shift && b.custom_shift_end ? b.custom_shift_end : (emp.shift_end || '17:30');
-            let present = 0, incomplete = 0, delayTotal = 0, overtimeTotal = 0;
-            for (const d of (person.daily_records || [])) {
-                if (!d.date || !d.check_in) continue;
-                const inMin = wallMin(d.check_in), outMin = wallMin(d.check_out);
-                const late = Math.max(0, inMin - toMin(shiftStart) - grace);
-                const early = outMin !== null ? Math.max(0, toMin(shiftEnd) - outMin - grace) : 0;
-                const overtime = outMin !== null ? Math.max(0, outMin - toMin(shiftEnd)) : 0;
-                const hours = outMin !== null ? Math.round(((outMin - inMin) / 60) * 100) / 100 : 0;
-                const status = d.check_out ? 'present' : 'missing_punch';
-                if (!d.check_out) incomplete++;
-                delayTotal += late + early; overtimeTotal += overtime; present++;
-                const existing = await dbGet('SELECT id FROM attendance WHERE employee_id = ? AND date = ?', [emp.id, d.date]);
-                if (existing) {
-                    await dbRun(`UPDATE attendance SET check_in = ?, check_out = ?, status = ?, delay_minutes = ?, late_minutes = ?, early_departure_minutes = ?, overtime_minutes = ?, total_hours = ?, shift_start = ?, shift_end = ? WHERE id = ?`,
-                        [d.check_in, d.check_out || null, status, late, late, early, overtime, hours, shiftStart, shiftEnd, existing.id]);
-                } else {
-                    await dbRun(`INSERT INTO attendance (employee_id, date, check_in, check_out, status, delay_minutes, late_minutes, early_departure_minutes, overtime_minutes, total_hours, shift_start, shift_end) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                        [emp.id, d.date, d.check_in, d.check_out || null, status, late, late, early, overtime, hours, shiftStart, shiftEnd]);
+            if (b.save_mappings !== false) await attSaveMapping(emp.id, person.biometric_code, person.biometric_name, person.department);
+            const shiftStart = b.use_custom_shift && b.custom_shift_start ? String(b.custom_shift_start).slice(0, 5) : (emp.shift_start || '08:30');
+            const shiftEnd = b.use_custom_shift && b.custom_shift_end ? String(b.custom_shift_end).slice(0, 5) : (emp.shift_end || '17:30');
+            const dailyMap = new Map();
+            for (const d of person.daily_records || []) if (d && d.date && (d.check_in || d.check_out)) dailyMap.set(d.date, d);
+            let leaves = [];
+            try { leaves = await dbAll(`SELECT start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'approved'`, [emp.id]); } catch (e) {}
+            const onLeave = ds => (leaves || []).some(l => ds >= String(l.start_date).slice(0, 10) && ds <= String(l.end_date).slice(0, 10));
+            let present = 0, absent = 0, leave = 0, incomplete = 0, delayTotal = 0, overtimeTotal = 0;
+            const dates = [...new Set([...allDates, ...dailyMap.keys()])].sort();
+            for (const dateStr of dates) {
+                const d = dailyMap.get(dateStr);
+                if (d) {
+                    const r = await attUpsertDay(emp.id, d, shiftStart, shiftEnd, grace);
+                    present++; recordsCount++;
+                    if (r.incomplete) incomplete++;
+                    delayTotal += r.late + r.early; overtimeTotal += r.overtime;
+                } else if (recordAbsences && allDates.length) {
+                    if (offDays.has(new Date(dateStr + 'T00:00:00Z').getUTCDay())) continue;
+                    const status = onLeave(dateStr) ? 'leave' : 'absent';
+                    if (status === 'leave') leave++; else absent++;
+                    const existing = await dbGet('SELECT id FROM attendance WHERE employee_id = ? AND date = ?', [emp.id, dateStr]);
+                    if (existing) await dbRun(`UPDATE attendance SET check_in=NULL,check_out=NULL,check_in_time=NULL,check_out_time=NULL,status=?,delay_minutes=0,late_minutes=0,early_departure_minutes=0,early_leaving_minutes=0,overtime_minutes=0,total_hours=0,shift_start=?,shift_end=? WHERE id=?`,
+                        [status, shiftStart, shiftEnd, existing.id]);
+                    else await dbRun(`INSERT INTO attendance (employee_id,date,check_in,check_out,check_in_time,check_out_time,status,delay_minutes,late_minutes,early_departure_minutes,early_leaving_minutes,overtime_minutes,total_hours,shift_start,shift_end) VALUES (?,?,NULL,NULL,NULL,NULL,?,0,0,0,0,0,0,?,?)`,
+                        [emp.id, dateStr, status, shiftStart, shiftEnd]);
+                    recordsCount++;
+                    if (status === 'absent') {
+                        try {
+                            const exAbs = await dbGet('SELECT id FROM absences WHERE employee_id = ? AND date = ?', [emp.id, dateStr]);
+                            if (!exAbs) { await dbRun('INSERT INTO absences (employee_id, date, reason) VALUES (?, ?, ?)', [emp.id, dateStr, 'غياب تلقائي من سجل البصمة']); absencesCount++; }
+                        } catch (e) {}
+                    }
                 }
             }
             summary.push({
                 employee_id: emp.id, employee_name: emp.name, section_name: emp.section_name || 'عام',
-                present_days: present, absent_days: 0, leave_days: 0, incomplete_days: incomplete,
+                present_days: present, absent_days: absent, leave_days: leave, incomplete_days: incomplete,
                 total_delay_minutes: delayTotal, total_overtime_minutes: overtimeTotal
             });
         }
-        res.json({ success: true, message: 'تم اعتماد استيراد الحضور لـ ' + summary.length + ' موظف', summary });
+        res.json({ success: true, message: 'تم اعتماد استيراد الحضور لـ ' + summary.length + ' موظف (' + recordsCount + ' سجل يومي)', summary, records_count: recordsCount, absences_count: absencesCount });
     } catch (e) { res.status(500).json({ success: false, message: 'خطأ في اعتماد الاستيراد: ' + e.message }); }
 });
 async function hrAttendanceSummary(q) {
@@ -11198,11 +11291,12 @@ async function hrAttendanceSummary(q) {
             });
         }
         if (!r.date) continue;
+        r.date = attDateOut(r.date); r.check_in = attWallOut(r.check_in); r.check_out = attWallOut(r.check_out);
         const e = byEmp.get(r.employee_id);
-        if (r.check_in) e.present_days++;
+        if (r.check_in || r.check_out) e.present_days++;
         if (r.status === 'absent') e.absent_days++;
         if (r.status === 'leave') e.leave_days++;
-        if (r.check_in && !r.check_out) e.incomplete_days++;
+        if ((r.check_in || r.check_out) && (!r.check_in || !r.check_out || r.status === 'incomplete' || r.status === 'missing_punch')) e.incomplete_days++;
         e.total_delay_minutes += Number(r.delay_minutes || 0) + Number(r.early_departure_minutes || 0);
         e.total_overtime_minutes += Number(r.overtime_minutes || 0);
         e.total_hours = Math.round((e.total_hours + Number(r.total_hours || 0)) * 100) / 100;
