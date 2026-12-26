@@ -564,8 +564,45 @@
             box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
 
-        /* Print formatting */
-        @page{size:A4 landscape;margin:10mm}
+        /* خيار سياقي يظهر أسفل الاستطلاع المحدد مباشرة (جوال وكمبيوتر) */
+        .rep-context-box {
+            border: 1.5px solid var(--c-info);
+            background: var(--c-info-soft);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin: -4px 0 4px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .rep-context-box label { font-size: 13.5px; font-weight: 900; color: var(--rep-dark); }
+        .rep-context-box select, .rep-context-box input {
+            width: 100%; min-height: 44px; padding: 10px 12px; box-sizing: border-box;
+            border: 1.5px solid var(--c-border-strong); border-radius: 8px;
+            font-size: 15px; font-weight: 700; background: var(--c-surface);
+            color: var(--rep-dark); font-family: var(--theme-font);
+        }
+        .rep-context-box .rep-context-hint { font-size: 12px; font-weight: 700; color: var(--rep-muted); }
+        .rep-context-box .rep-context-preview {
+            align-self: flex-start; min-height: 44px; padding: 10px 22px; border: none;
+            border-radius: 10px; cursor: pointer; font-weight: 900; font-size: 14px;
+            background: var(--c-info); color: #fff; font-family: var(--theme-font);
+        }
+        .rep-hidden-selected-notice {
+            display: none; align-items: center; justify-content: space-between; gap: 10px;
+            border: 1.5px solid var(--c-warning); background: var(--c-warning-soft);
+            border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
+            font-size: 13px; font-weight: 800; color: var(--rep-dark);
+        }
+        .rep-hidden-selected-notice button {
+            min-height: 44px; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+            border: 1.5px solid var(--c-warning); background: var(--c-surface);
+            font-weight: 900; font-family: var(--theme-font); white-space: nowrap;
+        }
+
+        /* Print formatting: A4 أسود ورمادي فقط (طابعة عمر لا تقبل الألوان) */
+        @page{size:A4 landscape;margin:10mm 8mm 12mm 8mm;
+            @bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:9px;color:#444}}
         /* employee_income + technician_income_detail print A4 portrait (set dynamically) */
 @media print {
             body * { visibility: hidden; }
@@ -575,11 +612,19 @@
                 left: 0;
                 top: 0;
                 width: 100%;
-                background: var(--c-surface);
-                padding: 15px;
+                background: #fff;
+                padding: 0;
                 color: #000;
                 font-family: var(--theme-font);
             }
+            #repPrintArea * { color: #000 !important; border-color: #555 !important; }
+            #repPrintArea table { width: 100%; border-collapse: collapse; }
+            #repPrintArea thead { display: table-header-group; }
+            #repPrintArea tfoot { display: table-footer-group; }
+            #repPrintArea thead th { background: #e5e5e5 !important; }
+            #repPrintArea tfoot th, #repPrintArea tfoot td { background: #ddd !important; }
+            #repPrintArea tr { page-break-inside: avoid; }
+            #repPrintArea th, #repPrintArea td { overflow-wrap: anywhere; }
             .no-print { display: none !important; }
         }
     </style>
@@ -648,16 +693,7 @@
                     </div>
                 </div>
 
-                <div class="rep-date-field" style="margin-top:12px;">
-                        <label>فلتر إضافي عند الحاجة (اسم موظف / صنف / وصف إصلاح / قسم / عميل):</label>
-                        <input type="text" id="repExtraFilter" placeholder="اتركه فارغًا لعرض الكل">
-                    </div>
-                <div class="rep-date-field" style="margin-top:12px;">
-                        <label>اختر الفني (لتقارير دخل الفني):</label>
-                        <select id="repTechnicianSelect" style="width:100%;padding:11px;border:1px solid var(--c-border-strong);border-radius:8px;font-size:15px;background:var(--c-surface);">
-                            <option value="">كل الفنيين</option>
-                        </select>
-                    </div>
+                <p style="margin:12px 0 0 0;font-size:12.5px;font-weight:700;color:var(--rep-muted);">إن احتاج الاستطلاع موظفًا أو قسمًا أو صنفًا أو عميلًا أو وصفًا، يظهر خياره بجانبه مباشرة عند اختياره من القائمة.</p>
                 <div class="rep-actions-bar">
                     <button class="rep-main-btn btn-preview" onclick="fetchAndDisplayReport(false)">
                         <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M21 21l-5-5M7.5 13v-3M10.5 13V8M13.5 13v-4"/></svg>
@@ -687,6 +723,11 @@
 
                 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;" id="repCategoryChips"></div>
                 <input type="search" id="repSearch" placeholder="ابحث عن تقرير: مرتجعات، تارجت، مواعيد..." style="width:100%;padding:11px;border:1px solid var(--c-border-strong);border-radius:8px;margin-bottom:12px;font-size:15px;">
+                <div class="rep-hidden-selected-notice" id="repHiddenSelectedNotice" role="alert">
+                    <span id="repHiddenSelectedText"></span>
+                    <button type="button" id="repShowAllReportsBtn">إظهار الكل</button>
+                </div>
+                <div class="rep-context-box" id="repContextBox" style="display:none;"></div>
                 <div class="rep-radio-list" id="repRadioList">
                     <label class="rep-radio-item selected" onclick="highlightItem(this)">
                         <input type="radio" name="reportOption" value="vehicle_entries" checked>
@@ -910,6 +951,7 @@
         let currentColumns = [];
         let currentRawRows = [];
         let currentDisplayedRows = [];
+        let lastFetchKey = '';
 
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
         if (!currentUser || !currentUser.role) window.location.href = 'login.html';
@@ -919,20 +961,120 @@
             const firstDay = today.slice(0, 7) + '-01';
             document.getElementById('repStartDate').value = firstDay;
             document.getElementById('repEndDate').value = today;
-            fetch('/api/employees', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } })
-                .then(r => r.json()).then(d => {
-                    const list = Array.isArray(d) ? d : (d.employees || d.data || []);
-                    const sel = document.getElementById('repTechnicianSelect');
-                    list.filter(e => e.is_active !== 0).forEach(e => {
-                        const o = document.createElement('option'); o.value = e.id;
-                        o.textContent = e.name + (e.section_name ? ' — ' + e.section_name : ''); sel.appendChild(o);
-                    });
-                }).catch(() => {});
+            const checked = document.querySelector('input[name="reportOption"]:checked');
+            if (checked) showContextFor(checked.value);
         });
 
         function highlightItem(label) {
             document.querySelectorAll('.rep-radio-item').forEach(el => el.classList.remove('selected'));
             label.classList.add('selected');
+            const radio = label.querySelector('input[name="reportOption"]');
+            if (radio) { radio.checked = true; showContextFor(radio.value); }
+        }
+
+        function escapeHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        // ===== خيارات سياقية: تظهر أسفل الاستطلاع المحدد مباشرة، قوائم من API موجود =====
+        const REPORT_CONTEXT = {
+            employee_income: { kind: 'employee', label: 'اختر الموظف (لازم):', placeholder: '— اختر الموظف —', hint: 'يظهر دخل هذا الموظف فقط، لا دخل غيره.' },
+            technician_income_detail: { kind: 'employee', label: 'اختر الفني (لازم):', placeholder: '— اختر الفني —', hint: 'يظهر دخل هذا الفني مفصلًا بالبنود فقط.' },
+            employee_actions: { kind: 'employee', label: 'اختر الموظف (لازم):', placeholder: '— اختر الموظف —', hint: 'تظهر إجراءات هذا الموظف فقط في الفترة.' },
+            employee_attendance: { kind: 'employee', label: 'اختر الموظف (لازم):', placeholder: '— اختر الموظف —', hint: 'يظهر حضور ودخول هذا الموظف فقط في الفترة.' },
+            targets_by_section: { kind: 'section', label: 'اختر القسم (لازم):', placeholder: '— اختر القسم —', hint: 'يظهر تارجت موظفي هذا القسم فقط.' },
+            item_movement: { kind: 'part', label: 'اختر الصنف (لازم):', placeholder: '— اختر الصنف —', hint: 'تظهر حركة هذا الصنف فقط: توريد وصرف وبيع.' },
+            customer_points: { kind: 'customer', label: 'اختر العميل (لازم):', placeholder: '— اختر العميل —', hint: 'تظهر نقاط هذا العميل فقط في الفترة.' },
+            repair_description_search: { kind: 'description', label: 'وصف الإصلاح المطلوب البحث عنه (لازم):', placeholder: 'مثال: تغيير زيت، فحص فرامل، مساعدات...', hint: 'اكتب كلمة من وصف الإصلاح؛ لا يعرض الكل دون كلمة بحث.' }
+        };
+        const contextListCache = {};
+        function authHeaders() { return { Authorization: 'Bearer ' + (localStorage.getItem('token') || localStorage.getItem('auth_token') || '') }; }
+        async function fetchContextList(kind) {
+            if (contextListCache[kind]) return contextListCache[kind];
+            let list = [];
+            if (kind === 'employee') {
+                const d = await (await fetch('/api/employees', { headers: authHeaders() })).json();
+                list = (Array.isArray(d) ? d : (d.employees || d.data || []))
+                    .filter(e => e.is_active !== 0)
+                    .map(e => ({ value: String(e.id), name: e.name || '', text: (e.name || '') + (e.section_name ? ' — ' + e.section_name : '') }));
+            } else if (kind === 'section') {
+                const d = await (await fetch('/api/sections', { headers: authHeaders() })).json();
+                list = (Array.isArray(d) ? d : (d.data || [])).map(x => ({ value: x.name || '', name: x.name || '', text: x.name || '' }));
+            } else if (kind === 'part') {
+                const d = await (await fetch('/api/parts', { headers: authHeaders() })).json();
+                list = (Array.isArray(d) ? d : (d.data || [])).map(x => ({ value: x.name || '', name: x.name || '', text: (x.name || '') + (x.sku ? ' — ' + x.sku : '') }));
+            } else if (kind === 'customer') {
+                let page = 1, totalPages = 1;
+                while (page <= totalPages && page <= 10) {
+                    const d = await (await fetch('/api/clients?limit=100&page=' + page, { headers: authHeaders() })).json();
+                    totalPages = d.totalPages || 1;
+                    (d.clients || d.data || []).forEach(c => list.push({
+                        value: c.phone || c.name || '', name: c.name || '',
+                        text: (c.name || '') + (c.phone ? ' — ' + c.phone : '')
+                    }));
+                    page++;
+                }
+                list.sort((a, b) => a.text.localeCompare(b.text, 'ar'));
+            }
+            contextListCache[kind] = list;
+            return list;
+        }
+        let currentContextType = '';
+        async function showContextFor(repType) {
+            currentContextType = repType;
+            const box = document.getElementById('repContextBox');
+            const item = document.querySelector('input[name="reportOption"][value="' + repType + '"]')?.closest('.rep-radio-item');
+            const cfg = REPORT_CONTEXT[repType];
+            if (!box || !item || !cfg) { if (box) box.style.display = 'none'; return; }
+            item.insertAdjacentElement('afterend', box);
+            box.style.display = 'flex';
+            const prevValue = box.dataset.forType === repType ? (document.getElementById('repContextValue')?.value || '') : '';
+            box.dataset.forType = repType;
+            const field = cfg.kind === 'description'
+                ? `<input type="text" id="repContextValue" placeholder="${escapeHtml(cfg.placeholder)}" autocomplete="off">`
+                : `<select id="repContextValue"><option value="">جاري تحميل القائمة...</option></select>`;
+            box.innerHTML = `<label for="repContextValue">${escapeHtml(cfg.label)}</label>${field}
+                <span class="rep-context-hint">${escapeHtml(cfg.hint)}</span>
+                <button type="button" class="rep-context-preview" onclick="fetchAndDisplayReport(false)">معاينة الاستطلاع</button>`;
+            const input = document.getElementById('repContextValue');
+            if (prevValue) input.value = prevValue;
+            if (cfg.kind === 'description') return;
+            try {
+                const list = await fetchContextList(cfg.kind);
+                if (currentContextType !== repType) return;
+                input.innerHTML = `<option value="">${escapeHtml(cfg.placeholder)}</option>` +
+                    list.map(o => `<option value="${escapeHtml(o.value)}" data-name="${escapeHtml(o.name)}">${escapeHtml(o.text)}</option>`).join('');
+                if (prevValue) input.value = prevValue;
+                if (!list.length) input.innerHTML = '<option value="">لا توجد عناصر متاحة في القائمة</option>';
+            } catch (e) {
+                if (currentContextType === repType) input.innerHTML = '<option value="">تعذر تحميل القائمة، أعد اختيار الاستطلاع</option>';
+            }
+        }
+        // قيمة extra_filter كما يتوقعها الخادم الحالي دون تعديله:
+        // دخل موظف/فني يقبل رقم الموظف، والإجراءات والحضور يقبلان الاسم،
+        // والقسم والصنف بالاسم، والعميل برقم الجوال أو الاسم، والوصف نص البحث.
+        function contextExtraValue(repType) {
+            const cfg = REPORT_CONTEXT[repType];
+            if (!cfg) return '';
+            const input = document.getElementById('repContextValue');
+            if (!input || document.getElementById('repContextBox')?.dataset.forType !== repType) return '';
+            if (cfg.kind === 'employee' && repType !== 'employee_income' && repType !== 'technician_income_detail') {
+                return input.selectedOptions?.[0]?.dataset.name || '';
+            }
+            return (input.value || '').trim();
+        }
+        function validateContextOption(repType) {
+            const cfg = REPORT_CONTEXT[repType];
+            if (!cfg) return true;
+            if (contextExtraValue(repType)) return true;
+            const msg = cfg.kind === 'description'
+                ? 'اكتب وصف الإصلاح أولًا حتى لا يعرض كل البنود'
+                : cfg.label.replace(' (لازم):', '') + ' أولًا حتى لا يعرض الكل';
+            Swal.fire('تنبيه', msg, 'info');
+            const box = document.getElementById('repContextBox');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('repContextValue')?.focus();
+            return false;
         }
 
         function setQuickDate(range, btn) {
@@ -975,16 +1117,46 @@
             var chipsBox = document.getElementById('repCategoryChips');
             var search = document.getElementById('repSearch');
             var activeCategory = 'الكل';
+            var notice = document.getElementById('repHiddenSelectedNotice');
+            var noticeText = document.getElementById('repHiddenSelectedText');
             function applyFilter() {
                 var allowed = categories[activeCategory];
                 var q = (search.value || '').trim();
+                var selectedHidden = null;
                 document.querySelectorAll('#repRadioList .rep-radio-item').forEach(function (item) {
-                    var value = item.querySelector('input').value;
-                    var inCategory = !allowed || allowed.includes(value);
+                    var radio = item.querySelector('input');
+                    var inCategory = !allowed || allowed.includes(radio.value);
                     var inSearch = !q || item.textContent.includes(q);
-                    item.style.display = inCategory && inSearch ? '' : 'none';
+                    var visible = inCategory && inSearch;
+                    item.style.display = visible ? '' : 'none';
+                    if (!visible && radio.checked) selectedHidden = item;
                 });
+                // لا يختفي الاستطلاع المحدد بصمت: تنبيه باسمه وزر إظهار الكل، وخياره السياقي يختفي معه
+                var box = document.getElementById('repContextBox');
+                if (selectedHidden) {
+                    var name = (selectedHidden.querySelector('.rep-radio-text')?.textContent || '').trim();
+                    noticeText.textContent = 'الاستطلاع المحدد حاليًا مخفي بهذه الفئة أو البحث: ' + name;
+                    notice.style.display = 'flex';
+                    if (box && box.previousElementSibling === selectedHidden) box.style.display = 'none';
+                } else {
+                    notice.style.display = 'none';
+                    if (box && box.dataset.forType && typeof REPORT_CONTEXT !== 'undefined' && REPORT_CONTEXT[box.dataset.forType]
+                        && document.querySelector('input[name="reportOption"]:checked')?.value === box.dataset.forType) {
+                        box.style.display = 'flex';
+                    }
+                }
             }
+            document.getElementById('repShowAllReportsBtn').onclick = function () {
+                activeCategory = 'الكل';
+                search.value = '';
+                chipsBox.querySelectorAll('button').forEach(function (b) {
+                    b.style.background = b.textContent === 'الكل' ? '#0f766e' : '#fff';
+                    b.style.color = b.textContent === 'الكل' ? '#fff' : '#0f766e';
+                });
+                applyFilter();
+                document.querySelector('input[name="reportOption"]:checked')?.closest('.rep-radio-item')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
             Object.keys(categories).forEach(function (name) {
                 var btn = document.createElement('button');
                 btn.type = 'button';
@@ -1012,29 +1184,23 @@
             const selectedRadio = document.querySelector('input[name="reportOption"]:checked');
             if (!selectedRadio) {
                 Swal.fire('تنبيه', 'الرجاء اختيار نوع التقرير أولاً', 'info');
-                return;
+                return false;
             }
 
             const repType = selectedRadio.value;
             const sDate = document.getElementById('repStartDate').value;
             const eDate = document.getElementById('repEndDate').value;
 
-            const techSelPre = document.getElementById('repTechnicianSelect');
-            if ((repType === 'technician_income_detail' || repType === 'employee_income') && !(techSelPre && techSelPre.value)) {
-                Swal.fire('تنبيه', 'اختر الموظف أولًا حتى لا يظهر دخل موظفين آخرين', 'info');
-                return;
-            }
+            if (!validateContextOption(repType)) return false;
             try {
                 Swal.fire({ title: 'جاري تجهيز التقرير واستخراج الإجماليات...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                const techSel = document.getElementById('repTechnicianSelect');
-                const extraRaw = (repType === 'technician_income_detail' || repType === 'employee_income') && techSel && techSel.value
-                    ? techSel.value : (document.getElementById('repExtraFilter')?.value.trim() || '');
-                const extra = encodeURIComponent(extraRaw);
+                const extra = encodeURIComponent(contextExtraValue(repType));
                 const res = await fetch(`/api/reports/comprehensive?type=${repType}&start_date=${sDate}&end_date=${eDate}&extra_filter=${extra}`, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
                 const resData = await res.json();
                 Swal.close();
 
                 if (resData.success) {
+                    lastFetchKey = [repType, sDate, eDate, contextExtraValue(repType)].join('|');
                     currentReportData = resData;
                     currentColumns = resData.summary?.columns || [];
                     currentRawRows = resData.data || [];
@@ -1045,13 +1211,16 @@
                     if (autoPrint) {
                         printReportSheet();
                     }
+                    return true;
                 } else {
                     Swal.fire('خطأ', resData.message, 'error');
+                    return false;
                 }
             } catch (err) {
                 Swal.close();
                 console.error(err);
                 Swal.fire('خطأ', 'فشل في استخراج بيانات التقرير', 'error');
+                return false;
             }
         }
 
@@ -1068,7 +1237,7 @@
             // Render Header
             const thead = document.getElementById('repTableThead');
             const cols = res.summary?.columns || [];
-            thead.innerHTML = `<tr>${cols.map(c => `<th>${c.title}</th>`).join('')}</tr>`;
+            thead.innerHTML = `<tr>${cols.map(c => `<th>${escapeHtml(c.title)}</th>`).join('')}</tr>`;
 
             // Render Body & Totals Footer
             renderTableBody(currentDisplayedRows, cols);
@@ -1077,41 +1246,66 @@
             panel.scrollIntoView({ behavior: 'smooth' });
         }
 
-        function calculateColumnsTotals(rows, cols) {
+        // أعمدة لا تُجمع أبدًا: معرفات ومراجع ونسب وقراءات لحظية
+        const NON_SUMMABLE_KEYS = new Set([
+            'id', 'emp_id', 'inspection_id', 'card_no', 'invoice_no', 'invoice_number',
+            'note_number', 'original_invoice_number', 'reference', 'code', 'sku',
+            'customer_phone', 'phone', 'plate_number', 'odometer', 'is_active',
+            'percent', 'achievement_percent', 'share_percent', 'commission_percent'
+        ]);
+        const KNOWN_NUMERIC_KEYS = new Set([
+            'final_amount', 'paid_amount', 'remaining_amount', 'taxable_amount', 'zero_amount',
+            'exempt_amount', 'vat_amount', 'gross_total', 'total_revenue', 'total_collected',
+            'total_billed', 'total_paid', 'total_due', 'amount', 'jobs_count', 'total_qty',
+            'total_orders', 'total_jobs', 'total_amount', 'income', 'net_income', 'commission',
+            'invoices', 'orders', 'achieved', 'target_amount', 'remaining_target', 'balance',
+            'quantity', 'signed_quantity', 'counted_quantity', 'difference', 'points_earned',
+            'points_redeemed', 'points_balance', 'subtotal', 'total', 'amount_ex_vat',
+            'amount_incl_vat', 'unit_cost', 'unit_price', 'purchase_price', 'sale_price',
+            'base_salary', 'delay_minutes', 'overtime_minutes', 'total_hours', 'installments'
+        ]);
+        function isIdentifierKey(k) {
+            return NON_SUMMABLE_KEYS.has(k) || /(^|_)(id|no|number|code|sku|reference|phone|plate)$/.test(k)
+                || k.includes('invoice') || k.includes('note_number');
+        }
+        function numericCellValue(v) {
+            if (v === null || v === undefined || v === '') return null;
+            if (typeof v === 'number') return isFinite(v) ? v : null;
+            const t = String(v).replace(/﷼/g, '').replace(/,/g, '').replace(/%$/, '').trim();
+            if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
+            const num = parseFloat(t);
+            return isFinite(num) ? num : null;
+        }
+        // عمود رقمي قابل للجمع: معروف، أو كل قيمه غير الفارغة أرقام وليس معرفًا/نسبة
+        function isSummableColumn(rows, k) {
+            if (NON_SUMMABLE_KEYS.has(k) || isIdentifierKey(k) || k.endsWith('_percent')) return false;
+            if (KNOWN_NUMERIC_KEYS.has(k)) return true;
+            let seen = false;
+            for (const r of rows) {
+                const v = r[k];
+                if (v === null || v === undefined || v === '' || v === '---' || v === '-') continue;
+                if (numericCellValue(v) === null) return false;
+                seen = true;
+            }
+            return seen;
+        }
+        function isMoneyKey(k) {
+            return !/(count|qty|quantity|jobs|orders|invoices|points|hours|minutes|installments|balance|difference)/.test(k);
+        }
+        function calculateColumnsTotals(rows, cols, repType) {
+            // P&L صفوفه مختلطة (إيراد ومصروف وصافي) فلا صف إجمالي يجمعها؛ ملخصه من summary
+            const isPnl = (repType || currentReportData?.report_type) === 'income_expenses_pnl';
+            if (isPnl) return {};
             const totals = {};
-            const numericKeys = new Set([
-                'final_amount', 'paid_amount', 'remaining_amount', 'taxable_amount', 
-                'vat_amount', 'gross_total', 'total_revenue', 'total_collected', 
-                'total_billed', 'total_paid', 'total_due', 'amount', 'jobs_count', 
-                'total_qty', 'total_orders', 'total_jobs', 'total_amount',
-                'income', 'net_income', 'commission', 'invoices'
-            ]);
-
-            cols.forEach(col => {
+            (cols || []).forEach(col => {
                 const k = col.key;
-                let sum = 0;
-                let hasNumber = false;
-
+                if (!isSummableColumn(rows, k)) { totals[k] = null; return; }
+                let sum = 0, hasNumber = false;
                 for (const r of rows) {
-                    let v = r[k];
-                    if (v !== undefined && v !== null && v !== '') {
-                        if (typeof v === 'string') {
-                            v = v.replace(/﷼/g, '').replace(/,/g, '').trim();
-                        }
-                        const num = parseFloat(v);
-                        if (!isNaN(num) && isFinite(num) && numericKeys.has(k)) {
-                            sum += num;
-                            hasNumber = true;
-                        }
-                    }
+                    const num = numericCellValue(r[k]);
+                    if (num !== null) { sum += num; hasNumber = true; }
                 }
-
-                if (hasNumber) {
-                    const isInt = k.includes('count') || k.includes('qty') || k.includes('jobs') || k.includes('orders');
-                    totals[k] = isInt ? Math.round(sum) : sum.toFixed(2);
-                } else {
-                    totals[k] = null;
-                }
+                totals[k] = hasNumber ? +sum.toFixed(2) : null;
             });
             return totals;
         }
@@ -1120,7 +1314,7 @@
             const container = document.getElementById('repSummaryCards');
             const repType = res.report_type;
             const summary = res.summary || {};
-            const totals = calculateColumnsTotals(rows, res.summary?.columns || []);
+            const totals = calculateColumnsTotals(rows, res.summary?.columns || [], repType);
 
             let cardsHtml = '';
 
@@ -1370,7 +1564,26 @@
                 `;
             }
 
+            if (!cardsHtml) cardsHtml = renderGenericSummaryCards(res, rows, totals);
             container.innerHTML = cardsHtml;
+        }
+
+        // بطاقات ملخص لأي تقرير بلا بطاقات خاصة: عدد السجلات + إجمالي كل عمود رقمي
+        function renderGenericSummaryCards(res, rows, totals) {
+            const cols = res.summary?.columns || [];
+            const icon = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg>';
+            let html = `<div class="rep-summary-card"><div class="rep-summary-icon">${icon}</div>
+                <div class="rep-summary-info"><span class="rep-summary-label">عدد السجلات</span>
+                <span class="rep-summary-value">${rows.length}</span></div></div>`;
+            cols.forEach(c => {
+                const tot = totals[c.key];
+                if (tot === null || tot === undefined) return;
+                const value = isMoneyKey(c.key) ? formatCurrency(tot) + ' ﷼' : formatCurrency(tot);
+                html += `<div class="rep-summary-card green"><div class="rep-summary-icon">${icon}</div>
+                    <div class="rep-summary-info"><span class="rep-summary-label">إجمالي ${escapeHtml(c.title)}</span>
+                    <span class="rep-summary-value">${value}</span></div></div>`;
+            });
+            return html;
         }
 
         function renderTableBody(rows, cols) {
@@ -1389,9 +1602,9 @@
                             val = val.replace('T', ' ').slice(0, 19);
                         }
                         if (c.key === 'id' || c.key === 'invoice_no') {
-                            return `<td><span style="color:var(--c-info); font-weight:900; background:var(--c-info-soft); padding:2px 8px; border-radius:6px;">#${val}</span></td>`;
+                            return `<td><span style="color:var(--c-info); font-weight:900; background:var(--c-info-soft); padding:2px 8px; border-radius:6px;">#${escapeHtml(val)}</span></td>`;
                         }
-                        return `<td>${val}</td>`;
+                        return `<td>${escapeHtml(val)}</td>`;
                     }).join('')}
                 </tr>
             `).join('');
@@ -1400,26 +1613,25 @@
         function renderTableTfoot(rows, cols, targetId) {
             const tfoot = document.getElementById(targetId);
             if (!tfoot) return;
-
-            if (!rows || rows.length === 0) {
+            if (!rows || rows.length === 0) { tfoot.innerHTML = ''; return; }
+            const totals = calculateColumnsTotals(rows, cols);
+            if (!cols.some(c => totals[c.key] !== null && totals[c.key] !== undefined)) {
                 tfoot.innerHTML = '';
                 return;
             }
-
-            const totals = calculateColumnsTotals(rows, cols);
-
             tfoot.innerHTML = `
                 <tr>
                     ${cols.map((c, idx) => {
-                        if (idx === 0) {
-                            return `<th style="text-align:center; font-weight:900; background:var(--c-border); color:var(--c-text);">الإجمالي الكلي (المجموع)</th>`;
-                        }
                         const tot = totals[c.key];
-                        if (tot !== null && tot !== undefined) {
-                            const isMoney = !c.key.includes('count') && !c.key.includes('qty') && !c.key.includes('jobs') && !c.key.includes('orders');
-                            return `<th style="background:var(--c-info-soft); color:var(--c-info-text); font-weight:900; font-size:13.5px;">${formatCurrency(tot)}${isMoney ? ' ﷼' : ''}</th>`;
+                        const totText = (tot !== null && tot !== undefined)
+                            ? formatCurrency(tot) + (isMoneyKey(c.key) ? ' ﷼' : '') : null;
+                        if (idx === 0) {
+                            return `<th style="text-align:center; font-weight:900;">الإجمالي الكلي${totText ? ': ' + totText : ''}</th>`;
                         }
-                        return `<th style="background:var(--c-bg); color:var(--c-muted);">-</th>`;
+                        if (totText !== null) {
+                            return `<th style="font-weight:900; font-size:13.5px;">${totText}</th>`;
+                        }
+                        return `<th>-</th>`;
                     }).join('')}
                 </tr>
             `;
@@ -1450,7 +1662,7 @@
             document.getElementById('prRepDate').textContent = new Date().toLocaleString('ar-SA-u-nu-latn');
 
             const cols = res.summary?.columns || [];
-            document.getElementById('prThead').innerHTML = `<tr style="background:var(--c-raised);">${cols.map(c => `<th style="border:1px solid #000; padding:6px; font-weight:900;">${c.title}</th>`).join('')}</tr>`;
+            document.getElementById('prThead').innerHTML = `<tr style="background:#e5e5e5;">${cols.map(c => `<th style="border:1px solid #000; padding:6px; font-weight:900;">${escapeHtml(c.title)}</th>`).join('')}</tr>`;
 
             const rows = currentDisplayedRows.length > 0 ? currentDisplayedRows : (res.data || []);
             document.getElementById('prTbody').innerHTML = rows.map(r => `
@@ -1461,7 +1673,7 @@
                         if (c.key === 'created_at' && typeof val === 'string' && val.includes('T')) {
                             val = val.replace('T', ' ').slice(0, 19);
                         }
-                        return `<td style="border:1px solid #000; padding:5px;">${val}</td>`;
+                        return `<td style="border:1px solid #000; padding:5px;">${escapeHtml(val)}</td>`;
                     }).join('')}
                 </tr>
             `).join('');
@@ -1471,17 +1683,21 @@
 
             // Render Print Summary Totals Banner
             const prBanner = document.getElementById('prSummaryBanner');
-            const totals = calculateColumnsTotals(rows, cols);
-            const sumItems = [];
-
-            sumItems.push(`<div><b>عدد السجلات:</b> ${rows.length}</div>`);
-            cols.forEach(c => {
-                if (totals[c.key] !== null && totals[c.key] !== undefined) {
-                    const isMoney = !c.key.includes('count') && !c.key.includes('qty') && !c.key.includes('jobs');
-                    sumItems.push(`<div><b>${c.title}:</b> ${formatCurrency(totals[c.key])}${isMoney ? ' ﷼' : ''}</div>`);
-                }
-            });
-
+            prBanner.style.background = '#eee';
+            const sumItems = [`<div><b>عدد السجلات:</b> ${rows.length}</div>`];
+            if (res.report_type === 'income_expenses_pnl') {
+                const sm = res.summary || {};
+                sumItems.push(`<div><b>إجمالي الإيرادات:</b> ${formatCurrency(sm.gross_income || 0)} ﷼</div>`);
+                sumItems.push(`<div><b>إجمالي المصروفات:</b> ${formatCurrency(sm.total_expenses || 0)} ﷼</div>`);
+                sumItems.push(`<div><b>صافي الربح:</b> ${formatCurrency(sm.net_profit || 0)} ﷼</div>`);
+            } else {
+                const totals = calculateColumnsTotals(rows, cols, res.report_type);
+                cols.forEach(c => {
+                    if (totals[c.key] !== null && totals[c.key] !== undefined) {
+                        sumItems.push(`<div><b>إجمالي ${escapeHtml(c.title)}:</b> ${formatCurrency(totals[c.key])}${isMoneyKey(c.key) ? ' ﷼' : ''}</div>`);
+                    }
+                });
+            }
             prBanner.innerHTML = sumItems.join('');
         }
 
@@ -1492,11 +1708,18 @@
             }
             // دخل موظف/فني معين يطبع A4 عمودي دائمًا، وبقية التقارير كما كانت أفقية
             const portraitReport = ['employee_income', 'technician_income_detail'].includes(currentReportData.report_type);
+            const colCount = currentColumns.length;
+            // تقارير عريضة (حركة صنف/VAT) بخط أصغر لكن مقروء، وأفقية دائمًا
+            const fontPx = portraitReport ? 10.5 : (colCount > 10 ? 8.5 : (colCount > 8 ? 9.5 : 10.5));
+            const padPx = colCount > 10 ? 3 : 5;
             let pageStyle = document.getElementById('repPageOrientation');
             if (!pageStyle) { pageStyle = document.createElement('style'); pageStyle.id = 'repPageOrientation'; document.head.appendChild(pageStyle); }
-            pageStyle.textContent = portraitReport
-                ? '@page{size:A4 portrait;margin:10mm} @media print{#repPrintArea{font-size:11px} #repPrintArea table{width:100%;table-layout:auto} #repPrintArea th,#repPrintArea td{padding:4px 3px !important;font-size:10.5px;overflow-wrap:anywhere;color:var(--c-text) !important;background:var(--c-surface) !important;border-color:var(--c-muted) !important}}'
-                : '@page{size:A4 landscape;margin:10mm}';
+            pageStyle.textContent =
+                '@page{size:A4 ' + (portraitReport ? 'portrait' : 'landscape') + ';margin:10mm 8mm 12mm 8mm;'
+                + '@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:9px;color:#444}}'
+                + '@media print{#repPrintArea{font-size:' + fontPx + 'px} #repPrintArea table{width:100%;table-layout:auto}'
+                + ' #repPrintArea th,#repPrintArea td{padding:' + padPx + 'px 3px !important;font-size:' + fontPx + 'px;overflow-wrap:anywhere;color:#000 !important;border-color:#555 !important}'
+                + ' #repPrintArea thead th{background:#e5e5e5 !important} #repPrintArea tfoot th{background:#ddd !important}}';
             preparePrintSheet(currentReportData);
             const pArea = document.getElementById('repPrintArea');
             pArea.style.display = 'block';
@@ -1507,11 +1730,17 @@
         // ==========================
         // تصدير Excel مع الإجماليات
         // ==========================
-        function exportCurrentReportExcel() {
-            if (!currentReportData || !currentRawRows || currentRawRows.length === 0) {
-                Swal.fire('تنبيه', 'الرجاء معاينة التقرير أولاً لتحميل البيانات وتصديرها', 'info');
-                return;
-            }
+        // سلوك موحد لزرَي Excel وPDF: إن لم تعاين أو تغير الاختيار، يعاين أولًا ثم يصدر
+        async function ensureReportData() {
+            const selected = document.querySelector('input[name="reportOption"]:checked')?.value;
+            const key = [selected, document.getElementById('repStartDate').value,
+                document.getElementById('repEndDate').value, contextExtraValue(selected)].join('|');
+            if (currentReportData && lastFetchKey === key) return true;
+            return fetchAndDisplayReport(false);
+        }
+
+        async function exportCurrentReportExcel() {
+            if (!(await ensureReportData())) return;
 
             const rowsToExport = currentDisplayedRows.length > 0 ? currentDisplayedRows : currentRawRows;
             const cols = currentColumns;
@@ -1528,9 +1757,12 @@
                     if (c.key === 'created_at' && typeof val === 'string' && val.includes('T')) {
                         val = val.replace('T', ' ').slice(0, 19);
                     }
-                    if (typeof val === 'number') {
+                    // أرقام الفواتير والمراجع والمعرفات تبقى نصًا كما هي (أصفار بادئة لا تضيع)
+                    if (isIdentifierKey(c.key)) {
+                        obj[c.title] = String(val);
+                    } else if (typeof val === 'number') {
                         obj[c.title] = val;
-                    } else if (typeof val === 'string' && !isNaN(val) && !c.key.includes('phone') && !c.key.includes('plate') && !c.key.includes('id')) {
+                    } else if (typeof val === 'string' && /^-?(0|[1-9]\d*)(\.\d+)?$/.test(val.trim())) {
                         obj[c.title] = parseFloat(val);
                     } else {
                         obj[c.title] = val;
@@ -1540,7 +1772,7 @@
             });
 
             // Add Grand Totals Row at Bottom of Excel
-            const totals = calculateColumnsTotals(rowsToExport, cols);
+            const totals = calculateColumnsTotals(rowsToExport, cols, currentReportData.report_type);
             const totalsRow = {};
             cols.forEach((c, idx) => {
                 if (idx === 0) {
@@ -1554,6 +1786,14 @@
             exportData.push(totalsRow);
 
             const ws = XLSX.utils.json_to_sheet(exportData);
+            // فرض نوع نص وتنسيق @ على أعمدة المعرفات حتى لا يحولها Excel لأرقام
+            cols.forEach((c, colIdx) => {
+                if (!isIdentifierKey(c.key)) return;
+                for (let r = 1; r <= rowsToExport.length; r++) {
+                    const addr = XLSX.utils.encode_cell({ r, c: colIdx });
+                    if (ws[addr]) { ws[addr].t = 's'; ws[addr].z = '@'; ws[addr].v = String(ws[addr].v); }
+                }
+            });
 
             const colWidths = cols.map(c => ({ wch: Math.max(c.title.length * 2, 16) }));
             ws['!cols'] = colWidths;
@@ -1577,15 +1817,7 @@
         // تصدير PDF مع الإجماليات
         // ==========================
         async function exportCurrentReportPDF() {
-            if (!currentReportData || !currentRawRows || currentRawRows.length === 0) {
-                const selectedRadio = document.querySelector('input[name="reportOption"]:checked');
-                if (!selectedRadio) {
-                    Swal.fire('تنبيه', 'الرجاء اختيار نوع التقرير أولاً', 'info');
-                    return;
-                }
-                await fetchAndDisplayReport(false);
-                if (!currentReportData) return;
-            }
+            if (!(await ensureReportData())) return;
 
             preparePrintSheet(currentReportData);
 
@@ -1652,9 +1884,8 @@
                         <div><div style="font-size:24px;font-weight:900" id="mPrev">-</div><div>الشهر الماضي</div></div>
                         <div><div style="font-size:24px;font-weight:900" id="mAvg">-</div><div>متوسط قيمة الفاتورة</div></div>
                     </div>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px">
+                    <div style="margin-top:14px">
                         <div><b>أكثر الخدمات مبيعًا</b><div id="mServices">-</div></div>
-                        <div><b>أفضل الفنيين دخلًا</b><div id="mTechs">-</div></div>
                     </div>
                 </div>
                 <script>
@@ -1668,44 +1899,9 @@
                         document.getElementById('mPrev').textContent=f(m.prev_month_revenue);
                         document.getElementById('mAvg').textContent=f(m.avg_invoice);
                         document.getElementById('mServices').innerHTML=(m.top_services||[]).map(x=>x.service_name+' — '+x.c+' مرة').join('<br>')||'لا بيانات بعد';
-                        document.getElementById('mTechs').innerHTML=(m.top_technicians||[]).map(x=>x.name+' — '+f(x.income)).join('<br>')||'لا بيانات بعد';
                     }catch(e){}
                 })();
                 </script>
 
-<div style="margin:20px">                <!-- Charts Area (Collapsible/Overview) -->
-                <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 25px;">
-                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
-                        <h3 style="margin-bottom: 15px; font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-                            <svg class="ic" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg> توزيع الدخل حسب الأقسام
-                        </h3>
-                        <div style="height: 220px; position: relative;">
-                            <canvas id="incomeBySectionChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="chart-card" style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow);">
-                        <h3 style="margin-bottom: 15px; font-size: 15px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-                            <svg class="ic " style="color: var(--warning);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4a3 3 0 0 0 3.4 4.6M17 5h3a3 3 0 0 1-3.4 4.6M12 14v3M8.5 21h7M10 17h4l.7 4H9.3z"/></svg> أعلى الموظفين تحقيقاً للتارجت
-                        </h3>
-                        <div style="height: 220px; position: relative;">
-                            <canvas id="targetAchievementChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-
-</div><script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-(async function(){const h={Authorization:'Bearer '+(localStorage.getItem('token')||localStorage.getItem('auth_token')||'')};
-try{const [er,sr]=await Promise.all([fetch('/api/employees',{headers:h}),fetch('/api/sections',{headers:h})]);
-const employees=await er.json().then(d=>Array.isArray(d)?d:(d.data||[]));
-const sections=await sr.json().then(d=>Array.isArray(d)?d:(d.data||[]));
-const sectionData=sections.map(sec=>({name:sec.name,income:employees.filter(e=>e.section_id===sec.id).reduce((sum,e)=>sum+(parseFloat(e.total_income)||0),0)}));
-const el1=document.getElementById('incomeBySectionChart');
-if(el1&&window.Chart)new Chart(el1.getContext('2d'),{type:'doughnut',data:{labels:sectionData.map(d=>d.name),datasets:[{data:sectionData.map(d=>d.income),backgroundColor:['#6366f1','#10b981','#f59e0b','#ef4444','#3b82f6','#ec4899','#8b5cf6'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%'}});
-const achievementData=employees.map(emp=>{const income=parseFloat(emp.total_income)||0;const target=parseFloat(emp.target||emp.target_amount)||0;return{name:emp.name,percent:target>0?(income/target)*100:0};}).sort((a,b)=>b.percent-a.percent).slice(0,5);
-const el2=document.getElementById('targetAchievementChart');
-if(el2&&window.Chart)new Chart(el2.getContext('2d'),{type:'bar',data:{labels:achievementData.map(d=>d.name),datasets:[{label:'الإنجاز %',data:achievementData.map(d=>d.percent),backgroundColor:'#6366f1',borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:100}}}});
-}catch(e){}})();
-</script>
 </body>
 </html>

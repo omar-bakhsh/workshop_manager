@@ -1535,7 +1535,18 @@ app.get('/api/employees', async (req, res) => {
                 s.name AS section_name,
                 u.username,
                 u.role,
-                (SELECT COALESCE(SUM(income), 0) FROM entries WHERE employee_id = e.id) AS total_income,
+                (COALESCE((SELECT SUM(iit.net_income) FROM inspection_item_technicians iit
+                    JOIN inspections i ON i.id = iit.inspection_id
+                    WHERE iit.technician_id = e.id
+                      AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')), 0)
+                + COALESCE((SELECT SUM(ii.technician_net_income) FROM inspection_items ii
+                    JOIN inspections i ON i.id = ii.inspection_id
+                    WHERE ii.technician_id = e.id AND ii.item_type = 'labor'
+                      AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                      AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x
+                                      WHERE x.inspection_item_id = ii.id)), 0)
+                - COALESCE((SELECT SUM(cni.technician_income_reversal) FROM credit_note_items cni
+                    WHERE cni.technician_id = e.id AND cni.item_type = 'labor'), 0)) AS total_income,
                 (SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE employee_id = e.id AND status = 'approved') AS total_withdrawal
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
@@ -1943,11 +1954,21 @@ app.get('/api/sections-summary', async (req, res) => {
                 s.id,
                 s.name,
                 COUNT(e.id) AS employee_count,
-                COALESCE(SUM(e.target), 0) AS total_target,
-                COALESCE(SUM(ent.income), 0) AS total_income
+                COALESCE(SUM(e.target_amount), 0) AS total_target,
+                COALESCE(SUM((COALESCE((SELECT SUM(iit.net_income) FROM inspection_item_technicians iit
+                    JOIN inspections i ON i.id = iit.inspection_id
+                    WHERE iit.technician_id = e.id
+                      AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')), 0)
+                + COALESCE((SELECT SUM(ii.technician_net_income) FROM inspection_items ii
+                    JOIN inspections i ON i.id = ii.inspection_id
+                    WHERE ii.technician_id = e.id AND ii.item_type = 'labor'
+                      AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                      AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x
+                                      WHERE x.inspection_item_id = ii.id)), 0)
+                - COALESCE((SELECT SUM(cni.technician_income_reversal) FROM credit_note_items cni
+                    WHERE cni.technician_id = e.id AND cni.item_type = 'labor'), 0))), 0) AS total_income
             FROM sections s
             LEFT JOIN employees e ON s.id = e.section_id AND e.is_active = 1
-            LEFT JOIN entries ent ON e.id = ent.employee_id
             GROUP BY s.id, s.name
             ORDER BY s.id
         `);
@@ -5874,7 +5895,7 @@ app.get('/api/reports/technician-income', async (req, res) => {
              FROM inspection_item_technicians iit
              JOIN inspections i ON i.id = iit.inspection_id
              LEFT JOIN employees e ON e.id = iit.technician_id
-             WHERE (i.locked_at IS NOT NULL OR i.status = 'invoiced')`).catch(() => []);
+             WHERE (i.locked_at IS NOT NULL OR i.status = 'invoiced')`);
         const splitItemIds = new Set(splitLines.map(l => l.inspection_item_id));
         for (const l of splitLines) {
             if (!inPeriod(l.invoiced_at || l.locked_at)) continue;
@@ -11627,6 +11648,12 @@ app.get('/api/reports/comprehensive', async (req, res) => {
         const fromDate = start_date || new Date().toISOString().slice(0, 7) + '-01';
         const toDate = end_date || new Date().toISOString().slice(0, 10);
 
+        // دخل موظف/فني معين لا يعرض الكل عند غياب الاختيار (خصوصية الدخل)
+        if ((type === 'employee_income' || type === 'technician_income_detail')
+            && !String(extra_filter || '').trim()) {
+            return res.status(400).json({ success: false, message: 'اختر الموظف أولًا: هذا الاستطلاع لدخل موظف معين ولا يعرض كل الموظفين' });
+        }
+
         let data = [];
         let summary = {};
 
@@ -11643,7 +11670,8 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     FROM inspections i
                     LEFT JOIN employees e ON i.inspector_id = e.id
                     LEFT JOIN employees t ON i.assigned_technician_id = t.id
-                    WHERE DATE(i.created_at) BETWEEN ? AND ?
+                    WHERE i.status != 'quotation' AND COALESCE(i.invoice_kind, 'job') != 'pos'
+                      AND DATE(i.created_at) BETWEEN ? AND ?
                     ORDER BY i.id DESC
                 `, [fromDate, toDate]);
 
@@ -11653,6 +11681,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
 
                 summary = {
                     title: 'تقرير استطلاع دخول السيارات للمركز (سجل الاستقبال)',
+                    definition: 'أوامر عمل دخلت في الفترة، دون التسعيرات ودون البيع المباشر POS',
                     total_count: totalCars,
                     total_amount: +totalAmount.toFixed(2),
                     total_paid: +totalPaid.toFixed(2),
@@ -11678,11 +11707,14 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                 data = await dbAll(`
                     SELECT 
                         i.id, i.customer_name, i.customer_phone, i.car_type, i.plate_number, 
-                        i.final_amount, i.paid_amount, i.remaining_amount, i.payment_method, 
-                        i.created_at, e.name as inspector_name
+                        i.final_amount, i.paid_amount, i.remaining_amount, i.payment_method,
+                        i.created_at, COALESCE(i.invoiced_at, i.locked_at) AS delivery_date,
+                        e.name as inspector_name
                     FROM inspections i
                     LEFT JOIN employees e ON i.inspector_id = e.id
-                    WHERE i.car_status = 'completed' AND DATE(i.created_at) BETWEEN ? AND ?
+                    WHERE i.status != 'quotation' AND COALESCE(i.invoice_kind, 'job') != 'pos'
+                      AND (i.car_status = 'completed' OR i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                      AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
                     ORDER BY i.id DESC
                 `, [fromDate, toDate]);
 
@@ -11692,6 +11724,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
 
                 summary = {
                     title: 'تقرير خروج وتسليم السيارات المكتملة',
+                    definition: 'الفترة بتاريخ التسليم/إقفال الفاتورة الفعلي لا تاريخ دخول السيارة، دون التسعيرات والبيع المباشر',
                     total_count: totalDelivered,
                     total_collected: +totalCollected.toFixed(2),
                     total_due: +totalDue.toFixed(2),
@@ -11705,7 +11738,8 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                         { key: 'paid_amount', title: 'المدفوع' },
                         { key: 'remaining_amount', title: 'المتبقي' },
                         { key: 'payment_method', title: 'طريقة السداد' },
-                        { key: 'created_at', title: 'تاريخ الإنجاز' }
+                        { key: 'created_at', title: 'تاريخ الدخول' },
+                        { key: 'delivery_date', title: 'تاريخ التسليم / الإقفال' }
                     ]
                 };
                 break;
@@ -11724,12 +11758,15 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     LEFT JOIN employees e ON i.inspector_id = e.id
                     LEFT JOIN employees t ON i.assigned_technician_id = t.id
                     LEFT JOIN workshop_lifts wl ON wl.technician_id = i.assigned_technician_id
-                    WHERE (i.car_status IN ('in_progress', 'ready', 'pending_approval') OR i.status != 'completed')
+                    WHERE i.status = 'job_order' AND i.locked_at IS NULL
+                      AND i.car_status IN ('pending', 'in_progress', 'waiting_parts', 'ready')
+                      AND DATE(i.created_at) BETWEEN ? AND ?
                     ORDER BY i.id DESC
-                `);
+                `, [fromDate, toDate]);
 
                 summary = {
                     title: 'تقرير السيارات المتواجدة داخل الورشة قيد الصيانة',
+                    definition: 'أوامر عمل مفتوحة دخلت في الفترة وما زالت بالورشة، دون تسعيرات ودون مقفلة',
                     total_count: data.length,
                     total_amount: +(data.reduce((sum, d) => sum + (Number(d.final_amount) || 0), 0)).toFixed(2),
                     columns: [
@@ -11750,14 +11787,19 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             // 4. استطلاع الدخل والمبيعات حسب القسم
             case 'revenue_by_section': {
                 data = await dbAll(`
-                    SELECT 
+                    SELECT
                         COALESCE(NULLIF(TRIM(ii.category), ''), 'صيانة عامة') as category,
                         COUNT(ii.id) as jobs_count,
                         SUM(ii.quantity) as total_qty,
-                        SUM(ii.total) as total_revenue
+                        SUM(CASE WHEN ii.item_type = 'labor' THEN ii.total - COALESCE(ii.line_discount, 0) ELSE 0 END) as labor_revenue,
+                        SUM(CASE WHEN ii.item_type = 'parts' THEN ii.total - COALESCE(ii.line_discount, 0) ELSE 0 END) as parts_revenue,
+                        SUM(CASE WHEN ii.item_type = 'external' THEN ii.total - COALESCE(ii.line_discount, 0) ELSE 0 END) as external_revenue,
+                        SUM(CASE WHEN ii.item_type NOT IN ('labor', 'parts', 'external') OR ii.item_type IS NULL THEN ii.total - COALESCE(ii.line_discount, 0) ELSE 0 END) as other_revenue,
+                        SUM(ii.total - COALESCE(ii.line_discount, 0)) as total_revenue
                     FROM inspection_items ii
                     JOIN inspections i ON ii.inspection_id = i.id
-                    WHERE DATE(i.created_at) BETWEEN ? AND ?
+                    WHERE (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                      AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
                     GROUP BY category
                     ORDER BY total_revenue DESC
                 `, [fromDate, toDate]);
@@ -11770,64 +11812,74 @@ app.get('/api/reports/comprehensive', async (req, res) => {
 
                 summary = {
                     title: 'تقرير توزيع الدخل والمبيعات حسب الأقسام الفنية',
+                    definition: 'بنود الفواتير المقفلة في الفترة فقط، قبل الضريبة وبعد خصم البند، مفصلة أجورًا وقطعًا وخارجية',
                     total_count: data.length,
                     total_revenue: +overallRev.toFixed(2),
                     columns: [
                         { key: 'category', title: 'القسم / نوع الخدمة' },
                         { key: 'jobs_count', title: 'عدد العمليات المنفذة' },
                         { key: 'total_qty', title: 'إجمالي الكميات' },
-                        { key: 'total_revenue', title: 'إجمالي الدخل (﷼)' },
+                        { key: 'labor_revenue', title: 'أجور دون ضريبة' },
+                        { key: 'parts_revenue', title: 'قطع دون ضريبة' },
+                        { key: 'external_revenue', title: 'خارجية دون ضريبة' },
+                        { key: 'other_revenue', title: 'أخرى دون ضريبة' },
+                        { key: 'total_revenue', title: 'إجمالي الدخل دون ضريبة' },
                         { key: 'percent', title: 'النسبة المئوية من الإجمالي' }
                     ]
                 };
                 break;
             }
 
-            // 5. استطلاع الإيرادات والمصروفات وصافي الأرباح (P&L)
+            // 5. التدفق النقدي من قيود الصندوق (كان يسمى P&L وهو ليس صافي ربح محاسبيًا)
             case 'income_expenses_pnl': {
-                const inspRev = await dbGet(`
-                    SELECT 
-                        COALESCE(SUM(paid_amount), 0) as total_paid,
-                        COALESCE(SUM(final_amount), 0) as total_billed,
-                        COALESCE(SUM(vat_amount), 0) as total_vat,
-                        COUNT(id) as total_orders
-                    FROM inspections
-                    WHERE DATE(created_at) BETWEEN ? AND ?
-                `, [fromDate, toDate]);
-
-                const cashboxExpenses = await dbGet(`
-                    SELECT COALESCE(SUM(amount), 0) as total_exp 
-                    FROM cash_box_entries 
-                    WHERE entry_type IN ('expense','credit_note_expense') AND (entry_date BETWEEN ? AND ? OR (entry_date IS NULL AND DATE(created_at) BETWEEN ? AND ?))
-                `, [fromDate, toDate, fromDate, toDate]);
-
-                const withdrawals = await dbGet(`
-                    SELECT COALESCE(SUM(amount), 0) as total_with 
-                    FROM withdrawals 
-                    WHERE status = 'approved' AND (date BETWEEN ? AND ? OR (date IS NULL AND DATE(created_at) BETWEEN ? AND ?))
-                `, [fromDate, toDate, fromDate, toDate]);
-
-                const grossIncome = Number(inspRev?.total_paid || 0);
-                const totalExpenses = Number(cashboxExpenses?.total_exp || 0) + Number(withdrawals?.total_with || 0);
-                const netProfit = grossIncome - totalExpenses;
-
-                data = [
-                    { item: 'إجمالي مقبوضات أوامر العمل والفواتير', type: 'إيراد (+)', amount: grossIncome.toFixed(2) },
-                    { item: 'مصروفات ومشتريات الصندوق اليومية', type: 'مصروف (-)', amount: Number(cashboxExpenses?.total_exp || 0).toFixed(2) },
-                    { item: 'مسحوبات وسلف الموظفين المعتمدة', type: 'مصروف (-)', amount: Number(withdrawals?.total_with || 0).toFixed(2) },
-                    { item: 'إجمالي المصروفات الكلية', type: 'إجمالي (-)', amount: totalExpenses.toFixed(2) },
-                    { item: 'صافي الربح التشغيلي للمركز', type: 'صافي الأرباح (=)', amount: netProfit.toFixed(2) }
+                // التعريف المعلن: مقبوضات ومصروفات الصندوق بتاريخ القيد في الفترة.
+                // يشمل مقبوضات الفواتير والبيع المباشر POS وتابي (قيد receipt) وتحصيل
+                // الذمم والإشعارات المدينة، ويخصم المصروفات والرسوم والسحوبات والرواتب
+                // وردود الإشعارات الدائن. السحوبات من قيود advance فقط فلا تتضاعف مع
+                // جدول withdrawals، ومديونية الإشعار الدائن credit_note_expense قيد
+                // غير نقدي يستبعد حتى لا يتضاعف مع رد الإشعار.
+                const flowRows = await dbAll(`
+                    SELECT entry_type,
+                        COALESCE(SUM(COALESCE(signed_amount,
+                            CASE WHEN entry_type IN ('expense','fee_expense','advance','salary','credit_note_refund','tabby_refund')
+                                 THEN -amount ELSE amount END)), 0) AS total
+                    FROM cash_box_entries
+                    WHERE entry_type IN ('receipt','receivable_collection','debit_note_receipt',
+                            'expense','fee_expense','advance','salary',
+                            'credit_note_refund','tabby_refund','reversal')
+                      AND date(COALESCE(entry_date, created_at)) BETWEEN date(?) AND date(?)
+                    GROUP BY entry_type`, [fromDate, toDate]);
+                const byType = {};
+                for (const r of flowRows) byType[r.entry_type] = Number(r.total) || 0;
+                const lines = [
+                    ['receipt', 'مقبوضات فواتير وبيع مباشر POS وتابي وشبكة', 'داخل (+)'],
+                    ['receivable_collection', 'تحصيل ذمم عملاء', 'داخل (+)'],
+                    ['debit_note_receipt', 'مقبوضات إشعارات مدينة', 'داخل (+)'],
+                    ['expense', 'مصروفات ومشتريات الصندوق', 'خارج (-)'],
+                    ['fee_expense', 'رسوم تابي وشبكة وبنكية', 'خارج (-)'],
+                    ['advance', 'سحوبات وسلف موظفين مدفوعة', 'خارج (-)'],
+                    ['salary', 'رواتب مدفوعة', 'خارج (-)'],
+                    ['credit_note_refund', 'ردود إشعارات دائن ومرتجعات', 'خارج (-)'],
+                    ['tabby_refund', 'ردود تابي', 'خارج (-)'],
+                    ['reversal', 'عكس قيود سابقة', 'تسوية']
                 ];
-
+                data = lines.map(([key, item, type]) => ({
+                    item, type, amount: +(byType[key] || 0).toFixed(2)
+                }));
+                const grossIncome = data.filter(d => d.amount > 0).reduce((s, d) => s + d.amount, 0);
+                const totalExpenses = -data.filter(d => d.amount < 0).reduce((s, d) => s + d.amount, 0);
+                const netCashFlow = +(grossIncome - totalExpenses).toFixed(2);
                 summary = {
-                    title: 'تقرير الأرباح والخسائر الشامل (P&L Statement)',
+                    title: 'تقرير التدفق النقدي (مقبوضات ومصروفات الصندوق)',
+                    definition: 'تدفق نقدي لا صافي ربح محاسبي: قيود الصندوق بتاريخها في الفترة، شاملًا POS وتابي وتحصيل الذمم وردود المرتجعات، والسحوبات من قيود الصندوق فقط دون مضاعفة مع جدول السحوبات، ودون مديونية الإشعار الدائن غير النقدية',
                     gross_income: +grossIncome.toFixed(2),
                     total_expenses: +totalExpenses.toFixed(2),
-                    net_profit: +netProfit.toFixed(2),
+                    net_cash_flow: netCashFlow,
+                    net_profit: netCashFlow,
                     columns: [
                         { key: 'item', title: 'البند المالي' },
                         { key: 'type', title: 'طبيعة القيد' },
-                        { key: 'amount', title: 'المبلغ الإجمالي (﷼)' }
+                        { key: 'amount', title: 'المبلغ بإشارته' }
                     ]
                 };
                 break;
@@ -11883,67 +11935,125 @@ app.get('/api/reports/comprehensive', async (req, res) => {
 
             // 7. استطلاع دخل وإنتاجية الفنيين والموظفين
             case 'technician_performance': {
+                // دخل الفني = حصصه من بنود الأجور المسندة إليه في فواتير مقفلة
+                // بالفترة (قبل الضريبة وبعد الخصم كما سجلت عند الإقفال)، ناقص
+                // عكس دخل الإشعارات الدائن. لا قيمة الفاتورة ولا قطع ولا ضريبة،
+                // ولا يحسب الكرت للمستقبل والمسند معًا.
                 data = await dbAll(`
-                    SELECT 
+                    SELECT
                         e.id as emp_id,
                         e.name as emp_name,
                         s.name as section_name,
-                        e.target as target_goal,
-                        COUNT(i.id) as total_jobs,
-                        COALESCE(SUM(i.final_amount), 0) as total_revenue,
-                        COALESCE(SUM(i.paid_amount), 0) as total_collected
+                        COALESCE(e.target_amount, 0) as target_amount,
+                        COALESCE(e.target_amount, 0) as target_goal,
+                        (SELECT COUNT(DISTINCT x.inspection_id) FROM (
+                            SELECT iit.inspection_id, iit.technician_id
+                            FROM inspection_item_technicians iit
+                            JOIN inspections i ON i.id = iit.inspection_id
+                            WHERE (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                              AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                            UNION
+                            SELECT ii.inspection_id, ii.technician_id
+                            FROM inspection_items ii
+                            JOIN inspections i ON i.id = ii.inspection_id
+                            WHERE ii.item_type = 'labor' AND ii.technician_id IS NOT NULL
+                              AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                              AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                              AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x2
+                                              WHERE x2.inspection_item_id = ii.id)
+                        ) x WHERE x.technician_id = e.id) as total_jobs,
+                        COALESCE((SELECT SUM(iit.net_income)
+                            FROM inspection_item_technicians iit
+                            JOIN inspections i ON i.id = iit.inspection_id
+                            WHERE iit.technician_id = e.id
+                              AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                              AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?), 0)
+                        + COALESCE((SELECT SUM(ii.technician_net_income)
+                            FROM inspection_items ii
+                            JOIN inspections i ON i.id = ii.inspection_id
+                            WHERE ii.technician_id = e.id AND ii.item_type = 'labor'
+                              AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                              AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
+                              AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x3
+                                              WHERE x3.inspection_item_id = ii.id)), 0)
+                        - COALESCE((SELECT SUM(cni.technician_income_reversal)
+                            FROM credit_note_items cni
+                            JOIN credit_notes cn ON cn.id = cni.credit_note_id
+                            WHERE cni.technician_id = e.id AND cni.item_type = 'labor'
+                              AND DATE(cn.created_at) BETWEEN ? AND ?), 0)
+                        as total_revenue
                     FROM employees e
                     LEFT JOIN sections s ON e.section_id = s.id
-                    LEFT JOIN inspections i ON (i.assigned_technician_id = e.id OR i.inspector_id = e.id) AND DATE(i.created_at) BETWEEN ? AND ?
                     WHERE e.is_active = 1
-                    GROUP BY e.id, e.name, s.name, e.target
                     ORDER BY total_revenue DESC
-                `, [fromDate, toDate]);
+                `, [fromDate, toDate, fromDate, toDate, fromDate, toDate, fromDate, toDate, fromDate, toDate]);
+                data = data.map(d => ({
+                    ...d,
+                    total_revenue: +(Number(d.total_revenue) || 0).toFixed(2),
+                    labor_income: +(Number(d.total_revenue) || 0).toFixed(2),
+                    achievement_percent: Number(d.target_amount) > 0
+                        ? Math.round(Number(d.total_revenue) / Number(d.target_amount) * 10000) / 100 : 0
+                }));
 
                 summary = {
-                    title: 'تقرير إنتاجية ودخل الفنيين ومسؤولي الفحص',
+                    title: 'تقرير إنتاجية ودخل الفنيين',
+                    definition: 'دخل بنود الأجور المسندة للفني فقط في فواتير مقفلة بالفترة، قبل الضريبة وبعد الخصم، ناقص عكس الإشعارات الدائن؛ لا يشمل قيمة الفاتورة أو القطع أو الضريبة ولا يحسب الكرت للمستقبل',
                     total_count: data.length,
                     total_revenue: +(data.reduce((s, d) => s + (Number(d.total_revenue) || 0), 0)).toFixed(2),
                     columns: [
                         { key: 'emp_id', title: 'الرقم الوظيفي' },
                         { key: 'emp_name', title: 'اسم الموظف / الفني' },
                         { key: 'section_name', title: 'القسم' },
-                        { key: 'total_jobs', title: 'عدد السيارات المنجزة' },
-                        { key: 'total_revenue', title: 'إجمالي المبيعات المحققة' },
-                        { key: 'total_collected', title: 'المبالغ المحصلة' }
+                        { key: 'total_jobs', title: 'عدد السيارات' },
+                        { key: 'total_revenue', title: 'دخل أجور البنود المسندة دون ضريبة' },
+                        { key: 'target_amount', title: 'التارجت' },
+                        { key: 'achievement_percent', title: 'نسبة تحقيق التارجت %' }
                     ]
                 };
                 break;
             }
 
-            // 8. كشف خاص بالشركات والمؤسسات والعملاء المميزين
+            // 8. كشف خاص بالشركات والمؤسسات والأساطيل (عملاء B2B فقط)
             case 'corporate_accounts': {
                 data = await dbAll(`
-                    SELECT 
-                        customer_name,
-                        customer_phone,
-                        COUNT(id) as total_orders,
-                        SUM(final_amount) as total_billed,
-                        SUM(paid_amount) as total_paid,
-                        SUM(remaining_amount) as total_due
-                    FROM inspections
-                    WHERE customer_name IS NOT NULL AND TRIM(customer_name) != '' 
-                      AND DATE(created_at) BETWEEN ? AND ?
-                    GROUP BY customer_name, customer_phone
+                    SELECT
+                        i.customer_name,
+                        i.customer_phone,
+                        MAX(i.customer_type) as customer_type,
+                        COUNT(i.id) as total_orders,
+                        COALESCE(SUM(CASE WHEN i.locked_at IS NOT NULL OR i.status = 'invoiced'
+                                          THEN i.final_amount ELSE 0 END), 0) as total_billed,
+                        COALESCE(SUM(CASE WHEN i.locked_at IS NOT NULL OR i.status = 'invoiced'
+                                          THEN i.paid_amount ELSE 0 END), 0) as total_paid,
+                        COALESCE(SUM(CASE WHEN i.locked_at IS NOT NULL OR i.status = 'invoiced'
+                                          THEN i.remaining_amount ELSE 0 END), 0) as total_due
+                    FROM inspections i
+                    WHERE i.customer_name IS NOT NULL AND TRIM(i.customer_name) != ''
+                      AND i.status != 'quotation'
+                      AND (i.customer_type = 'b2b'
+                           OR (i.customer_vat_number IS NOT NULL AND TRIM(i.customer_vat_number) != '')
+                           OR EXISTS (SELECT 1 FROM clients c
+                                      WHERE c.customer_type = 'b2b'
+                                        AND (c.id = i.client_id
+                                             OR (i.customer_phone IS NOT NULL AND i.customer_phone != ''
+                                                 AND c.phone = i.customer_phone))))
+                      AND DATE(i.created_at) BETWEEN ? AND ?
+                    GROUP BY i.customer_name, i.customer_phone
                     ORDER BY total_billed DESC
                 `, [fromDate, toDate]);
 
                 summary = {
-                    title: 'كشف حساب العملاء والشركات والأساطيل',
+                    title: 'كشف حساب الشركات والأساطيل (عملاء B2B فقط)',
+                    definition: 'شركات وأساطيل فقط (نوع عميل B2B أو رقم ضريبي مسجل)، دون تسعيرات؛ التعاملات والمدفوع والمتبقي من الفواتير المقفلة فقط',
                     total_count: data.length,
                     total_billed: +(data.reduce((s, d) => s + (Number(d.total_billed) || 0), 0)).toFixed(2),
                     total_paid: +(data.reduce((s, d) => s + (Number(d.total_paid) || 0), 0)).toFixed(2),
                     total_due: +(data.reduce((s, d) => s + (Number(d.total_due) || 0), 0)).toFixed(2),
                     columns: [
-                        { key: 'customer_name', title: 'اسم العميل / الشركة' },
+                        { key: 'customer_name', title: 'اسم الشركة / الأسطول' },
                         { key: 'customer_phone', title: 'رقم الهاتف' },
                         { key: 'total_orders', title: 'عدد المركبات / الأوامر' },
-                        { key: 'total_billed', title: 'إجمالي التعاملات' },
+                        { key: 'total_billed', title: 'إجمالي التعاملات المقفلة' },
                         { key: 'total_paid', title: 'إجمالي المدفوع' },
                         { key: 'total_due', title: 'المبالغ المتبقية والذمم' }
                     ]
@@ -11953,16 +12063,16 @@ app.get('/api/reports/comprehensive', async (req, res) => {
 
 
             case 'item_movement': {
-                data = await dbAll(`SELECT sm.id, sm.created_at, p.code, p.name AS part_name, sm.movement_type,
+                data = await dbAll(`SELECT sm.id, sm.created_at, p.sku AS sku, p.sku AS code, p.name AS part_name, sm.movement_type,
                     sm.quantity, sm.signed_quantity, sm.unit_cost, sm.unit_price, sm.status,
                     sm.inspection_id, sm.reference, sm.created_by, sm.approved_by
                     FROM stock_movements sm LEFT JOIN parts p ON p.id = sm.part_id
                     WHERE DATE(sm.created_at) BETWEEN ? AND ?
-                      AND (? = '' OR p.name LIKE ? OR p.code LIKE ?)
+                      AND (? = '' OR p.name LIKE ? OR p.sku LIKE ?)
                     ORDER BY sm.id DESC LIMIT 1000`,
-                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']).catch(() => []);
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']);
                 summary = { title: 'حركة صنف (توريد - صرف - بيع)', total_count: data.length, columns: [
-                    {key:'created_at',title:'التاريخ'},{key:'code',title:'كود الصنف'},{key:'part_name',title:'الصنف'},
+                    {key:'created_at',title:'التاريخ'},{key:'sku',title:'كود الصنف'},{key:'part_name',title:'الصنف'},
                     {key:'movement_type',title:'نوع الحركة'},{key:'quantity',title:'الكمية'},{key:'signed_quantity',title:'بإشارة'},
                     {key:'unit_cost',title:'تكلفة الوحدة'},{key:'unit_price',title:'سعر الوحدة'},{key:'status',title:'الحالة'},
                     {key:'inspection_id',title:'كرت العمل'},{key:'reference',title:'المرجع'},{key:'created_by',title:'سجلها'},{key:'approved_by',title:'اعتمدها'} ] };
@@ -11972,7 +12082,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                 data = await dbAll(`SELECT id, customer_name, customer_phone, car_type, plate_number,
                     appointment_at, service_description, status, created_by, created_at
                     FROM appointments WHERE DATE(appointment_at) BETWEEN ? AND ? ORDER BY appointment_at`,
-                    [fromDate, toDate]).catch(() => []);
+                    [fromDate, toDate]);
                 summary = { title: 'بيان المواعيد', total_count: data.length, columns: [
                     {key:'appointment_at',title:'الموعد'},{key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},
                     {key:'car_type',title:'السيارة'},{key:'plate_number',title:'اللوحة'},{key:'service_description',title:'الخدمة'},
@@ -11981,14 +12091,14 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             }
             case 'stocktake_form':
             case 'warehouse_available': {
-                data = await dbAll(`SELECT p.id, p.code, p.name, p.unit, p.purchase_price, p.sale_price,
+                data = await dbAll(`SELECT p.id, p.sku AS sku, p.sku AS code, p.name, p.unit, p.purchase_price, p.sale_price,
                     COALESCE(SUM(CASE WHEN sm.status='approved' THEN sm.signed_quantity ELSE 0 END),0) AS balance,
                     '' AS counted_quantity, '' AS difference
                     FROM parts p LEFT JOIN stock_movements sm ON sm.part_id = p.id
-                    GROUP BY p.id ORDER BY p.name`).catch(() => []);
+                    GROUP BY p.id ORDER BY p.name`);
                 summary = { title: type === 'stocktake_form' ? 'استمارة جرد المستودع' : 'المتوفر بالمستودع',
                     total_count: data.length, columns: [
-                    {key:'code',title:'الكود'},{key:'name',title:'الصنف'},{key:'unit',title:'الوحدة'},
+                    {key:'sku',title:'الكود'},{key:'name',title:'الصنف'},{key:'unit',title:'الوحدة'},
                     {key:'balance',title:'الرصيد الدفتري'},{key:'counted_quantity',title:'العد الفعلي'},
                     {key:'difference',title:'الفرق'},{key:'purchase_price',title:'سعر الشراء'},{key:'sale_price',title:'سعر البيع'} ] };
                 break;
@@ -11996,21 +12106,34 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             case 'technicians_data':
             case 'customers_employees_data': {
                 if (type === 'technicians_data') {
-                    data = await dbAll(`SELECT e.id, e.name, e.username, e.role, e.specialty, s.name AS section_name,
+                    data = await dbAll(`SELECT e.id, e.name, u.username, u.role, e.specialty, s.name AS section_name,
                         e.base_salary, e.target_amount, e.is_active FROM employees e
-                        LEFT JOIN sections s ON s.id = e.section_id ORDER BY e.name`).catch(() => []);
+                        LEFT JOIN sections s ON s.id = e.section_id
+                        LEFT JOIN (SELECT employee_id, MIN(username) AS username, MIN(role) AS role
+                                   FROM users WHERE employee_id IS NOT NULL GROUP BY employee_id) u
+                               ON u.employee_id = e.id
+                        ORDER BY e.name`);
                     summary = { title: 'استطلاع بيانات الفنيين والعمال', total_count: data.length, columns: [
                         {key:'name',title:'الاسم'},{key:'username',title:'المستخدم'},{key:'role',title:'الدور'},
                         {key:'specialty',title:'التخصص'},{key:'section_name',title:'القسم'},{key:'base_salary',title:'الراتب الأساسي'},
                         {key:'target_amount',title:'التارجت'},{key:'is_active',title:'نشط'} ] };
                 } else {
                     data = await dbAll(`SELECT customer_name, customer_phone, COUNT(id) AS orders,
-                        SUM(final_amount) AS total_billed, MAX(created_at) AS last_visit
-                        FROM inspections WHERE DATE(created_at) BETWEEN ? AND ?
-                        GROUP BY customer_name, customer_phone ORDER BY total_billed DESC`, [fromDate, toDate]).catch(() => []);
-                    summary = { title: 'استطلاع بيانات العملاء والموظفين', total_count: data.length, columns: [
-                        {key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},{key:'orders',title:'عدد الأوامر'},
-                        {key:'total_billed',title:'إجمالي التعاملات'},{key:'last_visit',title:'آخر زيارة'} ] };
+                        COALESCE(SUM(CASE WHEN locked_at IS NOT NULL OR status = 'invoiced'
+                                          THEN final_amount ELSE 0 END), 0) AS total_billed,
+                        COALESCE(SUM(CASE WHEN locked_at IS NOT NULL OR status = 'invoiced'
+                                          THEN paid_amount ELSE 0 END), 0) AS total_paid,
+                        MAX(created_at) AS last_visit
+                        FROM inspections
+                        WHERE status != 'quotation'
+                          AND customer_name IS NOT NULL AND TRIM(customer_name) != ''
+                          AND DATE(created_at) BETWEEN ? AND ?
+                        GROUP BY customer_name, customer_phone ORDER BY total_billed DESC`, [fromDate, toDate]);
+                    summary = { title: 'استطلاع بيانات العملاء', total_count: data.length,
+                        definition: 'عملاء فقط؛ الأوامر دون التسعيرات في الفترة، وإجمالي التعاملات والمدفوع من الفواتير المقفلة فقط', columns: [
+                        {key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},{key:'orders',title:'عدد الأوامر دون تسعيرات'},
+                        {key:'total_billed',title:'إجمالي التعاملات المقفلة'},{key:'total_paid',title:'إجمالي المدفوع'},
+                        {key:'last_visit',title:'آخر زيارة'} ] };
                 }
                 break;
             }
@@ -12018,7 +12141,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                 data = await dbAll(`SELECT id, customer_name, customer_phone, car_type, plate_number,
                     total_amount, vat_amount, final_amount, status, created_at FROM inspections
                     WHERE status = 'quotation' AND DATE(created_at) BETWEEN ? AND ? ORDER BY id DESC`,
-                    [fromDate, toDate]).catch(() => []);
+                    [fromDate, toDate]);
                 summary = { title: 'استطلاع التسعيرات', total_count: data.length,
                     total_amount: +(data.reduce((s,d)=>s+(Number(d.final_amount)||0),0)).toFixed(2), columns: [
                     {key:'id',title:'رقم التسعيرة'},{key:'created_at',title:'التاريخ'},{key:'customer_name',title:'العميل'},
@@ -12041,10 +12164,10 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                         AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
                     WHERE (? = '' OR e.name LIKE ? OR CAST(e.id AS CHAR) = ?)
                     GROUP BY e.id ORDER BY net_income DESC`,
-                    [fromDate, toDate, fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', extra_filter || '']).catch(() => []);
+                    [fromDate, toDate, fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', extra_filter || '']);
                 const empName = data.length === 1 ? data[0].name : ((extra_filter || '').trim()
                     ? (await dbGet(`SELECT name FROM employees WHERE CAST(id AS CHAR) = ? OR name LIKE ? LIMIT 1`,
-                        [extra_filter, '%' + extra_filter + '%']).catch(() => null))?.name : '');
+                        [extra_filter, '%' + extra_filter + '%']))?.name : '');
                 summary = { title: 'استطلاع دخل موظف معين' + (empName ? ' — ' + empName : ''),
                     employee_name: empName || '', total_count: data.length,
                     total_amount: +(data.reduce((s,d)=>s+(Number(d.net_income)||0),0)).toFixed(2), columns: [
@@ -12069,7 +12192,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                       AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
                       AND (? = '' OR CAST(iit.technician_id AS CHAR) = ? OR e.name LIKE ?)
                     ORDER BY day, iit.inspection_id, ii.id`,
-                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']).catch(() => []);
+                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']);
                 const splitIds = new Set(splitRows.map(r => r.item_id));
                 const laborRows = await dbAll(`SELECT ii.inspection_id AS card_no, ii.work_type, ii.service_description,
                     ii.quantity, ii.total AS item_total, 100 AS share_percent, ii.technician_net_income AS income,
@@ -12083,7 +12206,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                       AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
                       AND (? = '' OR CAST(ii.technician_id AS CHAR) = ? OR e.name LIKE ?)
                     ORDER BY day, ii.inspection_id, ii.id`,
-                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']).catch(() => []);
+                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']);
                 const noteRows = await dbAll(`SELECT cn.inspection_id AS card_no, cni.work_type,
                     ii2.service_description, COALESCE(cni.quantity, ii2.quantity) AS quantity, -cni.amount_ex_vat AS item_total,
                     100 AS share_percent, -cni.technician_income_reversal AS income,
@@ -12097,7 +12220,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                       AND DATE(cn.created_at) BETWEEN ? AND ?
                       AND (? = '' OR CAST(cni.technician_id AS CHAR) = ? OR e.name LIKE ?)
                     ORDER BY day, cn.inspection_id`,
-                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']).catch(() => []);
+                    [fromDate, toDate, techFilter, techFilter, '%' + techFilter + '%']);
                 data = [...splitRows, ...laborRows.filter(r => !splitIds.has(r.item_id)), ...noteRows]
                     .sort((a,b) => String(a.day).localeCompare(String(b.day)) || a.card_no - b.card_no)
                     .map(r => {
@@ -12120,7 +12243,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                 let techName = uniqueTechs.length === 1 ? uniqueTechs[0] : '';
                 if (!techName && techFilter) {
                     techName = (await dbGet(`SELECT name FROM employees WHERE CAST(id AS CHAR) = ? OR name LIKE ? LIMIT 1`,
-                        [techFilter, '%' + techFilter + '%']).catch(() => null))?.name || '';
+                        [techFilter, '%' + techFilter + '%']))?.name || '';
                 }
                 summary = { title: 'استطلاع دخل فني معين' + (techName ? ' — ' + techName : ''),
                     employee_name: techName,
@@ -12145,7 +12268,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                         AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
                     WHERE (? = '' OR s.name LIKE ? OR e.specialty LIKE ?)
                     GROUP BY e.id ORDER BY achieved DESC`,
-                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']).catch(() => []);
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']);
                 data = data.map(d => ({ ...d, achievement_percent: Number(d.target_amount) > 0
                     ? Math.round(Number(d.achieved) / Number(d.target_amount) * 10000) / 100 : 0,
                     remaining_target: Math.max(0, (Number(d.target_amount)||0) - (Number(d.achieved)||0)) }));
@@ -12162,7 +12285,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     FROM employee_actions ea LEFT JOIN employees e ON e.id = ea.employee_id
                     WHERE DATE(ea.created_at) BETWEEN ? AND ?
                       AND (? = '' OR e.name LIKE ?)
-                    ORDER BY ea.id DESC`, [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']).catch(() => []);
+                    ORDER BY ea.id DESC`, [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']);
                 summary = { title: 'استطلاع الإجراءات على موظف / موظفين', total_count: data.length, columns: [
                     {key:'created_at',title:'التاريخ'},{key:'employee_name',title:'الموظف'},{key:'action_type',title:'الإجراء'},
                     {key:'amount',title:'المبلغ'},{key:'quantity',title:'الكمية/الأيام'},{key:'period',title:'الفترة'},
@@ -12177,7 +12300,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     WHERE DATE(i.created_at) BETWEEN ? AND ?
                       AND (? = '' OR it.service_description LIKE ?)
                     ORDER BY i.id DESC LIMIT 1000`,
-                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']).catch(() => []);
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']);
                 summary = { title: 'بحث بواسطة وصف الإصلاح', total_count: data.length, columns: [
                     {key:'id',title:'كرت العمل'},{key:'invoice_number',title:'الفاتورة'},{key:'customer_name',title:'العميل'},
                     {key:'car_type',title:'السيارة'},{key:'plate_number',title:'اللوحة'},{key:'service_description',title:'وصف الإصلاح'},
@@ -12191,7 +12314,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     WHERE DATE(COALESCE(a.date, a.check_in)) BETWEEN ? AND ?
                       AND (? = '' OR e.name LIKE ?)
                     ORDER BY a.date DESC, e.name`,
-                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']).catch(() => []);
+                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%']);
                 summary = { title: 'استطلاع دخول موظف', total_count: data.length, columns: [
                     {key:'date',title:'التاريخ'},{key:'employee_name',title:'الموظف'},{key:'check_in',title:'الدخول'},
                     {key:'check_out',title:'الخروج'},{key:'status',title:'الحالة'},{key:'delay_minutes',title:'التأخير بالدقائق'},
@@ -12201,56 +12324,98 @@ app.get('/api/reports/comprehensive', async (req, res) => {
             case 'vat_expenses':
             case 'vat_external_revenue':
             case 'vat_pos_sales': {
+                // أعمدة كل تقرير على حدة، وVAT المصروفات لا يخترع ضريبة:
+                // تصنيف صريح خاضع/غير خاضع/غير موثق، ورسوم تابي والرواتب
+                // والسحوبات والغداء والبنزين لا تدخل ضريبة مدخلات.
                 if (type === 'vat_expenses') {
-                    data = await dbAll(`SELECT id, entry_date, description, category, payment_method,
-                        ABS(signed_amount) AS amount_incl_vat,
-                        ROUND(ABS(signed_amount) / 1.15, 2) AS amount_ex_vat,
-                        ROUND(ABS(signed_amount) - ABS(signed_amount) / 1.15, 2) AS vat_amount, created_by, approved_by
-                        FROM cash_box_entries WHERE entry_type IN ('expense','fee_expense')
+                    const rows = await dbAll(`SELECT id, entry_date, description, category, payment_method,
+                        ABS(COALESCE(signed_amount, amount)) AS amount_incl_vat, created_by, approved_by
+                        FROM cash_box_entries WHERE entry_type = 'expense'
                           AND date(COALESCE(entry_date, created_at)) BETWEEN date(?) AND date(?)
-                        ORDER BY id`, [fromDate, toDate]).catch(() => []);
+                        ORDER BY id`, [fromDate, toDate]);
+                    const NON_TAXABLE = /غداء|بنزين|رواتب|راتب|سحب|سلف|تارقت|تارجت|مكاف|إقام|حكوم|قروض|ضريبة|رسوم|تابي|ضيافة|مشروبات|علاج|تأمين|جمعيات/;
+                    const TAXABLE = /مشتريات|قطع غيار|محاليل|مستلزمات|عدة|عدد|صيانة|إيجار|كهرباء|ماء|إنترنت|انترنت|تسويق|نظافة|معدات|شريحة/;
+                    data = rows.map(r => {
+                        const cat = String(r.category || '');
+                        const incl = Number(r.amount_incl_vat) || 0;
+                        let vatStatus, exVat, vat;
+                        if (NON_TAXABLE.test(cat)) {
+                            vatStatus = 'غير خاضع - لا ضريبة مدخلات'; exVat = incl; vat = 0;
+                        } else if (TAXABLE.test(cat)) {
+                            vatStatus = 'خاضع - شامل الضريبة بفاتورة شراء';
+                            exVat = Math.round(incl / 1.15 * 100) / 100;
+                            vat = Math.round((incl - exVat) * 100) / 100;
+                        } else {
+                            vatStatus = 'غير موثق - لم تحسب ضريبة'; exVat = incl; vat = 0;
+                        }
+                        return { ...r, vat_status: vatStatus,
+                            amount_ex_vat: +exVat.toFixed(2), vat_amount: +vat.toFixed(2),
+                            amount_incl_vat: +incl.toFixed(2) };
+                    });
+                    summary = { title: 'استطلاع القيمة المضافة للمصروفات', total_count: data.length,
+                        definition: 'مصروفات الصندوق فقط دون رسوم تابي والرواتب والسحوبات؛ الضريبة تحسب فقط لمصروفات خاضعة بفاتورة شراء، والغداء والبنزين وما شابهما غير خاضع، وما لم يوثق لا تخترع له ضريبة',
+                        total_amount: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2),
+                        total_vat: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2), columns: [
+                        {key:'entry_date',title:'التاريخ'},{key:'description',title:'البيان'},
+                        {key:'category',title:'التصنيف'},{key:'payment_method',title:'طريقة الدفع'},
+                        {key:'vat_status',title:'حالة الضريبة'},
+                        {key:'amount_ex_vat',title:'قبل الضريبة'},{key:'vat_amount',title:'الضريبة'},
+                        {key:'amount_incl_vat',title:'شامل الضريبة'},
+                        {key:'created_by',title:'سجله'},{key:'approved_by',title:'اعتمده'} ] };
                 } else if (type === 'vat_external_revenue') {
                     data = await dbAll(`SELECT i.id, i.invoice_number, i.customer_name, it.service_description,
-                        it.total AS amount_ex_vat, ROUND(it.total * 0.15, 2) AS vat_amount,
-                        ROUND(it.total * 1.15, 2) AS amount_incl_vat, i.invoiced_at
+                        it.total - COALESCE(it.line_discount, 0) AS amount_ex_vat,
+                        ROUND((it.total - COALESCE(it.line_discount, 0)) * 0.15, 2) AS vat_amount,
+                        ROUND((it.total - COALESCE(it.line_discount, 0)) * 1.15, 2) AS amount_incl_vat, i.invoiced_at
                         FROM inspection_items it JOIN inspections i ON i.id = it.inspection_id
-                        WHERE it.item_type = 'external' AND i.locked_at IS NOT NULL
+                        WHERE it.item_type = 'external'
+                          AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
                           AND DATE(COALESCE(i.invoiced_at, i.locked_at)) BETWEEN ? AND ?
-                        ORDER BY i.id`, [fromDate, toDate]).catch(() => []);
+                        ORDER BY i.id`, [fromDate, toDate]);
+                    summary = { title: 'استطلاع القيمة المضافة للإيرادات الخارجية', total_count: data.length,
+                        total_amount: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2),
+                        total_vat: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2), columns: [
+                        {key:'invoiced_at',title:'تاريخ الفاتورة'},{key:'invoice_number',title:'الفاتورة'},
+                        {key:'customer_name',title:'العميل'},{key:'service_description',title:'الخدمة الخارجية'},
+                        {key:'amount_ex_vat',title:'قبل الضريبة'},{key:'vat_amount',title:'الضريبة'},
+                        {key:'amount_incl_vat',title:'شامل الضريبة'} ] };
                 } else {
                     data = await dbAll(`SELECT id, invoice_number, customer_name, total_amount AS amount_ex_vat,
                         vat_amount, final_amount AS amount_incl_vat, paid_amount, invoiced_at
-                        FROM inspections WHERE locked_at IS NOT NULL
+                        FROM inspections WHERE (locked_at IS NOT NULL OR status = 'invoiced')
                           AND invoice_kind = 'pos'
                           AND DATE(COALESCE(invoiced_at, locked_at)) BETWEEN ? AND ?
-                        ORDER BY id`, [fromDate, toDate]).catch(() => []);
+                        ORDER BY id`, [fromDate, toDate]);
+                    summary = { title: 'استطلاع القيمة المضافة لمبيعات نقاط البيع', total_count: data.length,
+                        definition: 'فواتير البيع المباشر POS المقفلة فقط؛ قطع بيعت من كرت عمل تظهر في تقرير VAT الرئيسي لا هنا',
+                        total_amount: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2),
+                        total_vat: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2), columns: [
+                        {key:'invoiced_at',title:'تاريخ الفاتورة'},{key:'invoice_number',title:'الفاتورة'},
+                        {key:'customer_name',title:'العميل'},
+                        {key:'amount_ex_vat',title:'قبل الضريبة'},{key:'vat_amount',title:'الضريبة'},
+                        {key:'amount_incl_vat',title:'شامل الضريبة'},{key:'paid_amount',title:'المدفوع'} ] };
                 }
-                summary = { title: type === 'vat_expenses' ? 'استطلاع القيمة المضافة للمصروفات'
-                    : type === 'vat_external_revenue' ? 'استطلاع القيمة المضافة للإيرادات الخارجية'
-                    : 'استطلاع القيمة المضافة لمبيعات نقاط البيع',
-                    total_count: data.length,
-                    total_amount: +(data.reduce((s,d)=>s+(Number(d.vat_amount)||0),0)).toFixed(2), columns: [
-                    {key:'entry_date',title:'التاريخ'},{key:'invoiced_at',title:'تاريخ الفاتورة'},
-                    {key:'invoice_number',title:'الفاتورة'},{key:'customer_name',title:'العميل'},
-                    {key:'description',title:'البيان'},{key:'service_description',title:'الخدمة الخارجية'},
-                    {key:'category',title:'التصنيف'},{key:'amount_ex_vat',title:'قبل الضريبة'},
-                    {key:'vat_amount',title:'الضريبة'},{key:'amount_incl_vat',title:'شامل الضريبة'},
-                    {key:'created_by',title:'سجله'},{key:'approved_by',title:'اعتمده'} ] };
                 break;
             }
             case 'customer_points': {
-                data = await dbAll(`SELECT customer_name, customer_phone, COUNT(id) AS invoices,
+                // الرصيد الفعلي عبر كل الفواتير المقفلة كما يحسب عند التقفيل،
+                // لا مدفوع الفترة المختارة: نقطة لكل 100 ريال مدفوعة ناقص المستبدل.
+                data = await dbAll(`SELECT MAX(customer_name) AS customer_name,
+                    MAX(customer_phone) AS customer_phone, COUNT(id) AS invoices,
                     SUM(paid_amount) AS total_paid,
-                    FLOOR(SUM(paid_amount) / 100) AS points_earned, COALESCE(SUM(points_redeemed),0) AS points_redeemed, FLOOR(SUM(paid_amount) / 100) - COALESCE(SUM(points_redeemed),0) AS points_balance
-                    FROM inspections WHERE locked_at IS NOT NULL
-                      AND DATE(COALESCE(invoiced_at, locked_at)) BETWEEN ? AND ?
+                    FLOOR(SUM(paid_amount) / 100) AS points_earned,
+                    COALESCE(SUM(points_redeemed),0) AS points_redeemed,
+                    FLOOR(SUM(paid_amount) / 100) - COALESCE(SUM(points_redeemed),0) AS points_balance
+                    FROM inspections WHERE (locked_at IS NOT NULL OR status = 'invoiced')
                       AND (? = '' OR customer_name LIKE ? OR customer_phone LIKE ?)
-                    GROUP BY customer_name, customer_phone ORDER BY points_earned DESC`,
-                    [fromDate, toDate, extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']).catch(() => []);
+                    GROUP BY COALESCE(NULLIF(customer_phone, ''), customer_name)
+                    ORDER BY points_balance DESC`,
+                    [extra_filter || '', '%' + (extra_filter || '') + '%', '%' + (extra_filter || '') + '%']);
                 summary = { title: 'استطلاع نقاط عميل - عملاء (نقطة لكل 100 ريال مدفوعة)', total_count: data.length,
-                    total_amount: data.reduce((s,d)=>s+(Number(d.points_earned)||0),0), columns: [
-                    {key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},{key:'invoices',title:'الفواتير'},
-                    {key:'total_paid',title:'إجمالي المدفوع'},{key:'points_earned',title:'النقاط المكتسبة'},{key:'points_redeemed',title:'المستبدلة'},{key:'points_balance',title:'الرصيد'} ] };
+                    definition: 'رصيد فعلي عبر كل الفواتير المقفلة دون تقيد بالفترة المختارة، كما يحسب عند تقفيل الفاتورة',
+                    total_amount: data.reduce((s,d)=>s+(Number(d.points_balance)||0),0), columns: [
+                    {key:'customer_name',title:'العميل'},{key:'customer_phone',title:'الجوال'},{key:'invoices',title:'الفواتير المقفلة'},
+                    {key:'total_paid',title:'إجمالي المدفوع عبر كل الفواتير'},{key:'points_earned',title:'النقاط المكتسبة'},{key:'points_redeemed',title:'المستبدلة'},{key:'points_balance',title:'الرصيد الفعلي'} ] };
                 break;
             }
             case 'returns': {
@@ -12259,7 +12424,7 @@ app.get('/api/reports/comprehensive', async (req, res) => {
                     cn.created_by, cn.created_at
                     FROM credit_notes cn LEFT JOIN inspections i ON i.id = cn.inspection_id
                     WHERE DATE(cn.created_at) BETWEEN ? AND ? ORDER BY cn.id DESC`,
-                    [fromDate, toDate]).catch(() => []);
+                    [fromDate, toDate]);
                 summary = { title: 'استطلاع المرتجعات خلال فترة', total_count: data.length,
                     total_amount: +(data.filter(d=>d.note_type==='credit').reduce((s,d)=>s+(Number(d.total_amount)||0),0)).toFixed(2), columns: [
                     {key:'note_number',title:'رقم الإشعار'},{key:'note_type',title:'النوع'},

@@ -7,7 +7,7 @@ const reports=fs.readFileSync(path.join(repo,'reports.html'),'utf8');
 const server=fs.readFileSync(path.join(repo,'server.js'),'utf8');
 check('print-portrait-employee-income', /employee_income[\s\S]{0,300}portrait|portrait[\s\S]{0,300}employee_income/.test(reports), 'طباعة دخل الموظف ليست عمودية مخصصة');
 check('print-totals-income-keys', /'income'/.test(reports)&&/'net_income'/.test(reports)&&/'commission'/.test(reports), 'إجمالي الدخل/العمولة غير محسوب في الطباعة');
-check('require-employee-selection', /اختر الموظف أولًا/.test(reports), 'يمكن طباعة كل الموظفين دون اختيار معين');
+check('require-employee-selection', /اختر الموظف \(لازم\)/.test(reports), 'يمكن طباعة كل الموظفين دون اختيار معين');
 check('server-employee-name-summary', /employee_name/.test(server), 'اسم الموظف المختار غير مضمون في عنوان التقرير');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'emp-income-'));
 for(const f of ['server.js','db.js','import_clients.js','push-internal.js','tabby-checkout.js','tabby-refund-core.js','package.json']) fs.copyFileSync(path.join(repo,f),path.join(tmp,f));
