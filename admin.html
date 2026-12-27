@@ -564,7 +564,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:var(--c-text-2);border
     <div id="addIncomeModal" class="modal">
         <div class="modal-content" style="max-width: 440px;">
             <div class="modal-header">
-                <h2><svg class="ic" style="color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg> إضافة دخل للموظف</h2>
+                <h2><svg class="ic" style="color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3c0 3-4 4.5-4 9a6 6 0 0 0 12 0c0-4.5-4-6-4-9M12 9v8M9.5 11c.6-.8 4.4-.8 5 .6.5 1.2-.8 1.9-2.5 1.9s-3 .7-2.5 1.9c.6 1.4 4.4 1.4 5 .6"/></svg> استبدال إجمالي دخل الموظف</h2>
                 <button type="button" class="close-btn" onclick="closeModal('addIncomeModal')">
                     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
@@ -573,7 +573,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:var(--c-text-2);border
                 <div class="modal-body">
                     <input type="hidden" id="incomeEmpId">
                     <div class="form-group">
-                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg> المبلغ (بدون ضريبة)</label>
+                        <label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg> إجمالي الدخل الجديد (يستبدل الحالي ولا يضاف عليه)</label>
                         <input type="number" step="any" id="incomeAmount" placeholder="0.00 ﷼" required>
                     </div>
                     <div class="form-group">
@@ -583,7 +583,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:var(--c-text-2);border
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('addIncomeModal')">إلغاء</button>
-                    <button type="submit" class="btn btn-success"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> إيداع الدخل</button>
+                    <button type="submit" class="btn btn-success"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> حفظ الاستبدال</button>
                 </div>
             </form>
         </div>
@@ -1037,7 +1037,7 @@ body.dark-mode #adminQuickNav .admin-user-chip{background:var(--c-text-2);border
             if (modal) modal.style.display = 'flex';
         }
     </script>
-    <script src="public/js/admin.js?v=20261227income-v830"></script>
+    <script src="public/js/admin.js?v=20261227income-replace-v831"></script>
 <script src="public/js/import-templates.js?v=20261226-daily-expenses"></script>
 <script>(function(){function label(t){const heads=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(heads[i]&&!td.dataset.label)td.dataset.label=heads[i]}))}function scan(){document.querySelectorAll('.modal table').forEach(label);const open=[...document.querySelectorAll('.modal')].some(m=>m.classList.contains('open')||m.style.display==='flex');document.body.classList.toggle('modal-open',open)}new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});scan()})();</script>
 </body>

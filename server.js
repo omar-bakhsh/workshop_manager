@@ -2200,28 +2200,42 @@ app.post('/api/entries', async (req, res) => {
     }
 });
 
-// إضافة دخل للموظف (تتراكم الإضافات ولا تمسح السابقة)
+// استبدال إجمالي دخل الموظف المعروض بالمبلغ المدخل، لا الزيادة عليه:
+// دخل 1000 وإدخال 2000 يصير 2000 لا 3000. نسجل فرق التسوية فقط
+// حتى يبقى إجمالي الفواتير والإدخالات السابقة مساويًا للمبلغ المدخل،
+// وأي فاتورة تقفل بعدها تضاف فوق هذا الإجمالي كالمعتاد.
 app.post('/api/employees/:id/income', async (req, res) => {
     const { id } = req.params;
-    const { income, details, section_id } = req.body;
+    const { details, section_id } = req.body;
+    const income = Number(req.body.income);
 
-    if (!income || income <= 0) {
+    if (!Number.isFinite(income) || income < 0) {
         return res.status(400).json({ message: "الرجاء التأكد من إدخال الدخل بشكل صحيح." });
     }
 
     try {
-        // إضافة المدخل الجديد فوق السابق
-        // نحتاج section_id، إذا لم يتم إرساله يمكن جلبه من جدول الموظفين
-        let secId = section_id;
-        if (!secId) {
-            const emp = await dbGet('SELECT section_id FROM employees WHERE id = ?', [id]);
-            if (emp) secId = emp.section_id;
-        }
-
-        await dbRun(`INSERT INTO entries (employee_id, section_id, income, details, date) VALUES (?, ?, ?, ?, ?)`,
-            [id, secId, income, details || null, riyadhDateStr()]);
-        const totalRow = await dbGet(`SELECT COALESCE(SUM(income), 0) AS total FROM entries WHERE employee_id = ?`, [id]);
-        res.json({ message: "تمت إضافة الدخل بنجاح", manual_income_total: Number(totalRow.total) || 0 });
+        const emp = await dbGet('SELECT section_id FROM employees WHERE id = ?', [id]);
+        if (!emp) return res.status(404).json({ message: "الموظف غير موجود" });
+        const secId = section_id || emp.section_id;
+        const adjustment = await withTransaction(async () => {
+            const currentRow = await dbGet(`SELECT
+                COALESCE((SELECT SUM(income) FROM entries WHERE employee_id = ?), 0)
+                + COALESCE((SELECT SUM(iit.net_income) FROM inspection_item_technicians iit
+                    JOIN inspections i ON i.id = iit.inspection_id
+                    WHERE iit.technician_id = ? AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')), 0)
+                + COALESCE((SELECT SUM(ii.technician_net_income) FROM inspection_items ii
+                    JOIN inspections i ON i.id = ii.inspection_id
+                    WHERE ii.technician_id = ? AND ii.item_type = 'labor'
+                      AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                      AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x WHERE x.inspection_item_id = ii.id)), 0)
+                - COALESCE((SELECT SUM(cni.technician_income_reversal) FROM credit_note_items cni
+                    WHERE cni.technician_id = ? AND cni.item_type = 'labor'), 0) AS total_income`, [id, id, id, id]);
+            const delta = Math.round((income - (Number(currentRow.total_income) || 0)) * 100) / 100;
+            await dbRun(`INSERT INTO entries (employee_id, section_id, income, details, date) VALUES (?, ?, ?, ?, ?)`,
+                [id, secId, delta, details || `استبدال إجمالي الدخل إلى ${income}`, riyadhDateStr()]);
+            return delta;
+        });
+        res.json({ message: "تم استبدال إجمالي الدخل بنجاح", total_income: income, adjustment });
     } catch (error) {
         console.error("Replace Income Error:", error);
         res.status(500).json({ message: "خطأ في تحديث الدخل" });

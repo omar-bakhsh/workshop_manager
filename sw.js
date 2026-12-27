@@ -4,7 +4,7 @@
    - الأصول الثابتة: محفوظة أولًا مع تحديث خلفي.
    - API لا يمر هنا: طبقة public/js/offline.js تدير بياناتها وقائمة انتظارها.
    - لا يمسح إلا كاش الإصدارات القديمة من هذا التطبيق. */
-const CACHE_NAME = 'workshop-manager-v8.30-employee-income-20261227';
+const CACHE_NAME = 'workshop-manager-v8.31-employee-income-replace-20261227';
 const CORE_URLS = [
     '/',
     '/login.html',

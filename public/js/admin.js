@@ -502,9 +502,10 @@ function renderAchievementChart(data) {
 // 🏝️ Employee Management Modals
 // ==========================================
 
-function openIncomeModal(empId) { 
-    document.getElementById('incomeEmpId').value = empId; 
-    document.getElementById('incomeAmount').value = '';
+function openIncomeModal(empId) {
+    document.getElementById('incomeEmpId').value = empId;
+    const emp = employees.find(e => e.id == empId);
+    document.getElementById('incomeAmount').value = emp ? (parseFloat(emp.total_income) || 0) : '';
     document.getElementById('incomeNote').value = '';
     openModal('addIncomeModal'); 
 }
@@ -616,10 +617,10 @@ async function handleAddIncome(e) {
         if (res.ok) { 
             closeModal('addIncomeModal');
             await loadData();
-            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم إيداع الدخل بنجاح وتحديث العرض');
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم استبدال إجمالي الدخل وتحديث العرض');
         } else {
             const err = await res.json();
-            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل الإيداع'));
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل استبدال الدخل'));
         }
     } catch (e) { console.error(e); smartAlert('خطأ في الاتصال، لم يُسجل الدخل'); }
 }
