@@ -614,14 +614,14 @@ async function handleAddIncome(e) {
             body: JSON.stringify(data) 
         });
         if (res.ok) { 
-            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم إيداع الدخل بنجاح'); 
-            closeModal('addIncomeModal'); 
-            loadData(); 
+            closeModal('addIncomeModal');
+            await loadData();
+            smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> تم إيداع الدخل بنجاح وتحديث العرض');
         } else {
             const err = await res.json();
             smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> ' + (err.message || 'فشل الإيداع'));
         }
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error(e); smartAlert('خطأ في الاتصال، لم يُسجل الدخل'); }
 }
 
 async function handleAddWithdrawal(e) {

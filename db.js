@@ -918,8 +918,9 @@ async function initDatabase() {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             employee_id INTEGER NOT NULL,
             section_id INTEGER NOT NULL,
-            date DATE NOT NULL,
+            date DATE NOT NULL DEFAULT CURRENT_DATE,
             income REAL NOT NULL DEFAULT 0,
+            details TEXT,
             notes TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE,
@@ -1488,6 +1489,10 @@ async function initDatabase() {
 
     // المرحلة 3: تصنيف البنود والفني المصنف وقفل الفاتورة
     await safeAddColumn('employees', 'specialty', "VARCHAR(30) NULL");
+    // دخل الموظف اليدوي: توحيد أعمدة entries بين SQLite وMySQL
+    // (SQLite كان بلا details وMySQL بلا date، فكان الإدخال يفشل في أحدهما)
+    await safeAddColumn('entries', 'details', "TEXT NULL");
+    await safeAddColumn('entries', 'date', "DATE NULL");
     // المرحلة 5: نسبة عمولة الفني، افتراضيها صفر ولا تُخترع نسبة
     await safeAddColumn('employees', 'commission_rate', "DOUBLE DEFAULT 0");
     await safeAddColumn('employees', 'absence_deduction_amount', "DOUBLE DEFAULT 0");

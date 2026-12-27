@@ -1546,7 +1546,8 @@ app.get('/api/employees', async (req, res) => {
                       AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x
                                       WHERE x.inspection_item_id = ii.id)), 0)
                 - COALESCE((SELECT SUM(cni.technician_income_reversal) FROM credit_note_items cni
-                    WHERE cni.technician_id = e.id AND cni.item_type = 'labor'), 0)) AS total_income,
+                    WHERE cni.technician_id = e.id AND cni.item_type = 'labor'), 0)
+                + COALESCE((SELECT SUM(income) FROM entries WHERE employee_id = e.id), 0)) AS total_income,
                 (SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE employee_id = e.id AND status = 'approved') AS total_withdrawal
             FROM employees e
             LEFT JOIN sections s ON e.section_id = s.id
@@ -1966,7 +1967,8 @@ app.get('/api/sections-summary', async (req, res) => {
                       AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x
                                       WHERE x.inspection_item_id = ii.id)), 0)
                 - COALESCE((SELECT SUM(cni.technician_income_reversal) FROM credit_note_items cni
-                    WHERE cni.technician_id = e.id AND cni.item_type = 'labor'), 0))), 0) AS total_income
+                    WHERE cni.technician_id = e.id AND cni.item_type = 'labor'), 0)
+                + COALESCE((SELECT SUM(income) FROM entries WHERE employee_id = e.id), 0))), 0) AS total_income
             FROM sections s
             LEFT JOIN employees e ON s.id = e.section_id AND e.is_active = 1
             GROUP BY s.id, s.name
@@ -2080,7 +2082,18 @@ app.get('/api/employee-stats/:id', async (req, res) => {
         }
 
         // جلب إجمالي الدخل
-        const totalIncomeRow = await dbGet(`SELECT COALESCE(SUM(income), 0) AS total_income FROM entries WHERE employee_id = ?`, [id]);
+        const totalIncomeRow = await dbGet(`SELECT
+            COALESCE((SELECT SUM(income) FROM entries WHERE employee_id = ?), 0)
+            + COALESCE((SELECT SUM(iit.net_income) FROM inspection_item_technicians iit
+                JOIN inspections i ON i.id = iit.inspection_id
+                WHERE iit.technician_id = ? AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')), 0)
+            + COALESCE((SELECT SUM(ii.technician_net_income) FROM inspection_items ii
+                JOIN inspections i ON i.id = ii.inspection_id
+                WHERE ii.technician_id = ? AND ii.item_type = 'labor'
+                  AND (i.locked_at IS NOT NULL OR i.status = 'invoiced')
+                  AND NOT EXISTS (SELECT 1 FROM inspection_item_technicians x WHERE x.inspection_item_id = ii.id)), 0)
+            - COALESCE((SELECT SUM(cni.technician_income_reversal) FROM credit_note_items cni
+                WHERE cni.technician_id = ? AND cni.item_type = 'labor'), 0) AS total_income`, [id, id, id, id]);
 
         const salaryPeriod = await currentSalaryPeriod(id, info.salary_period);
         info.salary_period = salaryPeriod;
@@ -2168,6 +2181,9 @@ app.get('/api/employee/:id/assigned-jobs', async (req, res) => {
     }
 });
 
+function riyadhDateStr() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
 // إضافة إدخال (دخل) جديد
 app.post('/api/entries', async (req, res) => {
     const { employee_id, section_id, income, details } = req.body;
@@ -2176,7 +2192,7 @@ app.post('/api/entries', async (req, res) => {
     }
 
     try {
-        await dbRun(`INSERT INTO entries (employee_id, section_id, income, details) VALUES (?, ?, ?, ?)`, [employee_id, section_id, income, details]);
+        await dbRun(`INSERT INTO entries (employee_id, section_id, income, details, date) VALUES (?, ?, ?, ?, ?)`, [employee_id, section_id, income, details || null, riyadhDateStr()]);
         res.status(201).json({ message: "تم تسجيل الدخل بنجاح" });
     } catch (error) {
         console.error("Add Entry Error:", error);
@@ -2184,7 +2200,7 @@ app.post('/api/entries', async (req, res) => {
     }
 });
 
-// استبدال دخل الموظف (حذف القديم وإضافة الجديد)
+// إضافة دخل للموظف (تتراكم الإضافات ولا تمسح السابقة)
 app.post('/api/employees/:id/income', async (req, res) => {
     const { id } = req.params;
     const { income, details, section_id } = req.body;
@@ -2194,10 +2210,7 @@ app.post('/api/employees/:id/income', async (req, res) => {
     }
 
     try {
-        // حذف جميع المدخلات السابقة لهذا الموظف
-        await dbRun(`DELETE FROM entries WHERE employee_id = ?`, [id]);
-
-        // إضافة المدخل الجديد
+        // إضافة المدخل الجديد فوق السابق
         // نحتاج section_id، إذا لم يتم إرساله يمكن جلبه من جدول الموظفين
         let secId = section_id;
         if (!secId) {
@@ -2205,10 +2218,10 @@ app.post('/api/employees/:id/income', async (req, res) => {
             if (emp) secId = emp.section_id;
         }
 
-        await dbRun(`INSERT INTO entries (employee_id, section_id, income, details) VALUES (?, ?, ?, ?)`,
-            [id, secId, income, details]);
-
-        res.json({ message: "تم تحديث الدخل بنجاح (تم استبدال القيم السابقة)" });
+        await dbRun(`INSERT INTO entries (employee_id, section_id, income, details, date) VALUES (?, ?, ?, ?, ?)`,
+            [id, secId, income, details || null, riyadhDateStr()]);
+        const totalRow = await dbGet(`SELECT COALESCE(SUM(income), 0) AS total FROM entries WHERE employee_id = ?`, [id]);
+        res.json({ message: "تمت إضافة الدخل بنجاح", manual_income_total: Number(totalRow.total) || 0 });
     } catch (error) {
         console.error("Replace Income Error:", error);
         res.status(500).json({ message: "خطأ في تحديث الدخل" });
