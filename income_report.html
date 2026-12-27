@@ -40,6 +40,11 @@
             print-color-adjust: exact;
         }
 
+        .page .ic { width: 14px; height: 14px; vertical-align: -2px; }
+        .sec-badge .ic { width: 12px; height: 12px; vertical-align: -1px; }
+        .logo-box .ic { width: 22px; height: 22px; }
+        .controls-container .ic { width: 15px; height: 15px; vertical-align: -2px; }
+        #reportWorkshopName { unicode-bidi: isolate; }
         .controls-container {
             max-width: 210mm;
             margin: 20px auto 10px;
@@ -188,7 +193,7 @@
         .page {
             width: 210mm;
             min-height: 297mm;
-            padding: 16mm 18mm;
+            padding: 12mm 14mm;
             margin: 0 auto 40px;
             background: white;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
@@ -200,32 +205,32 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            margin-bottom: 25px;
+            margin-bottom: 14px;
             border-bottom: 3px solid var(--primary);
-            padding-bottom: 20px;
+            padding-bottom: 12px;
         }
 
         .logo-section {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 10px;
         }
 
         .logo-box {
-            width: 58px;
-            height: 58px;
+            width: 44px;
+            height: 44px;
             background: linear-gradient(135deg, var(--c-indigo), var(--c-indigo));
             border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 26px;
+            font-size: 22px;
             color: white;
             box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25);
         }
 
         .title-text h1 {
-            font-size: 22px;
+            font-size: 20px;
             font-weight: 900;
             color: var(--text-dark);
             margin: 0 0 2px;
@@ -249,13 +254,13 @@
         .stats-summary {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
-            margin-bottom: 22px;
+            gap: 8px;
+            margin-bottom: 12px;
         }
 
         .mini-stat {
             background: var(--c-bg);
-            padding: 12px 14px;
+            padding: 8px 8px;
             border-radius: 10px;
             border: 1px solid var(--border-color);
             text-align: center;
@@ -280,12 +285,12 @@
         table.report-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 25px;
+            margin-bottom: 12px;
         }
 
         table.report-table th {
             background: var(--c-raised);
-            padding: 10px 12px;
+            padding: 7px 8px;
             text-align: right;
             border-bottom: 2px solid var(--primary);
             font-size: 12.5px;
@@ -294,7 +299,7 @@
         }
 
         table.report-table td {
-            padding: 10px 12px;
+            padding: 6px 8px;
             border-bottom: 1px solid var(--border-color);
             font-size: 13px;
             vertical-align: middle;
@@ -324,39 +329,41 @@
         .sec-other { background: var(--c-raised); color: var(--c-muted-2); }
 
         .footer {
-            margin-top: 30px;
+            margin-top: 14px;
             text-align: center;
             font-size: 11.5px;
             color: var(--text-gray);
             border-top: 1px solid var(--border-color);
-            padding-top: 15px;
+            padding-top: 8px;
         }
 
         /* A4 portrait as Omar prints it: the sheet on screen is
            210x297mm portrait, so the page must be portrait too. */
-        @page{size:A4 portrait;margin:10mm}
+        @page{size:A4 portrait;margin:10mm 10mm 12mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:9px;color:#555}}
 @media print {
             body { background: white !important; }
             .controls-container, #atenzaNavbar, .conn-bar, .conn-indicator { display: none !important; }
             .page { margin: 0 !important; box-shadow: none !important; width: 100% !important; min-height: auto !important; padding: 0 !important; border-radius: 0 !important; }
             /* Fit every column on portrait width, nothing clipped */
-            .report-header { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px solid #111 !important; }
-            .logo-box { width: 44px; height: 44px; font-size: 20px; background: #333 !important; box-shadow: none !important; }
+            .report-header { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 2px solid #111 !important; }
+            .logo-box { width: 36px; height: 36px; font-size: 18px; background: #333 !important; box-shadow: none !important; }
             .title-text h1 { font-size: 19px; }
             .title-text p, .report-meta { font-size: 12px; color: var(--c-text-2) !important; }
-            .stats-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-            .mini-stat { padding: 8px 6px; background: var(--c-raised) !important; border-color: var(--c-muted) !important; }
+            .stats-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+            .mini-stat { padding: 6px 4px; background: #f4f4f4 !important; border-color: #999 !important; }
             .mini-stat .label { font-size: 10px; color: var(--c-text-2) !important; }
             .mini-stat .value { font-size: 14px; color: var(--c-text) !important; overflow-wrap: anywhere; }
-            .report-filter-badge-bar { background: var(--c-raised) !important; color: var(--c-text) !important; font-size: 11.5px; flex-wrap: wrap; gap: 4px; }
+            .report-filter-badge-bar { background: #eee !important; color: #111 !important; font-size: 11px; margin-bottom: 8px; flex-wrap: wrap; gap: 4px; }
             table.report-table { width: 100%; table-layout: auto; }
             table.report-table thead { display: table-header-group; }
             table.report-table tr { break-inside: avoid; }
-            table.report-table th { background: var(--c-raised) !important; color: var(--c-text) !important; border-bottom: 2px solid #111 !important; padding: 7px 6px; font-size: 11px; }
-            table.report-table td { color: var(--c-text) !important; border-bottom: 1px solid var(--c-muted) !important; padding: 7px 6px; font-size: 11.5px; overflow-wrap: anywhere; }
+            table.report-table th { background: #eee !important; color: #111 !important; border-bottom: 2px solid #111 !important; padding: 5px 6px; font-size: 11px; }
+            table.report-table td { color: #111 !important; border-bottom: 1px solid #bbb !important; padding: 4px 6px; font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; }
             .amount-col, .target-col { color: var(--c-text) !important; font-variant-numeric: tabular-nums; }
-            .sec-badge { background: var(--c-raised) !important; color: var(--c-text) !important; border: 1px solid var(--c-muted); }
-            .footer { color: var(--c-text-2) !important; border-top-color: var(--c-muted) !important; margin-top: 16px; }
+            .sec-badge { background: #eee !important; color: #111 !important; border: 1px solid #999; padding: 1px 6px; }
+            .footer { color: #444 !important; border-top-color: #999 !important; margin-top: 8px; padding-top: 6px; font-size: 10px; }
+            .page .ic { width: 12px; height: 12px; }
+            .logo-box .ic { width: 18px; height: 18px; }
         }
     </style>
 <style data-ui-guard="20261221">
@@ -428,11 +435,11 @@
 
         <div class="stats-summary">
             <div class="mini-stat">
-                <div class="label"><svg class="ic" style="color:var(--primary); margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 20.5"/></svg> إجمالي الدخل التراكمي للجميع منذ البداية (بدون ضريبة)</div>
+                <div class="label"><svg class="ic" style="color:var(--primary); margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5A6 6 0 1 1 9 20.5"/></svg> إجمالي الدخل (بدون ضريبة)</div>
                 <div class="value" id="summaryTotalIncome">0 ﷼</div>
             </div>
             <div class="mini-stat">
-                <div class="label"><svg class="ic" style="color:var(--c-indigo); margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg> إجمالي الدخل للجميع (شامل ضريبة 15%)</div>
+                <div class="label"><svg class="ic" style="color:var(--c-indigo); margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h14v20l-2-1.5L15 22l-3-1.5L9 22l-2-1.5L5 22z"/><path d="M9 7h6M9 11h6"/></svg> إجمالي الدخل (شامل ضريبة 15%)</div>
                 <div class="value" id="summaryTotalIncomeWithTax" style="color:var(--c-indigo);">0 ﷼</div>
             </div>
             <div class="mini-stat">
@@ -640,9 +647,6 @@
                     if (inc > topIncome) topIncome = inc;
 
                     let rankDisplay = index + 1;
-                    if (index === 0 && inc > 0) rankDisplay = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>';
-                    else if (index === 1 && inc > 0) rankDisplay = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>';
-                    else if (index === 2 && inc > 0) rankDisplay = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.12em"><circle cx="12" cy="12" r="4"/></svg>';
 
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
