@@ -1221,7 +1221,7 @@ async function printWithdrawalList() {
                 .footer { margin-top: 25px; border: 2px solid black; padding: 15px; display: flex; justify-content: space-between; font-weight: 700; break-inside: avoid; page-break-inside: avoid; }
             </style>
             <div class="print-area">
-                <h1 style="text-align:center; margin-bottom:20px;">كشف السحبيات اليومية</h1>
+                <h1 style="text-align:center; margin-bottom:20px;">كشف رواتب المتبقية</h1>
                 <table class="print-table">
                     <thead><tr><th style="width:50px;">#</th><th>الموظف</th><th style="width:120px;">المبلغ</th><th style="width:120px;">راتب متبقي من اكسل</th></tr></thead>
                     <tbody>`;
@@ -1239,7 +1239,7 @@ async function printWithdrawalList() {
                 <div style="margin-top: 12px; font-size: 9.5px; color: #64748b; text-align: center;">نظام إدارة الورش • برمجة وتطوير: م. عمر</div></div>`;
 
         const win = window.open('', '_blank');
-        win.document.write(`<html><head><link href="https://fonts.googleapis.com/css2?family=Cairo&display=swap" rel="stylesheet"></head><body>${html}</body></html>`);
+        win.document.write(`<html><head><title>كشف رواتب المتبقية</title><link href="https://fonts.googleapis.com/css2?family=Cairo&display=swap" rel="stylesheet"></head><body>${html}</body></html>`);
         win.document.close();
         setTimeout(() => win.print(), 600);
     } catch(e) { smartAlert('<svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg> فشل إعداد التقرير'); }

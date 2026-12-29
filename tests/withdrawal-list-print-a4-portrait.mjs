@@ -3,13 +3,13 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0, fail = 0;
 const check = (n, ok, d = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : ' :: ' + d)); ok ? pass++ : fail++; };
 
-// Omar: كشف السحبيات اليومية must print A4 portrait, not landscape,
+// Omar: كشف رواتب المتبقية must print A4 portrait, not landscape,
 // over as many pages as needed, without losing any content.
 const adminJs = fs.readFileSync(path.join(repo, 'public/js/admin.js'), 'utf8');
 const start = adminJs.indexOf('async function printWithdrawalList()');
 const end = adminJs.indexOf('// ==========================================', start + 10);
 const fn = adminJs.slice(start, end > start ? end : start + 6000);
-check('function-found', start >= 0 && fn.includes('كشف السحبيات اليومية'));
+check('function-found', start >= 0 && fn.includes('كشف رواتب المتبقية'));
 check('a4-portrait', /@page\s*\{[^}]*size\s*:\s*A4\s+portrait/.test(fn), fn.slice(0, 400));
 check('no-landscape', !/landscape/.test(fn));
 check('page-numbers', /@bottom-center\s*\{[^}]*counter\(page\)[^}]*counter\(pages\)/.test(fn));
