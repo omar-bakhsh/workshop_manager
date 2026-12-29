@@ -3483,6 +3483,7 @@ app.get('/api/reports/withdrawal-list', async (req, res) => {
         // الكشف يحسب حيًا بنفس صيغة تقرير الرواتب وإكسل: الأساسي
         // - سحوبات فترة المسير - خصم الغياب - إيداع المؤسسة + التارقت.
         // كان يقرأ net_remaining المخزن القديم فيخالف التقرير.
+        // المتبقي السالب يظهر سالبًا كما في إكسل، لا يُقص لصفر.
         const rows = await dbAll(`
             SELECT e.id, e.name, e.bank_name, e.base_salary, e.target_amount,
                 e.deposit_amount, e.absence_deduction_amount, e.salary_period
@@ -3495,9 +3496,9 @@ app.get('/api/reports/withdrawal-list', async (req, res) => {
             const period = await currentSalaryPeriod(e.id, e.salary_period);
             const row = await dbGet(`SELECT COALESCE(SUM(amount), 0) AS total FROM withdrawals
                 WHERE employee_id = ? AND status = 'approved' AND substr(date, 1, 7) = ?`, [e.id, period]);
-            const net = Math.max(0, (Number(e.base_salary) || 0) - (Number(row?.total) || 0)
+            const net = (Number(e.base_salary) || 0) - (Number(row?.total) || 0)
                 - (Number(e.absence_deduction_amount) || 0)
-                - (Number(e.deposit_amount) || 0) + (Number(e.target_amount) || 0));
+                - (Number(e.deposit_amount) || 0) + (Number(e.target_amount) || 0);
             employees.push({ name: e.name, bank_name: e.bank_name, remaining_salary: net, net_remaining: net });
         }
         

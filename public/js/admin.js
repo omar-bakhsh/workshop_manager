@@ -1228,10 +1228,10 @@ async function printWithdrawalList() {
             html += `<tr class="bank-header"><td colspan="4">${bank}</td></tr>`;
             grouped[bank].forEach(e => {
                 tNet += (e.net_remaining || 0);
-                html += `<tr><td>${c++}</td><td style="text-align:right;">${e.name}</td><td></td><td>${(e.net_remaining || 0).toLocaleString('en-US')}</td></tr>`;
+                html += `<tr><td>${c++}</td><td style="text-align:right;">${e.name}</td><td></td><td><span dir="ltr" style="unicode-bidi:isolate;">${(e.net_remaining || 0).toLocaleString('en-US')}</span></td></tr>`;
             });
         }
-        html += `<tr style="background:#f9f9f9; font-weight:bold;"><td colspan="2">الإجمالي</td><td></td><td>${tNet.toLocaleString('en-US')}</td></tr></tbody></table>
+        html += `<tr style="background:#f9f9f9; font-weight:bold;"><td colspan="2">الإجمالي</td><td></td><td><span dir="ltr" style="unicode-bidi:isolate;">${tNet.toLocaleString('en-US')}</span></td></tr></tbody></table>
                 <div class="footer"><span>ملاحظات: ____________________</span><span>* الحد الأعلى للسحب: ${maxLimit} ﷼</span></div>
                 <div style="margin-top: 12px; font-size: 9.5px; color: #64748b; text-align: center;">نظام إدارة الورش • برمجة وتطوير: م. عمر</div></div>`;
 
