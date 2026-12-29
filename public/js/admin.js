@@ -1211,11 +1211,14 @@ async function printWithdrawalList() {
 
         let html = `
             <style>
-                @page{size:A4 landscape;margin:10mm} @media print { body * { visibility: hidden; } .print-area, .print-area * { visibility: visible; } .print-area { position: absolute; left: 0; top: 0; width: 100%; direction: rtl; font-family: 'Cairo', sans-serif; } }
+                @page{size:A4 portrait;margin:12mm 10mm 14mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-family:Tahoma,Arial,sans-serif;font-size:10px;color:#555}} @media print { body * { visibility: hidden; } .print-area, .print-area * { visibility: visible; } .print-area { position: absolute; left: 0; top: 0; width: 100%; direction: rtl; font-family: 'Cairo', Tahoma, sans-serif; } }
+                .print-area h1 { break-after: avoid; page-break-after: avoid; }
                 .print-table { width: 100%; border-collapse: collapse; }
-                .print-table th, .print-table td { border: 1px solid black; padding: 10px; text-align: center; }
-                .bank-header { background: #eee; font-weight: bold; }
-                .footer { margin-top: 25px; border: 2px solid black; padding: 15px; display: flex; justify-content: space-between; font-weight: 700; }
+                .print-table thead { display: table-header-group; }
+                .print-table tr { break-inside: avoid; page-break-inside: avoid; }
+                .print-table th, .print-table td { border: 1px solid black; padding: 7px 6px; text-align: center; }
+                .bank-header { background: #eee; font-weight: bold; break-after: avoid; page-break-after: avoid; }
+                .footer { margin-top: 25px; border: 2px solid black; padding: 15px; display: flex; justify-content: space-between; font-weight: 700; break-inside: avoid; page-break-inside: avoid; }
             </style>
             <div class="print-area">
                 <h1 style="text-align:center; margin-bottom:20px;">كشف السحبيات اليومية</h1>
