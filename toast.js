@@ -115,6 +115,11 @@ if (document.readyState === 'loading') {
     toast = new ToastNotification();
 }
 
+// الإشعارات لا تطبع أبدًا: تُخفى فور بدء الطباعة
+window.addEventListener('beforeprint', () => {
+    document.querySelectorAll('.toast-container .toast').forEach(el => el.remove());
+});
+
 // دوال مساعدة عامة
 function showToast(message, type = 'info', duration = 3000) {
     if (!toast) {
@@ -124,12 +129,12 @@ function showToast(message, type = 'info', duration = 3000) {
     return toast.show(message, type, duration);
 }
 
-function showSuccess(message) {
+function showSuccess(message, duration = 3000) {
     if (!toast) {
         console.warn('Toast not initialized yet. Initializing now...');
         toast = new ToastNotification();
     }
-    return toast.success(message);
+    return toast.success(message, duration);
 }
 
 function showError(message) {

@@ -6,12 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>أمر عمل - Atenza App</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="toast.css">
+    <link rel="stylesheet" href="toast.css?v=2-no-print">
     <script src="public/js/app-config.js?v=20261226wa"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
     <script src="public/js/tabby-payment.js?v=20261221tabbypay1"></script>
-    <script src="toast.js"></script>
+    <script src="toast.js?v=2-no-print"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
@@ -201,7 +201,7 @@
             .terms-section,
             .signature-section,
             .photos-upload-section,
-            #toastContainer {
+            #toastContainer, .toast-container, .toast {
                 display: none !important;
             }
 
@@ -446,7 +446,7 @@
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=8-kashif-colors"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=9-plate-box"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 <script>function fmtPrice3(n){return (Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:3});}</script>
 </head>
 
@@ -1129,7 +1129,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ notes: document.getElementById('jobNotes').value })
                 });
-                if (res.ok) alert('تم الحفظ بنجاح');
+                if (res.ok) { if (typeof showSuccess === 'function') showSuccess('تم الحفظ بنجاح', 1400); else alert('تم الحفظ بنجاح'); }
                 else alert('حدث خطأ أثناء الحفظ');
             } catch(e) {
                 alert('خطأ غير متوقع');

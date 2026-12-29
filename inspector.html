@@ -10,14 +10,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="toast.css">
+    <link rel="stylesheet" href="toast.css?v=2-no-print">
     <script src="public/js/app-config.js?v=20261226wa"></script>
     <script src="public/js/payment-entry.js?v=20261219pay3"></script>
     <script src="public/js/cash-items.js?v=20261221cash2"></script>
     <script src="public/js/mazda-maintenance-schedule.js?v=20261221oilalt"></script>
     <script src="public/js/tabby-payment.js?v=20261221tabbypay1"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-    <script src="toast.js"></script>
+    <script src="toast.js?v=2-no-print"></script>
     <script src="toast_helpers.js"></script>
     <script src="public/js/motion.js"></script>
     <script src="public/js/motion-ui.js"></script>
@@ -566,7 +566,8 @@
         .plate-form-group { grid-column: span 2; }
         .plate-container {
             display: flex;
-            gap: 4px;
+            flex-wrap: wrap;
+            gap: 6px;
             align-items: center;
             background: var(--c-border);
             padding: 6px;
@@ -586,11 +587,11 @@
         .plate-clear-btn:hover, .plate-clear-btn:focus-visible { background: var(--c-danger-soft); outline: 2px solid var(--c-danger-text); outline-offset: 1px; }
 
         .plate-input {
-            flex: 1 1 0;
-            min-width: 0;
+            flex: 1 1 40px;
+            min-width: 36px;
             width: auto;
             max-width: none;
-            height: 44px;
+            height: 52px;
             text-align: center;
             border: 1.5px solid var(--c-muted-2);
             border-radius: 6px;
@@ -598,7 +599,7 @@
             background: var(--c-surface);
             color: var(--c-text);
             padding: 0;
-            line-height: 44px;
+            line-height: 52px;
             box-sizing: border-box;
             outline: none;
             transition: all 0.15s ease;
@@ -612,15 +613,20 @@
         }
 
         .plate-input.letter {
-            font-size: 20px;
+            font-size: 24px;
             font-family: var(--theme-font);
             font-weight: 800;
         }
 
         .plate-input.number {
-            font-size: 20px;
+            font-size: 24px;
             font-family: monospace, sans-serif;
             font-weight: 800;
+        }
+
+        @media (max-width: 560px) {
+            .plate-clear-btn { flex: 1 1 100%; }
+            .plate-input { flex-basis: 36px; }
         }
 
         /* --- Table Styles --- */
@@ -854,7 +860,7 @@
             .terms-section,
             .signature-section,
             .photos-upload-section,
-            #toastContainer {
+            #toastContainer, .toast-container, .toast {
                 display: none !important;
             }
 
@@ -1198,7 +1204,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
  input,select,textarea{font-size:16px;max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="public/css/theme.css?v=8-kashif-colors"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
+<link rel="stylesheet" href="public/css/theme.css?v=9-plate-box"><script src="public/js/offline.js?v=2"></script><script src="public/js/theme.js?v=5"></script>
 <script>function fmtPrice3(n){return (Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:3});}</script>
 </head>
 
@@ -3055,7 +3061,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     const docName = currentDocType === 'job_order' ? 'أمر العمل' : 'التسعيرة';
                     const message = result.offline_queued ? result.message
                         : currentInspectionId ? `تم تحديث ${docName} بنجاح` : `تم حفظ ${docName} بنجاح، الرقم: #${result.id}`;
-                    if (!silent) { if (typeof showSuccess === 'function') showSuccess(message); else alert(message); }
+                    if (!silent) { if (typeof showSuccess === 'function') showSuccess(message, 1400); else alert(message); }
 
                     if (!currentInspectionId) {
                         currentInspectionId = result.id;
