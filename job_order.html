@@ -1073,6 +1073,9 @@
 
                 const data = await res.json();
                 currentInspection = data;
+                const savedStamps = String(data.invoice_stamps || '').split(',');
+                const wStamp = document.getElementById('showWarrantyStamp'); if (wStamp) wStamp.checked = savedStamps.includes('warranty');
+                const eStamp = document.getElementById('showExtraStamp'); if (eStamp) eStamp.checked = savedStamps.includes('extra');
                 if (data.locked_at || data.status === 'invoiced') { document.getElementById('lockedInvoiceNote').style.display = 'block'; openCreditNotePanel(); }
 
                 document.getElementById('orderId').textContent = data.id;
@@ -2018,6 +2021,7 @@
                 points_redeemed: parseInt(document.getElementById('closePoints')?.value) || 0,
                 test_driver_name: document.getElementById('testDriverName')?.value || '',
                 fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
+                invoice_stamps: [document.getElementById('showWarrantyStamp')?.checked ? 'warranty' : '', document.getElementById('showExtraStamp')?.checked ? 'extra' : ''].filter(Boolean),
                 item_types: Object.fromEntries([...document.querySelectorAll('.close-item-type')].map(sel => [sel.dataset.item, sel.value])),
                 acknowledge_delegate_expense_warning,
                 assignments: assignments.filter(a => document.querySelector(`.close-item-type[data-item="${a.item_id}"]`)?.value === 'labor'),
@@ -2071,9 +2075,7 @@
             const res = await fetch(`/api/inspections/${orderId}/sign-link`, { method: 'POST' });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) { alert(data.message || 'تعذر إنشاء رابط التوقيع'); return; }
-            const stampChoice = [document.getElementById('showWarrantyStamp')?.checked ? 'warranty' : '',
-                document.getElementById('showExtraStamp')?.checked ? 'extra' : ''].filter(Boolean).join(',');
-            const url = location.origin + data.path + (stampChoice ? '&stamps=' + stampChoice : '');
+            const url = location.origin + data.path;
             if (copyOnly) {
                 try { await navigator.clipboard.writeText(url); alert('نُسخ رابط معاينة وتوقيع العميل. أرسله له واتساب أو رسالة، وصلاحيته 7 أيام.'); }
                 catch (e) { window.prompt('رابط توقيع العميل:', url); }

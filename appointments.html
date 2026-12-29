@@ -47,10 +47,12 @@
       <label>الخدمة<input id="serviceDescription"></label>
     </div>
     <button type="button" id="bookBtn" onclick="book()">حجز الموعد</button>
+    <button type="button" id="saveEditBtn" onclick="saveEdit()" style="display:none">حفظ التعديل</button>
+    <button type="button" id="cancelEditBtn" onclick="cancelEdit()" style="display:none;background:var(--muted)">تراجع عن التعديل</button>
   </div>
   <div class="card">
     <table>
-      <thead><tr><th>الموعد</th><th>العميل</th><th>الجوال</th><th>السيارة</th><th>اللوحة</th><th>الخدمة</th><th>الحالة</th><th>سجله</th></tr></thead>
+      <thead><tr><th>الموعد</th><th>العميل</th><th>الجوال</th><th>السيارة</th><th>اللوحة</th><th>الخدمة</th><th>الحالة</th><th>سجله</th><th>إجراءات</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
@@ -81,15 +83,74 @@
       ['customerName','customerPhone','carType','plateNumber','appointmentAt','serviceDescription'].forEach(function(i){document.getElementById(i).value='';});
       load();
     };
+    var STATUS_LABELS = { booked: 'مسجل', confirmed: 'مؤكد', completed: 'اكتمل', cancelled: 'ملغي', no_show: 'لم يحضر' };
+    var currentRows = [], editingId = null;
+    function formBody() {
+      return {
+        customer_name: document.getElementById('customerName').value.trim(),
+        customer_phone: document.getElementById('customerPhone').value.trim(),
+        car_type: document.getElementById('carType').value.trim(),
+        plate_number: document.getElementById('plateNumber').value.trim(),
+        appointment_at: document.getElementById('appointmentAt').value,
+        service_description: document.getElementById('serviceDescription').value.trim()
+      };
+    }
+    async function putAppt(id, body) {
+      var res = await fetch('/api/appointments/' + id, { method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('token') || '') },
+        body: JSON.stringify(body) });
+      var d = await res.json().catch(function () { return {}; });
+      if (!res.ok) { alert(d.message || 'تعذر تحديث الموعد'); return false; }
+      return true;
+    }
+    window.editAppt = function (id) {
+      var a = currentRows.find(function (x) { return x.id === id; });
+      if (!a) return;
+      editingId = id;
+      document.getElementById('customerName').value = a.customer_name || '';
+      document.getElementById('customerPhone').value = a.customer_phone || '';
+      document.getElementById('carType').value = a.car_type || '';
+      document.getElementById('plateNumber').value = a.plate_number || '';
+      document.getElementById('appointmentAt').value = String(a.appointment_at || '').slice(0, 16).replace(' ', 'T');
+      document.getElementById('serviceDescription').value = a.service_description || '';
+      document.getElementById('saveEditBtn').style.display = '';
+      document.getElementById('cancelEditBtn').style.display = '';
+      window.scrollTo(0, 0);
+    };
+    window.cancelEdit = function () {
+      editingId = null;
+      ['customerName','customerPhone','carType','plateNumber','appointmentAt','serviceDescription'].forEach(function(i){document.getElementById(i).value='';});
+      document.getElementById('saveEditBtn').style.display = 'none';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    };
+    window.saveEdit = async function () {
+      if (!editingId) return;
+      var body = formBody();
+      if(!body.customer_name||!body.appointment_at){alert('عبئ اسم العميل ووقت الموعد');return;}
+      if (await putAppt(editingId, body)) { cancelEdit(); load(); }
+    };
+    window.cancelAppt = async function (id) {
+      if (!confirm('إلغاء هذا الموعد؟ يبقى مسجلًا بحالة ملغي')) return;
+      if (await putAppt(id, { status: 'cancelled' })) load();
+    };
+    window.changeStatus = async function (id, status) {
+      if (await putAppt(id, { status: status })) load(); else load();
+    };
     async function load() {
       var res = await fetch('/api/appointments',
         { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } });
       var d = await res.json();
-      document.getElementById('rows').innerHTML = (d.appointments || []).length ? d.appointments.map(function (a) {
+      currentRows = d.appointments || [];
+      document.getElementById('rows').innerHTML = currentRows.length ? currentRows.map(function (a) {
+        var options = Object.keys(STATUS_LABELS).map(function (st) {
+          return '<option value="' + st + '"' + (a.status === st ? ' selected' : '') + '>' + STATUS_LABELS[st] + '</option>';
+        }).join('');
         return '<tr><td>' + esc(String(a.appointment_at).slice(0, 16).replace('T', ' ')) + '</td><td>' + esc(a.customer_name)
           + '</td><td>' + esc(a.customer_phone) + '</td><td>' + esc(a.car_type) + '</td><td>' + esc(formatPlateDisplay(a.plate_number))
-          + '</td><td>' + esc(a.service_description) + '</td><td>' + esc(a.status) + '</td><td>' + esc(a.created_by) + '</td></tr>';
-      }).join('') : '<tr><td colspan="8">لا مواعيد مسجلة.</td></tr>';
+          + '</td><td>' + esc(a.service_description) + '</td><td><select onchange="changeStatus(' + Number(a.id) + ', this.value)">' + options + '</select></td><td>' + esc(a.created_by)
+          + '</td><td style="white-space:nowrap"><button type="button" onclick="editAppt(' + Number(a.id) + ')">تعديل</button> '
+          + (a.status === 'cancelled' ? '' : '<button type="button" onclick="cancelAppt(' + Number(a.id) + ')">إلغاء</button>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="9">لا مواعيد مسجلة.</td></tr>';
     }
     load();
   })();

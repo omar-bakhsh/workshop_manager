@@ -62,8 +62,20 @@ function h(){const t=localStorage.getItem('auth_token')||localStorage.getItem('t
 function daysLeft(d){if(!d)return null;const p=String(d).slice(0,10).split('-').map(Number);if(p.length!==3||p.some(isNaN))return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(p[0],p[1]-1,p[2])-t)/86400000)}
 function badge(imp){return imp==='عالية'?'b-high':imp==='منخفضة'?'b-low':'b-med'}
 async function load(){
-  const r=await fetch('/api/company-documents',{headers:h()});docs=await r.json();
-  renderAlerts();render();
+  try{
+    const r=await fetch('/api/company-documents',{headers:h()});
+    if(!r.ok){
+      docs=[];
+      document.getElementById('alerts').innerHTML='';
+      document.getElementById('list').innerHTML='<div class="card warn">'+(r.status===403?'لا تملك صلاحية الوصول إلى أوراق المركز الرسمية، هذه الصفحة للمدير فقط':'تعذر تحميل أوراق المركز، حاول مرة أخرى')+'</div>';
+      return;
+    }
+    const data=await r.json();
+    docs=Array.isArray(data)?data:[];
+    renderAlerts();render();
+  }catch(e){
+    document.getElementById('list').innerHTML='<div class="card warn">تعذر الاتصال بالخادم، حاول مرة أخرى</div>';
+  }
 }
 function renderAlerts(){
   const out=[];

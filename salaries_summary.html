@@ -34,6 +34,10 @@ function render(q=''){document.getElementById('list').innerHTML=data.filter(e=>e
  ${e.absences.map(a=>`<div class="red">${String(a.date||'').slice(0,10)} ${a.reason||''}</div>`).join('')||'لا غيابات'}
  </div>`}).join('')||'لا نتائج'}
 fetch('/api/salaries-summary',{headers:{'Authorization':'Bearer '+localStorage.getItem('token')}})
- .then(r=>r.json()).then(d=>{data=d.employees||[];render()});
+ .then(async r=>{
+   if(!r.ok){document.getElementById('list').innerHTML='<div class="card red">'+(r.status===403?'لا تملك صلاحية الوصول إلى ملخصات الرواتب، هذه الصفحة للمدير فقط':'تعذر تحميل ملخصات الرواتب، حاول مرة أخرى')+'</div>';return;}
+   const d=await r.json();data=d.employees||[];render();
+ })
+ .catch(()=>{document.getElementById('list').innerHTML='<div class="card red">تعذر الاتصال بالخادم، حاول مرة أخرى</div>';});
 document.getElementById('search').addEventListener('input',e=>render(e.target.value.trim()));
 </script></body></html>

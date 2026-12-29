@@ -1890,6 +1890,9 @@
                 </div>
                 <script>
                 (async function(){
+                    // مؤشرات البيع والتشغيل للمدير فقط في الخادم، فلا تظهر لغيره
+                    let role='';try{role=(JSON.parse(localStorage.getItem('user')||'{}')).role||'';}catch(e){}
+                    if(role!=='admin'){const metricsCard=document.getElementById('metricsCard');if(metricsCard)metricsCard.style.display='none';return;}
                     const token=(localStorage.getItem('token')||localStorage.getItem('auth_token'));const headers={'Authorization':'Bearer '+token};
                     try{
                         const r=await fetch('/api/dashboard-metrics',{headers});const m=await r.json();

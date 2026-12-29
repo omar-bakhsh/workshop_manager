@@ -1437,6 +1437,11 @@ async function initDatabase() {
     await safeAddColumn('inspections', 'customer_signature', "LONGTEXT NULL");
     await safeAddColumn('inspections', 'customer_signed_at', "DATETIME NULL");
     await safeAddColumn('inspections', 'customer_sign_method', "VARCHAR(30) NULL");
+    // بند 15: أختام مختارة عند التقفيل، وإلغاء توقيع موثق
+    await safeAddColumn('inspections', 'invoice_stamps', "VARCHAR(50) NULL");
+    await safeAddColumn('inspections', 'customer_signature_voided_at', "DATETIME NULL");
+    await safeAddColumn('inspections', 'customer_signature_voided_by', "VARCHAR(100) NULL");
+    await safeAddColumn('inspections', 'customer_signature_void_reason', "TEXT NULL");
     await safeAddColumn('inspections', 'test_driver_name', "VARCHAR(100) NULL");
     await safeAddColumn('inspections', 'fault_inspector_name', "VARCHAR(100) NULL");
     await safeAddColumn('inspections', 'bulk_kashif_mechanic_id', "INT NULL");

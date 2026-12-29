@@ -2087,6 +2087,7 @@ body.quotation-mode .job-only-bulk{display:none!important}
                     points_redeemed: parseInt(document.getElementById('inlinePoints').value) || 0,
                     test_driver_name: document.getElementById('testDriverName')?.value || '',
                     fault_inspector_name: document.getElementById('faultInspectorName')?.value || '',
+                    invoice_stamps: [document.getElementById('showWarrantyStamp')?.checked ? 'warranty' : '', document.getElementById('showExtraStamp')?.checked ? 'extra' : ''].filter(Boolean),
                     item_types, assignments, acknowledge_delegate_expense_warning,
                 };
                 const res = await fetch(`/api/inspections/${currentInspectionId}/close-invoice`, {
@@ -3145,6 +3146,9 @@ body.quotation-mode .job-only-bulk{display:none!important}
                 } else {
                     changeDocType('new');
                 }
+                const savedStamps = String(data.invoice_stamps || '').split(',');
+                const wStamp = document.getElementById('showWarrantyStamp'); if (wStamp) wStamp.checked = savedStamps.includes('warranty');
+                const eStamp = document.getElementById('showExtraStamp'); if (eStamp) eStamp.checked = savedStamps.includes('extra');
 
                 // Load plate: extract letters/digits regardless of spacing or order
                 if (data.plate_number) {

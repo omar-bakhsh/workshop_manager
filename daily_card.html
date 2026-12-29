@@ -44,7 +44,7 @@
   .empty-note{color:var(--muted);margin:0;font-size:14px}
   .daily-income{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;background:var(--card)}
   .daily-income .di-label{flex:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;padding:12px;text-align:center}
-  .daily-income .di-value{background:#333;color:#fff;font-weight:800;font-size:19px;display:flex;align-items:center;padding:12px 26px;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+  .daily-income .di-value{background:var(--dc-soft);color:var(--dc-navy);font-weight:800;font-size:19px;display:flex;align-items:center;padding:12px 26px;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
   th.pay-net{background:#d9d9d9} th.pay-transfer{background:#e6e6e6} th.pay-cash{background:#f2f2f2}
   .summary-table{min-width:0;max-width:640px}
   .summary-table td{text-align:right;font-size:14px;padding:8px 12px}
@@ -52,6 +52,26 @@
   .summary-table tr.sumrow-strong td{background:var(--c-raised);font-weight:800}
   .exp-table{min-width:0;table-layout:fixed}
   .exp-table .detail{min-width:0;overflow-wrap:anywhere}
+  :root{--dc-navy:#0f2a4a;--dc-blue:#1d5fa8;--dc-gray:#5b6b7a;--dc-line:#c9d4de;--dc-soft:#eef3f8}
+  header{border-bottom:3px solid var(--dc-navy)}
+  header h1{color:var(--dc-navy)}
+  .card{border-color:var(--dc-line)}
+  .card>h2{color:var(--dc-navy);border-bottom:2px solid var(--dc-blue);padding-bottom:6px}
+  .invoice-table th,.invoice-table td{padding:4px 4px;font-size:12.5px;border-color:var(--dc-line)}
+  .invoice-table thead th{background:var(--dc-navy);color:#fff}
+  .invoice-table thead th small{color:#dbe7f3}
+  tbody tr:nth-child(even){background:var(--dc-soft)}
+  .exp-table thead th{background:var(--dc-blue);color:#fff}
+  .summary-table{max-width:none;width:100%}
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:720px){.summary-grid{grid-template-columns:1fr}}
+  .audit-panel{border:1px solid var(--dc-line);border-radius:8px;padding:10px 12px;background:#fff}
+  .audit-panel h3{margin:0 0 8px;font-size:14px;color:var(--dc-navy)}
+  .audit-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #e3eaf1;font-size:13px}
+  .audit-row:last-child{border-bottom:0}
+  .audit-ok{font-weight:800;color:var(--dc-blue)}
+  .audit-bad{font-weight:800;color:#8a1f1f}
+  .audit-alert{border:2px solid #8a1f1f;background:#fff;padding:8px 10px;font-weight:800;margin-bottom:8px}
   @media (max-width:720px){
     header{padding:12px}
     .tools{width:100%}
@@ -71,22 +91,32 @@
     .exp-table td.exp-amt::before{content:attr(data-label);color:var(--muted);font-weight:600}
     .exp-table td.zero-cell{display:none}
   }
+  /* A4 portrait always, even when the report flows over several pages.
+     @page stays top-level: nested inside @media print some browsers ignore it
+     and fall back to the printer default (often landscape). */
+  @page{
+    size:A4 portrait;
+    margin:14mm 8mm 12mm;
+    @top-center{content:"الكرت اليومي";font-size:11px;font-weight:700;color:#333}
+    @bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:#555}
+  }
   @media print{
-    @page{size:A4 portrait;margin:8mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:10px;color:var(--c-text-2)}}
     body{background:var(--c-surface);color:#000}
     .no-print{display:none!important}
     header{border:0;padding:0 0 8px}
     main{padding:0;max-width:none}
     .card{border:0;padding:0 0 12px;overflow:visible;break-inside:auto}
-    table{min-width:0}
+    table{width:100%;min-width:0;table-layout:fixed}
     thead{display:table-header-group}
     tr{break-inside:avoid}
+    h2{break-after:avoid}
+    .detail,.cust,.worker{overflow-wrap:anywhere}
     th,td{font-size:10.5px;padding:4px 3px;border-color:var(--c-muted)}
     th{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     th small{color:#444}
     tfoot td{background:#f0f0f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     tfoot{display:table-row-group}
-    .empty-section{display:none!important}
+    /* nothing is removed from the printed report, empty sections print their note */
     .card{padding:0 0 10px;margin-bottom:6px}
     h2{font-size:13px;margin:0 0 6px}
     .tech-item{padding:4px 9px;font-size:11px}
@@ -96,7 +126,7 @@
     th.pay-net{background:#cfcfcf!important} th.pay-transfer{background:#e0e0e0!important} th.pay-cash{background:#efefef!important}
     .daily-income{border-color:var(--c-muted);border-radius:0;margin-bottom:10px;break-inside:avoid}
     .daily-income .di-label{font-size:12px;padding:8px}
-    .daily-income .di-value{background:#333!important;color:#fff!important;font-size:15px;padding:8px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .daily-income .di-value{background:#e6e6e6!important;color:#000!important;font-size:15px;padding:8px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .exp-table{display:table}
     .exp-table tbody{display:table-row-group}
     .exp-table tfoot{display:table-row-group}
@@ -109,6 +139,30 @@
     .summary-table{max-width:none;break-inside:avoid}
     .summary-table td{font-size:11px;padding:5px 10px}
     .summary-table tr.sumrow-strong td{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    /* نسخة طباعة اقتصادية أبيض وأسود: رماديات محسوبة، بلا خلفيات داكنة كبيرة */
+    header{border-bottom:2pt solid #000}
+    header h1,.card>h2{color:#000}
+    .card>h2{border-bottom:1pt solid #666}
+    th,td{border:0.5pt solid #888}
+    .invoice-table thead th,.exp-table thead th{background:#d9d9d9!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    tbody tr:nth-child(even){background:#f2f2f2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .daily-income .di-value{background:#e6e6e6!important;color:#000!important;border-inline-start:2pt solid #000}
+    .summary-grid{gap:10px}
+    .audit-panel{border:0.5pt solid #888;break-inside:avoid;padding:6px 8px}
+    .audit-panel h3{font-size:11px;margin-bottom:4px}
+    .audit-row{font-size:9px;padding:2px 0}
+    .summary-table td{font-size:10px;padding:3px 8px}
+    .summary-table td:first-child{width:62%}
+    .invoice-table th,.invoice-table td{font-size:8.5px;padding:2.5px 2px;line-height:1.35}
+    .invoice-table .detail{font-size:8px}
+    .audit-ok,.audit-bad{color:#000}
+    .audit-alert{border:1.5pt solid #000}
+    /* نسخة ملونة عند الطلب فقط */
+    body.print-color header{border-bottom-color:var(--dc-navy)}
+    body.print-color header h1,body.print-color .card>h2{color:var(--dc-navy)}
+    body.print-color .invoice-table thead th{background:var(--dc-navy)!important;color:#fff!important}
+    body.print-color .exp-table thead th{background:var(--dc-blue)!important;color:#fff!important}
+    body.print-color tbody tr:nth-child(even){background:var(--dc-soft)!important}
   }
 </style>
 <style data-ui-guard="20261221">
@@ -127,7 +181,8 @@
   <div class="tools no-print">
     <input type="date" id="dateInput">
     <button type="button" class="btn" onclick="load()">عرض</button>
-    <button type="button" class="btn btn-primary" onclick="printReport()">تقرير PDF</button>
+    <button type="button" class="btn btn-primary" onclick="printReport('bw')">طباعة أبيض وأسود</button>
+    <button type="button" class="btn" onclick="printReport('color')">طباعة ملونة</button>
     <a href="reception.html" class="btn">الاستقبال</a>
   </div>
 </header>
@@ -143,10 +198,18 @@
     <button type="button" onclick="ImportTemplates.copyPrompt('daily_card')" class="btn">نسخ برومبت الذكاء الاصطناعي</button>
     </div><div id="importPreview" style="margin-top:14px;"></div>
   </details>
+  <div class="card" id="summaryCard">
+    <h2>الملخص المالي</h2>
+    <div class="summary-grid">
+      <table class="summary-table"><tbody id="daySummary"></tbody></table>
+      <div class="audit-panel" id="auditPanel"><h3>التدقيق الآلي</h3><p class="empty-note">جارٍ التحقق من مطابقة المجاميع…</p></div>
+    </div>
+  </div>
+
   <div class="card">
     <h2>فواتير عملاء اليوم</h2>
-    <table>
-      <colgroup><col style="width:3%"><col style="width:13%"><col style="width:6.5%"><col style="width:6%"><col style="width:6%"><col style="width:5%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:6%"><col style="width:5%"><col style="width:5%"><col style="width:4.5%"><col style="width:4.5%"><col style="width:7%"></colgroup>
+    <table class="invoice-table">
+      <colgroup><col style="width:2.5%"><col style="width:11%"><col style="width:5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:4.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:20%"><col style="width:5.5%"><col style="width:5%"><col style="width:5%"><col style="width:4%"><col style="width:4%"><col style="width:6.5%"></colgroup>
       <thead>
       <tr>
         <th>م</th><th>اسم العميل</th><th>نوع السيارة</th>
@@ -175,11 +238,6 @@
   </div>
 
   <div class="card">
-    <h2>ملخص اليوم</h2>
-    <table class="summary-table"><tbody id="daySummary"></tbody></table>
-  </div>
-
-  <div class="card">
     <h2>دخل الفنيين (دون ضريبة)</h2>
     <div class="tech-list" id="techSummary"></div>
   </div>
@@ -195,10 +253,53 @@
     function mz(n) { return Number(n) ? m(n) : '<span class="zero">—</span>'; }
     function partsSum(r) { var a=[]; if (Number(r.parts)) a.push('قطع ' + m(r.parts)); if (Number(r.external)) a.push('مخارط ' + m(r.external)); if (Number(r.fluids)) a.push('محاليل ' + m(r.fluids)); return a.length ? '<span class="parts-sum">' + a.join(' | ') + '</span>' : ''; }
     var WT = { mechanic: 'ميكانيكا', electrical: 'كهرباء', inspection: 'كشف' };
-    window.printReport = function () {
+    window.printReport = function (mode) {
       document.title = 'الكرت اليومي ' + (input.value || '');
+      document.body.classList.toggle('print-color', mode === 'color');
       window.print();
+      setTimeout(function () { document.body.classList.remove('print-color'); }, 500);
     };
+    // تدقيق آلي من بيانات النظام الأصلية (رد API) لا من نصوص التقرير،
+    // يعرض التنبيه فقط ولا يعدل أي رقم.
+    function auditCheck(label, expected, actual, out) {
+      var diff = Math.round((Number(actual) - Number(expected)) * 100) / 100;
+      out.push({ label: label, expected: Number(expected) || 0, actual: Number(actual) || 0, diff: diff, ok: Math.abs(diff) < 0.01 });
+    }
+    function auditDailyCard(d) {
+      var t = d.totals || {}, et = d.expense_totals || {}, rem = d.remaining || {};
+      var out = [];
+      var rowsGrand = (d.rows || []).reduce(function (s, r) { return s + (Number(r.grand) || 0); }, 0);
+      auditCheck('مجموع الفواتير مع إجمالي الإيرادات', t.grand, rowsGrand, out);
+      var creditRefs = {};
+      (d.expenses || []).forEach(function (e) { if (e.entry_type === 'credit_note_expense' && e.reference_id != null) creditRefs[String(e.reference_id)] = 1; });
+      var expDetail = 0, expByMethod = { cash: 0, card: 0, transfer: 0, tabby: 0, credit: 0 };
+      (d.expenses || []).forEach(function (e) {
+        var amt = Number(e.amount_abs) || 0;
+        if (e.bucket && expByMethod[e.bucket] !== undefined) expByMethod[e.bucket] += amt;
+        var doubleCounted = e.entry_type === 'credit_note_refund' && e.reference_id != null && creditRefs[String(e.reference_id)];
+        if (!doubleCounted) expDetail += amt;
+      });
+      auditCheck('مجموع المصروفات مع تفاصيل المصروفات', et.total, expDetail, out);
+      ['cash', 'card', 'transfer', 'tabby', 'credit'].forEach(function (k) {
+        var paySum = (d.rows || []).reduce(function (s, r) { return s + (Number(r.payments && r.payments[k]) || 0); }, 0);
+        auditCheck('طرق الدفع: إيرادات ' + ({ cash: 'الكاش', card: 'الشبكة', transfer: 'التحويل', tabby: 'تابي', credit: 'الآجل' }[k]), t[k], paySum, out);
+        auditCheck('طرق الدفع: مصروفات ' + ({ cash: 'الكاش', card: 'الشبكة', transfer: 'الحوالة', tabby: 'تابي', credit: 'الآجل' }[k]), et[k], expByMethod[k], out);
+      });
+      auditCheck('أرصدة الكاش والبنك مع الحركات المالية: كاش المتبقي', rem.cash, (Number(t.cash) || 0) - (Number(et.cash) || 0), out);
+      auditCheck('أرصدة الكاش والبنك مع الحركات المالية: البنك المتبقي', (Number(rem.card) || 0) + (Number(rem.bank) || 0),
+        ((Number(t.card) || 0) + (Number(t.transfer) || 0)) - ((Number(et.card) || 0) + (Number(et.transfer) || 0)), out);
+      var bad = out.filter(function (x) { return !x.ok; });
+      var panel = document.getElementById('auditPanel');
+      panel.innerHTML = '<h3>التدقيق الآلي</h3>'
+        + (bad.length ? '<div class="audit-alert">تنبيه تدقيق: يوجد ' + bad.length + ' اختلاف. لم تُعدَّل الأرقام، راجع المصدر في النظام.</div>'
+                      : '<p class="audit-ok">مطابق: كل المجاميع متفقة مع التفاصيل.</p>')
+        + out.map(function (x) {
+            return '<div class="audit-row"><span>' + esc(x.label) + '</span><span class="' + (x.ok ? 'audit-ok' : 'audit-bad') + '">'
+              + (x.ok ? 'مطابق ' + m(x.actual) : 'اختلاف ' + m(x.diff) + ' (المسجل ' + m(x.expected) + ' / التفاصيل ' + m(x.actual) + ')')
+              + '</span></div>';
+          }).join('');
+      return out;
+    }
     function workerCell(list) {
       return list.map(function (t) {
         return esc(t.name || '') + (t.work_type === 'inspection' ? ' (كشف)' : '') + (Number(t.income) ? ' <span class="zero">' + m(t.income) + '</span>' : '');
@@ -216,7 +317,7 @@
         var mechWorkers = r.technicians.filter(function (t) { return t.work_type !== 'electrical' && t.work_type !== 'inspection'; });
         var elecWorkers = r.technicians.filter(function (t) { return t.work_type === 'electrical' || t.work_type === 'inspection'; });
         return '<tr><td>' + (i + 1) + '</td>'
-          + '<td class="cust">' + esc(r.customer_name) + '<small>' + esc(r.invoice_number || r.id) + '</small></td>'
+          + '<td class="cust">' + esc(r.customer_name) + '<small>' + esc(r.invoice_number || r.id) + (r.source === 'receipt_voucher' ? ' — سند قبض' : '') + '</small></td>'
           + '<td>' + esc(r.car_type) + '</td>'
           + '<td class="num">' + mz(r.mech) + '</td><td class="num">' + mz(r.electrical) + '</td><td class="num">' + mz(r.inspection) + '</td>'
           + '<td class="worker">' + workerCell(mechWorkers) + '</td>'
@@ -229,7 +330,7 @@
           + '<td class="num"><strong>' + m(r.grand) + '</strong></td></tr>';
       }).join('');
       document.getElementById('rows').innerHTML = d.rows.length ? rowHtml
-        : '<tr><td colspan="15">لا فواتير مقفلة في هذا اليوم.</td></tr>';
+        : '<tr><td colspan="15">لا فواتير مقفلة ولا سندات قبض فواتير في هذا اليوم.</td></tr>';
       var t = d.totals;
       document.getElementById('rowsFoot').innerHTML =
         '<tr><td colspan="3"></td><td class="num">' + mz(t.mech) + '</td><td class="num">' + mz(t.electrical) + '</td><td class="num">' + mz(t.inspection) + '</td>'
@@ -286,6 +387,7 @@
       document.getElementById('daySummary').innerHTML = lines.map(function (b) {
         return '<tr class="sumrow' + (b[2] ? ' sumrow-strong' : '') + '"><td>' + b[0] + '</td><td class="sumval">' + m(b[1]) + '</td></tr>';
       }).join('');
+      auditDailyCard(d);
     };
 
     var importRows = [];

@@ -1875,10 +1875,14 @@ async function importSalariesFromExcel(input) {
             for (let r = headerRow + 1; r <= range.e.r; r++) {
                 const dateCell = cell(r, dateCol) || cell(r, range.s.c);
                 const label = dateCell && String(dateCell.v || '').trim();
+                // عناوين الملخص في العمود الأول فقط، والنصف الثاني من
+                // المصفوفة له عمود تاريخ خاص به بلا عناوين، فبدون هذا
+                // الرجوع يفقد موظفوه الأساسي والإيداع والتارقت.
+                const firstLabel = String(cell(r, range.s.c)?.v || '').trim();
                 const valueCell = cell(r, c);
                 const value = valueCell ? Number(valueCell.v) : NaN;
-                if (summaryLabels[label]) {
-                    if (!isNaN(value)) employees[name][summaryLabels[label]] = value;
+                if (summaryLabels[label] || summaryLabels[firstLabel]) {
+                    if (!isNaN(value)) employees[name][summaryLabels[label] || summaryLabels[firstLabel]] = value;
                     continue;
                 }
                 const rawDate = dateCell && dateCell.v;
@@ -1960,7 +1964,7 @@ function printEmployeeSalarySummary(index) {
     const e = (window._salaryImportPreview || [])[index];
     if (!e) return;
     const totalW = e.withdrawals.reduce((a, w) => a + w.amount, 0);
-    const net = (e.base_salary || 0) - totalW - (e.absence_deduction || 0) +
+    const net = (e.base_salary || 0) - totalW - (e.absence_deduction || 0) -
         (e.institution_deposit || 0) + (e.target_incentive || 0);
     const win = window.open('', '_blank');
     win.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>ملخص ${e.name}</title>

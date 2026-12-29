@@ -76,7 +76,7 @@
       .then(function (d) {
         var inv = d.invoice;
         var g = d.groups || {};
-        var stamps = d.stamps || {}; var chosen = (new URLSearchParams(location.search).get('stamps') || '').split(',');
+        var stamps = d.stamps || {}; var chosen = Array.isArray(stamps.chosen) ? stamps.chosen : [];
         var stampTexts = [], stampImgs = [];
         if (chosen.includes('warranty')) { if (stamps.warranty) stampImgs.push({src:'/' + stamps.warranty, size:stamps.warranty_size}); else stampTexts.push(stamps.warranty_text || 'ضمان الصيانة أسبوع دون قطع الغيار'); }
         if (chosen.includes('extra')) { if (stamps.extra) stampImgs.push({src:'/' + stamps.extra, size:stamps.extra_size}); else stampTexts.push(stamps.extra_text || 'لا يوجد ضمان على الجيربوكس'); }

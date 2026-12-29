@@ -701,6 +701,14 @@
         let selectedFile = null;
 
         document.addEventListener('DOMContentLoaded', () => {
+            // استيراد ملف الخادم الأصلي للمدير فقط في الخادم، فلا يظهر لغيره؛
+            // استيراد ملف إكسل من الجهاز يبقى متاحًا للاستقبال كما هو.
+            let role = '';
+            try { role = (JSON.parse(localStorage.getItem('user') || '{}')).role || ''; } catch (e) {}
+            if (role !== 'admin') {
+                const btnDefaultImport = document.getElementById('btnDefaultImport');
+                if (btnDefaultImport) btnDefaultImport.style.display = 'none';
+            }
             loadClients();
             setupDropzone();
         });

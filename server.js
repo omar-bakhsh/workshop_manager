@@ -327,6 +327,13 @@ function authorizeRole(req) {
     if (req.method === 'POST' && /^\/tool-loans\/\d+\/(return|confirm)$/.test(p)) return true;
     // معلوماتي: الموظف يرى ويعدل بياناته هو فقط (يفرض المعالج نفسه من التوكن)
     if ((req.method === 'GET' || req.method === 'PUT') && p === '/my-info') return true;
+    // الرافعات مصممة للفني (يبدأ عمله ويغير حالة رافعته وينهيه)؛
+    // الملكية تُفرض في المعالج: لا يمس رافعة فني آخر ولا يعيّن غيره.
+    if (req.method === 'GET' && p === '/lifts') return true;
+    if (req.method === 'PUT' && /^\/lifts\/[^/]+$/.test(p)) return true;
+    if (req.method === 'POST' && /^\/lifts\/[^/]+\/release$/.test(p)) return true;
+    // حذف رسالة المحادثة لصاحبها فقط (الملكية في المعالج)
+    if (req.method === 'DELETE' && /^\/messages\/\d+$/.test(p)) return true;
     return false;
 }
 
@@ -1567,7 +1574,7 @@ app.get('/api/employees', async (req, res) => {
             e.total_withdrawal = Number(row?.total) || 0;
             e.total_withdrawals = e.total_withdrawal;
             e.net_remaining = Math.max(0, (Number(e.base_salary) || 0) - e.total_withdrawal
-                - (Number(e.absence_deduction_amount) || 0) + (Number(e.deposit_amount) || 0) + (Number(e.target_amount) || 0));
+                - (Number(e.absence_deduction_amount) || 0) - (Number(e.deposit_amount) || 0) + (Number(e.target_amount) || 0));
         }
         res.json(employees);
     } catch (error) {
@@ -2938,17 +2945,39 @@ app.get('/api/lifts', async (req, res) => {
     }
 });
 
+const LIFT_STATUSES = ['idle', 'working', 'parts', 'lathe', 'supervisor', 'red'];
 app.put('/api/lifts/:id', async (req, res) => {
     const { id } = req.params;
-    const { status, technician_id, issue_description } = req.body;
+    const { status, technician_id, issue_description } = req.body || {};
     try {
         const existing = await dbGet(`SELECT * FROM workshop_lifts WHERE id = ?`, [id]);
         if (!existing) {
             return res.status(404).json({ message: "الرافعة غير موجودة" });
         }
+        if (status !== undefined && !LIFT_STATUSES.includes(status)) {
+            return res.status(400).json({ message: "حالة رافعة غير صالحة" });
+        }
         const newStatus = status !== undefined ? status : existing.status;
-        const newTech = technician_id !== undefined ? technician_id : existing.technician_id;
+        const newTech = technician_id !== undefined ? (technician_id === '' ? null : technician_id) : existing.technician_id;
         const newDesc = issue_description !== undefined ? issue_description : existing.issue_description;
+        if (newTech !== null && newTech !== undefined) {
+            const tech = await dbGet(`SELECT id FROM employees WHERE id = ?`, [newTech]);
+            if (!tech) {
+                return res.status(404).json({ message: "الفني غير موجود" });
+            }
+        }
+        // الفني يعمل على رافعته هو فقط: لا يغير رافعة مسندة لغيره،
+        // ولا يعيّن فنيًا آخر؛ يبدأ على رافعة خالية بتعيين نفسه.
+        if (normalizeRole(req.authUser && req.authUser.role) === 'technician') {
+            const selfId = String(req.authUser.employee_id);
+            const owner = existing.technician_id == null ? null : String(existing.technician_id);
+            if (owner !== null && owner !== selfId) {
+                return res.status(403).json({ message: "هذه الرافعة مسندة لفني آخر" });
+            }
+            if (newTech == null || String(newTech) !== selfId) {
+                return res.status(403).json({ message: "الفني يعيّن نفسه فقط على الرافعة" });
+            }
+        }
 
         await dbRun(`UPDATE workshop_lifts SET status = ?, technician_id = ?, issue_description = ?, last_updated = CURRENT_TIMESTAMP WHERE id = ?`,
             [newStatus, newTech, newDesc, id]);
@@ -2962,6 +2991,14 @@ app.put('/api/lifts/:id', async (req, res) => {
 app.post('/api/lifts/:id/release', async (req, res) => {
     const { id } = req.params;
     try {
+        const existing = await dbGet(`SELECT * FROM workshop_lifts WHERE id = ?`, [id]);
+        if (!existing) {
+            return res.status(404).json({ message: "الرافعة غير موجودة" });
+        }
+        if (normalizeRole(req.authUser && req.authUser.role) === 'technician'
+            && String(existing.technician_id) !== String(req.authUser.employee_id)) {
+            return res.status(403).json({ message: "هذه الرافعة مسندة لفني آخر" });
+        }
         await dbRun(`UPDATE workshop_lifts SET status = 'idle', technician_id = NULL, issue_description = NULL, last_updated = CURRENT_TIMESTAMP WHERE id = ?`, [id]);
         res.json({ message: "تم إخلاء الرافعة بنجاح" });
     } catch (error) {
@@ -3443,16 +3480,26 @@ app.delete('/api/settings/branding/:key', async (req, res) => {
 // ==========================
 app.get('/api/reports/withdrawal-list', async (req, res) => {
     try {
-        const employees = await dbAll(`
-            SELECT 
-                e.name, 
-                e.bank_name, 
-                ((e.base_salary + e.target_amount) - (e.total_withdrawals + e.deposit_amount)) AS remaining_salary, 
-                e.net_remaining
+        // الكشف يحسب حيًا بنفس صيغة تقرير الرواتب وإكسل: الأساسي
+        // - سحوبات فترة المسير - خصم الغياب - إيداع المؤسسة + التارقت.
+        // كان يقرأ net_remaining المخزن القديم فيخالف التقرير.
+        const rows = await dbAll(`
+            SELECT e.id, e.name, e.bank_name, e.base_salary, e.target_amount,
+                e.deposit_amount, e.absence_deduction_amount, e.salary_period
             FROM employees e
             WHERE e.is_active = 1
             ORDER BY e.bank_name, e.name
         `);
+        const employees = [];
+        for (const e of rows) {
+            const period = await currentSalaryPeriod(e.id, e.salary_period);
+            const row = await dbGet(`SELECT COALESCE(SUM(amount), 0) AS total FROM withdrawals
+                WHERE employee_id = ? AND status = 'approved' AND substr(date, 1, 7) = ?`, [e.id, period]);
+            const net = Math.max(0, (Number(e.base_salary) || 0) - (Number(row?.total) || 0)
+                - (Number(e.absence_deduction_amount) || 0)
+                - (Number(e.deposit_amount) || 0) + (Number(e.target_amount) || 0));
+            employees.push({ name: e.name, bank_name: e.bank_name, remaining_salary: net, net_remaining: net });
+        }
         
         const settings = await dbAll(`SELECT * FROM settings WHERE key = 'max_withdrawal_limit'`);
         const maxLimit = settings.length > 0 ? settings[0].value : '500';
@@ -3694,8 +3741,17 @@ app.get('/api/messages/unread/employee/:id', async (req, res) => {
 app.delete('/api/messages/:id', async (req, res) => {
     const { id } = req.params;
     try {
+        const existing = await dbGet(`SELECT * FROM messages WHERE id = ?`, [id]);
+        if (!existing) {
+            return res.status(404).json({ message: "الرسالة غير موجودة" });
+        }
+        // الموظف يحذف رسائل محادثته هو فقط؛ المدير والاستقبال كما كانا
+        if (normalizeRole(req.authUser && req.authUser.role) === 'technician'
+            && String(existing.employee_id) !== String(req.authUser.employee_id)) {
+            return res.status(403).json({ message: "لا يمكنك حذف رسالة موظف آخر" });
+        }
         await dbRun(`DELETE FROM messages WHERE id = ?`, [id]);
-        res.json({ success: true, message: "تم حذف الرسالة بنجاح 🗑️" });
+        res.json({ success: true, message: "تم حذف الرسالة بنجاح" });
     } catch (error) {
         console.error("Delete Message Error:", error);
         res.status(500).json({ message: "خطأ في حذف الرسالة" });
@@ -3858,6 +3914,70 @@ async function insertInspectionItem(inspectionId, item) {
     await dbRun(`INSERT OR IGNORE INTO inspection_terms (term) VALUES (?)`, [item.service_description]);
 }
 
+// بند 15: تحقق إنشاء الكشف وإعادة حساب مجاميعه في الخادم، فلا تُقبل
+// مجاميع العميل كما هي ولا بنود سالبة أو فارغة الأساس.
+function validateInspectionPayload(body, { requireCustomerAndItems = false } = {}) {
+    const b = body || {};
+    const num = (v, dflt) => (v === undefined || v === null || v === '' ? dflt : Number(v));
+    const name = String(b.customer_name || '').trim();
+    const phone = String(b.customer_phone || '').trim();
+    if (requireCustomerAndItems && !name && !phone) {
+        return { error: 'اسم العميل أو رقم جواله مطلوب لحفظ الكشف' };
+    }
+    const discountAmount = num(b.discount_amount, 0);
+    const discountValue = num(b.discount_value, 0);
+    const paidAmount = num(b.paid_amount, 0);
+    if (!Number.isFinite(discountAmount) || discountAmount < 0) return { error: 'مبلغ الخصم غير صالح' };
+    if (!Number.isFinite(discountValue) || discountValue < 0) return { error: 'قيمة الخصم غير صالحة' };
+    if (!Number.isFinite(paidAmount) || paidAmount < 0) return { error: 'المبلغ المدفوع غير صالح' };
+    if (b.items === undefined || b.items === null) {
+        if (requireCustomerAndItems) return { error: 'أضف بندًا واحدًا على الأقل لحفظ الكشف' };
+        // تحديث بلا بنود: لا مجاميع سالبة تمر، ولا إعادة حساب
+        for (const k of ['total_amount', 'vat_amount', 'final_amount', 'remaining_amount']) {
+            const v = num(b[k], 0);
+            if (!Number.isFinite(v) || v < 0) return { error: 'مجاميع الكشف غير صالحة' };
+        }
+        return { totals: null };
+    }
+    if (!Array.isArray(b.items) || b.items.length === 0) {
+        return { error: 'أضف بندًا واحدًا على الأقل لحفظ الكشف' };
+    }
+    const r3 = n => Math.round(n * 1000) / 1000;
+    let subtotalNet = 0;
+    const nets = [];
+    for (const item of b.items) {
+        const desc = String((item && item.service_description) || '').trim();
+        if (!desc) return { error: 'وصف كل بند مطلوب' };
+        const qty = num(item.quantity, 1);
+        const price = num(item.price, 0);
+        const lineDiscount = num(item.line_discount, 0);
+        if (!Number.isFinite(qty) || qty <= 0) return { error: `كمية بند «${desc}» يجب أن تكون أكبر من صفر` };
+        if (!Number.isFinite(price) || price < 0) return { error: `سعر بند «${desc}» غير صالح` };
+        if (!Number.isFinite(lineDiscount) || lineDiscount < 0 || lineDiscount > qty * price + 0.001) {
+            return { error: `خصم بند «${desc}» غير صالح` };
+        }
+        const net = r3(qty * price - lineDiscount);
+        nets.push({ net, vat_category: item.vat_category });
+        subtotalNet = r3(subtotalNet + net);
+    }
+    const generalDiscount = Math.min(subtotalNet, discountAmount);
+    const taxable = r3(subtotalNet - generalDiscount);
+    const ratio = subtotalNet > 0 ? generalDiscount / subtotalNet : 0;
+    const vat = r3(nets.reduce((sum, i) => sum + r3(i.net * (1 - ratio)) * vatRateFor(i.vat_category), 0));
+    const finalAmount = Math.round((taxable + vat) * 100) / 100;
+    return { totals: {
+        total_amount: taxable, vat_amount: vat, final_amount: finalAmount,
+        paid_amount: paidAmount,
+        remaining_amount: Math.round(Math.max(0, finalAmount - paidAmount) * 100) / 100,
+        discount_amount: discountAmount, discount_value: discountValue,
+    } };
+}
+// أختام الفاتورة اختيارية لكل فاتورة عند التقفيل فقط، وتُحفظ على الفاتورة
+function cleanInvoiceStamps(v) {
+    const list = Array.isArray(v) ? v : String(v || '').split(',');
+    return ['warranty', 'extra'].filter(k => list.map(x => String(x).trim()).includes(k));
+}
+
 app.post('/api/inspections', async (req, res) => {
     const {
         inspector_id, customer_name, customer_phone, car_type, car_color, car_model,
@@ -3871,6 +3991,9 @@ app.post('/api/inspections', async (req, res) => {
         return res.status(400).json({ success: false, code: 'INVOICED_VIA_CLOSE_ONLY',
             message: 'لا يصبح الكرت فاتورة عند الإنشاء؛ أغلقه من مسار تقفيل الفاتورة لتسجيل القيود والمستند' });
     }
+    const validation = validateInspectionPayload(req.body, { requireCustomerAndItems: true });
+    if (validation.error) return res.status(400).json({ success: false, message: validation.error });
+    const totals = validation.totals;
     try {
         await dbRun('BEGIN TRANSACTION');
 
@@ -3910,15 +4033,15 @@ app.post('/api/inspections', async (req, res) => {
             plate_number || '',
             odometer || '',
             vin || '',
-            total_amount || 0,
-            vat_amount || 0,
-            final_amount || 0,
-            paid_amount || 0,
-            remaining_amount || 0,
+            totals.total_amount,
+            totals.vat_amount,
+            totals.final_amount,
+            totals.paid_amount,
+            totals.remaining_amount,
             discount_code || null,
-            discount_amount || 0,
+            totals.discount_amount,
             discount_type || null,
-            discount_value || 0,
+            totals.discount_value,
             status || 'new',
             car_status || (status === 'job_order' ? 'in_progress' : 'pending'),
             job_order_notes || '',
@@ -3987,6 +4110,14 @@ app.put('/api/inspections/:id', async (req, res) => {
             return res.status(400).json({ success: false, code: 'INVOICED_VIA_CLOSE_ONLY',
                 message: 'لا يتحول الكرت إلى فاتورة بالتعديل؛ أغلقه من مسار تقفيل الفاتورة لتسجيل القيود والمستند' });
         }
+        const validation = validateInspectionPayload(req.body);
+        if (validation.error) return res.status(400).json({ success: false, message: validation.error });
+        const totals = validation.totals || {
+            total_amount: total_amount || 0, vat_amount: vat_amount || 0,
+            final_amount: final_amount || 0, paid_amount: paid_amount || 0,
+            remaining_amount: remaining_amount || 0,
+            discount_amount: discount_amount || 0, discount_value: discount_value || 0,
+        };
         await dbRun('BEGIN TRANSACTION');
 
         await dbRun(`
@@ -4013,15 +4144,15 @@ app.put('/api/inspections/:id', async (req, res) => {
             plate_number || '',
             odometer || '',
             vin || '',
-            total_amount || 0,
-            vat_amount || 0,
-            final_amount || 0,
-            paid_amount || 0,
-            remaining_amount || 0,
+            totals.total_amount,
+            totals.vat_amount,
+            totals.final_amount,
+            totals.paid_amount,
+            totals.remaining_amount,
             discount_code || null,
-            discount_amount || 0,
+            totals.discount_amount,
             discount_type || null,
-            discount_value || 0,
+            totals.discount_value,
             status || null,
             car_status || null,
             job_order_notes !== undefined ? job_order_notes : null,
@@ -5078,7 +5209,8 @@ async function closeInvoiceHandler(req, res) {
                     locked_at = ?, closed_by = ?, received_amount = ?, change_amount = ?, credit_amount = ?, deposit_amount = ?, points_redeemed = ?,
                     close_idempotency_key = COALESCE(?, close_idempotency_key),
                     test_driver_name = COALESCE(?, test_driver_name),
-                    fault_inspector_name = COALESCE(?, fault_inspector_name)
+                    fault_inspector_name = COALESCE(?, fault_inspector_name),
+                    invoice_stamps = ?
                 WHERE id = ?`,
                 [invNum, nowIso, METHODS.filter(m => appliedPayments[m] > 0).join('+') || 'credit',
                  zatcaUuid, zatcaDoc.document_hash, buyer.client_id, buyer.customer_type,
@@ -5086,7 +5218,8 @@ async function closeInvoiceHandler(req, res) {
                  taxable, vat, finalAmount, applied, credit,
                  nowIso, actor, received, change, credit, Math.min(Math.max(0, Number(body.deposit_amount) || 0), applied), pointsRedeemed, closeIdempotencyKey,
                  body.test_driver_name !== undefined ? String(body.test_driver_name || '') : null,
-                 body.fault_inspector_name !== undefined ? String(body.fault_inspector_name || '') : null, id]);
+                 body.fault_inspector_name !== undefined ? String(body.fault_inspector_name || '') : null,
+                 cleanInvoiceStamps(body.invoice_stamps).join(',') || null, id]);
             await cashAudit('invoice_close', Number(id), null, finalAmount,
                 credit > 0 ? String(body.credit_reason).trim() : null,
                 `فاتورة ${invNum} مستلم ${received} آجل ${credit} باقي ${change}`, actor);
@@ -5170,10 +5303,36 @@ function verifySignLinkToken(token) {
 }
 app.post('/api/inspections/:id/sign-link', async (req, res) => {
     try {
-        const insp = await dbGet(`SELECT id FROM inspections WHERE id = ?`, [req.params.id]);
+        const insp = await dbGet(`SELECT id, status, locked_at FROM inspections WHERE id = ?`, [req.params.id]);
         if (!insp) return res.status(404).json({ message: 'كرت العمل غير موجود' });
+        if (!isInvoiceLocked(insp)) {
+            return res.status(409).json({ success: false, code: 'SIGN_LINK_AFTER_CLOSE_ONLY',
+                message: 'رابط توقيع العميل يصدر بعد تقفيل الفاتورة فقط' });
+        }
         const token = signLinkToken(insp.id);
         res.json({ token, path: '/invoice_sign.html?token=' + token, expires_in_days: 7 });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
+// إلغاء توقيع العميل موثقًا بسبب، وهو الطريق الوحيد لإعادة التوقيع
+app.post('/api/inspections/:id/void-signature', async (req, res) => {
+    try {
+        const reason = String((req.body || {}).reason || '').trim();
+        if (!reason) return res.status(400).json({ success: false, message: 'سبب إلغاء التوقيع إلزامي للتوثيق' });
+        const insp = await dbGet(`SELECT id, customer_signed_at, customer_sign_method FROM inspections WHERE id = ?`, [req.params.id]);
+        if (!insp) return res.status(404).json({ message: 'كرت العمل غير موجود' });
+        if (!insp.customer_signed_at) return res.status(409).json({ success: false, message: 'لا توقيع قائم على هذه الفاتورة لإلغائه' });
+        const actor = cashActor(req);
+        const nowIso = new Date().toISOString();
+        const upd = await dbRun(`UPDATE inspections
+            SET customer_signature = NULL, customer_signed_at = NULL, customer_sign_method = NULL,
+                customer_signature_voided_at = ?, customer_signature_voided_by = ?,
+                customer_signature_void_reason = ?
+            WHERE id = ? AND customer_signed_at IS NOT NULL`,
+            [nowIso, actor, reason, req.params.id]);
+        if (!upd.changes) return res.status(409).json({ success: false, message: 'لا توقيع قائم على هذه الفاتورة لإلغائه' });
+        await cashAudit('invoice_signature_void', Number(req.params.id), null, null, reason,
+            `أُلغي توقيع العميل المؤرخ ${insp.customer_signed_at} (${insp.customer_sign_method || ''}) بواسطة ${actor}`, actor).catch(() => {});
+        res.json({ success: true, message: 'أُلغي التوقيع وسُجل الإلغاء؛ يمكن للعميل التوقيع من جديد' });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
 app.get('/api/public/invoice/:token', async (req, res) => {
@@ -5181,10 +5340,11 @@ app.get('/api/public/invoice/:token', async (req, res) => {
         const payload = verifySignLinkToken(req.params.token);
         if (!payload) return res.status(401).json({ message: 'رابط المعاينة غير صالح أو منتهٍ' });
         const insp = await dbGet(`SELECT id, customer_name, customer_phone, car_type, car_model, car_color, vin, odometer,
-            plate_number, invoice_number, status, total_amount, vat_amount, final_amount, discount_amount,
+            plate_number, invoice_number, status, locked_at, invoice_stamps, total_amount, vat_amount, final_amount, discount_amount,
             paid_amount, remaining_amount, invoiced_at, customer_signed_at, customer_sign_method, deposit_amount, customer_type, customer_vat_number, customer_national_address, customer_cr_number, closed_by
             FROM inspections WHERE id = ?`, [payload.insp]);
         if (!insp) return res.status(404).json({ message: 'الفاتورة غير موجودة' });
+        if (!isInvoiceLocked(insp)) return res.status(409).json({ message: 'الفاتورة لم تُقفل بعد؛ رابط التوقيع يصدر بعد التقفيل' });
         const items = await dbAll(`SELECT service_description, quantity, price, total, item_type, work_type, line_discount, category, inventory_item_id
             FROM inspection_items WHERE inspection_id = ? ORDER BY id`, [payload.insp]);
         const settings = await getSettingsMap().catch(() => ({}));
@@ -5200,7 +5360,12 @@ app.get('/api/public/invoice/:token', async (req, res) => {
         }
         Object.keys(groups).forEach(k => groups[k] = Math.round(groups[k] * 100) / 100);
         res.json({ invoice: insp, items, groups,
-            stamps: { warranty: settings.warranty_stamp || null, extra: settings.extra_stamp || null, warranty_size: settings.warranty_stamp_size_px || null, extra_size: settings.extra_stamp_size_px || null, warranty_text: settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار', extra_text: settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس' },
+            stamps: (() => { const chosen = cleanInvoiceStamps(insp.invoice_stamps); return { chosen,
+                warranty: chosen.includes('warranty') ? (settings.warranty_stamp || null) : null,
+                extra: chosen.includes('extra') ? (settings.extra_stamp || null) : null,
+                warranty_size: settings.warranty_stamp_size_px || null, extra_size: settings.extra_stamp_size_px || null,
+                warranty_text: chosen.includes('warranty') ? (settings.warranty_stamp_text || 'ضمان الصيانة أسبوع دون قطع الغيار') : null,
+                extra_text: chosen.includes('extra') ? (settings.extra_stamp_text || 'لا يوجد ضمان على الجيربوكس') : null }; })(),
             workshop_name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
             shop: { name: settings.workshop_name || settings.app_name || 'مركز صيانة السيارات',
                 desc: settings.workshop_desc || '', phone: settings.workshop_phone || settings.company_phone || '',
@@ -5218,8 +5383,16 @@ app.post('/api/public/invoice/:token/sign', async (req, res) => {
             return res.status(400).json({ message: 'التوقيع غير صالح: ارسم توقيعك داخل الإطار ثم اعتمد' });
         }
         const method = (req.body || {}).method === 'customer_device' ? 'customer_device' : 'workshop_device';
-        await dbRun(`UPDATE inspections SET customer_signature = ?, customer_signed_at = ?, customer_sign_method = ? WHERE id = ?`,
+        const insp = await dbGet(`SELECT id, status, locked_at, customer_signed_at FROM inspections WHERE id = ?`, [payload.insp]);
+        if (!insp) return res.status(404).json({ message: 'الفاتورة غير موجودة' });
+        if (!isInvoiceLocked(insp)) return res.status(409).json({ message: 'الفاتورة لم تُقفل بعد؛ التوقيع بعد التقفيل فقط' });
+        const upd = await dbRun(`UPDATE inspections SET customer_signature = ?, customer_signed_at = ?, customer_sign_method = ?
+            WHERE id = ? AND (customer_signed_at IS NULL OR customer_signed_at = '')`,
             [sig, new Date().toISOString(), method, payload.insp]);
+        if (!upd.changes) {
+            return res.status(409).json({ success: false, code: 'ALREADY_SIGNED',
+                message: 'هذه الفاتورة موقعة أصلًا؛ إعادة التوقيع تتطلب إلغاء التوقيع الحالي من الاستقبال بسبب موثق' });
+        }
         res.json({ success: true, message: 'تم حفظ توقيع العميل على الفاتورة' });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
@@ -6434,11 +6607,15 @@ app.get('/api/services', async (req, res) => {
 // إضافة خدمة جديدة
 app.post('/api/services', async (req, res) => {
     const { category, service_name, price } = req.body;
-    if (!category || !service_name) {
+    if (!String(category || '').trim() || !String(service_name || '').trim()) {
         return res.status(400).json({ message: "الفئة واسم الخدمة مطلوبان" });
     }
+    const cleanPrice = Number(price);
+    if (price === undefined || price === null || price === '' || !Number.isFinite(cleanPrice) || cleanPrice < 0) {
+        return res.status(400).json({ message: "سعر الخدمة يجب أن يكون صفرًا أو أكثر" });
+    }
     try {
-        const result = await dbRun(`INSERT INTO services (category, service_name, price) VALUES (?, ?, ?)`, [category, service_name, price || 0]);
+        const result = await dbRun(`INSERT INTO services (category, service_name, price) VALUES (?, ?, ?)`, [String(category).trim(), String(service_name).trim(), cleanPrice]);
         res.status(201).json({ message: "تمت إضافة الخدمة بنجاح", id: result.lastID });
     } catch (error) {
         if (error.code === 'SQLITE_CONSTRAINT' || error.code === 'ER_DUP_ENTRY' || error.errno === 1062) {
@@ -6453,8 +6630,15 @@ app.post('/api/services', async (req, res) => {
 app.put('/api/services/:id', async (req, res) => {
     const { id } = req.params;
     const { category, service_name, price } = req.body;
+    if (!String(category || '').trim() || !String(service_name || '').trim()) {
+        return res.status(400).json({ message: "الفئة واسم الخدمة مطلوبان" });
+    }
+    const cleanPrice = Number(price);
+    if (price === undefined || price === null || price === '' || !Number.isFinite(cleanPrice) || cleanPrice < 0) {
+        return res.status(400).json({ message: "سعر الخدمة يجب أن يكون صفرًا أو أكثر" });
+    }
     try {
-        await dbRun(`UPDATE services SET category = ?, service_name = ?, price = ? WHERE id = ?`, [category, service_name, price, id]);
+        await dbRun(`UPDATE services SET category = ?, service_name = ?, price = ? WHERE id = ?`, [String(category).trim(), String(service_name).trim(), cleanPrice, id]);
         res.json({ message: "تم تحديث الخدمة بنجاح" });
     } catch (error) {
         console.error("Update Service Error:", error);
@@ -6894,11 +7078,19 @@ app.post('/api/clients', async (req, res) => {
         if (customerType === 'b2b' && (!clientVat || !clientAddress)) {
             return res.status(400).json({ message: 'عميل B2B يشترط الرقم الضريبي (15 رقمًا) والعنوان الوطني' });
         }
-        if (!name && !phone) {
+        if (!String(name || '').trim() && !String(phone || '').trim() && !String(intl_phone || '').trim()) {
             return res.status(400).json({ message: "يجب إدخال اسم العميل أو رقم الجوال." });
         }
 
         const { phone: cleanPhone, intl_phone: autoIntl } = normalizePhone(phone, intl_phone);
+        // جوال قصير مرفوض؛ الاسم وحده بلا جوال يبقى مسموحًا كما كان
+        const phoneDigits = String(cleanPhone || '').replace(/\D/g, '');
+        const intlDigits = String(autoIntl || '').replace(/\D/g, '');
+        if ((String(phone || '').trim() || String(intl_phone || '').trim())
+            && !(phoneDigits.length >= 9 && phoneDigits.length <= 15)
+            && !(intlDigits.length >= 11 && intlDigits.length <= 15)) {
+            return res.status(400).json({ message: "رقم جوال العميل غير مكتمل؛ أدخل رقمًا صحيحًا أو اتركه فارغًا" });
+        }
 
         if (id) {
             await dbRun(`
@@ -7051,7 +7243,7 @@ app.post('/api/employees/import-salaries-detailed/preview', async (req, res) => 
             const totalAfter = excelTotal + manualTotal;
             const base = Number(entry.base_salary) || Number(emp.base_salary) || 0;
             const remainingAfter = Math.max(0, base - totalAfter - (Number(entry.absence_deduction)||0)
-                + (Number(entry.institution_deposit)||0) + (Number(entry.target_incentive)||0));
+                - (Number(entry.institution_deposit)||0) + (Number(entry.target_incentive)||0));
             previews.push({ name: entry.name, employee_id: emp.id, period, matched: true,
                 added, removed, manual_total: manualTotal, excel_total: excelTotal,
                 total_after: totalAfter, remaining_after: remainingAfter });
@@ -7111,7 +7303,7 @@ app.post('/api/employees/import-salaries-detailed', async (req, res) => {
             if (notes.length) {
                 await dbRun(`INSERT INTO employee_actions (employee_id, action_type, amount, period, note, status, created_by)
                     VALUES (?, 'incentive', ?, ?, ?, 'approved', ?)`,
-                    [emp.id, (entry.target_incentive || 0) + (entry.institution_deposit || 0) - (entry.absence_deduction || 0),
+                    [emp.id, (entry.target_incentive || 0) - (entry.institution_deposit || 0) - (entry.absence_deduction || 0),
                      period, 'استيراد مسير رواتب: ' + notes.join(' | '), cashActor(req)]).catch(() => {});
             }
         }
@@ -7521,7 +7713,7 @@ app.get('/api/salaries-summary', async (req, res) => {
             out.push({ ...e, withdrawals, absences, total_withdrawals: totalW,
                 absence_deduction_amount: Number(e.absence_deduction_amount || 0),
                 net_remaining: Number(e.base_salary || 0) - totalW - Number(e.absence_deduction_amount || 0)
-                    + Number(e.deposit_amount || 0) + Number(e.target_amount || 0) });
+                    - Number(e.deposit_amount || 0) + Number(e.target_amount || 0) });
         }
         res.json({ success: true, employees: out });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
@@ -7546,7 +7738,7 @@ app.get('/api/my-finance', async (req, res) => {
                 institution_deposit: Number(employee?.deposit_amount || 0),
                 absence_deduction: Number(employee?.absence_deduction_amount || 0),
                 net_remaining: base - totalWithdrawals - Number(employee?.absence_deduction_amount || 0)
-                      + Number(employee?.deposit_amount || 0) + Number(employee?.target_amount || 0) } });
+                      - Number(employee?.deposit_amount || 0) + Number(employee?.target_amount || 0) } });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 app.get('/api/employee-actions', async (req, res) => {
@@ -8461,7 +8653,7 @@ async function syncSalaryTotals(employeeId, period) {
     const total = Number(row.actual_withdrawals) || 0;
     const net = Math.max(0, (Number(row.base_salary) || 0) - total
         - (Number(row.absence_deduction_amount) || 0)
-        + (Number(row.deposit_amount) || 0) + (Number(row.target_amount) || 0));
+        - (Number(row.deposit_amount) || 0) + (Number(row.target_amount) || 0));
     await dbRun(`UPDATE employees SET total_withdrawals = ?, net_remaining = ?, salary_period = ? WHERE id = ?`,
         [total, net, period, employeeId]);
     return { total, net };
@@ -9316,6 +9508,54 @@ app.get('/api/reports/daily-card', async (req, res) => {
             totals.ex_vat = r2(totals.ex_vat + Number(inv.total_amount || 0));
             rows.push(row);
         }
+        // سندات قبض نوع فاتورة بلا فاتورة مقفلة مقابلة تظهر إيرادًا في الكرت
+        // مثل كرت Day-28، وسند الفاتورة المقفلة نفسه لا يتكرر معها.
+        const lockedIds = new Set(invoices.map(i => String(i.id)));
+        const lockedNums = new Set(invoices.map(i => String(i.invoice_number || '')).filter(Boolean));
+        const receiptEntries = await dbAll(
+            `SELECT id, description, category, payment_method, account, signed_amount, amount,
+                    customer_name, job_order_id, reference_type, reference_id, entry_date
+             FROM cash_box_entries
+             WHERE entry_type = 'receipt' AND reversed_by_id IS NULL
+               AND date(COALESCE(entry_date, created_at)) = date(?)
+             ORDER BY id`, [date]).catch(() => []);
+        for (const e of receiptEntries) {
+            const desc = String(e.description || '');
+            const isInvoiceReceipt = /فاتورة/.test(String(e.category || '')) || /فاتورة/.test(desc)
+                || e.reference_type === 'invoice';
+            if (!isInvoiceReceipt) continue;
+            if (e.job_order_id != null && lockedIds.has(String(e.job_order_id))) continue;
+            if (e.reference_id != null && lockedNums.has(String(e.reference_id))) continue;
+            if ([...lockedNums].some(n => n && new RegExp('(^|[^0-9A-Za-z-])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^0-9A-Za-z-]|$)').test(desc))) continue;
+            const grand = r2(Math.abs(Number(e.signed_amount) || Number(e.amount) || 0));
+            if (!grand) continue;
+            const numAfter = label => {
+                const m = desc.match(new RegExp(label + '[^0-9]*([0-9]+(?:\\.[0-9]+)?)'));
+                return m ? r2(m[1]) : 0;
+            };
+            const mech = numAfter('ميكانيكا|مكانيكا');
+            const electrical = numAfter('كهرباء');
+            const inspectionAmt = numAfter('كشف');
+            const parts = numAfter('قطع');
+            const external = numAfter('مخارط|مخرطة');
+            const fluids = numAfter('محاليل|محلول');
+            const invMatch = desc.match(/فاتورة\s*([0-9]{3,})/) || desc.match(/\b(INV-[0-9]+)\b/i);
+            const bucket = dailyExpenseBucket(e) || 'cash';
+            const row = { id: 'receipt-' + e.id, source: 'receipt_voucher',
+                invoice_number: e.reference_id || (invMatch && invMatch[1]) || ('سند ' + e.id),
+                customer_name: e.customer_name || desc, car_type: '', plate_number: '',
+                mech, electrical, inspection: inspectionAmt, parts, external, fluids,
+                parts_detail: [desc], technicians: [],
+                payments: { cash: 0, card: 0, transfer: 0, tabby: 0, credit: 0 },
+                vat: r2(grand * 15 / 115), grand };
+            if (row.payments[bucket] !== undefined) row.payments[bucket] = grand;
+            for (const k of ['mech','electrical','inspection','parts','external','fluids']) totals[k] = r2(totals[k] + row[k]);
+            for (const k of Object.keys(row.payments)) totals[k] = r2(totals[k] + row.payments[k]);
+            totals.grand = r2(totals.grand + grand);
+            totals.vat = r2(totals.vat + row.vat);
+            totals.ex_vat = r2(totals.ex_vat + grand - row.vat);
+            rows.push(row);
+        }
         const expenses = await dbAll(
             `SELECT id, entry_type, description, category, payment_method, account, signed_amount, amount,
                     created_by, approved_by, entry_date, note, reference_type, reference_id
@@ -10127,7 +10367,7 @@ app.get('/api/retargeting', async (req, res) => {
 app.post('/api/retargeting/log', async (req, res) => {
     try {
         await dbRun(`CREATE TABLE IF NOT EXISTS retargeting_log (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_phone TEXT, plan TEXT, message TEXT, sent_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', req.body.plan || '', req.body.message || '', req.user?.username || '']);
+        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', req.body.plan || '', plainTextMessage(req.body.message || ''), cashActor(req)]);
         res.json({ success: true });
     } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
@@ -10150,6 +10390,28 @@ app.post('/api/retargeting/send-openwa', async (req, res) => {
         const apiKey = settings.openwa_api_key || '';
         const session = settings.openwa_session || 'default';
         if (!base) return res.status(400).json({ success: false, message: 'لم يُضبط رابط OpenWA بعد في شاشة إعادة الاستهداف' });
+        const plan = String(req.body.plan || '').trim().replace(/:openwa$/, '');
+        if (!String(req.body.phone || '').replace(/\D/g, '') || !plainTextMessage(req.body.message || '')) {
+            return res.status(400).json({ success: false, message: 'جوال العميل ونص الرسالة مطلوبان' });
+        }
+        // تهدئة خادمية: لا يعتمد المنع على المتصفح وحده، حماية لرقم الإرسال من الحظر
+        const cooldownDays = Number(settings.retarget_cooldown_days ?? 30);
+        await dbRun(`CREATE TABLE IF NOT EXISTS retargeting_log (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_phone TEXT, plan TEXT, message TEXT, sent_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+        if (cooldownDays > 0) {
+            const normPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '966' + d.slice(1); else if (d.length === 9 && d.startsWith('5')) d = '966' + d; return d; };
+            const target = normPhone(req.body.phone);
+            const prior = await dbAll(`SELECT customer_phone, created_at FROM retargeting_log WHERE plan IN (?, ?)`, [plan, plan + ':openwa']).catch(() => []);
+            let lastSent = 0;
+            (prior || []).forEach(row => {
+                if (normPhone(row.customer_phone) !== target) return;
+                const t = Date.parse(String(row.created_at || '').replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(String(row.created_at || '')) ? '' : 'Z'));
+                if (t > lastSent) lastSent = t;
+            });
+            const elapsedDays = lastSent ? Math.floor((Date.now() - lastSent) / 86400000) : null;
+            if (elapsedDays !== null && elapsedDays < cooldownDays) {
+                return res.status(429).json({ success: false, message: 'أُرسلت لهذا العميل لنفس الخطة قبل ' + elapsedDays + ' يوم، ومهلة منع التكرار ' + cooldownDays + ' يوم. انتظر ' + (cooldownDays - elapsedDays) + ' يوم أو عدّل المهلة من إعدادات إعادة الاستهداف' });
+            }
+        }
         let phone = String(req.body.phone || '').replace(/\D/g, '');
         if (phone.startsWith('0')) phone = '966' + phone.slice(1);
         else if (phone.length === 9 && phone.startsWith('5')) phone = '966' + phone;
@@ -10161,8 +10423,7 @@ app.post('/api/retargeting/send-openwa', async (req, res) => {
         });
         const text = await r.text();
         if (!r.ok) return res.status(502).json({ success: false, message: 'OpenWA رفض الإرسال (' + r.status + '): ' + text.slice(0, 200) });
-        await dbRun(`CREATE TABLE IF NOT EXISTS retargeting_log (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_phone TEXT, plan TEXT, message TEXT, sent_by TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', (req.body.plan || '') + ':openwa', plainTextMessage(req.body.message || ''), req.user?.username || '']);
+        await dbRun(`INSERT INTO retargeting_log (customer_phone, plan, message, sent_by) VALUES (?, ?, ?, ?)`, [req.body.phone || '', plan + ':openwa', plainTextMessage(req.body.message || ''), cashActor(req)]);
         res.json({ success: true });
     } catch (e) { res.status(500).json({ success: false, message: 'تعذر الوصول إلى OpenWA: ' + e.message }); }
 });
@@ -11668,6 +11929,32 @@ setTimeout(checkExpiries, 15000);
 setInterval(checkExpiries, 12 * 60 * 60 * 1000);
 app.post('/api/check-expiries', async (req, res) => { await checkExpiries(); res.json({ success: true }); });
 
+// حالات الموعد المسموحة فقط، وما عداها يرفض خادميًا
+const APPOINTMENT_STATUSES = ['booked', 'confirmed', 'completed', 'cancelled', 'no_show'];
+function normalizeAppointmentAt(value) {
+    return String(value || '').trim().replace(' ', 'T').slice(0, 16);
+}
+function appointmentIdentity(row) {
+    const digits = String(row.customer_phone || '').replace(/\D/g, '');
+    return digits.length >= 9 ? 'phone:' + digits.slice(-9) : 'name:' + String(row.customer_name || '').trim();
+}
+// يعيد رسالة خطأ أو null. checkPast=false عند تعديل لا يغير الوقت (إكمال/إلغاء موعد فات)
+async function validateAppointment(row, excludeId, checkPast) {
+    if (!String(row.customer_name || '').trim()) return { status: 400, message: 'اسم العميل ووقت الموعد مطلوبان' };
+    const at = normalizeAppointmentAt(row.appointment_at);
+    const when = Date.parse(at);
+    if (!at || Number.isNaN(when)) return { status: 400, message: 'وقت الموعد غير صالح' };
+    if (checkPast && when < Date.now() - 60000) return { status: 400, message: 'وقت الموعد في الماضي' };
+    if (!APPOINTMENT_STATUSES.includes(row.status)) return { status: 400, message: 'حالة الموعد غير صالحة' };
+    if (row.status !== 'cancelled') {
+        const others = await dbAll(`SELECT * FROM appointments WHERE status != 'cancelled'`).catch(() => []);
+        const dup = (others || []).some(o => Number(o.id) !== Number(excludeId || 0)
+            && normalizeAppointmentAt(o.appointment_at) === at
+            && appointmentIdentity(o) === appointmentIdentity(row));
+        if (dup) return { status: 409, message: 'يوجد موعد مسجل لهذا العميل في الوقت نفسه' };
+    }
+    return null;
+}
 app.get('/api/appointments', async (req, res) => {
     try {
         await ensureAppointmentsTable();
@@ -11679,13 +11966,50 @@ app.post('/api/appointments', async (req, res) => {
     try {
         await ensureAppointmentsTable();
         const b = req.body || {};
-        if (!b.customer_name || !b.appointment_at) return res.status(400).json({ message: 'اسم العميل ووقت الموعد مطلوبان' });
+        const row = {
+            customer_name: String(b.customer_name || '').trim(),
+            customer_phone: b.customer_phone || null, car_type: b.car_type || null,
+            plate_number: b.plate_number || null,
+            appointment_at: normalizeAppointmentAt(b.appointment_at),
+            service_description: b.service_description || null,
+            status: b.status || 'booked',
+        };
+        if (!row.customer_name || !b.appointment_at) return res.status(400).json({ message: 'اسم العميل ووقت الموعد مطلوبان' });
+        const invalid = await validateAppointment(row, null, true);
+        if (invalid) return res.status(invalid.status).json({ message: invalid.message });
         const r = await dbRun(`INSERT INTO appointments
             (customer_name, customer_phone, car_type, plate_number, appointment_at, service_description, status, created_by)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [b.customer_name, b.customer_phone || null, b.car_type || null, b.plate_number || null,
-             b.appointment_at, b.service_description || null, b.status || 'booked', cashActor(req)]);
+            [row.customer_name, row.customer_phone, row.car_type, row.plate_number,
+             row.appointment_at, row.service_description, row.status, cashActor(req)]);
         res.json({ success: true, id: r.lastID || r.insertId });
+    } catch (error) { res.status(500).json({ message: error.message }); }
+});
+// تعديل موعد وحالته وإلغاؤه (الإلغاء حالة cancelled لا حذف، فيبقى السجل)
+app.put('/api/appointments/:id', async (req, res) => {
+    try {
+        await ensureAppointmentsTable();
+        const existing = await dbGet(`SELECT * FROM appointments WHERE id = ?`, [req.params.id]).catch(() => null);
+        if (!existing) return res.status(404).json({ message: 'الموعد غير موجود' });
+        const b = req.body || {};
+        const pick = (key, fallback) => (b[key] === undefined ? fallback : b[key]);
+        const row = {
+            customer_name: String(pick('customer_name', existing.customer_name) || '').trim(),
+            customer_phone: pick('customer_phone', existing.customer_phone) || null,
+            car_type: pick('car_type', existing.car_type) || null,
+            plate_number: pick('plate_number', existing.plate_number) || null,
+            appointment_at: normalizeAppointmentAt(pick('appointment_at', existing.appointment_at)),
+            service_description: pick('service_description', existing.service_description) || null,
+            status: pick('status', existing.status) || 'booked',
+        };
+        const timeChanged = row.appointment_at !== normalizeAppointmentAt(existing.appointment_at);
+        const invalid = await validateAppointment(row, existing.id, timeChanged);
+        if (invalid) return res.status(invalid.status).json({ message: invalid.message });
+        await dbRun(`UPDATE appointments SET customer_name = ?, customer_phone = ?, car_type = ?,
+            plate_number = ?, appointment_at = ?, service_description = ?, status = ? WHERE id = ?`,
+            [row.customer_name, row.customer_phone, row.car_type, row.plate_number,
+             row.appointment_at, row.service_description, row.status, existing.id]);
+        res.json({ success: true, id: existing.id, status: row.status });
     } catch (error) { res.status(500).json({ message: error.message }); }
 });
 // سجل الفواتير حسب التاريخ مع المعاينة
