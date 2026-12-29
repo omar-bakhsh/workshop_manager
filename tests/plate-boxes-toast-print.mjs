@@ -11,7 +11,9 @@ t('showSuccess accepts duration', /function showSuccess\(message,\s*duration/.te
 t('beforeprint dismisses toasts', toastJs.includes('beforeprint'));
 // plate boxes clear, not clipped
 t('plate inputs min height 48', /\.plate-input\s*\{[^}]*height:\s*(4[8-9]|5\d)px/.test(insp.replace(/\n/g,' ')));
-t('plate font >=22px', /\.plate-input\.letter\s*\{[^}]*font-size:\s*(2[2-9]|3\d)px/.test(insp.replace(/\n/g,' ')));
+t('plate letter font small enough 16-18px', /\.plate-input\.letter\s*\{[^}]*font-size:\s*(1[6-8])px/.test(insp.replace(/\n/g,' ')));
+t('plate number font small enough 16-18px', /\.plate-input\.number\s*\{[^}]*font-size:\s*(1[6-8])px/.test(insp.replace(/\n/g,' ')));
+t('plate line-height not clipping', /\.plate-input\s*\{[^}]*line-height:\s*(normal|1\.2)/.test(insp.replace(/\n/g,' ')));
 t('plate container wraps on narrow', /\.plate-container\s*\{[^}]*flex-wrap:\s*wrap/.test(insp.replace(/\n/g,' ')));
 t('plate inputs flex basis min width', /\.plate-input\s*\{[^}]*flex:\s*1 1 (3[6-9]|4\d)px/.test(insp.replace(/\n/g,' ')));
 t('plate-box display boxed cells theme', /\.plate-box\s*\{[^}]*letter-spacing/.test(theme.replace(/\n/g,' ')) && theme.includes('.plate-box'));
